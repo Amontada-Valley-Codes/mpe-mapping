@@ -1,4 +1,7 @@
+
 "use client";
+
+
 
 import {
   ArrowRight,
@@ -13,6 +16,7 @@ import {
 
 export default function Home() {
   return (
+    
     <main className="min-h-screen bg-[#070d19] text-slate-100">
       {/* NAVBAR */}
       <header className="fixed left-0 right-0 top-0 z-50 border-b border-[#1c2a3d] bg-[#070d19]/95 backdrop-blur">
@@ -73,12 +77,7 @@ export default function Home() {
         <div className="mx-auto grid min-h-[720px] max-w-[1280px] items-center gap-16 px-6 py-24 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
           {/* Hero text */}
           <div className="relative z-10">
-            <div className="mb-7 inline-flex items-center gap-2 rounded-sm border border-[#24344a] bg-[#0d1625] px-3 py-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#2585ff]" />
-              <span className="text-[11px] font-medium uppercase tracking-[0.15em] text-slate-400">
-                Inteligência em compras públicas
-              </span>
-            </div>
+
 
             <h1 className="max-w-[650px] text-5xl font-semibold leading-[1.08] tracking-[-0.04em] text-white md:text-4xl">
               Transformando dados públicos em{" "}
@@ -109,23 +108,7 @@ export default function Home() {
               </a>
             </div>
 
-            <div className="mt-12 flex items-center gap-8 border-t border-[#182537] pt-7">
-              <div>
-                <p className="text-xl font-semibold text-white">32</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  municípios analisados
-                </p>
-              </div>
 
-              <div className="h-8 w-px bg-[#1c2a3d]" />
-
-              <div>
-                <p className="text-xl font-semibold text-white">1.284</p>
-                <p className="mt-1 text-xs text-slate-500">
-                  MPEs encontradas
-                </p>
-              </div>
-            </div>
           </div>
 
           {/* Dashboard preview */}
@@ -171,11 +154,10 @@ export default function Home() {
                     ].map(([label, active]) => (
                       <div
                         key={label as string}
-                        className={`rounded-md px-2.5 py-2 text-[9px] ${
-                          active
+                        className={`rounded-md px-2.5 py-2 text-[9px] ${active
                             ? "bg-[#092653] text-white"
                             : "text-slate-500"
-                        }`}
+                          }`}
                       >
                         {label as string}
                       </div>
@@ -305,8 +287,9 @@ export default function Home() {
         <div className="mx-auto max-w-[1100px] px-6 lg:px-8">
           <div className="max-w-[680px]">
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-[#3189ff]">
-              O problema
-            </p>
+                O problema
+              </p>
+
 
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
               Encontrar oportunidades não deveria exigir horas de pesquisa.
@@ -495,10 +478,6 @@ export default function Home() {
                 <p className="mt-3 text-sm leading-6 text-slate-500">
                   {step.text}
                 </p>
-
-                {step.number !== "03" && (
-                  <div className="absolute right-0 top-7 hidden h-px w-16 bg-[#1d2d42] md:block" />
-                )}
               </div>
             ))}
           </div>
