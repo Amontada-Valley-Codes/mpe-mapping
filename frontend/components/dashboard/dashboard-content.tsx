@@ -1,16 +1,21 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Building2, Landmark, MapPinned, Percent } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Building2, Landmark, Percent, Store } from "lucide-react";
 
 import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
 import { MetricCard } from "@/components/dashboard/metric-card";
-import { ChartMunicipios } from "@/components/dashboard/chart-municipios";
-import { ChartSetores } from "@/components/dashboard/chart-setores";
-import { RecentCompanies } from "@/components/dashboard/recent-companies";
+import { ChartPortes } from "@/components/dashboard/chart-portes";
+import { ChartValoresPorPorte } from "@/components/dashboard/chart-valores-por-porte";
 
-import { empresasMock } from "@/mocks/empresas.mock";
-import { RankingMunicipios } from "../analises/ranking-municipios";
+import { buscarAnalise } from "@/services/analise.service";
+import {
+  buscarGraficoColuna,
+  buscarGraficoPizza,
+  type GraficoPlotly,
+} from "@/services/graficos.service";
+
+import type { ResumoEmpresas } from "@/types/resumo-empresas";
 
 type Filtros = {
   municipio: string;
@@ -19,67 +24,98 @@ type Filtros = {
 
 const filtrosIniciais: Filtros = {
   municipio: "todos",
-  ano: "2026",
+  ano: "todos",
 };
 
 export function DashboardContent() {
-  // Valores selecionados nos campos
   const [municipio, setMunicipio] = useState(filtrosIniciais.municipio);
-
   const [ano, setAno] = useState(filtrosIniciais.ano);
 
-  // Valores realmente aplicados
   const [filtrosAplicados, setFiltrosAplicados] =
     useState<Filtros>(filtrosIniciais);
 
-  const empresasFiltradas = useMemo(() => {
-    return empresasMock.filter((empresa) => {
-      const correspondeMunicipio =
-        filtrosAplicados.municipio === "todos" ||
-        empresa.municipio === filtrosAplicados.municipio;
+  const [resumo, setResumo] = useState<ResumoEmpresas | null>(null);
 
-      /*
-       * O filtro de ano ainda não é aplicado ao empresasMock,
-       * porque o mock atual não possui campo "ano".
-       *
-       * Quando a API da turma de Dados estiver pronta,
-       * filtrosAplicados.ano será enviado na requisição.
-       */
-
-      return correspondeMunicipio;
-    });
-  }, [filtrosAplicados]);
-
-  const totalEmpresas = empresasFiltradas.length;
-
-  const totalMunicipios = new Set(
-    empresasFiltradas.map((empresa) => empresa.municipio),
-  ).size;
-
-  const totalValor = empresasFiltradas.reduce(
-    (acc, empresa) => acc + empresa.valorRelacionado,
-    0,
+  const [graficoPortes, setGraficoPortes] = useState<GraficoPlotly | null>(
+    null,
   );
 
+  const [graficoValores, setGraficoValores] = useState<GraficoPlotly | null>(
+    null,
+  );
+
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+
+  async function carregarDashboard(
+    municipioCodigo?: string,
+    filtros?: Filtros,
+  ) {
+    try {
+      setCarregando(true);
+      setErro(null);
+
+      const [dadosAnalise, dadosGraficoPizza, dadosGraficoColuna] =
+        await Promise.all([
+          buscarAnalise(municipioCodigo),
+          buscarGraficoPizza(municipioCodigo),
+          buscarGraficoColuna(municipioCodigo),
+        ]);
+
+      setResumo(dadosAnalise);
+      setGraficoPortes(dadosGraficoPizza);
+      setGraficoValores(dadosGraficoColuna);
+
+      if (filtros) {
+        setFiltrosAplicados(filtros);
+      }
+    } catch (error) {
+      console.error("Erro ao carregar dashboard:", error);
+
+      setErro("Não foi possível carregar os dados do dashboard.");
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  useEffect(() => {
+    carregarDashboard(undefined, filtrosIniciais);
+  }, []);
+
   function aplicarFiltros() {
-    setFiltrosAplicados({
+    carregarDashboard(municipio, {
       municipio,
       ano,
     });
-
-    // Depois, com a API:
-    //
-    // buscarDashboard({
-    //   municipio,
-    //   ano,
-    // });
   }
 
   function limparFiltros() {
     setMunicipio(filtrosIniciais.municipio);
     setAno(filtrosIniciais.ano);
 
-    setFiltrosAplicados(filtrosIniciais);
+    carregarDashboard(undefined, filtrosIniciais);
+  }
+
+  if (carregando && !resumo) {
+    return (
+      <div className="mx-auto w-full max-w-[1600px] p-6">
+        <p className="text-sm text-muted-foreground">
+          Carregando indicadores...
+        </p>
+      </div>
+    );
+  }
+
+  if (erro && !resumo) {
+    return (
+      <div className="mx-auto w-full max-w-[1600px] p-6">
+        <p className="text-sm text-destructive">{erro}</p>
+      </div>
+    );
+  }
+
+  if (!resumo) {
+    return null;
   }
 
   return (
@@ -101,47 +137,68 @@ export function DashboardContent() {
         onLimpar={limparFiltros}
       />
 
+      {erro && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3">
+          <p className="text-sm text-destructive">{erro}</p>
+        </div>
+      )}
+
+      {/* KPIs */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <MetricCard
-          titulo="MPEs encontradas"
-          valor={totalEmpresas.toLocaleString("pt-BR")}
-          descricao="resultado dos filtros"
+          titulo="Total de empresas"
+          valor={resumo.total_empresas.toLocaleString("pt-BR")}
+          descricao="empresas analisadas"
           icon={Building2}
         />
 
         <MetricCard
-          titulo="Municípios"
-          valor={totalMunicipios.toString()}
-          descricao="municípios encontrados"
-          icon={MapPinned}
+          titulo="ME + EPP"
+          valor={resumo.me_epp.toLocaleString("pt-BR")}
+          descricao={`${resumo.percentual_me_epp.toFixed(1)}% das empresas`}
+          icon={Store}
         />
 
         <MetricCard
-          titulo="Valor das despesas com MPEs"
-          valor={totalValor.toLocaleString("pt-BR", {
+          titulo="Valor das MPEs"
+          valor={resumo.valor_me_epp.toLocaleString("pt-BR", {
             style: "currency",
             currency: "BRL",
           })}
-          descricao={`valor relacionado em ${filtrosAplicados.ano}`}
+          descricao="valor contratado por ME e EPP"
           icon={Landmark}
         />
 
         <MetricCard
           titulo="Participação das MPEs"
-          valor="38%"
-          descricao={`das despesas analisadas em ${filtrosAplicados.ano}`}
+          valor={`${resumo.percentual_valor_me_epp.toFixed(1)}%`}
+          descricao="participação no valor contratado"
           icon={Percent}
         />
       </div>
 
+      {/* Gráficos */}
       <div className="grid gap-4 xl:grid-cols-2">
-        <ChartMunicipios empresas={empresasFiltradas} />
+        <ChartValoresPorPorte
+          grafico={graficoValores}
+          carregando={carregando}
+        />
 
-        <ChartSetores empresas={empresasFiltradas} />
+        <ChartPortes grafico={graficoPortes} carregando={carregando} />
       </div>
 
-      {/* <RecentCompanies empresas={empresasFiltradas} /> */}
-      <RankingMunicipios empresas={empresasFiltradas} />
+      {carregando && (
+        <div className="rounded-lg border bg-card p-3">
+          <p className="text-sm text-muted-foreground">Atualizando dados...</p>
+        </div>
+      )}
+
+      <p className="text-xs text-muted-foreground">
+        Filtro aplicado:{" "}
+        {filtrosAplicados.municipio === "todos"
+          ? "Todos os municípios"
+          : `código ${filtrosAplicados.municipio}`}
+      </p>
     </div>
   );
 }

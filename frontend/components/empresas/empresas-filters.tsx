@@ -12,6 +12,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useMunicipios } from "@/hooks/use-municipios";
+
 type EmpresasFiltersProps = {
   busca: string;
   municipio: string;
@@ -40,6 +42,8 @@ export function EmpresasFilters({
   onNaturezaChange,
   onLimpar,
 }: EmpresasFiltersProps) {
+  const { municipios, carregando } = useMunicipios();
+
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
       {/* Busca */}
@@ -68,23 +72,21 @@ export function EmpresasFilters({
           <SelectContent>
             <SelectItem value="todos">Todos os municípios</SelectItem>
 
-            <SelectItem value="Fortaleza">Fortaleza</SelectItem>
+            {carregando && (
+              <SelectItem value="carregando" disabled>
+                Carregando municípios...
+              </SelectItem>
+            )}
 
-            <SelectItem value="Sobral">Sobral</SelectItem>
-
-            <SelectItem value="Juazeiro do Norte">Juazeiro do Norte</SelectItem>
-
-            <SelectItem value="Caucaia">Caucaia</SelectItem>
-
-            <SelectItem value="Maracanaú">Maracanaú</SelectItem>
-
-            <SelectItem value="Crato">Crato</SelectItem>
-
-            <SelectItem value="Quixadá">Quixadá</SelectItem>
-
-            <SelectItem value="Iguatu">Iguatu</SelectItem>
-
-            <SelectItem value="Aquiraz">Aquiraz</SelectItem>
+            {!carregando &&
+              municipios.map((municipioItem) => (
+                <SelectItem
+                  key={municipioItem.codigo_municipio}
+                  value={municipioItem.nome_municipio}
+                >
+                  {municipioItem.nome_municipio}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
 
@@ -99,15 +101,10 @@ export function EmpresasFilters({
 
           <SelectContent>
             <SelectItem value="todos">Todos os setores</SelectItem>
-
             <SelectItem value="Comércio">Comércio</SelectItem>
-
             <SelectItem value="Serviços">Serviços</SelectItem>
-
             <SelectItem value="Tecnologia">Tecnologia</SelectItem>
-
             <SelectItem value="Alimentação">Alimentação</SelectItem>
-
             <SelectItem value="Construção">Construção</SelectItem>
           </SelectContent>
         </Select>
@@ -123,9 +120,7 @@ export function EmpresasFilters({
 
           <SelectContent>
             <SelectItem value="todos">Todos os portes</SelectItem>
-
             <SelectItem value="ME">ME</SelectItem>
-
             <SelectItem value="EPP">EPP</SelectItem>
           </SelectContent>
         </Select>
