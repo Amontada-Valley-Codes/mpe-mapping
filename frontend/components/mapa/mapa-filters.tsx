@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useMunicipios } from "@/hooks/use-municipios";
+
 type MapaFiltersProps = {
   municipio: string;
   setor: string;
@@ -32,6 +34,8 @@ export function MapaFilters({
   onPorteChange,
   onLimpar,
 }: MapaFiltersProps) {
+  const { municipios, carregando } = useMunicipios();
+
   return (
     <div className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]">
       {/* Município */}
@@ -50,23 +54,22 @@ export function MapaFilters({
 
           <SelectContent>
             <SelectItem value="todos">Todos os municípios</SelectItem>
-            <SelectItem value="Fortaleza">Fortaleza</SelectItem>
-            <SelectItem value="Sobral">Sobral</SelectItem>
-            <SelectItem value="Juazeiro do Norte">Juazeiro do Norte</SelectItem>
-            <SelectItem value="Caucaia">Caucaia</SelectItem>
-            <SelectItem value="Maracanaú">Maracanaú</SelectItem>
-            <SelectItem value="Crato">Crato</SelectItem>
-            <SelectItem value="Quixadá">Quixadá</SelectItem>
-            <SelectItem value="Iguatu">Iguatu</SelectItem>
-            <SelectItem value="Aquiraz">Aquiraz</SelectItem>
-            <SelectItem value="Itapipoca">Itapipoca</SelectItem>
-            <SelectItem value="Aracati">Aracati</SelectItem>
-            <SelectItem value="Russas">Russas</SelectItem>
-            <SelectItem value="Horizonte">Horizonte</SelectItem>
-            <SelectItem value="Eusébio">Eusébio</SelectItem>
-            <SelectItem value="Canindé">Canindé</SelectItem>
-            <SelectItem value="Tianguá">Tianguá</SelectItem>
-            <SelectItem value="Crateús">Crateús</SelectItem>
+
+            {carregando && (
+              <SelectItem value="carregando" disabled>
+                Carregando municípios...
+              </SelectItem>
+            )}
+
+            {!carregando &&
+              municipios.map((municipioItem) => (
+                <SelectItem
+                  key={municipioItem.codigo_municipio}
+                  value={municipioItem.nome_municipio}
+                >
+                  {municipioItem.nome_municipio}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       </div>

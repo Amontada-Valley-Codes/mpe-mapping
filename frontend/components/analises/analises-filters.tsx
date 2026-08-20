@@ -11,6 +11,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useMunicipios } from "@/hooks/use-municipios";
+
 type AnalisesFiltersProps = {
   municipio: string;
   setor: string;
@@ -32,6 +34,8 @@ export function AnalisesFilters({
   onPorteChange,
   onLimpar,
 }: AnalisesFiltersProps) {
+  const { municipios, carregando } = useMunicipios();
+
   return (
     <div className="grid gap-4 rounded-xl border bg-card p-4 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]">
       <div className="space-y-2">
@@ -41,9 +45,7 @@ export function AnalisesFilters({
 
         <Select
           value={municipio}
-          onValueChange={(value) =>
-            onMunicipioChange(value ?? "todos")
-          }
+          onValueChange={(value) => onMunicipioChange(value ?? "todos")}
         >
           <SelectTrigger className="w-full">
             <SelectValue placeholder="Todos os municípios" />
@@ -51,27 +53,32 @@ export function AnalisesFilters({
 
           <SelectContent>
             <SelectItem value="todos">Todos os municípios</SelectItem>
-            <SelectItem value="Fortaleza">Fortaleza</SelectItem>
-            <SelectItem value="Sobral">Sobral</SelectItem>
-            <SelectItem value="Juazeiro do Norte">
-              Juazeiro do Norte
-            </SelectItem>
-            <SelectItem value="Caucaia">Caucaia</SelectItem>
-            <SelectItem value="Maracanaú">Maracanaú</SelectItem>
+
+            {carregando && (
+              <SelectItem value="carregando" disabled>
+                Carregando municípios...
+              </SelectItem>
+            )}
+
+            {!carregando &&
+              municipios.map((municipioItem) => (
+                <SelectItem
+                  key={municipioItem.codigo_municipio}
+                  value={municipioItem.nome_municipio}
+                >
+                  {municipioItem.nome_municipio}
+                </SelectItem>
+              ))}
           </SelectContent>
         </Select>
       </div>
 
       <div className="space-y-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          Setor
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">Setor</span>
 
         <Select
           value={setor}
-          onValueChange={(value) =>
-            onSetorChange(value ?? "todos")
-          }
+          onValueChange={(value) => onSetorChange(value ?? "todos")}
         >
           <SelectTrigger className="w-full">
             <SelectValue placeholder="Todos os setores" />
@@ -89,15 +96,11 @@ export function AnalisesFilters({
       </div>
 
       <div className="space-y-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          Porte
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">Porte</span>
 
         <Select
           value={porte}
-          onValueChange={(value) =>
-            onPorteChange(value ?? "todos")
-          }
+          onValueChange={(value) => onPorteChange(value ?? "todos")}
         >
           <SelectTrigger className="w-full">
             <SelectValue placeholder="Todos os portes" />
@@ -112,11 +115,7 @@ export function AnalisesFilters({
       </div>
 
       <div className="flex items-end">
-        <Button
-          variant="outline"
-          className="w-full"
-          onClick={onLimpar}
-        >
+        <Button variant="outline" className="w-full" onClick={onLimpar}>
           <X className="size-4" />
           Limpar filtros
         </Button>

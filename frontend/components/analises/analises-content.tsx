@@ -115,7 +115,7 @@ export function AnalisesContent() {
         <ChartPorte empresas={empresasFiltradas} />
       </div>
 
-      {/* <RankingMunicipios empresas={empresasFiltradas} /> */}
+      <RankingMunicipios empresas={empresasFiltradas} />
     </div>
   );
 }

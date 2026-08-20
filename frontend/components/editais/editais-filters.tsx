@@ -12,6 +12,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+import { useMunicipios } from "@/hooks/use-municipios";
+
 type EditaisFiltersProps = {
   busca: string;
   municipio: string;
@@ -37,6 +39,8 @@ export function EditaisFilters({
   onStatusChange,
   onLimpar,
 }: EditaisFiltersProps) {
+  const { municipios, carregando } = useMunicipios();
+
   return (
     <div className="flex flex-col gap-4 rounded-xl border bg-card p-4">
       <div className="relative">
@@ -67,19 +71,21 @@ export function EditaisFilters({
             <SelectContent>
               <SelectItem value="todos">Todos os municípios</SelectItem>
 
-              <SelectItem value="Fortaleza">Fortaleza</SelectItem>
+              {carregando && (
+                <SelectItem value="carregando" disabled>
+                  Carregando municípios...
+                </SelectItem>
+              )}
 
-              <SelectItem value="Sobral">Sobral</SelectItem>
-
-              <SelectItem value="Juazeiro do Norte">
-                Juazeiro do Norte
-              </SelectItem>
-
-              <SelectItem value="Caucaia">Caucaia</SelectItem>
-
-              <SelectItem value="Maracanaú">Maracanaú</SelectItem>
-
-              <SelectItem value="Crato">Crato</SelectItem>
+              {!carregando &&
+                municipios.map((municipioItem) => (
+                  <SelectItem
+                    key={municipioItem.codigo_municipio}
+                    value={municipioItem.nome_municipio}
+                  >
+                    {municipioItem.nome_municipio}
+                  </SelectItem>
+                ))}
             </SelectContent>
           </Select>
         </div>

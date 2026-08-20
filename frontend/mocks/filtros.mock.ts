@@ -1,11 +1,3 @@
-export const municipiosMock = [
-  "Fortaleza",
-  "Sobral",
-  "Juazeiro do Norte",
-  "Caucaia",
-  "Maracanaú",
-];
-
 export const setoresMock = [
   "Comércio",
   "Serviços",
@@ -15,10 +7,7 @@ export const setoresMock = [
   "Tecnologia",
 ];
 
-export const portesMock = [
-  "ME",
-  "EPP",
-];
+export const portesMock = ["ME", "EPP"];
 
 export const naturezasDespesaMock = [
   "Outros Serviços de Terceiros - Pessoa Jurídica",
