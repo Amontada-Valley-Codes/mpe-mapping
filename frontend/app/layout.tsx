@@ -12,6 +12,9 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
+  icons: {
+    icon: "/fundoescuro.svg",
+  },
   title: "Atlas MPE",
   description: "Inteligência para pequenos negócios",
 };
