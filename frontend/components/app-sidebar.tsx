@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Image from "next/image";
 
 import {
   Building2Icon,
@@ -8,7 +9,6 @@ import {
   FileTextIcon,
   LayoutDashboardIcon,
   MapPinnedIcon,
-  StoreIcon,
 } from "lucide-react";
 
 import { NavMain } from "@/components/nav-main";
@@ -27,8 +27,8 @@ import {
 
 const data = {
   user: {
-    name: "Analista Sebrae",
-    email: "Sebrae CE",
+    name: "Analista Atlas",
+    email: "Atlas CE",
     avatar: "",
   },
 
@@ -74,19 +74,16 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              className="cursor-default hover:bg-transparent"
+              className="flex justify-center hover:bg-transparent"
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-blue-600 text-white">
-                <StoreIcon className="size-4" />
-              </div>
-
-              <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">SEBRAE</span>
-
-                <span className="truncate text-xs text-muted-foreground">
-                  Mapeamento de MPEs
-                </span>
-              </div>
+              <Image
+                src="/fundoescuro.svg"
+                alt="ATLAS"
+                width={120}
+                height={32}
+                className="h-8 w-auto"
+                priority
+              />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

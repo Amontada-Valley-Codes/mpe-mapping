@@ -12,7 +12,10 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "Sebrae Compras Inteligentes",
+  icons: {
+    icon: "/fundoescuro.svg",
+  },
+  title: "Atlas MPE",
   description: "Inteligência para pequenos negócios",
 };
 

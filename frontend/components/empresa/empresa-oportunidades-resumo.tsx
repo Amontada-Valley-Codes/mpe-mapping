@@ -23,7 +23,7 @@ export function EmpresaOportunidadesResumo() {
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-4">
         <div>
-          <CardTitle className="text-base">
+          <CardTitle className="text-2xl">
             Oportunidades recomendadas
           </CardTitle>
 
@@ -55,7 +55,7 @@ export function EmpresaOportunidadesResumo() {
                     <div className="flex items-center gap-2">
                       <FileText className="size-4 shrink-0 text-primary" />
 
-                      <p className="truncate text-sm font-semibold">
+                      <p className="truncate text-2xl font-semibold">
                         {oportunidade.titulo}
                       </p>
                     </div>
