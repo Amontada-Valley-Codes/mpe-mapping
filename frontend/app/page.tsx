@@ -29,7 +29,7 @@ export default function Home() {
 
             <div className="leading-none">
               <p className="text-[15px] font-semibold tracking-wide text-white">
-                SEBRAE
+                ATLAS
               </p>
               <p className="mt-1 text-[10px] text-slate-500">
                 Inteligência para pequenos negócios

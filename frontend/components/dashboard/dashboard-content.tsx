@@ -10,6 +10,7 @@ import { ChartSetores } from "@/components/dashboard/chart-setores";
 import { RecentCompanies } from "@/components/dashboard/recent-companies";
 
 import { empresasMock } from "@/mocks/empresas.mock";
+import { RankingMunicipios } from "../analises/ranking-municipios";
 
 type Filtros = {
   municipio: string;
@@ -139,7 +140,8 @@ export function DashboardContent() {
         <ChartSetores empresas={empresasFiltradas} />
       </div>
 
-      <RecentCompanies empresas={empresasFiltradas} />
+      {/* <RecentCompanies empresas={empresasFiltradas} /> */}
+      <RankingMunicipios empresas={empresasFiltradas} />
     </div>
   );
 }

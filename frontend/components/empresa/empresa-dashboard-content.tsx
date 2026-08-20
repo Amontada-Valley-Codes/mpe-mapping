@@ -37,7 +37,7 @@ export function EmpresaDashboardContent() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Minha empresa</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Minha empresa</h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
           Acompanhe oportunidades e informações relevantes para o seu negócio.
@@ -74,10 +74,10 @@ export function EmpresaDashboardContent() {
         />
       </div>
 
-      <div className="grid items-start gap-4 xl:grid-cols-2">
+      <div className="grid items-start gap-4 xl:grid-cols-1">
         <EmpresaOportunidadesResumo />
 
-        <EmpresaPerfilResumo />
+        {/* <EmpresaPerfilResumo /> */}
       </div>
     </div>
   );
