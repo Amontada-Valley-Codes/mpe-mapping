@@ -286,6 +286,9 @@ export default function Home() {
       >
         <div className="mx-auto max-w-[1100px] px-6 lg:px-8">
           <div className="max-w-[680px]">
+            <p className="text-xs font-medium uppercase tracking-[0.2em] text-[#3189ff]">
+                O problema
+              </p>
 
 
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-white md:text-4xl">
