@@ -1,6 +1,101 @@
 import type { Empresa } from "@/types/empresa";
 
-export const empresasMock: Empresa[] = [
+type EmpresaSemCoordenadas = Omit<
+  Empresa,
+  "latitude" | "longitude"
+>;
+
+const coordenadasMunicipios: Record<
+  string,
+  { latitude: number; longitude: number }
+> = {
+  Fortaleza: {
+    latitude: -3.7319,
+    longitude: -38.5267,
+  },
+
+  Sobral: {
+    latitude: -3.6894,
+    longitude: -40.3482,
+  },
+
+  "Juazeiro do Norte": {
+    latitude: -7.2131,
+    longitude: -39.3152,
+  },
+
+  Caucaia: {
+    latitude: -3.7361,
+    longitude: -38.6531,
+  },
+
+  Maracanaú: {
+    latitude: -3.8767,
+    longitude: -38.6257,
+  },
+
+  Crato: {
+    latitude: -7.2342,
+    longitude: -39.4096,
+  },
+
+  Quixadá: {
+    latitude: -4.9714,
+    longitude: -39.0153,
+  },
+
+  Iguatu: {
+    latitude: -6.3594,
+    longitude: -39.2987,
+  },
+
+  Aquiraz: {
+    latitude: -3.9014,
+    longitude: -38.391,
+  },
+
+  Itapipoca: {
+    latitude: -3.4993,
+    longitude: -39.5836,
+  },
+
+  Aracati: {
+    latitude: -4.5612,
+    longitude: -37.7697,
+  },
+
+  Russas: {
+    latitude: -4.9407,
+    longitude: -37.9758,
+  },
+
+  Horizonte: {
+    latitude: -4.094,
+    longitude: -38.4919,
+  },
+
+  Eusébio: {
+    latitude: -3.8925,
+    longitude: -38.4559,
+  },
+
+  Canindé: {
+    latitude: -4.3581,
+    longitude: -39.3117,
+  },
+
+  Tianguá: {
+    latitude: -3.7322,
+    longitude: -40.9917,
+  },
+
+  Crateús: {
+    latitude: -5.1677,
+    longitude: -40.6536,
+  },
+};
+
+const empresasBase: EmpresaSemCoordenadas[] = [
   {
     id: "1",
     razaoSocial: "Mercadinho Bom Preço LTDA",
@@ -53,7 +148,8 @@ export const empresasMock: Empresa[] = [
     municipio: "Maracanaú",
     setor: "Serviços",
     porte: "ME",
-    naturezaDespesa: "Outros Serviços de Terceiros - Pessoa Jurídica",
+    naturezaDespesa:
+      "Outros Serviços de Terceiros - Pessoa Jurídica",
     valorRelacionado: 48230,
   },
   {
@@ -86,7 +182,8 @@ export const empresasMock: Empresa[] = [
     municipio: "Sobral",
     setor: "Serviços",
     porte: "EPP",
-    naturezaDespesa: "Outros Serviços de Terceiros - Pessoa Jurídica",
+    naturezaDespesa:
+      "Outros Serviços de Terceiros - Pessoa Jurídica",
     valorRelacionado: 112600,
   },
   {
@@ -207,7 +304,8 @@ export const empresasMock: Empresa[] = [
     municipio: "Aracati",
     setor: "Serviços",
     porte: "ME",
-    naturezaDespesa: "Outros Serviços de Terceiros - Pessoa Jurídica",
+    naturezaDespesa:
+      "Outros Serviços de Terceiros - Pessoa Jurídica",
     valorRelacionado: 81400,
   },
   {
@@ -295,7 +393,8 @@ export const empresasMock: Empresa[] = [
     municipio: "Juazeiro do Norte",
     setor: "Comércio",
     porte: "ME",
-    naturezaDespesa: "Material, Bem ou Serviço para Distribuição Gratuita",
+    naturezaDespesa:
+      "Material, Bem ou Serviço para Distribuição Gratuita",
     valorRelacionado: 118600,
   },
   {
@@ -328,7 +427,33 @@ export const empresasMock: Empresa[] = [
     municipio: "Caucaia",
     setor: "Alimentação",
     porte: "ME",
-    naturezaDespesa: "Outros Serviços de Terceiros - Pessoa Jurídica",
+    naturezaDespesa:
+      "Outros Serviços de Terceiros - Pessoa Jurídica",
     valorRelacionado: 94600,
   },
 ];
+
+export const empresasMock: Empresa[] = empresasBase.map(
+  (empresa, index) => {
+    const coordenadas =
+      coordenadasMunicipios[empresa.municipio];
+
+    if (!coordenadas) {
+      return {
+        ...empresa,
+        latitude: -5.2,
+        longitude: -39.5,
+      };
+    }
+
+    const deslocamento = (index % 5) * 0.006;
+
+    return {
+      ...empresa,
+      latitude:
+        coordenadas.latitude + deslocamento,
+      longitude:
+        coordenadas.longitude + deslocamento,
+    };
+  },
+);

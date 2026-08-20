@@ -13,24 +13,19 @@ import { empresasMock } from "@/mocks/empresas.mock";
 
 type Filtros = {
   municipio: string;
-  setor: string;
-  porte: string;
-  natureza: string;
+  ano: string;
 };
 
 const filtrosIniciais: Filtros = {
   municipio: "todos",
-  setor: "todos",
-  porte: "todos",
-  natureza: "todas",
+  ano: "2026",
 };
 
 export function DashboardContent() {
   // Valores selecionados nos campos
-  const [municipio, setMunicipio] = useState("todos");
-  const [setor, setSetor] = useState("todos");
-  const [porte, setPorte] = useState("todos");
-  const [natureza, setNatureza] = useState("todas");
+  const [municipio, setMunicipio] = useState(filtrosIniciais.municipio);
+
+  const [ano, setAno] = useState(filtrosIniciais.ano);
 
   // Valores realmente aplicados
   const [filtrosAplicados, setFiltrosAplicados] =
@@ -42,24 +37,15 @@ export function DashboardContent() {
         filtrosAplicados.municipio === "todos" ||
         empresa.municipio === filtrosAplicados.municipio;
 
-      const correspondeSetor =
-        filtrosAplicados.setor === "todos" ||
-        empresa.setor === filtrosAplicados.setor;
+      /*
+       * O filtro de ano ainda não é aplicado ao empresasMock,
+       * porque o mock atual não possui campo "ano".
+       *
+       * Quando a API da turma de Dados estiver pronta,
+       * filtrosAplicados.ano será enviado na requisição.
+       */
 
-      const correspondePorte =
-        filtrosAplicados.porte === "todos" ||
-        empresa.porte === filtrosAplicados.porte;
-
-      const correspondeNatureza =
-        filtrosAplicados.natureza === "todas" ||
-        empresa.naturezaDespesa === filtrosAplicados.natureza;
-
-      return (
-        correspondeMunicipio &&
-        correspondeSetor &&
-        correspondePorte &&
-        correspondeNatureza
-      );
+      return correspondeMunicipio;
     });
   }, [filtrosAplicados]);
 
@@ -77,17 +63,20 @@ export function DashboardContent() {
   function aplicarFiltros() {
     setFiltrosAplicados({
       municipio,
-      setor,
-      porte,
-      natureza,
+      ano,
     });
+
+    // Depois, com a API:
+    //
+    // buscarDashboard({
+    //   municipio,
+    //   ano,
+    // });
   }
 
   function limparFiltros() {
-    setMunicipio("todos");
-    setSetor("todos");
-    setPorte("todos");
-    setNatureza("todas");
+    setMunicipio(filtrosIniciais.municipio);
+    setAno(filtrosIniciais.ano);
 
     setFiltrosAplicados(filtrosIniciais);
   }
@@ -104,13 +93,9 @@ export function DashboardContent() {
 
       <DashboardFilters
         municipio={municipio}
-        setor={setor}
-        porte={porte}
-        natureza={natureza}
+        ano={ano}
         onMunicipioChange={setMunicipio}
-        onSetorChange={setSetor}
-        onPorteChange={setPorte}
-        onNaturezaChange={setNatureza}
+        onAnoChange={setAno}
         onAplicar={aplicarFiltros}
         onLimpar={limparFiltros}
       />
@@ -136,20 +121,21 @@ export function DashboardContent() {
             style: "currency",
             currency: "BRL",
           })}
-          descricao="valor relacionado"
+          descricao={`valor relacionado em ${filtrosAplicados.ano}`}
           icon={Landmark}
         />
 
         <MetricCard
           titulo="Participação das MPEs"
           valor="38%"
-          descricao="das despesas analisadas"
+          descricao={`das despesas analisadas em ${filtrosAplicados.ano}`}
           icon={Percent}
         />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartMunicipios empresas={empresasFiltradas} />
+
         <ChartSetores empresas={empresasFiltradas} />
       </div>
 

@@ -1,13 +1,13 @@
 "use client";
 
 import * as React from "react";
+
 import {
   Building2Icon,
   ChartNoAxesCombinedIcon,
   FileTextIcon,
   LayoutDashboardIcon,
   MapPinnedIcon,
-  Settings2Icon,
   StoreIcon,
 } from "lucide-react";
 
@@ -45,33 +45,23 @@ const data = {
     },
     {
       title: "Mapa",
-      url: "#",
+      url: "/mapa",
       icon: <MapPinnedIcon />,
-      disabled: true,
     },
     {
       title: "Análises",
-      url: "#",
+      url: "/analises",
       icon: <ChartNoAxesCombinedIcon />,
-      disabled: true,
     },
     {
       title: "Editais",
-      url: "#",
+      url: "/editais",
       icon: <FileTextIcon />,
-      disabled: true,
     },
     {
       title: "Relatórios",
-      url: "#",
+      url: "/relatorios",
       icon: <FileTextIcon />,
-      disabled: true,
-    },
-    {
-      title: "Configurações",
-      url: "#",
-      icon: <Settings2Icon />,
-      disabled: true,
     },
   ],
 };
