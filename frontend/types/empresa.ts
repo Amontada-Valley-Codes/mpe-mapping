@@ -10,4 +10,7 @@ export type Empresa = {
   porte: PorteEmpresa;
   naturezaDespesa: string;
   valorRelacionado: number;
+
+  latitude: number;
+  longitude: number;
 };
