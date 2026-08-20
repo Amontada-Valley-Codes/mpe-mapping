@@ -12,9 +12,27 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { municipiosDashboardMock } from "@/mocks/dashboard.mock";
+import type { Empresa } from "@/types/empresa";
 
-export function ChartMunicipios() {
+type ChartMunicipiosProps = {
+  empresas: Empresa[];
+};
+
+export function ChartMunicipios({ empresas }: ChartMunicipiosProps) {
+  const dados = Object.entries(
+    empresas.reduce<Record<string, number>>((acc, empresa) => {
+      acc[empresa.municipio] = (acc[empresa.municipio] ?? 0) + 1;
+
+      return acc;
+    }, {}),
+  )
+    .map(([municipio, total]) => ({
+      municipio,
+      total,
+    }))
+    .sort((a, b) => b.total - a.total)
+    .slice(0, 5);
+
   return (
     <Card>
       <CardHeader>
@@ -24,7 +42,7 @@ export function ChartMunicipios() {
       <CardContent>
         <div className="h-75 w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={municipiosDashboardMock}>
+            <BarChart data={dados}>
               <CartesianGrid vertical={false} strokeDasharray="3 3" />
 
               <XAxis
@@ -34,7 +52,12 @@ export function ChartMunicipios() {
                 fontSize={12}
               />
 
-              <YAxis tickLine={false} axisLine={false} fontSize={12} />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                fontSize={12}
+                allowDecimals={false}
+              />
 
               <Tooltip
                 cursor={{
