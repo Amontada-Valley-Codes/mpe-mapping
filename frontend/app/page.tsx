@@ -1,7 +1,4 @@
-
 "use client";
-
-
 
 import {
   ArrowRight,
@@ -32,7 +29,7 @@ export default function Home() {
                 ATLAS
               </p>
               <p className="mt-1 text-[10px] text-slate-500">
-                Inteligência para pequenos negócios
+                Transformando dados em oportunidades.
               </p>
             </div>
           </div>
@@ -41,28 +38,28 @@ export default function Home() {
           <nav className="hidden items-center gap-8 md:flex">
             <a
               href="#problema"
-              className="text-sm text-slate-400 transition hover:text-white"
+              className="text-sm text-slate-400 transition hover:text-white transition-all duration-200 hover:scale-105"
             >
               O problema
             </a>
 
             <a
               href="#solucao"
-              className="text-sm text-slate-400 transition hover:text-white"
+              className="text-sm text-slate-400 transition hover:text-white transition-all duration-200 hover:scale-105"
             >
               A solução
             </a>
 
             <a
               href="#como-funciona"
-              className="text-sm text-slate-400 transition hover:text-white"
+              className="text-sm text-slate-400 transition hover:text-white transition-all duration-200 hover:scale-105"
             >
               Como funciona
             </a>
           </nav>
 
           {/* CTA */}
-          <button className="group flex items-center gap-2 rounded-lg border border-[#26364c] bg-[#101a2a] px-4 py-2.5 text-sm font-medium text-white transition hover:border-[#3189ff] hover:bg-[#13233a]">
+          <button className="group flex items-center gap-2 rounded-lg border border-[#26364c] bg-[#101a2a] px-4 py-2.5 text-sm font-medium text-white transition hover:border-[#3189ff] hover:bg-[#13233a] transition-all duration-200 hover:scale-105">
             Acessar plataforma
             <ArrowRight
               size={15}
@@ -85,9 +82,9 @@ export default function Home() {
             </h1>
 
             <p className="mt-7 max-w-[570px] text-[17px] leading-8 text-slate-400">
-              Uma plataforma criada para simplificar a análise de gastos
-              públicos e ajudar o Sebrae a identificar oportunidades para
-              micro e pequenas empresas.
+              Uma plataforma que transforma dados públicos em inteligência, 
+              simplificando a análise de informações e revelando
+               oportunidades de mercado.
             </p>
 
             <div className="mt-9 flex flex-wrap items-center gap-4">
@@ -101,10 +98,13 @@ export default function Home() {
 
               <a
                 href="#como-funciona"
-                className="flex items-center gap-2 px-3 py-3 text-sm font-medium text-slate-400 transition hover:text-white"
+                className="group flex items-center gap-2 rounded-lg bg-[#1677ff] px-5 py-3 text-sm font-semibold text-white shadow-[0_8px_30px_rgba(22,119,255,0.18)] transition hover:bg-[#2683ff]"
               >
                 Como funciona
-                <ChevronRight size={15} />
+                <ArrowRight
+                  size={16}
+                  className="transition-transform group-hover:translate-x-1"
+                />
               </a>
             </div>
 
@@ -115,7 +115,7 @@ export default function Home() {
           <div className="relative">
             <div className="absolute -inset-10 rounded-full bg-[#126dff]/5 blur-3xl" />
 
-            <div className="relative overflow-hidden rounded-xl border border-[#233349] bg-[#0d1625] shadow-2xl shadow-black/30">
+            <div className="relative overflow-hidden rounded-xl border border-[#233349] bg-[#0d1625] shadow-2xl shadow-black/30 transition-all duration-200 hover:scale-105">
               {/* Fake browser/header */}
               <div className="flex h-12 items-center justify-between border-b border-[#1d2a3d] bg-[#0a1220] px-4">
                 <div className="flex items-center gap-2">
@@ -125,7 +125,7 @@ export default function Home() {
                 </div>
 
                 <div className="rounded-md border border-[#1b2a3d] bg-[#101a2a] px-3 py-1 text-[9px] text-slate-500">
-                  dashboard.sebrae
+                  dashboard
                 </div>
 
                 <div className="w-10" />
@@ -140,7 +140,7 @@ export default function Home() {
                       <Building2 size={12} />
                     </div>
                     <span className="text-[10px] font-semibold text-white">
-                      SEBRAE
+                      ATLAS
                     </span>
                   </div>
 
@@ -364,13 +364,16 @@ export default function Home() {
               </h2>
 
               <p className="mt-5 max-w-[500px] text-base leading-7 text-slate-400">
-                O Sebrae Compras Inteligentes centraliza informações e
+                O ATLAS centraliza informações e
                 simplifica a análise para que o agente consiga encontrar
                 padrões, empresas e oportunidades com muito mais agilidade.
               </p>
 
-              <button className="group mt-8 flex items-center gap-2 text-sm font-medium text-[#4b9aff] transition hover:text-white">
-                Conheça a plataforma
+              <button className="group flex items-center mt-9 gap-2 rounded-lg bg-[#1677ff] px-5 py-4 text-sm font-semibold text-white shadow-[0_8px_30px_rgba(22,119,255,0.18)] transition hover:bg-[#2683ff]">
+                <a className="text-sm text-white" href="#como-funciona">
+                  Conheça a plataforma  
+                </a>
+                
                 <ArrowRight
                   size={15}
                   className="transition-transform group-hover:translate-x-1"
@@ -403,7 +406,7 @@ export default function Home() {
               ].map(({ icon: Icon, title, text }) => (
                 <div
                   key={title}
-                  className="group flex items-center gap-4 rounded-lg border border-[#1e2d41] bg-[#0d1727] p-4 transition hover:border-[#2b78cf] hover:bg-[#101d30]"
+                  className="group flex items-center gap-4 rounded-lg border border-[#1e2d41] bg-[#0d1727] p-4 transition hover:border-[#2b78cf] hover:bg-[#101d30] transition-all duration-200 hover:scale-105"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-[#203553] bg-[#0c1c31]">
                     <Icon size={18} className="text-[#3189ff]" />
@@ -488,7 +491,7 @@ export default function Home() {
       <section className="py-28">
         <div className="mx-auto max-w-[900px] px-6 text-center">
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-[#3189ff]">
-            Sebrae Compras Inteligentes
+            ATLAS
           </p>
 
           <h2 className="mx-auto mt-5 max-w-[700px] text-4xl font-semibold tracking-[-0.04em] text-white md:text-5xl">
@@ -520,7 +523,7 @@ export default function Home() {
 
             <div>
               <p className="text-xs font-semibold text-white">
-                SEBRAE Compras Inteligentes
+                ATLAS
               </p>
               <p className="mt-1 text-[10px] text-slate-600">
                 Inteligência para pequenos negócios
