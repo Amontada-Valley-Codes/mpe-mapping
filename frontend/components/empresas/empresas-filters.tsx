@@ -17,11 +17,13 @@ type EmpresasFiltersProps = {
   municipio: string;
   setor: string;
   porte: string;
+  natureza: string;
 
   onBuscaChange: (value: string) => void;
   onMunicipioChange: (value: string) => void;
   onSetorChange: (value: string) => void;
   onPorteChange: (value: string) => void;
+  onNaturezaChange: (value: string) => void;
   onLimpar: () => void;
 };
 
@@ -30,10 +32,12 @@ export function EmpresasFilters({
   municipio,
   setor,
   porte,
+  natureza,
   onBuscaChange,
   onMunicipioChange,
   onSetorChange,
   onPorteChange,
+  onNaturezaChange,
   onLimpar,
 }: EmpresasFiltersProps) {
   return (
@@ -51,7 +55,7 @@ export function EmpresasFilters({
       </div>
 
       {/* Filtros */}
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto]">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_1.5fr_auto]">
         {/* Município */}
         <Select
           value={municipio}
@@ -73,6 +77,14 @@ export function EmpresasFilters({
             <SelectItem value="Caucaia">Caucaia</SelectItem>
 
             <SelectItem value="Maracanaú">Maracanaú</SelectItem>
+
+            <SelectItem value="Crato">Crato</SelectItem>
+
+            <SelectItem value="Quixadá">Quixadá</SelectItem>
+
+            <SelectItem value="Iguatu">Iguatu</SelectItem>
+
+            <SelectItem value="Aquiraz">Aquiraz</SelectItem>
           </SelectContent>
         </Select>
 
@@ -118,7 +130,49 @@ export function EmpresasFilters({
           </SelectContent>
         </Select>
 
-        {/* Limpar filtros */}
+        {/* Natureza da Despesa */}
+        <Select
+          value={natureza}
+          onValueChange={(value) => onNaturezaChange(value ?? "todas")}
+        >
+          <SelectTrigger className="w-full">
+            <SelectValue placeholder="Natureza da despesa" />
+          </SelectTrigger>
+
+          <SelectContent>
+            <SelectItem value="todas">Todas as naturezas</SelectItem>
+
+            <SelectItem value="Outros Serviços de Terceiros - Pessoa Jurídica">
+              Outros Serviços de Terceiros - PJ
+            </SelectItem>
+
+            <SelectItem value="Material de Consumo">
+              Material de Consumo
+            </SelectItem>
+
+            <SelectItem value="Obras e Instalações">
+              Obras e Instalações
+            </SelectItem>
+
+            <SelectItem value="Equipamentos e Material Permanente">
+              Equipamentos e Material Permanente
+            </SelectItem>
+
+            <SelectItem value="Material, Bem ou Serviço para Distribuição Gratuita">
+              Material, Bem ou Serviço para Distribuição Gratuita
+            </SelectItem>
+
+            <SelectItem value="Serviços de TIC - Pessoa Jurídica">
+              Serviços de TIC - PJ
+            </SelectItem>
+
+            <SelectItem value="Serviços de Consultoria">
+              Serviços de Consultoria
+            </SelectItem>
+          </SelectContent>
+        </Select>
+
+        {/* Limpar */}
         <Button variant="outline" onClick={onLimpar}>
           <X className="size-4" />
           Limpar filtros

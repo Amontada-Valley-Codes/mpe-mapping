@@ -13,9 +13,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import { empresasMock } from "@/mocks/empresas.mock";
+import type { Empresa } from "@/types/empresa";
 
-export function RecentCompanies() {
+type RecentCompaniesProps = {
+  empresas: Empresa[];
+};
+
+export function RecentCompanies({ empresas }: RecentCompaniesProps) {
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between">
@@ -47,36 +51,57 @@ export function RecentCompanies() {
             </TableHeader>
 
             <TableBody>
-              {empresasMock.slice(0, 5).map((empresa) => (
-                <TableRow key={empresa.id}>
-                  <TableCell className="font-medium">
-                    {empresa.razaoSocial}
-                  </TableCell>
+              {empresas.length > 0 ? (
+                empresas.slice(0, 5).map((empresa) => (
+                  <TableRow key={empresa.id}>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {empresa.nomeFantasia}
+                        </span>
 
-                  <TableCell>{empresa.municipio}</TableCell>
+                        <span className="text-xs text-muted-foreground">
+                          {empresa.razaoSocial}
+                        </span>
+                      </div>
+                    </TableCell>
 
-                  <TableCell>{empresa.setor}</TableCell>
+                    <TableCell>{empresa.municipio}</TableCell>
 
-                  <TableCell>
-                    <Badge
-                      variant={empresa.porte === "ME" ? "secondary" : "outline"}
-                    >
-                      {empresa.porte}
-                    </Badge>
-                  </TableCell>
+                    <TableCell>{empresa.setor}</TableCell>
 
-                  <TableCell className="max-w-65 truncate">
-                    {empresa.naturezaDespesa}
-                  </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          empresa.porte === "ME" ? "secondary" : "outline"
+                        }
+                      >
+                        {empresa.porte}
+                      </Badge>
+                    </TableCell>
 
-                  <TableCell className="text-right font-medium">
-                    {empresa.valorRelacionado.toLocaleString("pt-BR", {
-                      style: "currency",
-                      currency: "BRL",
-                    })}
+                    <TableCell className="max-w-65 truncate">
+                      {empresa.naturezaDespesa}
+                    </TableCell>
+
+                    <TableCell className="text-right font-medium">
+                      {empresa.valorRelacionado.toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </TableCell>
+                  </TableRow>
+                ))
+              ) : (
+                <TableRow>
+                  <TableCell
+                    colSpan={6}
+                    className="h-32 text-center text-muted-foreground"
+                  >
+                    Nenhuma empresa encontrada para os filtros selecionados.
                   </TableCell>
                 </TableRow>
-              ))}
+              )}
             </TableBody>
           </Table>
         </div>
