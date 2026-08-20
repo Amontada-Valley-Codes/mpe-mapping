@@ -49,54 +49,56 @@ export function EmpresaOportunidadesContent() {
 
   return (
     <>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-5">
+        {/* CABEÇALHO */}
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Oportunidades</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Oportunidades</h1>
 
           <p className="mt-1 text-sm text-muted-foreground">
             Editais selecionados de acordo com o perfil da sua empresa.
           </p>
         </div>
 
-        <div className="grid gap-4 md:grid-cols-3">
+        {/* INDICADORES */}
+        <div className="grid gap-3 md:grid-cols-3">
           <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Target className="size-5" />
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Target className="size-4" />
               </div>
 
               <div>
-                <p className="text-sm text-muted-foreground">Oportunidades</p>
+                <p className="text-xs text-muted-foreground">Oportunidades</p>
 
-                <p className="text-2xl font-bold">{oportunidades.length}</p>
+                <p className="text-xl font-bold">{oportunidades.length}</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <CheckCircle2 className="size-5" />
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <CheckCircle2 className="size-4" />
               </div>
 
               <div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Melhor compatibilidade
                 </p>
 
-                <p className="text-2xl font-bold">{melhorCompatibilidade}%</p>
+                <p className="text-xl font-bold">{melhorCompatibilidade}%</p>
               </div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardContent className="flex items-center gap-4 p-5">
-              <div className="flex size-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <WalletCards className="size-5" />
+            <CardContent className="flex items-center gap-3 p-4">
+              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <WalletCards className="size-4" />
               </div>
 
               <div>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
                   Valor disponível
                 </p>
 
@@ -104,6 +106,7 @@ export function EmpresaOportunidadesContent() {
                   {valorTotal.toLocaleString("pt-BR", {
                     style: "currency",
                     currency: "BRL",
+                    maximumFractionDigits: 0,
                   })}
                 </p>
               </div>
@@ -111,65 +114,65 @@ export function EmpresaOportunidadesContent() {
           </Card>
         </div>
 
+        {/* LISTA */}
         <div>
-          <div className="mb-4">
-            <h2 className="font-semibold">Recomendadas para sua empresa</h2>
+          <div className="mb-3  ">
+            <h2 className="font-semibold text-3xl">Recomendadas para sua empresa</h2>
 
-            <p className="mt-1 text-sm text-muted-foreground">
-              A compatibilidade considera localização, setor, porte e natureza
-              da oportunidade.
+            <p className="text-sm text-muted-foreground">
+              Oportunidades com maior compatibilidade com o seu perfil.
             </p>
           </div>
 
           {oportunidades.length > 0 ? (
-            <div className="grid gap-4 xl:grid-cols-2">
+            <div className="grid gap-3 xl:grid-cols-2">
               {oportunidades.map((oportunidade) => (
                 <Card
                   key={oportunidade.id}
                   className="transition-colors hover:border-primary/40"
                 >
-                  <CardHeader>
+                  <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <CardTitle className="text-base leading-6">
+                        <CardTitle className="truncate text-2xl">
                           {oportunidade.titulo}
                         </CardTitle>
 
-                        <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                          <Landmark className="size-4 shrink-0" />
+                        <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                          <Landmark className="size-3.5 shrink-0" />
 
                           <span className="truncate">{oportunidade.orgao}</span>
                         </div>
                       </div>
 
-                      <Badge>
-                        {oportunidade.compatibilidade ?? 0}% compatível
+                      <Badge className="shrink-0">
+                        {oportunidade.compatibilidade ?? 0}%
                       </Badge>
                     </div>
                   </CardHeader>
 
-                  <CardContent className="space-y-4">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div className="rounded-lg border p-3">
-                        <p className="text-xs text-muted-foreground">
-                          Município
-                        </p>
+                  <CardContent className="space-y-3">
+                    {/* INFORMAÇÕES PRINCIPAIS */}
+                    <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+                      <div className="flex items-center gap-1.5">
+                        <MapPin className="size-4 text-primary" />
 
-                        <div className="mt-1 flex items-center gap-2">
-                          <MapPin className="size-4 text-primary" />
-
-                          <span className="text-sm font-medium">
-                            {oportunidade.municipio}
-                          </span>
-                        </div>
+                        <span>{oportunidade.municipio}</span>
                       </div>
 
-                      <div className="rounded-lg border p-3">
-                        <p className="text-xs text-muted-foreground">
-                          Valor estimado
-                        </p>
+                      <div className="flex items-center gap-1.5">
+                        <FileText className="size-4 text-primary" />
 
-                        <div className="mt-1 flex items-center gap-2">
+                        <span className="max-w-56 truncate">
+                          {oportunidade.categoria}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* VALOR E PRAZO */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+                      <div className="flex flex-wrap gap-x-5 gap-y-2">
+                        <div className="flex items-center gap-1.5">
                           <WalletCards className="size-4 text-primary" />
 
                           <span className="text-sm font-semibold">
@@ -182,25 +185,12 @@ export function EmpresaOportunidadesContent() {
                             )}
                           </span>
                         </div>
-                      </div>
-                    </div>
 
-                    <div className="rounded-lg border p-3">
-                      <p className="text-xs text-muted-foreground">Categoria</p>
+                        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                          <CalendarDays className="size-4" />
 
-                      <div className="mt-1 flex items-center gap-2">
-                        <FileText className="size-4 text-primary" />
-
-                        <span className="text-sm font-medium">
-                          {oportunidade.categoria}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
-                      <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                        <CalendarDays className="size-4" />
-                        Prazo: {oportunidade.prazoEntrega}
+                          <span>{oportunidade.prazoEntrega}</span>
+                        </div>
                       </div>
 
                       <Button
@@ -208,7 +198,7 @@ export function EmpresaOportunidadesContent() {
                         size="sm"
                         onClick={() => setOportunidadeSelecionada(oportunidade)}
                       >
-                        Ver oportunidade
+                        Ver detalhes
                       </Button>
                     </div>
                   </CardContent>
@@ -217,14 +207,13 @@ export function EmpresaOportunidadesContent() {
             </div>
           ) : (
             <Card>
-              <CardContent className="flex min-h-48 flex-col items-center justify-center">
+              <CardContent className="flex min-h-40 flex-col items-center justify-center">
                 <FileText className="mb-3 size-8 text-muted-foreground" />
 
                 <p className="font-medium">Nenhuma oportunidade encontrada</p>
 
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Não existem editais compatíveis com o perfil da empresa no
-                  momento.
+                  Não existem editais compatíveis no momento.
                 </p>
               </CardContent>
             </Card>

@@ -14,8 +14,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 export function ConfiguracoesContent() {
-  const [nome, setNome] = useState("Analista Sebrae");
-  const [email, setEmail] = useState("sebrae.ce");
+  const [nome, setNome] = useState("Analista Atlas");
+  const [email, setEmail] = useState("atlas.ce");
   const [notificacoes, setNotificacoes] = useState(true);
 
   function salvarConfiguracoes() {

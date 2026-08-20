@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Download, FileText } from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Loader2 } from "lucide-react";
+
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
+import * as XLSX from "xlsx";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -28,6 +32,10 @@ type RelatorioConfigProps = {
   tipoRelatorio: string | null;
 };
 
+type FormatoRelatorio = "xlsx" | "pdf";
+
+type LinhaRelatorio = Record<string, string | number>;
+
 export function RelatorioConfig({
   open,
   onOpenChange,
@@ -36,31 +44,12 @@ export function RelatorioConfig({
   const [municipio, setMunicipio] = useState("todos");
   const [setor, setSetor] = useState("todos");
   const [porte, setPorte] = useState("todos");
-  const [formato, setFormato] = useState("csv");
+  const [formato, setFormato] = useState<FormatoRelatorio>("xlsx");
 
-  function baixarCSV(conteudo: string, nomeArquivo: string) {
-    const blob = new Blob(["\uFEFF" + conteudo], {
-      type: "text/csv;charset=utf-8;",
-    });
+  const [gerando, setGerando] = useState(false);
 
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-
-    link.href = url;
-    link.download = nomeArquivo;
-
-    document.body.appendChild(link);
-
-    link.click();
-
-    document.body.removeChild(link);
-
-    URL.revokeObjectURL(url);
-  }
-
-  function gerarRelatorioEmpresas() {
-    const empresasFiltradas = empresasMock.filter((empresa) => {
+  function obterEmpresasFiltradas() {
+    return empresasMock.filter((empresa) => {
       const municipioValido =
         municipio === "todos" || empresa.municipio === municipio;
 
@@ -70,270 +59,270 @@ export function RelatorioConfig({
 
       return municipioValido && setorValido && porteValido;
     });
-
-    const cabecalho = [
-      "Nome Fantasia",
-      "Razão Social",
-      "CNPJ",
-      "Município",
-      "Setor",
-      "Porte",
-      "Natureza da Despesa",
-      "Valor Relacionado",
-    ];
-
-    const linhas = empresasFiltradas.map((empresa) => [
-      empresa.nomeFantasia,
-      empresa.razaoSocial,
-      empresa.cnpj,
-      empresa.municipio,
-      empresa.setor,
-      empresa.porte,
-      empresa.naturezaDespesa,
-      empresa.valorRelacionado.toFixed(2),
-    ]);
-
-    const csv = [cabecalho, ...linhas]
-      .map((linha) =>
-        linha
-          .map((valor) => `"${String(valor).replaceAll('"', '""')}"`)
-          .join(";"),
-      )
-      .join("\n");
-
-    baixarCSV(csv, "relatorio-empresas.csv");
   }
 
-  function gerarRelatorioMunicipios() {
-    const empresasFiltradas = empresasMock.filter((empresa) => {
-      const municipioValido =
-        municipio === "todos" || empresa.municipio === municipio;
-
-      const setorValido = setor === "todos" || empresa.setor === setor;
-
-      const porteValido = porte === "todos" || empresa.porte === porte;
-
-      return municipioValido && setorValido && porteValido;
-    });
-
-    const agrupado = empresasFiltradas.reduce<
-      Record<
-        string,
-        {
-          quantidade: number;
-          valor: number;
-        }
-      >
-    >((acc, empresa) => {
-      if (!acc[empresa.municipio]) {
-        acc[empresa.municipio] = {
-          quantidade: 0,
-          valor: 0,
-        };
-      }
-
-      acc[empresa.municipio].quantidade += 1;
-      acc[empresa.municipio].valor += empresa.valorRelacionado;
-
-      return acc;
-    }, {});
-
-    const cabecalho = [
-      "Município",
-      "Quantidade de Empresas",
-      "Valor Relacionado",
-    ];
-
-    const linhas = Object.entries(agrupado).map(([nomeMunicipio, dados]) => [
-      nomeMunicipio,
-      dados.quantidade,
-      dados.valor.toFixed(2),
-    ]);
-
-    const csv = [cabecalho, ...linhas]
-      .map((linha) =>
-        linha
-          .map((valor) => `"${String(valor).replaceAll('"', '""')}"`)
-          .join(";"),
-      )
-      .join("\n");
-
-    baixarCSV(csv, "relatorio-municipios.csv");
-  }
-
-  function gerarRelatorioSetores() {
-    const empresasFiltradas = empresasMock.filter((empresa) => {
-      const municipioValido =
-        municipio === "todos" || empresa.municipio === municipio;
-
-      const setorValido = setor === "todos" || empresa.setor === setor;
-
-      const porteValido = porte === "todos" || empresa.porte === porte;
-
-      return municipioValido && setorValido && porteValido;
-    });
-
-    const agrupado = empresasFiltradas.reduce<
-      Record<
-        string,
-        {
-          quantidade: number;
-          valor: number;
-        }
-      >
-    >((acc, empresa) => {
-      if (!acc[empresa.setor]) {
-        acc[empresa.setor] = {
-          quantidade: 0,
-          valor: 0,
-        };
-      }
-
-      acc[empresa.setor].quantidade += 1;
-      acc[empresa.setor].valor += empresa.valorRelacionado;
-
-      return acc;
-    }, {});
-
-    const cabecalho = ["Setor", "Quantidade de Empresas", "Valor Relacionado"];
-
-    const linhas = Object.entries(agrupado).map(([nomeSetor, dados]) => [
-      nomeSetor,
-      dados.quantidade,
-      dados.valor.toFixed(2),
-    ]);
-
-    const csv = [cabecalho, ...linhas]
-      .map((linha) =>
-        linha
-          .map((valor) => `"${String(valor).replaceAll('"', '""')}"`)
-          .join(";"),
-      )
-      .join("\n");
-
-    baixarCSV(csv, "relatorio-setores.csv");
-  }
-
-  function gerarRelatorioDespesas() {
-    const empresasFiltradas = empresasMock.filter((empresa) => {
-      const municipioValido =
-        municipio === "todos" || empresa.municipio === municipio;
-
-      const setorValido = setor === "todos" || empresa.setor === setor;
-
-      const porteValido = porte === "todos" || empresa.porte === porte;
-
-      return municipioValido && setorValido && porteValido;
-    });
-
-    const agrupado = empresasFiltradas.reduce<
-      Record<
-        string,
-        {
-          quantidade: number;
-          valor: number;
-        }
-      >
-    >((acc, empresa) => {
-      if (!acc[empresa.naturezaDespesa]) {
-        acc[empresa.naturezaDespesa] = {
-          quantidade: 0,
-          valor: 0,
-        };
-      }
-
-      acc[empresa.naturezaDespesa].quantidade += 1;
-      acc[empresa.naturezaDespesa].valor += empresa.valorRelacionado;
-
-      return acc;
-    }, {});
-
-    const cabecalho = [
-      "Natureza da Despesa",
-      "Quantidade de Empresas",
-      "Valor Relacionado",
-    ];
-
-    const linhas = Object.entries(agrupado).map(([natureza, dados]) => [
-      natureza,
-      dados.quantidade,
-      dados.valor.toFixed(2),
-    ]);
-
-    const csv = [cabecalho, ...linhas]
-      .map((linha) =>
-        linha
-          .map((valor) => `"${String(valor).replaceAll('"', '""')}"`)
-          .join(";"),
-      )
-      .join("\n");
-
-    baixarCSV(csv, "relatorio-despesas.csv");
-  }
-
-  function gerarRelatorioEditais() {
-    const editaisFiltrados = editaisMock.filter((edital) => {
-      return municipio === "todos" || edital.municipio === municipio;
-    });
-
-    const cabecalho = [
-      "Título",
-      "Órgão",
-      "Município",
-      "Modalidade",
-      "Categoria",
-      "Status",
-      "Valor Estimado",
-      "Publicado em",
-      "Prazo",
-    ];
-
-    const linhas = editaisFiltrados.map((edital) => [
-      edital.titulo,
-      edital.orgao,
-      edital.municipio,
-      edital.modalidade,
-      edital.categoria,
-      edital.status,
-      edital.valorEstimado.toFixed(2),
-      edital.publicadoEm,
-      edital.prazoEntrega,
-    ]);
-
-    const csv = [cabecalho, ...linhas]
-      .map((linha) =>
-        linha
-          .map((valor) => `"${String(valor).replaceAll('"', '""')}"`)
-          .join(";"),
-      )
-      .join("\n");
-
-    baixarCSV(csv, "relatorio-editais.csv");
-  }
-
-  function gerarRelatorio() {
-    if (formato !== "csv") {
-      return;
-    }
+  function obterDadosRelatorio(): LinhaRelatorio[] {
+    const empresas = obterEmpresasFiltradas();
 
     if (tipoRelatorio === "Relatório de empresas") {
-      gerarRelatorioEmpresas();
+      return empresas.map((empresa) => ({
+        "Nome Fantasia": empresa.nomeFantasia,
+        "Razão Social": empresa.razaoSocial,
+        CNPJ: empresa.cnpj,
+        Município: empresa.municipio,
+        Setor: empresa.setor,
+        Porte: empresa.porte,
+        "Natureza da Despesa": empresa.naturezaDespesa,
+        "Valor Relacionado": empresa.valorRelacionado,
+      }));
     }
 
     if (tipoRelatorio === "Relatório por municípios") {
-      gerarRelatorioMunicipios();
+      const agrupado = empresas.reduce<
+        Record<
+          string,
+          {
+            quantidade: number;
+            valor: number;
+          }
+        >
+      >((acc, empresa) => {
+        if (!acc[empresa.municipio]) {
+          acc[empresa.municipio] = {
+            quantidade: 0,
+            valor: 0,
+          };
+        }
+
+        acc[empresa.municipio].quantidade += 1;
+        acc[empresa.municipio].valor += empresa.valorRelacionado;
+
+        return acc;
+      }, {});
+
+      return Object.entries(agrupado).map(([nomeMunicipio, dados]) => ({
+        Município: nomeMunicipio,
+        Empresas: dados.quantidade,
+        "Valor Relacionado": dados.valor,
+      }));
     }
 
     if (tipoRelatorio === "Relatório por setores") {
-      gerarRelatorioSetores();
+      const agrupado = empresas.reduce<
+        Record<
+          string,
+          {
+            quantidade: number;
+            valor: number;
+          }
+        >
+      >((acc, empresa) => {
+        if (!acc[empresa.setor]) {
+          acc[empresa.setor] = {
+            quantidade: 0,
+            valor: 0,
+          };
+        }
+
+        acc[empresa.setor].quantidade += 1;
+        acc[empresa.setor].valor += empresa.valorRelacionado;
+
+        return acc;
+      }, {});
+
+      return Object.entries(agrupado).map(([nomeSetor, dados]) => ({
+        Setor: nomeSetor,
+        Empresas: dados.quantidade,
+        "Valor Relacionado": dados.valor,
+      }));
     }
 
     if (tipoRelatorio === "Relatório de despesas") {
-      gerarRelatorioDespesas();
+      const agrupado = empresas.reduce<
+        Record<
+          string,
+          {
+            quantidade: number;
+            valor: number;
+          }
+        >
+      >((acc, empresa) => {
+        const natureza = empresa.naturezaDespesa;
+
+        if (!acc[natureza]) {
+          acc[natureza] = {
+            quantidade: 0,
+            valor: 0,
+          };
+        }
+
+        acc[natureza].quantidade += 1;
+        acc[natureza].valor += empresa.valorRelacionado;
+
+        return acc;
+      }, {});
+
+      return Object.entries(agrupado).map(([natureza, dados]) => ({
+        "Natureza da Despesa": natureza,
+        Empresas: dados.quantidade,
+        "Valor Relacionado": dados.valor,
+      }));
     }
 
     if (tipoRelatorio === "Relatório de editais") {
-      gerarRelatorioEditais();
+      return editaisMock
+        .filter((edital) => {
+          return municipio === "todos" || edital.municipio === municipio;
+        })
+        .map((edital) => ({
+          Título: edital.titulo,
+          Órgão: edital.orgao,
+          Município: edital.municipio,
+          Modalidade: edital.modalidade,
+          Categoria: edital.categoria,
+          Status: edital.status,
+          "Valor Estimado": edital.valorEstimado,
+          "Publicado em": edital.publicadoEm,
+          Prazo: edital.prazoEntrega,
+        }));
+    }
+
+    return [];
+  }
+
+  function nomeArquivo() {
+    if (tipoRelatorio === "Relatório de empresas") {
+      return "relatorio-empresas";
+    }
+
+    if (tipoRelatorio === "Relatório por municípios") {
+      return "relatorio-municipios";
+    }
+
+    if (tipoRelatorio === "Relatório por setores") {
+      return "relatorio-setores";
+    }
+
+    if (tipoRelatorio === "Relatório de despesas") {
+      return "relatorio-despesas";
+    }
+
+    if (tipoRelatorio === "Relatório de editais") {
+      return "relatorio-editais";
+    }
+
+    return "relatorio";
+  }
+
+  function gerarExcel(dados: LinhaRelatorio[]) {
+    const worksheet = XLSX.utils.json_to_sheet(dados);
+
+    const workbook = XLSX.utils.book_new();
+
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Relatório");
+
+    XLSX.writeFile(workbook, `${nomeArquivo()}.xlsx`);
+  }
+
+  function formatarValorPDF(chave: string, valor: string | number) {
+    if (typeof valor === "number" && chave.toLowerCase().includes("valor")) {
+      return valor.toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL",
+      });
+    }
+
+    return String(valor);
+  }
+
+  function gerarPDF(dados: LinhaRelatorio[]) {
+    const documento = new jsPDF({
+      orientation: "landscape",
+    });
+
+    documento.setFontSize(18);
+
+    documento.text(tipoRelatorio ?? "Relatório", 14, 18);
+
+    documento.setFontSize(9);
+
+    documento.text(
+      `Município: ${municipio === "todos" ? "Todos" : municipio}`,
+      14,
+      27,
+    );
+
+    documento.text(`Setor: ${setor === "todos" ? "Todos" : setor}`, 14, 33);
+
+    documento.text(`Porte: ${porte === "todos" ? "Todos" : porte}`, 14, 39);
+
+    if (dados.length === 0) {
+      documento.setFontSize(12);
+
+      documento.text(
+        "Nenhum dado encontrado para os filtros selecionados.",
+        14,
+        52,
+      );
+
+      documento.save(`${nomeArquivo()}.pdf`);
+
+      return;
+    }
+
+    const colunas = Object.keys(dados[0]);
+
+    const linhas = dados.map((item) =>
+      colunas.map((coluna) => formatarValorPDF(coluna, item[coluna])),
+    );
+
+    autoTable(documento, {
+      startY: 47,
+      head: [colunas],
+      body: linhas,
+      styles: {
+        fontSize: 7,
+        cellPadding: 2,
+      },
+      headStyles: {
+        fontStyle: "bold",
+      },
+    });
+
+    documento.save(`${nomeArquivo()}.pdf`);
+  }
+
+  async function gerarRelatorio() {
+    if (!tipoRelatorio) {
+      return;
+    }
+
+    try {
+      setGerando(true);
+
+      const dados = obterDadosRelatorio();
+
+      if (dados.length === 0) {
+        alert("Nenhum dado encontrado para os filtros selecionados.");
+
+        return;
+      }
+
+      if (formato === "xlsx") {
+        gerarExcel(dados);
+      }
+
+      if (formato === "pdf") {
+        gerarPDF(dados);
+      }
+
+      onOpenChange(false);
+    } catch (error) {
+      console.error(error);
+
+      alert("Não foi possível gerar o relatório.");
+    } finally {
+      setGerando(false);
     }
   }
 
@@ -383,12 +372,17 @@ export function RelatorioConfig({
 
                 <SelectContent>
                   <SelectItem value="todos">Todos os municípios</SelectItem>
+
                   <SelectItem value="Fortaleza">Fortaleza</SelectItem>
+
                   <SelectItem value="Sobral">Sobral</SelectItem>
+
                   <SelectItem value="Juazeiro do Norte">
                     Juazeiro do Norte
                   </SelectItem>
+
                   <SelectItem value="Caucaia">Caucaia</SelectItem>
+
                   <SelectItem value="Maracanaú">Maracanaú</SelectItem>
                 </SelectContent>
               </Select>
@@ -409,10 +403,15 @@ export function RelatorioConfig({
 
                 <SelectContent>
                   <SelectItem value="todos">Todos os setores</SelectItem>
+
                   <SelectItem value="Comércio">Comércio</SelectItem>
+
                   <SelectItem value="Serviços">Serviços</SelectItem>
+
                   <SelectItem value="Tecnologia">Tecnologia</SelectItem>
+
                   <SelectItem value="Alimentação">Alimentação</SelectItem>
+
                   <SelectItem value="Construção">Construção</SelectItem>
                 </SelectContent>
               </Select>
@@ -433,7 +432,9 @@ export function RelatorioConfig({
 
                 <SelectContent>
                   <SelectItem value="todos">Todos os portes</SelectItem>
+
                   <SelectItem value="ME">ME</SelectItem>
+
                   <SelectItem value="EPP">EPP</SelectItem>
                 </SelectContent>
               </Select>
@@ -446,17 +447,29 @@ export function RelatorioConfig({
 
               <Select
                 value={formato}
-                onValueChange={(value) => setFormato(value ?? "csv")}
+                onValueChange={(value) => {
+                  if (value === "xlsx" || value === "pdf") {
+                    setFormato(value);
+                  }
+                }}
               >
                 <SelectTrigger className="w-full">
                   <SelectValue placeholder="Formato" />
                 </SelectTrigger>
 
                 <SelectContent>
-                  <SelectItem value="csv">CSV</SelectItem>
+                  <SelectItem value="xlsx">
+                    <div className="flex items-center gap-2">
+                      <FileSpreadsheet className="size-4" />
+                      Excel (.xlsx)
+                    </div>
+                  </SelectItem>
 
-                  <SelectItem value="pdf" disabled>
-                    PDF — em breve
+                  <SelectItem value="pdf">
+                    <div className="flex items-center gap-2">
+                      <FileText className="size-4" />
+                      PDF
+                    </div>
                   </SelectItem>
                 </SelectContent>
               </Select>
@@ -464,13 +477,26 @@ export function RelatorioConfig({
           </div>
 
           <div className="flex justify-end gap-3 border-t pt-4">
-            <Button variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              variant="outline"
+              disabled={gerando}
+              onClick={() => onOpenChange(false)}
+            >
               Cancelar
             </Button>
 
-            <Button onClick={gerarRelatorio}>
-              <Download className="size-4" />
-              Gerar relatório
+            <Button disabled={gerando} onClick={gerarRelatorio}>
+              {gerando ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" />
+                  Gerando...
+                </>
+              ) : (
+                <>
+                  <Download className="size-4" />
+                  Gerar relatório
+                </>
+              )}
             </Button>
           </div>
         </div>

@@ -1,26 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Building2,
-  CalendarDays,
-  Eye,
-  FileText,
-  Landmark,
-  MapPin,
-  WalletCards,
-} from "lucide-react";
+import { Building2, Eye, FileText, Landmark, MapPin } from "lucide-react";
 
 import { EditalDetails } from "@/components/editais/edital-details";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 
 import type { Edital } from "@/types/edital";
 
@@ -48,7 +35,7 @@ export function EditaisList({ editais }: EditaisListProps) {
   if (editais.length === 0) {
     return (
       <Card>
-        <CardContent className="flex min-h-56 flex-col items-center justify-center gap-3">
+        <CardContent className="flex min-h-48 flex-col items-center justify-center gap-3 p-6">
           <FileText className="size-8 text-muted-foreground" />
 
           <div className="text-center">
@@ -65,21 +52,22 @@ export function EditaisList({ editais }: EditaisListProps) {
 
   return (
     <>
-      <div className="grid gap-4 xl:grid-cols-2">
+      <div className="grid gap-3 xl:grid-cols-2">
         {editais.map((edital) => (
           <Card
             key={edital.id}
             className="transition-colors hover:border-primary/40"
           >
-            <CardHeader>
-              <div className="flex items-start justify-between gap-4">
+            <CardContent className="space-y-4 p-4">
+              {/* Cabeçalho */}
+              <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <CardTitle className="text-base leading-6">
+                  <h3 className="truncate text-2xl font-semibold">
                     {edital.titulo}
-                  </CardTitle>
+                  </h3>
 
-                  <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
-                    <Landmark className="size-4 shrink-0" />
+                  <div className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <Landmark className="size-3.5 shrink-0" />
 
                     <span className="truncate">{edital.orgao}</span>
                   </div>
@@ -87,98 +75,71 @@ export function EditaisList({ editais }: EditaisListProps) {
 
                 <Badge
                   variant={getStatusVariant(edital.status)}
-                  className="shrink-0"
+                  className="shrink-0 text-xs"
                 >
                   {edital.status}
                 </Badge>
               </div>
-            </CardHeader>
 
-            <CardContent className="space-y-5">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Município</p>
+              {/* Informações principais */}
+              <div className="flex flex-wrap gap-x-5 gap-y-2 text-xs">
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="size-3.5 text-primary" />
 
-                  <div className="mt-1 flex items-center gap-2">
-                    <MapPin className="size-4 text-primary" />
-
-                    <span className="text-sm font-medium">
-                      {edital.municipio}
-                    </span>
-                  </div>
+                  <span className="font-medium">{edital.municipio}</span>
                 </div>
 
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Modalidade</p>
+                <div className="flex items-center gap-1.5">
+                  <Building2 className="size-3.5 text-primary" />
 
-                  <div className="mt-1 flex items-center gap-2">
-                    <Building2 className="size-4 text-primary" />
+                  <span className="font-medium">{edital.modalidade}</span>
+                </div>
 
-                    <span className="text-sm font-medium">
-                      {edital.modalidade}
-                    </span>
-                  </div>
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <FileText className="size-3.5 shrink-0" />
+
+                  <span className="truncate">{edital.categoria}</span>  
                 </div>
               </div>
 
-              <div className="rounded-lg border p-3">
-                <p className="text-xs text-muted-foreground">
-                  Categoria / Natureza da despesa
-                </p>
+              {/* Rodapé */}
+              <div className="flex flex-wrap items-end justify-between gap-4 border-t pt-3">
+                <div className="flex flex-wrap gap-x-6 gap-y-2">
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Valor estimado
+                    </p>
 
-                <p className="mt-1 text-sm font-medium">{edital.categoria}</p>
-              </div>
-
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">
-                    Valor estimado
-                  </p>
-
-                  <div className="mt-1 flex items-center gap-2">
-                    <WalletCards className="size-4 text-primary" />
-
-                    <span className="text-sm font-semibold">
+                    <p className="text-sm font-semibold">
                       {edital.valorEstimado.toLocaleString("pt-BR", {
                         style: "currency",
                         currency: "BRL",
                       })}
-                    </span>
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">
+                      Publicado
+                    </p>
+
+                    <p className="text-xs font-medium">{edital.publicadoEm}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-[11px] text-muted-foreground">Prazo</p>
+
+                    <p className="text-xs font-medium">{edital.prazoEntrega}</p>
                   </div>
                 </div>
 
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Publicado em</p>
-
-                  <div className="mt-1 flex items-center gap-2">
-                    <CalendarDays className="size-4 text-primary" />
-
-                    <span className="text-sm font-medium">
-                      {edital.publicadoEm}
-                    </span>
-                  </div>
-                </div>
-
-                <div className="rounded-lg border p-3">
-                  <p className="text-xs text-muted-foreground">Prazo</p>
-
-                  <div className="mt-1 flex items-center gap-2">
-                    <CalendarDays className="size-4 text-primary" />
-
-                    <span className="text-sm font-medium">
-                      {edital.prazoEntrega}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex justify-end border-t pt-4">
                 <Button
                   variant="outline"
+                  size="sm"
                   onClick={() => setEditalSelecionado(edital)}
                 >
-                  <Eye className="size-4" />
-                  Ver detalhes
+                  <Eye className="size-3.5" />
+                  Detalhes
                 </Button>
               </div>
             </CardContent>
