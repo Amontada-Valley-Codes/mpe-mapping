@@ -58,7 +58,9 @@ def graficos_coluna(
 
     fig = grafico_valor_por_porte(analise)
 
-    return fig.to_dict()
+    return JSONResponse(
+            content=json.loads(fig.to_json())
+        )
 
 
 @dashboard_router.get("/graficos_pizza")
@@ -77,4 +79,6 @@ def graficos_pizza(
 
     fig = grafico_empresas_por_porte(analise)
 
-    return fig.to_dict()
+    return JSONResponse(
+            content=json.loads(fig.to_json())
+        )
