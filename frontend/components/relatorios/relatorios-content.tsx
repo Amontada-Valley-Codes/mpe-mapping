@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+
 import {
   Building2,
+  FileSpreadsheet,
   FileText,
   MapPinned,
   ReceiptText,
@@ -56,7 +58,7 @@ export function RelatoriosContent() {
         <h1 className="text-2xl font-bold tracking-tight">Relatórios</h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
-          Gere relatórios consolidados a partir dos dados da plataforma.
+          Gere e baixe relatórios consolidados a partir dos dados da plataforma.
         </p>
       </div>
 
@@ -75,7 +77,7 @@ export function RelatoriosContent() {
                     <Icon className="size-5" />
                   </div>
 
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <CardTitle className="text-base">
                       {relatorio.titulo}
                     </CardTitle>
@@ -87,7 +89,19 @@ export function RelatoriosContent() {
                 </div>
               </CardHeader>
 
-              <CardContent>
+              <CardContent className="space-y-4">
+                <div className="flex items-center gap-4 text-xs text-muted-foreground">
+                  <div className="flex items-center gap-1.5">
+                    <FileSpreadsheet className="size-4" />
+                    Excel (.xlsx)
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <FileText className="size-4" />
+                    PDF
+                  </div>
+                </div>
+
                 <button
                   type="button"
                   onClick={() => setTipoSelecionado(relatorio.titulo)}

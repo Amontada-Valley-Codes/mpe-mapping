@@ -27,8 +27,8 @@ import {
 
 const data = {
   user: {
-    name: "Analista Sebrae",
-    email: "Sebrae CE",
+    name: "Analista Atlas",
+    email: "Atlas CE",
     avatar: "",
   },
 
@@ -81,7 +81,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               </div>
 
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">SEBRAE</span>
+                <span className="truncate font-semibold">ATLAS</span>
 
                 <span className="truncate text-xs text-muted-foreground">
                   Mapeamento de MPEs
