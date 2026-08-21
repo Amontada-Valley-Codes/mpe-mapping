@@ -7,11 +7,21 @@ export type GraficoPlotly = {
 
 export async function buscarGraficoPizza(
   municipioCodigo?: string,
+  anoInicio?: number,
+  anoFim?: number,
 ): Promise<GraficoPlotly> {
   const params = new URLSearchParams();
 
   if (municipioCodigo && municipioCodigo !== "todos") {
     params.set("municipio_codigo", municipioCodigo);
+  }
+
+  if (anoInicio) {
+    params.set("ano_inicio", String(anoInicio));
+  }
+
+  if (anoFim) {
+    params.set("ano_fim", String(anoFim));
   }
 
   const query = params.toString();
@@ -31,11 +41,21 @@ export async function buscarGraficoPizza(
 
 export async function buscarGraficoColuna(
   municipioCodigo?: string,
+  anoInicio?: number,
+  anoFim?: number,
 ): Promise<GraficoPlotly> {
   const params = new URLSearchParams();
 
   if (municipioCodigo && municipioCodigo !== "todos") {
     params.set("municipio_codigo", municipioCodigo);
+  }
+
+  if (anoInicio) {
+    params.set("ano_inicio", String(anoInicio));
+  }
+
+  if (anoFim) {
+    params.set("ano_fim", String(anoFim));
   }
 
   const query = params.toString();

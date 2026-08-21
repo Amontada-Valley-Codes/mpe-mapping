@@ -1,9 +1,16 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useTheme } from "next-themes";
+
 import type { Data, Layout } from "plotly.js";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 import type { GraficoPlotly } from "@/services/graficos.service";
 
@@ -16,7 +23,16 @@ type ChartPortesProps = {
   carregando?: boolean;
 };
 
-export function ChartPortes({ grafico, carregando = false }: ChartPortesProps) {
+export function ChartPortes({
+  grafico,
+  carregando = false,
+}: ChartPortesProps) {
+  const { resolvedTheme } = useTheme();
+
+  const temaEscuro = resolvedTheme === "dark";
+
+  const corTexto = temaEscuro ? "#e5e7eb" : "#334155";
+
   return (
     <Card>
       <CardHeader>
@@ -39,18 +55,32 @@ export function ChartPortes({ grafico, carregando = false }: ChartPortesProps) {
               layout={
                 {
                   ...grafico.layout,
+
                   autosize: true,
+
                   paper_bgcolor: "transparent",
                   plot_bgcolor: "transparent",
+
                   font: {
-                    color: "currentColor",
+                    color: corTexto,
                   },
+
+                  legend: {
+                    ...(grafico.layout.legend ?? {}),
+
+                    font: {
+                      color: corTexto,
+                      size: 12,
+                    },
+                  },
+
                   margin: {
                     l: 20,
                     r: 20,
                     t: 10,
                     b: 20,
                   },
+
                   title: undefined,
                 } as Partial<Layout>
               }

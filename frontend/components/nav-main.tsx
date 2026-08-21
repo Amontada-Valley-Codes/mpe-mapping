@@ -23,9 +23,11 @@ export function NavMain({ items }: { items: NavItem[] }) {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Navegação</SidebarGroupLabel>
+      <SidebarGroupLabel className="text-sm font-semibold">
+        Navegação
+      </SidebarGroupLabel>
 
-      <SidebarMenu>
+      <SidebarMenu className="gap-1">
         {items.map((item) => {
           const isActive =
             item.url !== "#" &&
@@ -37,7 +39,14 @@ export function NavMain({ items }: { items: NavItem[] }) {
                 <SidebarMenuButton
                   tooltip={`${item.title} — em breve`}
                   disabled
-                  className="cursor-not-allowed opacity-45"
+                  className="
+                    h-10
+                    cursor-not-allowed
+                    text-[16px]
+                    font-medium
+                    opacity-45
+                    [&_svg]:size-5
+                  "
                 >
                   {item.icon}
 
@@ -53,6 +62,12 @@ export function NavMain({ items }: { items: NavItem[] }) {
                 tooltip={item.title}
                 isActive={isActive}
                 render={<Link href={item.url} />}
+                className="
+                  h-10
+                  text-[16px]
+                  font-medium
+                  [&_svg]:size-5
+                "
               >
                 {item.icon}
 

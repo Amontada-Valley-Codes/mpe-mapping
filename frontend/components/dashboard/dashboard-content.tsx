@@ -9,6 +9,7 @@ import { ChartPortes } from "@/components/dashboard/chart-portes";
 import { ChartValoresPorPorte } from "@/components/dashboard/chart-valores-por-porte";
 
 import { buscarAnalise } from "@/services/analise.service";
+
 import {
   buscarGraficoColuna,
   buscarGraficoPizza,
@@ -29,6 +30,7 @@ const filtrosIniciais: Filtros = {
 
 export function DashboardContent() {
   const [municipio, setMunicipio] = useState(filtrosIniciais.municipio);
+
   const [ano, setAno] = useState(filtrosIniciais.ano);
 
   const [filtrosAplicados, setFiltrosAplicados] =
@@ -45,30 +47,39 @@ export function DashboardContent() {
   );
 
   const [carregando, setCarregando] = useState(true);
+
   const [erro, setErro] = useState<string | null>(null);
 
   async function carregarDashboard(
     municipioCodigo?: string,
-    filtros?: Filtros,
+    filtros: Filtros = filtrosIniciais,
   ) {
     try {
       setCarregando(true);
       setErro(null);
 
+      const anoSelecionado =
+        filtros.ano !== "todos" ? Number(filtros.ano) : undefined;
+
+      const codigoMunicipio =
+        municipioCodigo && municipioCodigo !== "todos"
+          ? municipioCodigo
+          : undefined;
+
       const [dadosAnalise, dadosGraficoPizza, dadosGraficoColuna] =
         await Promise.all([
-          buscarAnalise(municipioCodigo),
-          buscarGraficoPizza(municipioCodigo),
-          buscarGraficoColuna(municipioCodigo),
+          buscarAnalise(codigoMunicipio, anoSelecionado, anoSelecionado),
+
+          buscarGraficoPizza(codigoMunicipio, anoSelecionado, anoSelecionado),
+
+          buscarGraficoColuna(codigoMunicipio, anoSelecionado, anoSelecionado),
         ]);
 
       setResumo(dadosAnalise);
       setGraficoPortes(dadosGraficoPizza);
       setGraficoValores(dadosGraficoColuna);
 
-      if (filtros) {
-        setFiltrosAplicados(filtros);
-      }
+      setFiltrosAplicados(filtros);
     } catch (error) {
       console.error("Erro ao carregar dashboard:", error);
 
@@ -91,6 +102,7 @@ export function DashboardContent() {
 
   function limparFiltros() {
     setMunicipio(filtrosIniciais.municipio);
+
     setAno(filtrosIniciais.ano);
 
     carregarDashboard(undefined, filtrosIniciais);
@@ -194,10 +206,14 @@ export function DashboardContent() {
       )}
 
       <p className="text-xs text-muted-foreground">
-        Filtro aplicado:{" "}
+        Filtros aplicados:{" "}
         {filtrosAplicados.municipio === "todos"
           ? "Todos os municípios"
-          : `código ${filtrosAplicados.municipio}`}
+          : `Município ${filtrosAplicados.municipio}`}
+        {" • "}
+        {filtrosAplicados.ano === "todos"
+          ? "Todos os anos"
+          : `Ano ${filtrosAplicados.ano}`}
       </p>
     </div>
   );

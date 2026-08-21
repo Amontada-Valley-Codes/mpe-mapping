@@ -1,6 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useTheme } from "next-themes";
+
 import type { Data, Layout } from "plotly.js";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -20,6 +22,20 @@ export function ChartValoresPorPorte({
   grafico,
   carregando = false,
 }: ChartValoresPorPorteProps) {
+  const { resolvedTheme } = useTheme();
+
+  const temaEscuro = resolvedTheme === "dark";
+
+  const corTexto = temaEscuro ? "#e5e7eb" : "#334155";
+
+  const corGrid = temaEscuro
+    ? "rgba(148, 163, 184, 0.18)"
+    : "rgba(100, 116, 139, 0.18)";
+
+  const corLinha = temaEscuro
+    ? "rgba(148, 163, 184, 0.35)"
+    : "rgba(100, 116, 139, 0.35)";
+
   return (
     <Card>
       <CardHeader>
@@ -47,14 +63,56 @@ export function ChartValoresPorPorte({
                   plot_bgcolor: "transparent",
 
                   font: {
-                    color: "currentColor",
+                    color: corTexto,
+                  },
+
+                  xaxis: {
+                    ...(grafico.layout.xaxis ?? {}),
+
+                    tickfont: {
+                      color: corTexto,
+                      size: 12,
+                    },
+
+                    title: {
+                      ...(grafico.layout.xaxis?.title ?? {}),
+                      font: {
+                        color: corTexto,
+                        size: 14,
+                      },
+                    },
+
+                    gridcolor: corGrid,
+                    linecolor: corLinha,
+                    zerolinecolor: corLinha,
+                  },
+
+                  yaxis: {
+                    ...(grafico.layout.yaxis ?? {}),
+
+                    tickfont: {
+                      color: corTexto,
+                      size: 12,
+                    },
+
+                    title: {
+                      ...(grafico.layout.yaxis?.title ?? {}),
+                      font: {
+                        color: corTexto,
+                        size: 14,
+                      },
+                    },
+
+                    gridcolor: corGrid,
+                    linecolor: corLinha,
+                    zerolinecolor: corLinha,
                   },
 
                   margin: {
-                    l: 60,
+                    l: 70,
                     r: 20,
                     t: 10,
-                    b: 50,
+                    b: 60,
                   },
 
                   title: undefined,

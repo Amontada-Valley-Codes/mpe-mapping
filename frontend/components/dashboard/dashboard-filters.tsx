@@ -25,7 +25,6 @@ import {
 } from "@/components/ui/select";
 
 import { useMunicipios } from "@/hooks/use-municipios";
-
 import { cn } from "@/lib/utils";
 
 type DashboardFiltersProps = {
@@ -56,10 +55,17 @@ export function DashboardFilters({
   );
 
   return (
-    <div className="grid gap-4 rounded-xl border bg-card p-4 lg:grid-cols-[1fr_1fr_auto_auto]">
+    <div
+      className="
+        grid gap-4 rounded-xl border bg-card p-4
+        md:grid-cols-2
+        lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto]
+        lg:items-end
+      "
+    >
       {/* Município */}
-      <div className="space-y-2">
-        <span className="text-xs font-medium text-muted-foreground">
+      <div className="min-w-0 space-y-2">
+        <span className="block text-xs font-medium text-muted-foreground">
           Município
         </span>
 
@@ -70,17 +76,25 @@ export function DashboardFilters({
                 variant="outline"
                 role="combobox"
                 aria-expanded={municipioAberto}
-                className="w-full justify-between font-normal"
                 disabled={carregando}
+                className="
+                  h-10 w-full
+                  justify-between
+                  overflow-hidden
+                  px-3
+                  font-normal
+                "
               />
             }
           >
-            {carregando
-              ? "Carregando municípios..."
-              : municipio === "todos"
-                ? "Todos os municípios"
-                : (municipioSelecionado?.nome_municipio ??
-                  "Selecione um município")}
+            <span className="truncate">
+              {carregando
+                ? "Carregando municípios..."
+                : municipio === "todos"
+                  ? "Todos os municípios"
+                  : (municipioSelecionado?.nome_municipio ??
+                    "Selecione um município")}
+            </span>
 
             <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
           </PopoverTrigger>
@@ -140,14 +154,16 @@ export function DashboardFilters({
       </div>
 
       {/* Ano */}
-      <div className="space-y-2">
-        <span className="text-xs font-medium text-muted-foreground">Ano</span>
+      <div className="min-w-0 space-y-2">
+        <span className="block text-xs font-medium text-muted-foreground">
+          Ano
+        </span>
 
         <Select
           value={ano}
           onValueChange={(value) => onAnoChange(value ?? "todos")}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="h-10 w-full">
             <SelectValue placeholder="Todos os anos" />
           </SelectTrigger>
 
@@ -164,18 +180,22 @@ export function DashboardFilters({
       </div>
 
       {/* Aplicar */}
-      <div className="flex items-end">
-        <Button className="w-full" onClick={onAplicar} disabled={carregando}>
-          Aplicar filtros
-        </Button>
-      </div>
+      <Button
+        className="h-10 whitespace-nowrap"
+        onClick={onAplicar}
+        disabled={carregando}
+      >
+        Aplicar filtros
+      </Button>
 
       {/* Limpar */}
-      <div className="flex items-end">
-        <Button variant="outline" className="w-full" onClick={onLimpar}>
-          Limpar filtros
-        </Button>
-      </div>
+      <Button
+        variant="outline"
+        className="h-10 whitespace-nowrap"
+        onClick={onLimpar}
+      >
+        Limpar filtros
+      </Button>
     </div>
   );
 }
