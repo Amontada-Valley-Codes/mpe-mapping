@@ -18,6 +18,23 @@ type ChartValoresPorPorteProps = {
   carregando?: boolean;
 };
 
+function obterTextoTitulo(titulo: unknown): string | undefined {
+  if (typeof titulo === "string") {
+    return titulo;
+  }
+
+  if (
+    titulo &&
+    typeof titulo === "object" &&
+    "text" in titulo &&
+    typeof (titulo as { text?: unknown }).text === "string"
+  ) {
+    return (titulo as { text: string }).text;
+  }
+
+  return undefined;
+}
+
 export function ChartValoresPorPorte({
   grafico,
   carregando = false,
@@ -36,10 +53,15 @@ export function ChartValoresPorPorte({
     ? "rgba(148, 163, 184, 0.35)"
     : "rgba(100, 116, 139, 0.35)";
 
+  const tituloEixoX = obterTextoTitulo(grafico?.layout?.xaxis?.title);
+  const tituloEixoY = obterTextoTitulo(grafico?.layout?.yaxis?.title);
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Valor contratado por porte</CardTitle>
+        <CardTitle className="text-base">
+          Valor contratado por porte
+        </CardTitle>
       </CardHeader>
 
       <CardContent>
@@ -74,13 +96,15 @@ export function ChartValoresPorPorte({
                       size: 12,
                     },
 
-                    title: {
-                      ...(grafico.layout.xaxis?.title ?? {}),
-                      font: {
-                        color: corTexto,
-                        size: 14,
-                      },
-                    },
+                    title: tituloEixoX
+                      ? {
+                          text: tituloEixoX,
+                          font: {
+                            color: corTexto,
+                            size: 14,
+                          },
+                        }
+                      : undefined,
 
                     gridcolor: corGrid,
                     linecolor: corLinha,
@@ -95,13 +119,15 @@ export function ChartValoresPorPorte({
                       size: 12,
                     },
 
-                    title: {
-                      ...(grafico.layout.yaxis?.title ?? {}),
-                      font: {
-                        color: corTexto,
-                        size: 14,
-                      },
-                    },
+                    title: tituloEixoY
+                      ? {
+                          text: tituloEixoY,
+                          font: {
+                            color: corTexto,
+                            size: 14,
+                          },
+                        }
+                      : undefined,
 
                     gridcolor: corGrid,
                     linecolor: corLinha,

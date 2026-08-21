@@ -1,8 +1,10 @@
+import type { Data, Layout } from "plotly.js";
+
 const API_URL = "https://mpe-mapping.onrender.com";
 
 export type GraficoPlotly = {
-  data: Record<string, unknown>[];
-  layout: Record<string, unknown>;
+  data: Data[];
+  layout: Partial<Layout>;
 };
 
 export async function buscarGraficoPizza(
