@@ -17,11 +17,17 @@ dashboard_router = APIRouter()
 
 
 @dashboard_router.get("/analise")
-def analise(municipio_codigo: str | None = None):
+def analise(
+    municipio_codigo: str | None = None,
+    ano_inicio: int | None = None,
+    ano_fim: int | None = None
+):
 
     dados = analisar_me_epp(
         df,
-        municipio_codigo
+        municipio_codigo,
+        ano_inicio,
+        ano_fim
     )
 
     return dados
@@ -37,30 +43,42 @@ def listar_municipios():
 
 
 @dashboard_router.get("/graficos_coluna")
-def graficos_coluna(municipio_codigo: str | None = None):
+def graficos_coluna(
+    municipio_codigo: str | None = None,
+    data_inicio: str | None = None,
+    data_fim: str | None = None
+):
 
     analise = analisar_me_epp(
         df,
-        municipio_codigo
+        municipio_codigo,
+        data_inicio,
+        data_fim
     )
 
     fig = grafico_valor_por_porte(analise)
 
     return JSONResponse(
-        content=json.loads(fig.to_json())
-    )
+            content=json.loads(fig.to_json())
+        )
 
 
 @dashboard_router.get("/graficos_pizza")
-def graficos_pizza(municipio_codigo: str | None = None):
+def graficos_pizza(
+    municipio_codigo: str | None = None,
+    data_inicio: str | None = None,
+    data_fim: str | None = None
+):
 
     analise = analisar_me_epp(
         df,
-        municipio_codigo
+        municipio_codigo,
+        data_inicio,
+        data_fim
     )
 
     fig = grafico_empresas_por_porte(analise)
 
     return JSONResponse(
-        content=json.loads(fig.to_json())
-    )
+            content=json.loads(fig.to_json())
+        )
