@@ -7,6 +7,10 @@ datasource db {
   provider = "postgresql"
 }
 
+// ======================================================
+// ENUMS
+// ======================================================
+
 enum Perfil {
   ADMIN
   GESTOR
@@ -78,4 +82,256 @@ enum TipoDecisaoCadastro {
   REATIVAR
 
   @@map("tipo_decisao_cadastro")
+}
+
+// ======================================================
+// USUÁRIO
+// ======================================================
+
+model Usuario {
+  id                     String        @id @default(cuid())
+  nome                   String        @db.VarChar(150)
+  email                  String        @db.VarChar(254)
+  emailNormalizado       String        @unique(map: "usuario_email_normalizado_uq") @db.VarChar(254)
+  senhaHash              String        @db.VarChar(255)
+  perfil                 Perfil
+  status                 StatusUsuario @default(PENDENTE)
+  primeiroAcessoPendente Boolean       @default(false)
+
+  empresa                 Empresa?
+  sessoes                 Sessao[]
+  auditorias              Auditoria[]       @relation("AutorAuditoria")
+  decisoesAdministrativas DecisaoCadastro[] @relation("AutorDecisao")
+
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+  inativadoEm  DateTime? @db.Timestamptz(3)
+
+  @@index([perfil, status], map: "usuario_perfil_status_idx")
+}
+
+// ======================================================
+// EMPRESA
+// ======================================================
+
+model Empresa {
+  id String @id @default(cuid())
+
+  usuarioId String  @unique(map: "empresa_usuario_uq")
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  cnpj String @unique(map: "empresa_cnpj_uq") @db.Char(14)
+
+  razaoSocial       String? @db.VarChar(255)
+  nomeFantasia      String? @db.VarChar(255)
+  situacaoCadastral String? @db.VarChar(80)
+
+  cep             String? @db.Char(8)
+  logradouro      String? @db.VarChar(255)
+  numero          String? @db.VarChar(30)
+  complemento     String? @db.VarChar(120)
+  bairro          String? @db.VarChar(120)
+  municipio       String? @db.VarChar(120)
+  codigoMunicipio String? @db.VarChar(10)
+  uf              String? @db.Char(2)
+
+  latitude  Decimal? @db.Decimal(9, 6)
+  longitude Decimal? @db.Decimal(10, 6)
+
+  statusCadastro StatusCadastro @default(RASCUNHO)
+
+  documentos    Documento[]
+  consultasCnpj ConsultaCnpj[]
+  conferencias  Conferencia[]
+  decisoes      DecisaoCadastro[]
+
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+  inativadoEm  DateTime? @db.Timestamptz(3)
+
+  @@index([statusCadastro, criadoEm], map: "empresa_status_criacao_idx")
+  @@index([uf, codigoMunicipio], map: "empresa_localizacao_idx")
+}
+
+// ======================================================
+// DOCUMENTO
+// ======================================================
+
+model Documento {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  tipo   TipoDocumento
+  versao Int           @default(1)
+  atual  Boolean       @default(true)
+
+  storageKey   String @unique(map: "documento_storage_key_uq") @db.VarChar(512)
+  nomeOriginal String @db.VarChar(255)
+  mimeType     String @db.VarChar(100)
+  tamanhoBytes Int
+  sha256       String @db.Char(64)
+
+  status StatusDocumento @default(RECEBIDO)
+
+  analise      AnaliseDocumento?
+  conferencias Conferencia[]
+
+  criadoEm      DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm  DateTime  @updatedAt @db.Timestamptz(3)
+  substituidoEm DateTime? @db.Timestamptz(3)
+
+  @@unique([empresaId, tipo, versao], map: "documento_empresa_tipo_versao_uq")
+  @@index([empresaId, tipo, atual], map: "documento_empresa_tipo_atual_idx")
+  @@index([status, criadoEm], map: "documento_status_criacao_idx")
+}
+
+// ======================================================
+// ANÁLISE DE DOCUMENTO / OCR
+// ======================================================
+
+model AnaliseDocumento {
+  id String @id @default(cuid())
+
+  documentoId String    @unique(map: "analise_documento_uq")
+  documento   Documento @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  provedor     String  @db.VarChar(80)
+  versaoModelo String? @db.VarChar(80)
+
+  camposExtraidos Json
+
+  confiancaGeral Float?
+  erroCodigo     String? @db.VarChar(80)
+
+  processadoEm DateTime? @db.Timestamptz(3)
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+// ======================================================
+// CONSULTA CNPJ
+// ======================================================
+
+model ConsultaCnpj {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  provedor          String  @db.VarChar(80)
+  dadosNormalizados Json?
+  respostaHash      String? @db.Char(64)
+
+  sucesso    Boolean
+  erroCodigo String? @db.VarChar(80)
+
+  consultadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([empresaId, consultadoEm], map: "consulta_cnpj_empresa_data_idx")
+}
+
+// ======================================================
+// CONFERÊNCIA
+// ======================================================
+
+model Conferencia {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  documentoId String?
+  documento   Documento? @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  campo           String @db.VarChar(100)
+  fonteReferencia String @db.VarChar(80)
+  fonteDocumento  String @db.VarChar(80)
+
+  valorReferencia String?
+  valorExtraido   String?
+
+  resultado ResultadoConferencia
+  confianca Float?
+  detalhes  Json?
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([empresaId, resultado], map: "conferencia_empresa_resultado_idx")
+  @@index([documentoId], map: "conferencia_documento_idx")
+}
+
+// ======================================================
+// SESSÃO
+// ======================================================
+
+model Sessao {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  refreshTokenHash String @unique(map: "sessao_refresh_hash_uq") @db.VarChar(255)
+
+  expiraEm   DateTime  @db.Timestamptz(3)
+  revogadaEm DateTime? @db.Timestamptz(3)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([usuarioId, expiraEm], map: "sessao_usuario_expiracao_idx")
+}
+
+// ======================================================
+// DECISÃO DE CADASTRO
+// ======================================================
+
+model DecisaoCadastro {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  autorId String
+  autor   Usuario @relation("AutorDecisao", fields: [autorId], references: [id], onDelete: Restrict)
+
+  tipo           TipoDecisaoCadastro
+  statusAnterior StatusCadastro
+  statusNovo     StatusCadastro
+
+  motivo    String? @db.VarChar(500)
+  requestId String  @db.VarChar(100)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([empresaId, criadoEm], map: "decisao_empresa_data_idx")
+  @@index([autorId, criadoEm], map: "decisao_autor_data_idx")
+}
+
+// ======================================================
+// AUDITORIA
+// ======================================================
+
+model Auditoria {
+  id String @id @default(cuid())
+
+  autorId String?
+  autor   Usuario? @relation("AutorAuditoria", fields: [autorId], references: [id], onDelete: Restrict)
+
+  acao      String  @db.VarChar(100)
+  recurso   String  @db.VarChar(80)
+  recursoId String? @db.VarChar(40)
+
+  requestId String  @db.VarChar(100)
+  motivo    String? @db.VarChar(500)
+
+  antes     Json?
+  depois    Json?
+  metadados Json?
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([recurso, recursoId, criadoEm], map: "auditoria_recurso_data_idx")
+  @@index([autorId, criadoEm], map: "auditoria_autor_data_idx")
+  @@index([requestId], map: "auditoria_request_id_idx")
 }
