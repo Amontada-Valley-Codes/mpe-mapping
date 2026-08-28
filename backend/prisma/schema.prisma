@@ -1,0 +1,81 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Perfil {
+  ADMIN
+  GESTOR
+  MPE
+
+  @@map("perfil")
+}
+
+enum StatusUsuario {
+  PENDENTE
+  ATIVO
+  INATIVO
+  BLOQUEADO
+
+  @@map("status_usuario")
+}
+
+enum StatusCadastro {
+  RASCUNHO
+  DOCUMENTOS_PENDENTES
+  PROCESSANDO
+  EM_ANALISE
+  CORRECAO_NECESSARIA
+  APROVADO
+  REJEITADO
+  BLOQUEADO
+
+  @@map("status_cadastro")
+}
+
+enum TipoDocumento {
+  CARTAO_CNPJ
+  CONTRATO_SOCIAL
+  COMPROVANTE_ENDERECO
+  DOCUMENTO_SOCIO
+
+  @@map("tipo_documento")
+}
+
+enum StatusDocumento {
+  RECEBIDO
+  EM_QUARENTENA
+  VALIDADO
+  REJEITADO
+  AGUARDANDO_PROCESSAMENTO
+  EXTRAINDO_TEXTO
+  LIDO
+  ILEGIVEL
+  FALHOU
+
+  @@map("status_documento")
+}
+
+enum ResultadoConferencia {
+  COMPATIVEL
+  DIVERGENTE
+  NAO_ENCONTRADO
+  ILEGIVEL
+  PRECISA_REVISAO
+
+  @@map("resultado_conferencia")
+}
+
+enum TipoDecisaoCadastro {
+  APROVAR
+  REJEITAR
+  SOLICITAR_CORRECAO
+  BLOQUEAR
+  REATIVAR
+
+  @@map("tipo_decisao_cadastro")
+}
