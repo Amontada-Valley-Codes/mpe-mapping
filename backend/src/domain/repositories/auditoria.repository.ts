@@ -1,4 +1,4 @@
-import type { AuditoriaEntity } from "../entities/auditoria.entity";
+import type { AuditoriaEntity } from '../entities/auditoria.entity';
 
 export type CriarAuditoriaInput = {
   autorId?: string | null;
@@ -16,21 +16,33 @@ export type CriarAuditoriaInput = {
   metadados?: unknown | null;
 };
 
+export type ListarAuditoriasInput = {
+  pagina: number;
+  limite: number;
+
+  entidade?: string;
+  entidadeId?: string;
+
+  autorId?: string;
+  requestId?: string;
+};
+
+export type PaginaAuditoria = {
+  itens: AuditoriaEntity[];
+
+  pagina: number;
+  limite: number;
+
+  total: number;
+  totalPaginas: number;
+};
+
 export interface AuditoriaRepository {
-  criar(
+  registrar(
     input: CriarAuditoriaInput,
   ): Promise<AuditoriaEntity>;
 
-  listarPorEntidade(
-    entidade: string,
-    entidadeId: string,
-  ): Promise<AuditoriaEntity[]>;
-
-  listarPorAutor(
-    autorId: string,
-  ): Promise<AuditoriaEntity[]>;
-
-  listarPorRequestId(
-    requestId: string,
-  ): Promise<AuditoriaEntity[]>;
+  listar(
+    input: ListarAuditoriasInput,
+  ): Promise<PaginaAuditoria>;
 }

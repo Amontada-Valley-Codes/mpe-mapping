@@ -3,14 +3,16 @@ import type { AuditoriaEntity } from "../../domain/entities/auditoria.entity";
 import type {
   AuditoriaRepository,
   CriarAuditoriaInput,
+  ListarAuditoriasInput,
+  PaginaAuditoria,
 } from "../../domain/repositories/auditoria.repository";
 
 export class FakeAuditoriaRepository
   implements AuditoriaRepository
 {
-  public auditorias: AuditoriaEntity[] = [];
+  public readonly auditorias: AuditoriaEntity[] = [];
 
-  async criar(
+  async registrar(
     input: CriarAuditoriaInput,
   ): Promise<AuditoriaEntity> {
     const auditoria: AuditoriaEntity = {
@@ -38,50 +40,74 @@ export class FakeAuditoriaRepository
     return auditoria;
   }
 
-  async listarPorEntidade(
-    entidade: string,
-    entidadeId: string,
-  ): Promise<AuditoriaEntity[]> {
-    return this.auditorias
-      .filter(
-        (auditoria) =>
-          auditoria.entidade === entidade &&
-          auditoria.entidadeId === entidadeId,
-      )
-      .sort(
-        (a, b) =>
-          b.criadoEm.getTime() -
-          a.criadoEm.getTime(),
-      );
-  }
+  async listar(
+    input: ListarAuditoriasInput,
+  ): Promise<PaginaAuditoria> {
+    let resultado = [
+      ...this.auditorias,
+    ];
 
-  async listarPorAutor(
-    autorId: string,
-  ): Promise<AuditoriaEntity[]> {
-    return this.auditorias
-      .filter(
+    if (input.entidade) {
+      resultado = resultado.filter(
         (auditoria) =>
-          auditoria.autorId === autorId,
-      )
-      .sort(
-        (a, b) =>
-          b.criadoEm.getTime() -
-          a.criadoEm.getTime(),
+          auditoria.entidade === input.entidade,
       );
-  }
+    }
 
-  async listarPorRequestId(
-    requestId: string,
-  ): Promise<AuditoriaEntity[]> {
-    return this.auditorias
-      .filter(
+    if (input.entidadeId) {
+      resultado = resultado.filter(
         (auditoria) =>
-          auditoria.requestId === requestId,
-      )
-      .sort(
-        (a, b) =>
-          b.criadoEm.getTime() -
-          a.criadoEm.getTime(),
+          auditoria.entidadeId === input.entidadeId,
       );
+    }
+
+    if (input.autorId) {
+      resultado = resultado.filter(
+        (auditoria) =>
+          auditoria.autorId === input.autorId,
+      );
+    }
+
+    if (input.requestId) {
+      resultado = resultado.filter(
+        (auditoria) =>
+          auditoria.requestId === input.requestId,
+      );
+    }
+
+    resultado.sort(
+      (a, b) =>
+        b.criadoEm.getTime() -
+        a.criadoEm.getTime(),
+    );
+
+    const pagina = Math.max(
+      input.pagina,
+      1,
+    );
+
+    const limite = Math.min(
+      Math.max(input.limite, 1),
+      100,
+    );
+
+    const total = resultado.length;
+
+    const inicio =
+      (pagina - 1) * limite;
+
+    const itens = resultado.slice(
+      inicio,
+      inicio + limite,
+    );
+
+    return {
+      itens,
+      pagina,
+      limite,
+      total,
+      totalPaginas:
+        Math.ceil(total / limite),
+    };
   }
 }

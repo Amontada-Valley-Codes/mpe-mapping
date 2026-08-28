@@ -1,115 +1,164 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable } from '@nestjs/common';
 
-import type { AuditoriaEntity } from "../../../../domain/entities/auditoria.entity";
+import type { AuditoriaEntity } from '../../../../domain/entities/auditoria.entity';
 
 import {
   type AuditoriaRepository,
   type CriarAuditoriaInput,
-} from "../../../../domain/repositories/auditoria.repository";
+  type ListarAuditoriasInput,
+  type PaginaAuditoria,
+} from '../../../../domain/repositories/auditoria.repository';
 
-import { PrismaService } from "../prisma.service";
-import type { PrismaDatabaseClient } from "../prisma-database-client";
-import { executarComTratamentoPrisma } from "../prisma-error-translator";
+import { PrismaService } from '../prisma.service';
 
-import { AuditoriaPrismaMapper } from "../mappers/auditoria-prisma.mapper";
+import type {
+  PrismaDatabaseClient,
+} from '../prisma-database-client';
+
+import {
+  executarComTratamentoPrisma,
+} from '../prisma-error-translator';
+
+import {
+  AuditoriaPrismaMapper,
+} from '../mappers/auditoria-prisma.mapper';
 
 @Injectable()
-export class PrismaAuditoriaRepository implements AuditoriaRepository {
+export class PrismaAuditoriaRepository
+  implements AuditoriaRepository
+{
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaDatabaseClient,
   ) {}
 
-  async criar(
+  async registrar(
     input: CriarAuditoriaInput,
   ): Promise<AuditoriaEntity> {
-    return executarComTratamentoPrisma(async () => {
-      const auditoria = await this.prisma.auditoria.create({
-        data: {
-          autorId: input.autorId ?? null,
+    return executarComTratamentoPrisma(
+      async () => {
+        const auditoria =
+          await this.prisma.auditoria.create({
+            data: {
+              autorId:
+                input.autorId ?? null,
 
-          acao: input.acao,
+              acao:
+                input.acao,
 
-          entidade: input.entidade,
-          entidadeId: input.entidadeId ?? null,
+              entidade:
+                input.entidade,
 
-          requestId: input.requestId,
-          motivo: input.motivo ?? null,
+              entidadeId:
+                input.entidadeId ?? null,
 
-          dadosAntes:
-            input.dadosAntes === undefined
-              ? undefined
-              : (input.dadosAntes as never),
+              requestId:
+                input.requestId,
 
-          dadosDepois:
-            input.dadosDepois === undefined
-              ? undefined
-              : (input.dadosDepois as never),
+              motivo:
+                input.motivo ?? null,
 
-          metadados:
-            input.metadados === undefined
-              ? undefined
-              : (input.metadados as never),
-        },
-      });
+              dadosAntes:
+                input.dadosAntes === undefined
+                  ? undefined
+                  : (input.dadosAntes as never),
 
-      return AuditoriaPrismaMapper.paraDominio(auditoria);
-    });
-  }
+              dadosDepois:
+                input.dadosDepois === undefined
+                  ? undefined
+                  : (input.dadosDepois as never),
 
-  async listarPorEntidade(
-    entidade: string,
-    entidadeId: string,
-  ): Promise<AuditoriaEntity[]> {
-    const auditorias = await this.prisma.auditoria.findMany({
-      where: {
-        entidade,
-        entidadeId,
+              metadados:
+                input.metadados === undefined
+                  ? undefined
+                  : (input.metadados as never),
+            },
+          });
+
+        return AuditoriaPrismaMapper
+          .paraDominio(auditoria);
       },
-
-      orderBy: {
-        criadoEm: "desc",
-      },
-    });
-
-    return auditorias.map(
-      AuditoriaPrismaMapper.paraDominio,
     );
   }
 
-  async listarPorAutor(
-    autorId: string,
-  ): Promise<AuditoriaEntity[]> {
-    const auditorias = await this.prisma.auditoria.findMany({
-      where: {
-        autorId,
-      },
+  async listar(
+    input: ListarAuditoriasInput,
+  ): Promise<PaginaAuditoria> {
+    const pagina =
+      Math.max(input.pagina, 1);
 
-      orderBy: {
-        criadoEm: "desc",
-      },
-    });
+    const limite =
+      Math.min(
+        Math.max(input.limite, 1),
+        100,
+      );
 
-    return auditorias.map(
-      AuditoriaPrismaMapper.paraDominio,
-    );
-  }
+    const where = {
+      ...(input.entidade
+        ? {
+            entidade:
+              input.entidade,
+          }
+        : {}),
 
-  async listarPorRequestId(
-    requestId: string,
-  ): Promise<AuditoriaEntity[]> {
-    const auditorias = await this.prisma.auditoria.findMany({
-      where: {
-        requestId,
-      },
+      ...(input.entidadeId
+        ? {
+            entidadeId:
+              input.entidadeId,
+          }
+        : {}),
 
-      orderBy: {
-        criadoEm: "desc",
-      },
-    });
+      ...(input.autorId
+        ? {
+            autorId:
+              input.autorId,
+          }
+        : {}),
 
-    return auditorias.map(
-      AuditoriaPrismaMapper.paraDominio,
-    );
+      ...(input.requestId
+        ? {
+            requestId:
+              input.requestId,
+          }
+        : {}),
+    };
+
+    const [auditorias, total] =
+      await Promise.all([
+        this.prisma.auditoria.findMany({
+          where,
+
+          orderBy: {
+            criadoEm: 'desc',
+          },
+
+          skip:
+            (pagina - 1) *
+            limite,
+
+          take: limite,
+        }),
+
+        this.prisma.auditoria.count({
+          where,
+        }),
+      ]);
+
+    return {
+      itens:
+        auditorias.map(
+          AuditoriaPrismaMapper
+            .paraDominio,
+        ),
+
+      pagina,
+      limite,
+      total,
+
+      totalPaginas:
+        Math.ceil(
+          total / limite,
+        ),
+    };
   }
 }
