@@ -89,20 +89,26 @@ enum TipoDecisaoCadastro {
 // ======================================================
 
 model Usuario {
-  id                     String        @id @default(cuid())
-  nome                   String        @db.VarChar(150)
-  email                  String        @db.VarChar(254)
-  emailNormalizado       String        @unique(map: "usuario_email_normalizado_uq") @db.VarChar(254)
-  senhaHash              String        @db.VarChar(255)
-  perfil                 Perfil
-  status                 StatusUsuario @default(PENDENTE)
-  primeiroAcessoPendente Boolean       @default(false)
+  id String @id @default(cuid())
 
+  nome             String @db.VarChar(150)
+  email            String @db.VarChar(254)
+  emailNormalizado String @unique(map: "usuario_email_normalizado_uq") @db.VarChar(254)
+  senhaHash        String @db.VarChar(255)
+
+  perfil Perfil
+
+  status StatusUsuario @default(PENDENTE)
+
+  primeiroAcessoPendente Boolean @default(false)
+
+  // Relações
   empresa                 Empresa?
   sessoes                 Sessao[]
   auditorias              Auditoria[]       @relation("AutorAuditoria")
   decisoesAdministrativas DecisaoCadastro[] @relation("AutorDecisao")
 
+  // Controle temporal
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
   atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
   inativadoEm  DateTime? @db.Timestamptz(3)
@@ -117,15 +123,18 @@ model Usuario {
 model Empresa {
   id String @id @default(cuid())
 
+  // Usuário associado à empresa.
   usuarioId String  @unique(map: "empresa_usuario_uq")
   usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
 
+  // Identificação
   cnpj String @unique(map: "empresa_cnpj_uq") @db.Char(14)
 
   razaoSocial       String? @db.VarChar(255)
   nomeFantasia      String? @db.VarChar(255)
   situacaoCadastral String? @db.VarChar(80)
 
+  // Endereço
   cep             String? @db.Char(8)
   logradouro      String? @db.VarChar(255)
   numero          String? @db.VarChar(30)
@@ -135,16 +144,20 @@ model Empresa {
   codigoMunicipio String? @db.VarChar(10)
   uf              String? @db.Char(2)
 
+  // Geolocalização
   latitude  Decimal? @db.Decimal(9, 6)
   longitude Decimal? @db.Decimal(10, 6)
 
-  statusCadastro StatusCadastro @default(RASCUNHO)
+  // Estado atual do fluxo de cadastro.
+  statusCadastro StatusCadastro @default(DOCUMENTOS_PENDENTES)
 
+  // Relações
   documentos    Documento[]
   consultasCnpj ConsultaCnpj[]
   conferencias  Conferencia[]
   decisoes      DecisaoCadastro[]
 
+  // Controle temporal
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
   atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
   inativadoEm  DateTime? @db.Timestamptz(3)
@@ -163,21 +176,26 @@ model Documento {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
 
+  // Tipo e versionamento
   tipo   TipoDocumento
   versao Int           @default(1)
   atual  Boolean       @default(true)
 
+  // Dados do arquivo armazenado
   storageKey   String @unique(map: "documento_storage_key_uq") @db.VarChar(512)
   nomeOriginal String @db.VarChar(255)
   mimeType     String @db.VarChar(100)
   tamanhoBytes Int
   sha256       String @db.Char(64)
 
+  // Situação do processamento do documento
   status StatusDocumento @default(RECEBIDO)
 
+  // Relações
   analise      AnaliseDocumento?
   conferencias Conferencia[]
 
+  // Controle temporal
   criadoEm      DateTime  @default(now()) @db.Timestamptz(3)
   atualizadoEm  DateTime  @updatedAt @db.Timestamptz(3)
   substituidoEm DateTime? @db.Timestamptz(3)
@@ -197,14 +215,18 @@ model AnaliseDocumento {
   documentoId String    @unique(map: "analise_documento_uq")
   documento   Documento @relation(fields: [documentoId], references: [id], onDelete: Restrict)
 
+  // Serviço responsável pela extração.
   provedor     String  @db.VarChar(80)
   versaoModelo String? @db.VarChar(80)
 
+  // Campos identificados no documento.
   camposExtraidos Json
 
   confiancaGeral Float?
-  erroCodigo     String? @db.VarChar(80)
 
+  erroCodigo String? @db.VarChar(80)
+
+  // Controle temporal
   processadoEm DateTime? @db.Timestamptz(3)
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
   atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
@@ -220,11 +242,17 @@ model ConsultaCnpj {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
 
-  provedor          String  @db.VarChar(80)
-  dadosNormalizados Json?
-  respostaHash      String? @db.Char(64)
+  // Serviço externo utilizado.
+  provedor String @db.VarChar(80)
 
-  sucesso    Boolean
+  // Dados da empresa já normalizados.
+  dadosNormalizados Json?
+
+  // Hash da resposta externa para rastreabilidade.
+  respostaHash String? @db.Char(64)
+
+  sucesso Boolean
+
   erroCodigo String? @db.VarChar(80)
 
   consultadoEm DateTime @default(now()) @db.Timestamptz(3)
@@ -233,7 +261,7 @@ model ConsultaCnpj {
 }
 
 // ======================================================
-// CONFERÊNCIA
+// CONFERÊNCIA DE DADOS
 // ======================================================
 
 model Conferencia {
@@ -245,16 +273,23 @@ model Conferencia {
   documentoId String?
   documento   Documento? @relation(fields: [documentoId], references: [id], onDelete: Restrict)
 
-  campo           String @db.VarChar(100)
+  // Campo sendo comparado.
+  campo String @db.VarChar(100)
+
+  // Fontes usadas na comparação.
   fonteReferencia String @db.VarChar(80)
   fonteDocumento  String @db.VarChar(80)
 
+  // Valores encontrados em cada fonte.
   valorReferencia String?
   valorExtraido   String?
 
   resultado ResultadoConferencia
+
   confianca Float?
-  detalhes  Json?
+
+  // Informações adicionais sobre a comparação.
+  detalhes Json?
 
   criadoEm DateTime @default(now()) @db.Timestamptz(3)
 
@@ -272,6 +307,7 @@ model Sessao {
   usuarioId String
   usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
 
+  // Apenas o hash do refresh token é armazenado.
   refreshTokenHash String @unique(map: "sessao_refresh_hash_uq") @db.VarChar(255)
 
   expiraEm   DateTime  @db.Timestamptz(3)
@@ -283,7 +319,7 @@ model Sessao {
 }
 
 // ======================================================
-// DECISÃO DE CADASTRO
+// DECISÃO ADMINISTRATIVA DE CADASTRO
 // ======================================================
 
 model DecisaoCadastro {
@@ -292,15 +328,22 @@ model DecisaoCadastro {
   empresaId String
   empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
 
+  // Administrador ou gestor responsável pela decisão.
   autorId String
   autor   Usuario @relation("AutorDecisao", fields: [autorId], references: [id], onDelete: Restrict)
 
-  tipo           TipoDecisaoCadastro
+  // Decisão tomada.
+  tipo TipoDecisaoCadastro
+
+  // Permite reconstruir a mudança de estado.
   statusAnterior StatusCadastro
   statusNovo     StatusCadastro
 
-  motivo    String? @db.VarChar(500)
-  requestId String  @db.VarChar(100)
+  // Justificativa administrativa.
+  motivo String? @db.VarChar(500)
+
+  // Identifica a requisição que originou a decisão.
+  requestId String @db.VarChar(100)
 
   criadoEm DateTime @default(now()) @db.Timestamptz(3)
 
@@ -315,23 +358,66 @@ model DecisaoCadastro {
 model Auditoria {
   id String @id @default(cuid())
 
+  // Usuário responsável pela ação.
+  //
+  // Pode ser null quando a ação tiver sido executada
+  // automaticamente pelo próprio sistema.
   autorId String?
   autor   Usuario? @relation("AutorAuditoria", fields: [autorId], references: [id], onDelete: Restrict)
 
-  acao      String  @db.VarChar(100)
-  recurso   String  @db.VarChar(80)
-  recursoId String? @db.VarChar(40)
+  // Ação realizada.
+  //
+  // Exemplos:
+  // EMPRESA_APROVADA
+  // EMPRESA_REJEITADA
+  // DOCUMENTO_ENVIADO
+  // DOCUMENTO_SUBSTITUIDO
+  acao String @db.VarChar(100)
 
-  requestId String  @db.VarChar(100)
-  motivo    String? @db.VarChar(500)
+  // Entidade afetada pela operação.
+  //
+  // O nome no Prisma passa a ser "entidade",
+  // mas a coluna existente no PostgreSQL continua
+  // sendo "recurso".
+  entidade String @map("recurso") @db.VarChar(80)
 
-  antes     Json?
-  depois    Json?
+  // ID do registro afetado pela operação.
+  //
+  // A coluna física existente continua sendo "recursoId".
+  entidadeId String? @map("recursoId") @db.VarChar(40)
+
+  // Identificador único da requisição responsável
+  // pela operação.
+  //
+  // Permite relacionar múltiplos eventos gerados
+  // pela mesma requisição.
+  requestId String @db.VarChar(100)
+
+  // Motivo ou justificativa da operação.
+  motivo String? @db.VarChar(500)
+
+  // Estado da entidade antes da alteração.
+  //
+  // No PostgreSQL a coluna continua chamada "antes".
+  dadosAntes Json? @map("antes")
+
+  // Estado da entidade depois da alteração.
+  //
+  // No PostgreSQL a coluna continua chamada "depois".
+  dadosDepois Json? @map("depois")
+
+  // Informações adicionais da operação.
+  //
+  // Exemplos:
+  // IP
+  // user-agent
+  // origem da operação
+  // processamento automático
   metadados Json?
 
   criadoEm DateTime @default(now()) @db.Timestamptz(3)
 
-  @@index([recurso, recursoId, criadoEm], map: "auditoria_recurso_data_idx")
+  @@index([entidade, entidadeId, criadoEm], map: "auditoria_recurso_data_idx")
   @@index([autorId, criadoEm], map: "auditoria_autor_data_idx")
   @@index([requestId], map: "auditoria_request_id_idx")
 }

@@ -1,0 +1,49 @@
+import { Injectable } from "@nestjs/common";
+
+import type {
+  RepositoriosTransacionais,
+  UnitOfWork,
+} from "../../../domain/repositories/unit-of-work";
+
+import { PrismaService } from "./prisma.service";
+import { executarComTratamentoPrisma } from "./prisma-error-translator";
+
+import { PrismaAuditoriaRepository } from "./repositories/prisma-auditoria.repository";
+import { PrismaDocumentoRepository } from "./repositories/prisma-documento.repository";
+import { PrismaEmpresaRepository } from "./repositories/prisma-empresa.repository";
+import { PrismaUsuarioRepository } from "./repositories/prisma-usuario.repository";
+
+@Injectable()
+export class PrismaUnitOfWork implements UnitOfWork {
+  constructor(
+    private readonly prisma: PrismaService,
+  ) {}
+
+  async executar<T>(
+    operacao: (
+      repositorios: RepositoriosTransacionais,
+    ) => Promise<T>,
+  ): Promise<T> {
+    return executarComTratamentoPrisma(async () => {
+      return this.prisma.$transaction(
+        async (transaction) => {
+          const repositorios: RepositoriosTransacionais = {
+            usuarios:
+              new PrismaUsuarioRepository(transaction),
+
+            empresas:
+              new PrismaEmpresaRepository(transaction),
+
+            documentos:
+              new PrismaDocumentoRepository(transaction),
+
+            auditorias:
+              new PrismaAuditoriaRepository(transaction),
+          };
+
+          return operacao(repositorios);
+        },
+      );
+    });
+  }
+}
