@@ -1,0 +1,83 @@
+import type {
+  RepositoriosTransacionais,
+  UnitOfWork,
+} from '../../domain/repositories/unit-of-work';
+
+import type {
+  EmpresaEntity,
+} from '../../domain/entities/empresa.entity';
+
+import type {
+  AuditoriaEntity,
+} from '../../domain/entities/auditoria.entity';
+
+import {
+  FakeUsuarioRepository,
+} from './fake-usuario.repository';
+
+import {
+  FakeEmpresaRepository,
+} from './fake-empresa.repository';
+
+import {
+  FakeDocumentoRepository,
+} from './fake-documento.repository';
+
+import {
+  FakeAuditoriaRepository,
+} from './fake-auditoria.repository';
+
+export class FakeUnitOfWork
+  implements UnitOfWork
+{
+  public readonly usuarios =
+    new FakeUsuarioRepository();
+
+  public readonly empresas =
+    new FakeEmpresaRepository();
+
+  public readonly documentos =
+    new FakeDocumentoRepository();
+
+  public readonly auditorias =
+    new FakeAuditoriaRepository();
+
+  async executar<T>(
+    operacao: (
+      repositorios: RepositoriosTransacionais,
+    ) => Promise<T>,
+  ): Promise<T> {
+    const empresasAntes =
+      structuredClone(
+        this.empresas.empresas,
+      ) as EmpresaEntity[];
+
+    const auditoriasAntes =
+      structuredClone(
+        this.auditorias.auditorias,
+      ) as AuditoriaEntity[];
+
+    try {
+      return await operacao({
+        usuarios: this.usuarios,
+        empresas: this.empresas,
+        documentos: this.documentos,
+        auditorias: this.auditorias,
+      });
+    } catch (error) {
+      this.empresas.empresas.splice(
+        0,
+        this.empresas.empresas.length,
+        ...empresasAntes,
+      );
+
+      this.auditorias.auditorias.splice(
+        0,
+        this.auditorias.auditorias.length,
+        ...auditoriasAntes,
+      );
+
+      throw error;
+    }
+  }
+}
