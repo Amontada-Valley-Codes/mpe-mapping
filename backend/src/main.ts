@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import {FastifyAdapter,NestFastifyApplication} from "@nestjs/platform-fastify";
 import { AppModule } from "./app.module";
 import type { IncomingMessage } from "node:http";
+import { loadEnv } from "./config/env";
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
@@ -31,8 +32,8 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
 async function bootstrap() {
   const app = await createApplication();
-  const port = Number(process.env.PORT ?? 3001);
-  await app.listen({ port, host: "0.0.0.0" });
+  const env = loadEnv();
+  await app.listen({ port: env.PORT, host: "0.0.0.0" });
 }
 
 if (process.env.NODE_ENV !== "test") {
