@@ -1,19 +1,26 @@
-import { randomUUID } from "node:crypto";
-import { NestFactory } from "@nestjs/core";
-import {FastifyAdapter,NestFastifyApplication} from "@nestjs/platform-fastify";
-import { AppModule } from "./app.module";
-import type { IncomingMessage } from "node:http";
-import { loadEnv } from "./config/env";
+import { randomUUID } from 'node:crypto';
+import type { IncomingMessage } from 'node:http';
+
+import { ValidationPipe } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
+import {
+  FastifyAdapter,
+  NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+
+import { AppModule } from './app.module';
+import { loadEnv } from './config/env';
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
 export async function createApplication(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
-    trustProxy: true, 
-    bodyLimit: 1024 * 1024, 
-    genReqId(request:IncomingMessage) {
-      const received = request.headers["x-request-id"];
-      return typeof received === "string" && safeRequestId.test(received)
+    trustProxy: true,
+    bodyLimit: 1024 * 1024,
+    genReqId(request: IncomingMessage) {
+      const received = request.headers['x-request-id'];
+
+      return typeof received === 'string' && safeRequestId.test(received)
         ? received
         : randomUUID();
     },
@@ -25,6 +32,14 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     { bufferLogs: true },
   );
 
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+    }),
+  );
+
   app.enableShutdownHooks();
 
   return app;
@@ -32,10 +47,15 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
 async function bootstrap() {
   const app = await createApplication();
+
   const env = loadEnv();
-  await app.listen({ port: env.PORT, host: "0.0.0.0" });
+
+  await app.listen({
+    port: env.PORT,
+    host: '0.0.0.0',
+  });
 }
 
-if (process.env.NODE_ENV !== "test") {
+if (process.env.NODE_ENV !== 'test') {
   void bootstrap();
 }
