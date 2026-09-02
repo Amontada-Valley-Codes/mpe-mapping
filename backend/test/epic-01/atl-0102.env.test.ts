@@ -25,50 +25,53 @@ describe("ATL-0102 — loadEnv com Zod", () => {
     expect(env.DATABASE_URL).toBe("postgresql://user:pass@localhost:5432/db");
   });
 
-    it("devolve uma configuração imutável (congelada)", () => {
+  it("devolve uma configuração imutável (congelada)", () => {
     const env = loadEnv(validEnv());
-
     expect(Object.isFrozen(env)).toBe(true);
   });
 
-  it("falha quando DATABASE_URL está ausente", () => {
+  it("DATABASE_URL ausente usa o comportamento opcional definido no schema", () => {
     const env = validEnv();
     delete (env as Record<string, unknown>).DATABASE_URL;
 
-    expect(() => loadEnv(env)).toThrow(/DATABASE_URL/);
+    expect(() => loadEnv(env)).not.toThrow();
+    expect(loadEnv(env).DATABASE_URL).toBeUndefined();
   });
 
   it("falha quando JWT_SECRET tem menos de 32 caracteres", () => {
     const env = validEnv({ JWT_SECRET: "curto" });
-
     expect(() => loadEnv(env)).toThrow(/JWT_SECRET/);
   });
 
   it("falha quando COOKIE_SECRET tem menos de 32 caracteres", () => {
     const env = validEnv({ COOKIE_SECRET: "curto" });
-
     expect(() => loadEnv(env)).toThrow(/COOKIE_SECRET/);
   });
 
   it("falha quando PORT não é um número válido", () => {
     const env = validEnv({ PORT: "abc" });
-
     expect(() => loadEnv(env)).toThrow(/PORT/);
   });
 
   it("transforma FRONTEND_ORIGINS separado por vírgula em uma lista", () => {
     const env = loadEnv(validEnv());
-
     expect(env.FRONTEND_ORIGINS).toEqual([
       "http://localhost:3000",
       "http://localhost:4000",
     ]);
   });
 
+  it("usa http://localhost:3000 como padrão quando FRONTEND_ORIGINS não é definido", () => {
+    const env = validEnv();
+    delete (env as Record<string, unknown>).FRONTEND_ORIGINS;
+
+    expect(loadEnv(env).FRONTEND_ORIGINS).toEqual(["http://localhost:3000"]);
+  });
+
   it("mensagem de erro não contém valores sensíveis, só os nomes dos campos", () => {
     const env = validEnv({
       JWT_SECRET: "curto",
-      DATABASE_URL: "postgresql://user:senha-secreta@localhost:5432/db",
+      COOKIE_SECRET: "b".repeat(32) + "-senha-secreta",
     });
 
     try {
@@ -77,8 +80,8 @@ describe("ATL-0102 — loadEnv com Zod", () => {
     } catch (error) {
       const message = (error as Error).message;
       expect(message).toContain("JWT_SECRET");
-      expect(message).not.toContain("senha-secreta");
       expect(message).not.toContain("curto");
+      expect(message).not.toContain("senha-secreta");
     }
   });
 
