@@ -12,6 +12,7 @@ import { AppModule } from './app.module';
 import { loadEnv } from './config/env';
 
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
+import { registerCors } from './common/plugins/cors.plugin';
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
@@ -42,6 +43,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     app, isProduction, 
   );
 
+  await registerCors(app, loadEnv().FRONTEND_ORIGINS);
 
   app.useGlobalPipes(
     new ValidationPipe({
