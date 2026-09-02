@@ -11,6 +11,8 @@ import {
 import { AppModule } from './app.module';
 import { loadEnv } from './config/env';
 
+import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
+
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
 export async function createApplication(): Promise<NestFastifyApplication> {
@@ -31,6 +33,15 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     adapter,
     { bufferLogs: true },
   );
+
+  const isProduction = process.env.NODE_ENV === 'production';
+
+
+
+  await registerSecurityHeaders(
+    app, isProduction, 
+  );
+
 
   app.useGlobalPipes(
     new ValidationPipe({
