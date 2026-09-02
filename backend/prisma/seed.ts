@@ -1,0 +1,116 @@
+import "dotenv/config";
+
+import bcrypt from "bcryptjs";
+import { PrismaPg } from "@prisma/adapter-pg";
+
+import {
+  Perfil,
+  PrismaClient,
+  StatusUsuario,
+} from "../src/generated/prisma/client";
+
+function getRequiredEnv(name: string): string {
+  const value = process.env[name]?.trim();
+
+  if (!value) {
+    throw new Error(`Variável obrigatória ausente: ${name}`);
+  }
+
+  return value;
+}
+
+function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+async function main() {
+  const adminName = getRequiredEnv("SEED_ADMIN_NAME");
+  const adminEmail = getRequiredEnv("SEED_ADMIN_EMAIL");
+  const adminPassword = getRequiredEnv("SEED_ADMIN_PASSWORD");
+
+  const emailNormalizado = normalizeEmail(adminEmail);
+
+  if (!emailNormalizado.includes("@")) {
+    throw new Error("SEED_ADMIN_EMAIL inválido.");
+  }
+
+  if (adminPassword.length < 12) {
+    throw new Error(
+      "SEED_ADMIN_PASSWORD deve possuir pelo menos 12 caracteres.",
+    );
+  }
+
+  const connectionString = getRequiredEnv("DIRECT_URL");
+
+  const adapter = new PrismaPg({
+    connectionString,
+  });
+
+  const prisma = new PrismaClient({
+    adapter,
+  });
+
+  try {
+    const adminExistente = await prisma.usuario.findFirst({
+      where: {
+        perfil: Perfil.ADMIN,
+      },
+      select: {
+        id: true,
+        emailNormalizado: true,
+      },
+    });
+
+    if (adminExistente) {
+      console.log("Seed finalizado: ADMIN inicial já existe.");
+      return;
+    }
+
+    const usuarioComEmail = await prisma.usuario.findUnique({
+      where: {
+        emailNormalizado,
+      },
+      select: {
+        id: true,
+        perfil: true,
+      },
+    });
+
+    if (usuarioComEmail) {
+      throw new Error(
+        "Não foi possível criar o ADMIN inicial: e-mail já está cadastrado.",
+      );
+    }
+
+    const senhaHash = await bcrypt.hash(adminPassword, 12);
+
+    await prisma.usuario.create({
+      data: {
+        nome: adminName.trim(),
+        email: adminEmail.trim(),
+        emailNormalizado,
+        senhaHash,
+
+        perfil: Perfil.ADMIN,
+        status: StatusUsuario.ATIVO,
+
+        primeiroAcessoPendente: true,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    console.log("Seed finalizado: ADMIN inicial criado com sucesso.");
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+main().catch((error: unknown) => {
+  const message =
+    error instanceof Error ? error.message : "Erro desconhecido no seed.";
+
+  console.error(`Falha ao executar seed: ${message}`);
+  process.exit(1);
+});
