@@ -1,10 +1,8 @@
 import { Controller, Module, Post, HttpCode } from "@nestjs/common";
 import { Test } from "@nestjs/testing";
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from "@nestjs/platform-fastify";
+import {FastifyAdapter,NestFastifyApplication,} from "@nestjs/platform-fastify";
 import { createTestApp, closeTestApp } from "../helpers/create-test-app";
+import {afterAll, beforeAll, describe, expect, it,} from "@jest/globals";
 
 describe("ATL-0101 — bootstrap NestJS + Fastify", () => {
   describe("aplicação real (AppModule via createApplication)", () => {
