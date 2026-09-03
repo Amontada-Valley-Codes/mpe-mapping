@@ -1,10 +1,20 @@
 "use client";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Eye } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  Eye,
+} from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -22,12 +32,34 @@ type OrdenacaoDirecao = "asc" | "desc";
 type EmpresasTableProps = {
   empresas: Empresa[];
   onVerDetalhes?: (empresa: Empresa) => void;
-
   ordenacaoCampo: OrdenacaoCampo;
   ordenacaoDirecao: OrdenacaoDirecao;
-
   onOrdenar: (campo: OrdenacaoCampo) => void;
 };
+
+type OrdenacaoIconProps = {
+  campo: OrdenacaoCampo;
+  campoAtual: OrdenacaoCampo;
+  direcao: OrdenacaoDirecao;
+};
+
+function OrdenacaoIcon({
+  campo,
+  campoAtual,
+  direcao,
+}: OrdenacaoIconProps) {
+  if (campoAtual !== campo) {
+    return (
+      <ArrowUpDown className="size-3.5 text-muted-foreground" />
+    );
+  }
+
+  if (direcao === "asc") {
+    return <ArrowUp className="size-3.5" />;
+  }
+
+  return <ArrowDown className="size-3.5" />;
+}
 
 export function EmpresasTable({
   empresas,
@@ -36,23 +68,13 @@ export function EmpresasTable({
   ordenacaoDirecao,
   onOrdenar,
 }: EmpresasTableProps) {
-  function OrdenacaoIcon({ campo }: { campo: OrdenacaoCampo }) {
-    if (ordenacaoCampo !== campo) {
-      return <ArrowUpDown className="size-3.5 text-muted-foreground" />;
-    }
-
-    if (ordenacaoDirecao === "asc") {
-      return <ArrowUp className="size-3.5" />;
-    }
-
-    return <ArrowDown className="size-3.5" />;
-  }
-
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
-          <CardTitle className="text-base">Empresas encontradas</CardTitle>
+          <CardTitle className="text-base">
+            Empresas encontradas
+          </CardTitle>
 
           <span className="text-sm text-muted-foreground">
             {empresas.length}{" "}
@@ -68,7 +90,6 @@ export function EmpresasTable({
           <Table>
             <TableHeader>
               <TableRow>
-                {/* Empresa */}
                 <TableHead>
                   <button
                     type="button"
@@ -76,14 +97,17 @@ export function EmpresasTable({
                     className="flex items-center gap-1.5 transition-colors hover:text-foreground"
                   >
                     Empresa
-                    <OrdenacaoIcon campo="nome" />
+
+                    <OrdenacaoIcon
+                      campo="nome"
+                      campoAtual={ordenacaoCampo}
+                      direcao={ordenacaoDirecao}
+                    />
                   </button>
                 </TableHead>
 
-                {/* CNPJ */}
                 <TableHead>CNPJ</TableHead>
 
-                {/* Município */}
                 <TableHead>
                   <button
                     type="button"
@@ -91,20 +115,21 @@ export function EmpresasTable({
                     className="flex items-center gap-1.5 transition-colors hover:text-foreground"
                   >
                     Município
-                    <OrdenacaoIcon campo="municipio" />
+
+                    <OrdenacaoIcon
+                      campo="municipio"
+                      campoAtual={ordenacaoCampo}
+                      direcao={ordenacaoDirecao}
+                    />
                   </button>
                 </TableHead>
 
-                {/* Setor */}
                 <TableHead>Setor</TableHead>
 
-                {/* Porte */}
                 <TableHead>Porte</TableHead>
 
-                {/* Natureza */}
                 <TableHead>Natureza da despesa</TableHead>
 
-                {/* Valor */}
                 <TableHead className="text-right">
                   <button
                     type="button"
@@ -112,12 +137,18 @@ export function EmpresasTable({
                     className="ml-auto flex items-center gap-1.5 transition-colors hover:text-foreground"
                   >
                     Valor relacionado
-                    <OrdenacaoIcon campo="valor" />
+
+                    <OrdenacaoIcon
+                      campo="valor"
+                      campoAtual={ordenacaoCampo}
+                      direcao={ordenacaoDirecao}
+                    />
                   </button>
                 </TableHead>
 
-                {/* Ações */}
-                <TableHead className="w-16 text-right">Ações</TableHead>
+                <TableHead className="w-16 text-right">
+                  Ações
+                </TableHead>
               </TableRow>
             </TableHeader>
 
@@ -125,7 +156,6 @@ export function EmpresasTable({
               {empresas.length > 0 ? (
                 empresas.map((empresa) => (
                   <TableRow key={empresa.id}>
-                    {/* Empresa */}
                     <TableCell>
                       <div className="flex flex-col">
                         <span className="font-medium">
@@ -138,29 +168,26 @@ export function EmpresasTable({
                       </div>
                     </TableCell>
 
-                    {/* CNPJ */}
                     <TableCell className="whitespace-nowrap text-muted-foreground">
                       {empresa.cnpj}
                     </TableCell>
 
-                    {/* Município */}
                     <TableCell>{empresa.municipio}</TableCell>
 
-                    {/* Setor */}
                     <TableCell>{empresa.setor}</TableCell>
 
-                    {/* Porte */}
                     <TableCell>
                       <Badge
                         variant={
-                          empresa.porte === "ME" ? "secondary" : "outline"
+                          empresa.porte === "ME"
+                            ? "secondary"
+                            : "outline"
                         }
                       >
                         {empresa.porte}
                       </Badge>
                     </TableCell>
 
-                    {/* Natureza */}
                     <TableCell
                       className="max-w-64 truncate"
                       title={empresa.naturezaDespesa}
@@ -168,15 +195,16 @@ export function EmpresasTable({
                       {empresa.naturezaDespesa}
                     </TableCell>
 
-                    {/* Valor */}
                     <TableCell className="whitespace-nowrap text-right font-medium">
-                      {empresa.valorRelacionado.toLocaleString("pt-BR", {
-                        style: "currency",
-                        currency: "BRL",
-                      })}
+                      {empresa.valorRelacionado.toLocaleString(
+                        "pt-BR",
+                        {
+                          style: "currency",
+                          currency: "BRL",
+                        },
+                      )}
                     </TableCell>
 
-                    {/* Ações */}
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"
