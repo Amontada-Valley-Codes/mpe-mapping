@@ -1,8 +1,5 @@
 "use client";
 
-import * as React from "react";
-import Image from "next/image";
-
 import {
   Building2Icon,
   ChartNoAxesCombinedIcon,
@@ -10,10 +7,11 @@ import {
   LayoutDashboardIcon,
   MapPinnedIcon,
 } from "lucide-react";
+import Image from "next/image";
+import * as React from "react";
 
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
-
 import {
   Sidebar,
   SidebarContent,
@@ -26,12 +24,6 @@ import {
 } from "@/components/ui/sidebar";
 
 const data = {
-  user: {
-    name: "Analista Atlas",
-    email: "Atlas CE",
-    avatar: "",
-  },
-
   navMain: [
     {
       title: "Dashboard",
@@ -66,7 +58,9 @@ const data = {
   ],
 };
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  ...props
+}: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -94,7 +88,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser user={data.user} />
+        <NavUser />
       </SidebarFooter>
 
       <SidebarRail />

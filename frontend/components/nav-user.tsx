@@ -1,9 +1,18 @@
 "use client";
 
+import {
+  BadgeCheckIcon,
+  BellIcon,
+  ChevronsUpDownIcon,
+  Loader2Icon,
+  LogOutIcon,
+  Settings2Icon,
+} from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,41 +22,33 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
 import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-
-import {
-  BadgeCheckIcon,
-  BellIcon,
-  ChevronsUpDownIcon,
-  LogOutIcon,
-  Settings2Icon,
-} from "lucide-react";
+import { useAuth } from "@/features/auth/context/auth-context";
 
 type NavUserProps = {
-  user: {
-    name: string;
-    email: string;
-    avatar: string;
-  };
-
   perfilUrl?: string;
   configuracoesUrl?: string;
 };
 
 export function NavUser({
-  user,
   perfilUrl = "/configuracoes",
   configuracoesUrl = "/configuracoes",
 }: NavUserProps) {
+  const router = useRouter();
   const { isMobile } = useSidebar();
+  const { user, logout } = useAuth();
+  const [saindo, setSaindo] = useState(false);
 
-  const iniciais = user.name
+  if (!user) {
+    return null;
+  }
+
+  const iniciais = user.nome
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
@@ -55,12 +56,20 @@ export function NavUser({
     .join("")
     .toUpperCase();
 
-  function sair() {
-    console.log("Logout");
+  async function sair() {
+    if (saindo) {
+      return;
+    }
 
-    // Quando adicionarmos autenticação:
-    // localStorage.removeItem("token");
-    // window.location.href = "/login";
+    setSaindo(true);
+
+    try {
+      await logout();
+    } finally {
+      router.replace("/login");
+      router.refresh();
+      setSaindo(false);
+    }
   }
 
   return (
@@ -76,19 +85,12 @@ export function NavUser({
             }
           >
             <Avatar>
-              <AvatarImage
-                src={user.avatar}
-                alt={user.name}
-              />
-
-              <AvatarFallback>
-                {iniciais}
-              </AvatarFallback>
+              <AvatarFallback>{iniciais}</AvatarFallback>
             </Avatar>
 
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">
-                {user.name}
+                {user.nome}
               </span>
 
               <span className="truncate text-xs text-muted-foreground">
@@ -109,19 +111,12 @@ export function NavUser({
               <DropdownMenuLabel className="p-0 font-normal">
                 <div className="flex items-center gap-2 px-2 py-2 text-left text-sm">
                   <Avatar>
-                    <AvatarImage
-                      src={user.avatar}
-                      alt={user.name}
-                    />
-
-                    <AvatarFallback>
-                      {iniciais}
-                    </AvatarFallback>
+                    <AvatarFallback>{iniciais}</AvatarFallback>
                   </Avatar>
 
                   <div className="grid flex-1 text-left text-sm leading-tight">
                     <span className="truncate font-medium">
-                      {user.name}
+                      {user.nome}
                     </span>
 
                     <span className="truncate text-xs text-muted-foreground">
@@ -158,9 +153,17 @@ export function NavUser({
             <DropdownMenuSeparator />
 
             <DropdownMenuGroup>
-              <DropdownMenuItem onClick={sair}>
-                <LogOutIcon />
-                Sair
+              <DropdownMenuItem
+                disabled={saindo}
+                onClick={() => void sair()}
+              >
+                {saindo ? (
+                  <Loader2Icon className="animate-spin" />
+                ) : (
+                  <LogOutIcon />
+                )}
+
+                {saindo ? "Saindo..." : "Sair"}
               </DropdownMenuItem>
             </DropdownMenuGroup>
           </DropdownMenuContent>

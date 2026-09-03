@@ -70,16 +70,16 @@ export default function Home() {
       </header>
 
       {/* HERO */}
-      <section className="relative overflow-hidden pt-[72px]">
-        <div className="mx-auto grid min-h-[720px] max-w-[1280px] items-center gap-16 px-6 py-24 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
+      <section className="relative overflow-hidden pt-18">
+        <div className="mx-auto grid min-h-180 max-w-7xl items-center gap-16 px-6 py-24 lg:grid-cols-[0.9fr_1.1fr] lg:px-8">
           {/* Hero text */}
           <div className="relative z-10">
-            <h1 className="max-w-[650px] text-5xl font-semibold leading-[1.08] tracking-[-0.04em] text-white md:text-4xl">
+            <h1 className="max-w-162.5 text-5xl font-semibold leading-[1.08] tracking-[-0.04em] text-white md:text-4xl">
               Transformando dados públicos em{" "}
               <span className="text-[#3189ff]">oportunidades.</span>
             </h1>
 
-            <p className="mt-7 max-w-[570px] text-[17px] leading-8 text-slate-400">
+            <p className="mt-7 max-w-142.5 text-[17px] leading-8 text-slate-400">
               Uma plataforma que transforma dados públicos em inteligência,
               simplificando a análise de informações e revelando oportunidades
               de mercado.
@@ -133,7 +133,7 @@ export default function Home() {
               {/* Dashboard */}
               <div className="flex">
                 {/* Sidebar */}
-                <aside className="hidden w-[150px] shrink-0 border-r border-[#1d2a3d] bg-[#08111f] p-3 sm:block">
+                <aside className="hidden w-37.5 shrink-0 border-r border-[#1d2a3d] bg-[#08111f] p-3 sm:block">
                   <div className="mb-7 flex items-center px-2">
                     <Image
                       src="/fundoescuro.svg"
@@ -219,7 +219,7 @@ export default function Home() {
                         MPEs por município
                       </p>
 
-                      <div className="mt-5 flex h-[115px] items-end gap-3">
+                      <div className="mt-5 flex h-28.75 items-end gap-3">
                         {[82, 58, 48, 39, 34].map((height, index) => (
                           <div
                             key={index}
@@ -369,7 +369,7 @@ export default function Home() {
               </p>
 
               <a
-                href="/dashboard"
+                href="/login"
                 className="group mt-9 flex w-fit items-center gap-2 rounded-lg bg-[#1677ff] px-5 py-4 text-sm font-semibold text-white shadow-[0_8px_30px_rgba(22,119,255,0.18)] transition-all duration-200 hover:scale-105 hover:bg-[#2683ff]"
               >
                 Conheça a plataforma
