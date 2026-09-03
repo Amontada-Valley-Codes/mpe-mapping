@@ -1,15 +1,15 @@
 "use client";
 
-import * as React from "react";
+import {
+  Building2Icon,
+  FileTextIcon,
+  LayoutDashboardIcon,
+} from "lucide-react";
 import Image from "next/image";
-
-import { Building2Icon, FileTextIcon, LayoutDashboardIcon } from "lucide-react";
+import * as React from "react";
 
 import { NavMain } from "@/components/nav-main";
 import { NavUser } from "@/components/nav-user";
-
-import { empresaLogadaMock } from "@/mocks/empresa-logada.mock";
-
 import {
   Sidebar,
   SidebarContent,
@@ -44,14 +44,6 @@ const data = {
 export function EmpresaSidebar({
   ...props
 }: React.ComponentProps<typeof Sidebar>) {
-  const empresa = empresaLogadaMock;
-
-  const user = {
-    name: empresa.nomeFantasia,
-    email: `${empresa.porte} • ${empresa.municipio}`,
-    avatar: "",
-  };
-
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -79,7 +71,10 @@ export function EmpresaSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser user={user} />
+        <NavUser
+          perfilUrl="/empresa/perfil"
+          configuracoesUrl="/empresa/perfil"
+        />
       </SidebarFooter>
 
       <SidebarRail />

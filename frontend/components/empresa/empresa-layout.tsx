@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
+import { RoleGate } from "@/features/auth/components/role-gate";
 import { EmpresaSidebar } from "@/components/empresa/empresa-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
-
 import {
   SidebarInset,
   SidebarProvider,
@@ -13,21 +13,25 @@ type EmpresaLayoutProps = {
   titulo: string;
 };
 
+const EMPRESA_ROLES = ["MPE"] as const;
+
 export function EmpresaLayout({
   children,
   titulo,
 }: EmpresaLayoutProps) {
   return (
-    <SidebarProvider>
-      <EmpresaSidebar />
+    <RoleGate allow={EMPRESA_ROLES}>
+      <SidebarProvider>
+        <EmpresaSidebar />
 
-      <SidebarInset>
-        <AppHeader titulo={titulo} />
+        <SidebarInset>
+          <AppHeader titulo={titulo} />
 
-        <main className="flex flex-1 flex-col gap-4 p-4 md:p-6">
-          {children}
-        </main>
-      </SidebarInset>
-    </SidebarProvider>
+          <main className="flex flex-1 flex-col gap-4 p-4 md:p-6">
+            {children}
+          </main>
+        </SidebarInset>
+      </SidebarProvider>
+    </RoleGate>
   );
 }

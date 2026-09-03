@@ -1,21 +1,23 @@
 "use client";
 
+import {
+  Building2,
+  Landmark,
+  Percent,
+  Store,
+} from "lucide-react";
 import { useEffect, useState } from "react";
-import { Building2, Landmark, Percent, Store } from "lucide-react";
 
-import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
-import { MetricCard } from "@/components/dashboard/metric-card";
 import { ChartPortes } from "@/components/dashboard/chart-portes";
 import { ChartValoresPorPorte } from "@/components/dashboard/chart-valores-por-porte";
-
+import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
+import { MetricCard } from "@/components/dashboard/metric-card";
 import { buscarAnalise } from "@/services/analise.service";
-
 import {
   buscarGraficoColuna,
   buscarGraficoPizza,
   type GraficoPlotly,
 } from "@/services/graficos.service";
-
 import type { ResumoEmpresas } from "@/types/resumo-empresas";
 
 type Filtros = {
@@ -23,89 +25,151 @@ type Filtros = {
   ano: string;
 };
 
+type DadosDashboard = {
+  resumo: ResumoEmpresas;
+  graficoPortes: GraficoPlotly;
+  graficoValores: GraficoPlotly;
+};
+
 const filtrosIniciais: Filtros = {
   municipio: "todos",
   ano: "todos",
 };
 
+async function buscarDadosDashboard(
+  filtros: Filtros,
+  municipioCodigo?: string,
+): Promise<DadosDashboard> {
+  const anoSelecionado =
+    filtros.ano !== "todos" ? Number(filtros.ano) : undefined;
+
+  const codigoMunicipio =
+    municipioCodigo && municipioCodigo !== "todos"
+      ? municipioCodigo
+      : undefined;
+
+  const [resumo, graficoPortes, graficoValores] =
+    await Promise.all([
+      buscarAnalise(
+        codigoMunicipio,
+        anoSelecionado,
+        anoSelecionado,
+      ),
+      buscarGraficoPizza(
+        codigoMunicipio,
+        anoSelecionado,
+        anoSelecionado,
+      ),
+      buscarGraficoColuna(
+        codigoMunicipio,
+        anoSelecionado,
+        anoSelecionado,
+      ),
+    ]);
+
+  return {
+    resumo,
+    graficoPortes,
+    graficoValores,
+  };
+}
+
 export function DashboardContent() {
-  const [municipio, setMunicipio] = useState(filtrosIniciais.municipio);
-
+  const [municipio, setMunicipio] = useState(
+    filtrosIniciais.municipio,
+  );
   const [ano, setAno] = useState(filtrosIniciais.ano);
-
   const [filtrosAplicados, setFiltrosAplicados] =
     useState<Filtros>(filtrosIniciais);
-
-  const [resumo, setResumo] = useState<ResumoEmpresas | null>(null);
-
-  const [graficoPortes, setGraficoPortes] = useState<GraficoPlotly | null>(
-    null,
-  );
-
-  const [graficoValores, setGraficoValores] = useState<GraficoPlotly | null>(
-    null,
-  );
-
+  const [resumo, setResumo] =
+    useState<ResumoEmpresas | null>(null);
+  const [graficoPortes, setGraficoPortes] =
+    useState<GraficoPlotly | null>(null);
+  const [graficoValores, setGraficoValores] =
+    useState<GraficoPlotly | null>(null);
   const [carregando, setCarregando] = useState(true);
-
   const [erro, setErro] = useState<string | null>(null);
 
   async function carregarDashboard(
+    filtros: Filtros,
     municipioCodigo?: string,
-    filtros: Filtros = filtrosIniciais,
   ) {
+    setCarregando(true);
+    setErro(null);
+
     try {
-      setCarregando(true);
-      setErro(null);
+      const dados = await buscarDadosDashboard(
+        filtros,
+        municipioCodigo,
+      );
 
-      const anoSelecionado =
-        filtros.ano !== "todos" ? Number(filtros.ano) : undefined;
-
-      const codigoMunicipio =
-        municipioCodigo && municipioCodigo !== "todos"
-          ? municipioCodigo
-          : undefined;
-
-      const [dadosAnalise, dadosGraficoPizza, dadosGraficoColuna] =
-        await Promise.all([
-          buscarAnalise(codigoMunicipio, anoSelecionado, anoSelecionado),
-
-          buscarGraficoPizza(codigoMunicipio, anoSelecionado, anoSelecionado),
-
-          buscarGraficoColuna(codigoMunicipio, anoSelecionado, anoSelecionado),
-        ]);
-
-      setResumo(dadosAnalise);
-      setGraficoPortes(dadosGraficoPizza);
-      setGraficoValores(dadosGraficoColuna);
-
+      setResumo(dados.resumo);
+      setGraficoPortes(dados.graficoPortes);
+      setGraficoValores(dados.graficoValores);
       setFiltrosAplicados(filtros);
     } catch (error) {
       console.error("Erro ao carregar dashboard:", error);
 
-      setErro("Não foi possível carregar os dados do dashboard.");
+      setErro(
+        "Não foi possível carregar os dados do dashboard.",
+      );
     } finally {
       setCarregando(false);
     }
   }
 
   useEffect(() => {
-    carregarDashboard(undefined, filtrosIniciais);
+    let active = true;
+
+    buscarDadosDashboard(filtrosIniciais)
+      .then((dados) => {
+        if (!active) {
+          return;
+        }
+
+        setResumo(dados.resumo);
+        setGraficoPortes(dados.graficoPortes);
+        setGraficoValores(dados.graficoValores);
+        setFiltrosAplicados(filtrosIniciais);
+        setErro(null);
+      })
+      .catch((error: unknown) => {
+        if (!active) {
+          return;
+        }
+
+        console.error("Erro ao carregar dashboard:", error);
+
+        setErro(
+          "Não foi possível carregar os dados do dashboard.",
+        );
+      })
+      .finally(() => {
+        if (active) {
+          setCarregando(false);
+        }
+      });
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   function aplicarFiltros() {
-    carregarDashboard(municipio, {
+    void carregarDashboard(
+      {
+        municipio,
+        ano,
+      },
       municipio,
-      ano,
-    });
+    );
   }
 
   function limparFiltros() {
     setMunicipio(filtrosIniciais.municipio);
-
     setAno(filtrosIniciais.ano);
 
-    carregarDashboard(undefined, filtrosIniciais);
+    void carregarDashboard(filtrosIniciais);
   }
 
   if (carregando && !resumo) {
@@ -133,10 +197,13 @@ export function DashboardContent() {
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Visão geral</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          Visão geral
+        </h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
-          Acompanhe os principais indicadores das Micro e Pequenas Empresas.
+          Acompanhe os principais indicadores das Micro e Pequenas
+          Empresas.
         </p>
       </div>
 
@@ -149,13 +216,12 @@ export function DashboardContent() {
         onLimpar={limparFiltros}
       />
 
-      {erro && (
+      {erro ? (
         <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3">
           <p className="text-sm text-destructive">{erro}</p>
         </div>
-      )}
+      ) : null}
 
-      {/* KPIs */}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <MetricCard
           titulo="Total de empresas"
@@ -189,21 +255,25 @@ export function DashboardContent() {
         />
       </div>
 
-      {/* Gráficos */}
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartValoresPorPorte
           grafico={graficoValores}
           carregando={carregando}
         />
 
-        <ChartPortes grafico={graficoPortes} carregando={carregando} />
+        <ChartPortes
+          grafico={graficoPortes}
+          carregando={carregando}
+        />
       </div>
 
-      {carregando && (
+      {carregando ? (
         <div className="rounded-lg border bg-card p-3">
-          <p className="text-sm text-muted-foreground">Atualizando dados...</p>
+          <p className="text-sm text-muted-foreground">
+            Atualizando dados...
+          </p>
         </div>
-      )}
+      ) : null}
 
       <p className="text-xs text-muted-foreground">
         Filtros aplicados:{" "}
