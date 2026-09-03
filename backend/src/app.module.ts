@@ -1,17 +1,23 @@
-import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { APP_FILTER } from '@nestjs/core';
-import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
-import { LoggerModule } from 'nestjs-pino';
+import { Module } from "@nestjs/common";
+import { APP_FILTER } from "@nestjs/core";
+import { LoggerModule } from "nestjs-pino";
+
+import { AppController } from "./app.controller";
+import { AppService } from "./app.service";
+import { GlobalExceptionFilter } from "./common/filters/global-exception.filter";
+import { DatabaseModule } from "./infrastructure/database/database.module";
+import { HealthModule } from "./health/health.module";
 
 @Module({
   imports: [
     LoggerModule.forRoot({
       pinoHttp: {
-        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+        level: process.env.NODE_ENV === "production" ? "info" : "debug",
       },
     }),
+
+    DatabaseModule,
+    HealthModule,
   ],
   controllers: [AppController],
   providers: [
@@ -22,4 +28,4 @@ import { LoggerModule } from 'nestjs-pino';
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}
