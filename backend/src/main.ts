@@ -13,6 +13,7 @@ import { loadEnv } from './config/env';
 
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
 import { registerCors } from './common/plugins/cors.plugin';
+import { configureApiVersioning } from './common/http/api-versioning';
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
@@ -34,6 +35,8 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     adapter,
     { bufferLogs: true },
   );
+
+  configureApiVersioning(app);
 
   const isProduction = process.env.NODE_ENV === 'production';
 

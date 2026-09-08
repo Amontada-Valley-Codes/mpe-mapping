@@ -3,17 +3,24 @@ import {
   Get,
   HttpStatus,
   Res,
-} from "@nestjs/common";
-import type { FastifyReply } from "fastify";
+  VERSION_NEUTRAL,
+} from '@nestjs/common';
+
+import type { FastifyReply } from 'fastify';
 
 import {
   HealthResponse,
   HealthService,
-} from "./health.service";
+} from './health.service';
 
-@Controller("health")
+@Controller({
+  path: 'health',
+  version: VERSION_NEUTRAL,
+})
 export class HealthController {
-  constructor(private readonly healthService: HealthService) {}
+  constructor(
+    private readonly healthService: HealthService,
+  ) {}
 
   @Get()
   async check(
@@ -22,7 +29,7 @@ export class HealthController {
     const result = await this.healthService.check();
 
     reply.code(
-      result.status === "ok"
+      result.status === 'ok'
         ? HttpStatus.OK
         : HttpStatus.SERVICE_UNAVAILABLE,
     );
