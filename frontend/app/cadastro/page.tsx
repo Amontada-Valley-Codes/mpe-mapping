@@ -1,37 +1,52 @@
-import { ArrowLeft, ClipboardList } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
+import { RegistrationFlow } from "@/features/registration/components/registration-flow";
 
 export default function CadastroPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-muted/30 p-6">
-      <Card className="w-full max-w-xl">
-        <CardHeader>
-          <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <ClipboardList className="size-6" />
+    <main className="min-h-screen bg-muted/30">
+      <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col px-4 py-6 md:px-6 md:py-10">
+        <header className="mb-8 flex items-center justify-between gap-4">
+          <Link href="/" aria-label="Ir para a página inicial">
+            <Image
+              src="/fundoescuro.svg"
+              alt="Atlas MPE"
+              width={120}
+              height={40}
+              priority
+              className="h-10 w-auto"
+            />
+          </Link>
+
+          <Link
+            href="/login"
+            className={buttonVariants({
+              variant: "ghost",
+            })}
+          >
+            <ArrowLeft className="size-4" />
+            Já tenho cadastro
+          </Link>
+        </header>
+
+        <section className="mx-auto w-full max-w-4xl space-y-6">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
+              Cadastro da empresa
+            </h1>
+
+            <p className="max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
+              Informe os dados da empresa e envie os documentos necessários
+              para solicitar acesso ao Atlas.
+            </p>
           </div>
 
-          <CardTitle>Cadastro da empresa</CardTitle>
-        </CardHeader>
-
-        <CardContent className="space-y-5">
-          <p className="text-sm leading-6 text-muted-foreground">
-            O cadastro público em etapas será implementado na ATL-1302.
-          </p>
-
-          <Button variant="outline" render={<Link href="/login" />}>
-            <ArrowLeft className="size-4" />
-            Voltar para o login
-          </Button>
-        </CardContent>
-      </Card>
+          <RegistrationFlow />
+        </section>
+      </div>
     </main>
   );
 }
