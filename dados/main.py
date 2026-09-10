@@ -1,7 +1,11 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes.route_dashboard import dashboard_router
+from teste import dashboard_router_teste
+from database.db import Base, engine
+from models.model import Empresa, ItemLicitacao, Dotacao  # garante que sejam registrados no Base.metadata
+
+Base.metadata.create_all(bind=engine)
 
 
 # uvicorn main:app --reload
@@ -41,4 +45,4 @@ def home():
     return {"mensagem": "Olá, FastAPI!"}
 
 
-app.include_router(dashboard_router)
+app.include_router(dashboard_router_teste)

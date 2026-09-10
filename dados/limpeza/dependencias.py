@@ -26,22 +26,8 @@ from limpeza.preparar_banco import preparar_dados_para_banco
 from limpeza.validar_final import validar_dados_finais, imprimir_relatorio
 
 
-# Parâmetros da busca. Ajuste aqui conforme o período/município que
-# você precisa processar.
-CODIGO_MUNICIPIO = "010"
-DATA_INICIO = "2026-01-01"
-DATA_FIM = "2026-01-31"
-
-
-def executar_pipeline():
+def executar_pipeline(dados_brutos):
     """Executa o pipeline completo, da ingestão real até o relatório final."""
-
-    print("Buscando dados reais da ingestão...")
-    dados_brutos = buscar_dados(
-        codigo_municipio=CODIGO_MUNICIPIO,
-        data_inicio=DATA_INICIO,
-        data_fim=DATA_FIM,
-    )
 
     itens_brutos = dados_brutos["itens"]
     dotacoes_brutas = dados_brutos["dotacoes"]
@@ -64,7 +50,9 @@ def executar_pipeline():
     itens_limpos = limpar_itens(itens_brutos)
 
     print("Limpando dotações...")
-    dotacoes_limpas, motivos_descarte_dotacoes = limpar_dotacoes_com_diagnostico(dotacoes_brutas)
+    dotacoes_limpas, motivos_descarte_dotacoes = limpar_dotacoes_com_diagnostico(
+        dotacoes_brutas
+    )
 
     if motivos_descarte_dotacoes:
         print(f"\n{len(motivos_descarte_dotacoes)} dotação(ões) descartada(s):")
@@ -78,19 +66,29 @@ def executar_pipeline():
 
     # Passo 5: relacionamentos
     print("Validando relacionamentos...")
-    relacionamentos = validar_relacionamentos(itens_limpos, dotacoes_limpas, empresas_limpas)
+    relacionamentos = validar_relacionamentos(
+        itens_limpos, dotacoes_limpas, empresas_limpas
+    )
     itens_validados = relacionamentos["itens_validados"]
 
     if relacionamentos["itens_sem_dotacao"]:
-        print(f"AVISO: {len(relacionamentos['itens_sem_dotacao'])} item(ns) sem dotação vinculada.")
+        print(
+            f"AVISO: {len(relacionamentos['itens_sem_dotacao'])} item(ns) sem dotação vinculada."
+        )
     if relacionamentos["itens_sem_empresa"]:
-        print(f"AVISO: {len(relacionamentos['itens_sem_empresa'])} item(ns) sem empresa vinculada.")
+        print(
+            f"AVISO: {len(relacionamentos['itens_sem_empresa'])} item(ns) sem empresa vinculada."
+        )
     if relacionamentos["dotacoes_sem_item"]:
-        print(f"AVISO: {len(relacionamentos['dotacoes_sem_item'])} dotação(ões) sem item correspondente.")
+        print(
+            f"AVISO: {len(relacionamentos['dotacoes_sem_item'])} dotação(ões) sem item correspondente."
+        )
 
     # Passo 6: preparação final pro banco
     print("Preparando dados para o banco...")
-    dados_para_banco = preparar_dados_para_banco(itens_validados, dotacoes_limpas, empresas_limpas)
+    dados_para_banco = preparar_dados_para_banco(
+        itens_validados, dotacoes_limpas, empresas_limpas
+    )
 
     # Passo 7: relatório de validação final
     relatorio = validar_dados_finais(
@@ -111,6 +109,10 @@ if __name__ == "__main__":
     dados_para_banco, relatorio = executar_pipeline()
 
     if relatorio["pronto_para_persistencia"]:
-        print("\nDados prontos! Próximo passo seria enviar `dados_para_banco` ao Supabase.")
+        print(
+            "\nDados prontos! Próximo passo seria enviar `dados_para_banco` ao Supabase."
+        )
     else:
-        print("\nAtenção: algum dataset ficou vazio após a limpeza. Revise antes de persistir.")
+        print(
+            "\nAtenção: algum dataset ficou vazio após a limpeza. Revise antes de persistir."
+        )

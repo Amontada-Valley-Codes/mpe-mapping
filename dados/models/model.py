@@ -1,133 +1,43 @@
-from sqlalchemy import (
-    Column,
-    Integer,
-    String,
-    Float,
-    Date,
-    UniqueConstraint
-)
-
+# models.py
+from sqlalchemy import Column, String, Float, Integer, Boolean, Date, ForeignKey
 from database.db import Base
 
+class Empresa(Base):
+    __tablename__ = "empresas"
+    cnpj = Column(String, primary_key=True)
+    razao_social = Column(String)
+    nome_fantasia = Column(String, nullable=True)
+    situacao_cadastral = Column(String)
+    municipio = Column(String)
+    uf = Column(String)
+    natureza_juridica = Column(String)
+    cnae_principal = Column(String)
+    porte_empresa = Column(String)
+    classificacao_mpe = Column(String)
 
-class LicitacaoItemVencedor(Base):
+class ItemLicitacao(Base):
+    __tablename__ = "itens_licitacao"
+    id_item = Column(String, primary_key=True)
+    codigo_municipio = Column(String)
+    numero_licitacao = Column(String)
+    numero_sequencial_item = Column(Integer)
+    data_licitacao = Column(Date)
+    descricao_item = Column(String)
+    unidade_medida = Column(String)
+    quantidade = Column(Float)
+    valor_unitario = Column(Float)
+    valor_vencedor = Column(Float)
+    cnpj_vencedor = Column(String, ForeignKey("empresas.cnpj"))
+    tem_dotacao_vinculada = Column(Boolean)
+    tem_empresa_vinculada = Column(Boolean)
 
-    __tablename__ = "licitacao_item_vencedor"
-
-    # ========================================================
-    # IDENTIFICADOR
-    # ========================================================
-
-    id = Column(
-        Integer,
-        primary_key=True,
-        autoincrement=True
-    )
-
-    # ========================================================
-    # MUNICÍPIO
-    # ========================================================
-
-    municipio_codigo = Column(
-        String,
-        nullable=False
-    )
-
-    # ========================================================
-    # DADOS DA LICITAÇÃO
-    # ========================================================
-
-    numero_licitacao = Column(
-        String,
-        nullable=False
-    )
-
-    data_licitacao = Column(
-        Date,
-        nullable=True
-    )
-
-    # ========================================================
-    # DADOS DO ITEM
-    # ========================================================
-
-    numero_item = Column(
-        Integer,
-        nullable=False
-    )
-
-    descricao_item = Column(
-        String,
-        nullable=True
-    )
-
-    # ========================================================
-    # EMPRESA VENCEDORA
-    # ========================================================
-
-    cnpj_vencedor = Column(
-        String,
-        nullable=False
-    )
-
-    nome_empresa = Column(
-        String,
-        nullable=True
-    )
-
-    # ========================================================
-    # DADOS OBTIDOS NA BRASILAPI
-    # ========================================================
-
-    razao_social = Column(
-        String,
-        nullable=True
-    )
-
-    nome_fantasia = Column(
-        String,
-        nullable=True
-    )
-
-    porte = Column(
-        String,
-        nullable=True
-    )
-
-    situacao_cadastral = Column(
-        String,
-        nullable=True
-    )
-
-    # ========================================================
-    # VALORES
-    # ========================================================
-
-    valor_vencedor = Column(
-        Float,
-        nullable=True
-    )
-
-    quantidade = Column(
-        Float,
-        nullable=True
-    )
-
-    valor_unitario = Column(
-        Float,
-        nullable=True
-    )
-
-    # ========================================================
-    # RESTRIÇÃO DE DUPLICIDADE
-    # ========================================================
-
-    __table_args__ = (
-        UniqueConstraint(
-            "municipio_codigo",
-            "numero_licitacao",
-            "numero_item",
-            "cnpj_vencedor",
-            name="uq_licitacao_item_vencedor"
-        ),
-    )
+class Dotacao(Base):
+    __tablename__ = "dotacoes"
+    id_dotacao = Column(String, primary_key=True)
+    codigo_municipio = Column(String)
+    numero_licitacao = Column(String)
+    exercicio_orcamento = Column(Integer)
+    codigo_elemento_despesa = Column(String)
+    elemento_despesa = Column(String)
+    categoria_despesa = Column(String)
+    valor_dotacao = Column(Float)
