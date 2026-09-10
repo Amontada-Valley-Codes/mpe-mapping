@@ -75,6 +75,7 @@ CAMPOS_EMPRESAS = {
         "data_inicio_atividade",
         "cnaes_secundarios",
         "cnaes",
+        #################### provavelmente vou precisar!
         "tipo_logradouro",
         "logradouro",
         "numero",
@@ -84,6 +85,7 @@ CAMPOS_EMPRESAS = {
         "codigo_municipio",
         "email",
         "telefones",
+        #####################################################
         "capital_social",
         "qualificacao_responsavel",
         "ente_federativo",
