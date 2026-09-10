@@ -12,7 +12,7 @@ export interface HealthResponse {
 
 @Injectable()
 export class HealthService {
-  private readonly timeoutMs = 1500;
+  private readonly timeoutMs = 5000;
 
   constructor(private readonly prisma: PrismaService) {}
 
