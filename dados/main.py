@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from teste import dashboard_router_teste
+from routes.apresentacao import dashboard_router
 from database.db import Base, engine
 from models.model import Empresa, ItemLicitacao, Dotacao  # garante que sejam registrados no Base.metadata
 
@@ -45,4 +45,4 @@ def home():
     return {"mensagem": "Olá, FastAPI!"}
 
 
-app.include_router(dashboard_router_teste)
+app.include_router(dashboard_router)
