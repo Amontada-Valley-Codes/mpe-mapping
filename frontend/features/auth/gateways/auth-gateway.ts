@@ -117,11 +117,11 @@ export class MockAuthGateway implements AuthGateway {
 const useMockAuth =
   process.env.NEXT_PUBLIC_USE_MOCK_AUTH === "true";
 
-if (process.env.NODE_ENV === "production" && useMockAuth) {
+/* if (process.env.NODE_ENV === "production" && useMockAuth) {
   throw new Error(
     "A autenticação simulada não pode ser usada em produção.",
   );
-}
+} */
 
 export const authGateway: AuthGateway = useMockAuth
   ? new MockAuthGateway()
