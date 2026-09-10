@@ -104,12 +104,27 @@ def classificar_despesa(elemento):
     return DESPESAS_PRINCIPAIS.get(elemento, "OUTRA")
 
 
+def padronizar_numero_licitacao(numero):
+    """
+    Remove espaços e ponto(s) sobrando (ex: no início/fim) do número
+    da licitação. Mesma regra usada em limpar_itens.py, pra manter
+    consistência entre os dois (é a chave de relacionamento entre eles).
+    """
+    if not numero:
+        return None
+
+    numero = str(numero).strip()
+    numero = numero.strip(".")
+
+    return numero if numero else None
+
+
 def limpar_dotacao(dotacao):
     """
     Aplica toda a limpeza em uma única dotação (dict vindo da ingestão).
     Retorna a dotação limpa, ou None se for inválida e deve ser descartada.
     """
-    numero_licitacao = str(dotacao.get("numero_licitacao") or "").strip() or None
+    numero_licitacao = padronizar_numero_licitacao(dotacao.get("numero_licitacao"))
     codigo_elemento, elemento = padronizar_codigo_elemento_despesa(
         dotacao.get("codigo_elemento_despesa")
     )
@@ -178,7 +193,7 @@ def diagnosticar_descarte(dotacao):
     exato pelo qual a dotação seria descartada (ou None se for válida).
     Usado só para diagnóstico/log, não entra no fluxo principal de limpeza.
     """
-    numero_licitacao = str(dotacao.get("numero_licitacao") or "").strip() or None
+    numero_licitacao = padronizar_numero_licitacao(dotacao.get("numero_licitacao"))
     codigo_elemento, elemento = padronizar_codigo_elemento_despesa(
         dotacao.get("codigo_elemento_despesa")
     )

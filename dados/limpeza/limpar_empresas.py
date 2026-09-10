@@ -79,12 +79,12 @@ def padronizar_porte(porte_empresa):
 
 def classificar_mpe(porte_padronizado, opcao_mei):
     """
-    Classifica a empresa como MPE / NÃO MPE / NÃO INFORMADO.
+    Classifica a empresa como MPE / OUTROS / NÃO INFORMADO.
 
     Regra:
         - ME ou EPP -> MPE
         - opcao_mei == 'S' -> MPE (MEI é um tipo de microempreendedor)
-        - DEMAIS -> NÃO MPE
+        - DEMAIS -> OUTROS (empresas que não são MPE)
         - qualquer outro caso -> NÃO INFORMADO
     """
     if opcao_mei == "S":
@@ -94,7 +94,7 @@ def classificar_mpe(porte_padronizado, opcao_mei):
         return "MPE"
 
     if porte_padronizado == "DEMAIS":
-        return "NÃO MPE"
+        return "OUTROS"
 
     return "NÃO INFORMADO"
 

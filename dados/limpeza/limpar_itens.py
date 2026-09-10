@@ -15,10 +15,17 @@ from datetime import datetime
 
 
 def padronizar_numero_licitacao(numero):
-    """Remove espaços e garante que o número da licitação seja string."""
+    """
+    Remove espaços e ponto(s) sobrando (ex: no início/fim), e garante
+    que o número da licitação seja string.
+    """
     if numero is None:
         return None
-    return str(numero).strip()
+
+    numero = str(numero).strip()
+    numero = numero.strip(".")  # remove ponto final (ou pontos nas pontas)
+
+    return numero if numero else None
 
 
 def tratar_descricao(descricao):

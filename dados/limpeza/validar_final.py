@@ -46,6 +46,54 @@ def somar_valores(itens_limpos, dotacoes_limpas):
     }
 
 
+LIMITE_PERCENTUAL_DADOS_EM_BRANCO = 7.0
+
+
+def calcular_percentual_dados_em_branco(registros):
+    """
+    Calcula o percentual de campos em branco (None ou string vazia) entre
+    TODOS os campos de TODOS os registros de uma tabela já limpa.
+
+    Regra de negócio: esse percentual não pode ultrapassar 7%.
+    """
+    if not registros:
+        return 0.0
+
+    total_campos = 0
+    campos_em_branco = 0
+
+    for registro in registros:
+        for valor in registro.values():
+            total_campos += 1
+            if valor is None or valor == "":
+                campos_em_branco += 1
+
+    return round((campos_em_branco / total_campos) * 100, 2)
+
+
+def validar_percentual_em_branco(itens_limpos, dotacoes_limpas, empresas_limpas):
+    """
+    Aplica calcular_percentual_dados_em_branco nas 3 tabelas e confere
+    se cada uma respeita o limite de 7%.
+    """
+    percentuais = {
+        "itens": calcular_percentual_dados_em_branco(itens_limpos),
+        "dotacoes": calcular_percentual_dados_em_branco(dotacoes_limpas),
+        "empresas": calcular_percentual_dados_em_branco(empresas_limpas),
+    }
+
+    dentro_do_limite = {
+        tabela: percentual <= LIMITE_PERCENTUAL_DADOS_EM_BRANCO
+        for tabela, percentual in percentuais.items()
+    }
+
+    return {
+        "percentuais": percentuais,
+        "dentro_do_limite": dentro_do_limite,
+        "todas_dentro_do_limite": all(dentro_do_limite.values()),
+    }
+
+
 def validar_dados_finais(
     itens_brutos,
     itens_limpos,
@@ -72,11 +120,16 @@ def validar_dados_finais(
         "itens_por_ano": contar_itens_por_ano(itens_limpos),
         "valores_totais": somar_valores(itens_limpos, dotacoes_limpas),
         "distribuicao_despesas": contar_distribuicao_despesas(dotacoes_limpas),
+        "dados_em_branco": validar_percentual_em_branco(itens_limpos, dotacoes_limpas, empresas_limpas),
     }
 
     # veredito: só está pronto se sobrou pelo menos 1 registro em cada tabela
+    # E se nenhuma tabela ultrapassou o limite de 7% de dados em branco
     pronto_para_persistencia = (
-        len(itens_limpos) > 0 and len(dotacoes_limpas) > 0 and len(empresas_limpas) > 0
+        len(itens_limpos) > 0
+        and len(dotacoes_limpas) > 0
+        and len(empresas_limpas) > 0
+        and relatorio["dados_em_branco"]["todas_dentro_do_limite"]
     )
 
     relatorio["pronto_para_persistencia"] = pronto_para_persistencia
@@ -111,6 +164,12 @@ def imprimir_relatorio(relatorio):
     print("\nDistribuição das despesas:")
     for categoria, quantidade in relatorio["distribuicao_despesas"].items():
         print(f"  {categoria}: {quantidade}")
+
+    print(f"\nDados em branco (limite: {LIMITE_PERCENTUAL_DADOS_EM_BRANCO}%):")
+    for tabela, percentual in relatorio["dados_em_branco"]["percentuais"].items():
+        dentro = relatorio["dados_em_branco"]["dentro_do_limite"][tabela]
+        status = "OK" if dentro else "ACIMA DO LIMITE"
+        print(f"  {tabela}: {percentual}% [{status}]")
 
     print(f"\nPronto para persistência: {relatorio['pronto_para_persistencia']}")
 
