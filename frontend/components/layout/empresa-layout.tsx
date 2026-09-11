@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { RoleGate } from "@/features/auth/components/role-gate";
-import { EmpresaSidebar } from "@/components/empresa/empresa-sidebar";
+import { EmpresaSidebar } from "@/components/layout/empresa-sidebar";
 import { AppHeader } from "@/components/layout/app-header";
 import {
   SidebarInset,

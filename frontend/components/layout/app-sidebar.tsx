@@ -2,14 +2,17 @@
 
 import {
   Building2Icon,
+  ChartNoAxesCombinedIcon,
   FileTextIcon,
   LayoutDashboardIcon,
+  MapPinnedIcon,
 } from "lucide-react";
 import Image from "next/image";
 import * as React from "react";
 
-import { NavMain } from "@/components/nav-main";
-import { NavUser } from "@/components/nav-user";
+import { NavMain } from "@/components/layout/nav-main";
+import { NavUser } from "@/components/layout/nav-user";
+
 import {
   Sidebar,
   SidebarContent,
@@ -25,25 +28,38 @@ const data = {
   navMain: [
     {
       title: "Dashboard",
-      url: "/empresa/dashboard",
+      url: "/dashboard",
       icon: <LayoutDashboardIcon />,
     },
     {
-      title: "Minha empresa",
-      url: "/empresa/perfil",
+      title: "Empresas",
+      url: "/empresas",
       icon: <Building2Icon />,
     },
     {
-      title: "Oportunidades",
-      url: "/empresa/oportunidades",
+      title: "Mapa",
+      url: "/mapa",
+      icon: <MapPinnedIcon />,
+    },
+    {
+      title: "Análises",
+      url: "/analises",
+      icon: <ChartNoAxesCombinedIcon />,
+    },
+    {
+      title: "Editais",
+      url: "/editais",
+      icon: <FileTextIcon />,
+    },
+    {
+      title: "Relatórios",
+      url: "/relatorios",
       icon: <FileTextIcon />,
     },
   ],
 };
 
-export function EmpresaSidebar({
-  ...props
-}: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -71,10 +87,7 @@ export function EmpresaSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser
-          perfilUrl="/empresa/perfil"
-          configuracoesUrl="/empresa/perfil"
-        />
+        <NavUser />
       </SidebarFooter>
 
       <SidebarRail />
