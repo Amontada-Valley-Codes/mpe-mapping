@@ -239,20 +239,23 @@ export function ResponsibleStep({
           </div>
         )}
 
-        <Button
-          type="submit"
-          className="w-full sm:w-auto"
-          disabled={submitting}
-        >
-          {submitting ? (
-            <>
-              <Loader2 className="size-4 animate-spin" />
-              Salvando...
-            </>
-          ) : (
-            "Continuar"
-          )}
-        </Button>
+        {/* Div pai adicionada aqui para empurrar o botão para a direita */}
+        <div className="flex sm:justify-end w-full">
+          <Button
+            type="submit"
+            className="w-full sm:w-auto"
+            disabled={submitting}
+          >
+            {submitting ? (
+              <>
+                <Loader2 className="size-4 animate-spin" />
+                Salvando...
+              </>
+            ) : (
+              "Continuar"
+            )}
+          </Button>
+        </div>
       </form>
     </section>
   );
