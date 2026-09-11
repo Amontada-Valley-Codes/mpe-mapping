@@ -15,7 +15,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 
-import type { Empresa } from "@/types/empresa";
+import type { Empresa } from "@/features/companies/types/empresa";
 
 type ChartPorteProps = {
   empresas: Empresa[];

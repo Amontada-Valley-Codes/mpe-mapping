@@ -1,4 +1,4 @@
-import type { Empresa } from "@/types/empresa";
+import type { Empresa } from "@/features/companies/types/empresa";
 
 type EmpresaSemCoordenadas = Omit<
   Empresa,

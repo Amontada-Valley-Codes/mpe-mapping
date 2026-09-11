@@ -1,4 +1,4 @@
-import { EmpresasContent } from "@/components/empresas/empresas-content";
+import { EmpresasContent } from "@/features/companies/components/empresas-content";
 import { AppLayout } from "@/components/layout/app-layout";
 
 export default function EmpresasPage() {
