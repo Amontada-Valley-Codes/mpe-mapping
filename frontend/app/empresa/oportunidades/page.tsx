@@ -1,4 +1,4 @@
-import { EmpresaLayout } from "@/components/empresa/empresa-layout";
+import { EmpresaLayout } from "@/components/layout/empresa-layout";
 import { EmpresaOportunidadesContent } from "@/components/empresa/empresa-oportunidades-content";
 
 export default function EmpresaOportunidadesPage() {

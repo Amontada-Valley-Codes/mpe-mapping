@@ -1,5 +1,5 @@
 import { EmpresaDashboardContent } from "@/components/empresa/empresa-dashboard-content";
-import { EmpresaLayout } from "@/components/empresa/empresa-layout";
+import { EmpresaLayout } from "@/components/layout/empresa-layout";
 
 export default function EmpresaDashboardPage() {
   return (
