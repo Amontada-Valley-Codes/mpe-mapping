@@ -1,4 +1,4 @@
-import { ConfiguracoesContent } from "@/components/configuracoes/configuracoes-content";
+import { ConfiguracoesContent } from "@/features/settings/components/configuracoes-content";
 import { AppLayout } from "@/components/layout/app-layout";
 
 export default function ConfiguracoesPage() {
