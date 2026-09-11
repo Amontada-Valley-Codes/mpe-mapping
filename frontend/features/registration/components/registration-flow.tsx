@@ -12,15 +12,21 @@ import { DocumentsStep } from "@/features/registration/components/steps/document
 import { ResponsibleStep } from "@/features/registration/components/steps/responsible-step";
 import { StatusStep } from "@/features/registration/components/steps/status-step";
 
+import type { CnpjGateway } from "@/features/registration/gateways/cnpj-gateway";
+
 import type { RegistrationGateway } from "@/features/registration/gateways/registration-gateway";
 
 import { useRegistration } from "@/features/registration/hooks/use-registration";
 
 type RegistrationFlowProps = {
   gateway?: RegistrationGateway;
+  cnpjQueryGateway?: CnpjGateway;
 };
 
-export function RegistrationFlow({ gateway }: RegistrationFlowProps) {
+export function RegistrationFlow({
+  gateway,
+  cnpjQueryGateway,
+}: RegistrationFlowProps) {
   const {
     snapshot,
     currentStep,
@@ -54,11 +60,19 @@ export function RegistrationFlow({ gateway }: RegistrationFlowProps) {
 
   if (currentStep === "INFORMAR_CNPJ") {
     stepContent = (
-      <CnpjStep submitting={submitting} error={error} onContinue={submitCnpj} />
+      <CnpjStep
+        submitting={submitting}
+        error={error}
+        queryGateway={cnpjQueryGateway}
+        onContinue={submitCnpj}
+      />
     );
   }
 
-  if (currentStep === "INFORMAR_RESPONSAVEL" && snapshot) {
+  if (
+    currentStep === "INFORMAR_RESPONSAVEL" &&
+    snapshot
+  ) {
     stepContent = (
       <ResponsibleStep
         defaultName={snapshot.dados.responsavelNome}
@@ -70,7 +84,10 @@ export function RegistrationFlow({ gateway }: RegistrationFlowProps) {
     );
   }
 
-  if (currentStep === "CONFIRMAR_DADOS" && snapshot) {
+  if (
+    currentStep === "CONFIRMAR_DADOS" &&
+    snapshot
+  ) {
     stepContent = (
       <ConfirmationStep
         snapshot={snapshot}
@@ -82,7 +99,10 @@ export function RegistrationFlow({ gateway }: RegistrationFlowProps) {
     );
   }
 
-  if (currentStep === "ENVIAR_DOCUMENTOS" && snapshot) {
+  if (
+    currentStep === "ENVIAR_DOCUMENTOS" &&
+    snapshot
+  ) {
     stepContent = (
       <DocumentsStep
         submitting={submitting}
@@ -93,8 +113,13 @@ export function RegistrationFlow({ gateway }: RegistrationFlowProps) {
     );
   }
 
-  if (currentStep === "ACOMPANHAR_STATUS" && snapshot) {
-    stepContent = <StatusStep snapshot={snapshot} />;
+  if (
+    currentStep === "ACOMPANHAR_STATUS" &&
+    snapshot
+  ) {
+    stepContent = (
+      <StatusStep snapshot={snapshot} />
+    );
   }
 
   return (
@@ -102,7 +127,9 @@ export function RegistrationFlow({ gateway }: RegistrationFlowProps) {
       <RegistrationStepper currentStep={currentStep} />
 
       <Card>
-        <CardContent className="p-6 md:p-8">{stepContent}</CardContent>
+        <CardContent className="p-6 md:p-8">
+          {stepContent}
+        </CardContent>
       </Card>
     </div>
   );
