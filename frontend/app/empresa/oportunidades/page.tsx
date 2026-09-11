@@ -1,5 +1,5 @@
 import { EmpresaLayout } from "@/components/layout/empresa-layout";
-import { EmpresaOportunidadesContent } from "@/components/empresa/empresa-oportunidades-content";
+import { EmpresaOportunidadesContent } from "@/features/opportunities/components/empresa-oportunidades-content";
 
 export default function EmpresaOportunidadesPage() {
   return (
