@@ -14,17 +14,30 @@ import userEvent from "@testing-library/user-event";
 
 import { RegistrationFlow } from "@/features/registration/components/registration-flow";
 
+import { MockCnpjGateway } from "@/features/registration/gateways/mock-cnpj-gateway";
+
 import { MockRegistrationGateway } from "@/features/registration/gateways/mock-registration-gateway";
 
 import type { UploadRegistrationDocumentInput } from "@/features/registration/types/registration";
 
-function createDocuments(): UploadRegistrationDocumentInput[] {
+type RegistrationDocuments = [
+  UploadRegistrationDocumentInput,
+  UploadRegistrationDocumentInput,
+  UploadRegistrationDocumentInput,
+  UploadRegistrationDocumentInput,
+];
+
+function createDocuments(): RegistrationDocuments {
   return [
     {
       tipo: "CARTAO_CNPJ",
-      arquivo: new File(["cartao"], "cartao.pdf", {
-        type: "application/pdf",
-      }),
+      arquivo: new File(
+        ["cartao"],
+        "cartao.pdf",
+        {
+          type: "application/pdf",
+        },
+      ),
     },
     {
       tipo: "CONTRATO_SOCIAL",
@@ -81,9 +94,20 @@ describe("RegistrationFlow", () => {
 
   it("realiza o fluxo completo do cadastro", async () => {
     const user = userEvent.setup();
+
     const gateway = new MockRegistrationGateway();
 
-    render(<RegistrationFlow gateway={gateway} />);
+    const cnpjQueryGateway =
+      new MockCnpjGateway({
+        delayMs: 0,
+      });
+
+    render(
+      <RegistrationFlow
+        gateway={gateway}
+        cnpjQueryGateway={cnpjQueryGateway}
+      />,
+    );
 
     expect(
       await screen.findByRole("heading", {
@@ -98,7 +122,23 @@ describe("RegistrationFlow", () => {
 
     await user.click(
       screen.getByRole("button", {
-        name: "Continuar",
+        name: "Consultar CNPJ",
+      }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Dados encontrados",
+      }),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText("Empresa Exemplo LTDA"),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", {
+        name: "Confirmar e continuar",
       }),
     );
 
@@ -165,7 +205,9 @@ describe("RegistrationFlow", () => {
     );
 
     await user.upload(
-      screen.getByLabelText("Comprovante de endereço"),
+      screen.getByLabelText(
+        "Comprovante de endereço",
+      ),
       documents[2].arquivo,
     );
 
@@ -192,7 +234,8 @@ describe("RegistrationFlow", () => {
   });
 
   it("restaura a etapa devolvida pelo gateway", async () => {
-    const firstGateway = new MockRegistrationGateway();
+    const firstGateway =
+      new MockRegistrationGateway();
 
     await firstGateway.submitCnpj({
       cnpj: "11.222.333/0001-81",
@@ -201,9 +244,15 @@ describe("RegistrationFlow", () => {
     const gatewayAfterRefresh =
       new MockRegistrationGateway();
 
+    const cnpjQueryGateway =
+      new MockCnpjGateway({
+        delayMs: 0,
+      });
+
     render(
       <RegistrationFlow
         gateway={gatewayAfterRefresh}
+        cnpjQueryGateway={cnpjQueryGateway}
       />,
     );
 
@@ -217,16 +266,29 @@ describe("RegistrationFlow", () => {
       screen.getByRole("progressbar"),
     ).toHaveAttribute("aria-valuenow", "40");
 
-    expect(screen.getByLabelText("Senha")).toHaveValue("");
+    expect(
+      screen.getByLabelText("Senha"),
+    ).toHaveValue("");
   });
 
   it("volta para a etapa autorizada pelo gateway", async () => {
     const user = userEvent.setup();
+
     const gateway = new MockRegistrationGateway();
+
+    const cnpjQueryGateway =
+      new MockCnpjGateway({
+        delayMs: 0,
+      });
 
     await reachConfirmation(gateway);
 
-    render(<RegistrationFlow gateway={gateway} />);
+    render(
+      <RegistrationFlow
+        gateway={gateway}
+        cnpjQueryGateway={cnpjQueryGateway}
+      />,
+    );
 
     expect(
       await screen.findByRole("heading", {
@@ -246,6 +308,8 @@ describe("RegistrationFlow", () => {
       }),
     ).toBeInTheDocument();
 
-    expect(screen.getByLabelText("Senha")).toHaveValue("");
+    expect(
+      screen.getByLabelText("Senha"),
+    ).toHaveValue("");
   });
 });

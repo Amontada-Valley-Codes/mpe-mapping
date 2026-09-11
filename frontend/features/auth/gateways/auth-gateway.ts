@@ -99,11 +99,7 @@ export class MockAuthGateway implements AuthGateway {
 
   async me(): Promise<AuthUser> {
     if (!this.currentUser) {
-      throw new ApiError(
-        401,
-        "NAO_AUTENTICADO",
-        "Faça login.",
-      );
+      throw new ApiError(401, "NAO_AUTENTICADO", "Faça login.");
     }
 
     return this.currentUser;
@@ -114,14 +110,11 @@ export class MockAuthGateway implements AuthGateway {
   }
 }
 
-const useMockAuth =
-  process.env.NEXT_PUBLIC_USE_MOCK_AUTH === "true";
+const useMockAuth = process.env.NEXT_PUBLIC_USE_MOCK_AUTH === "true";
 
-/* if (process.env.NODE_ENV === "production" && useMockAuth) {
-  throw new Error(
-    "A autenticação simulada não pode ser usada em produção.",
-  );
-} */
+if (process.env.NODE_ENV === "production" && useMockAuth) {
+  throw new Error("A autenticação simulada não pode ser usada em produção.");
+}
 
 export const authGateway: AuthGateway = useMockAuth
   ? new MockAuthGateway()
