@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { CalendarDays, FileText, Landmark, WalletCards } from "lucide-react";
 
-import { editaisMock } from "@/mocks/editais.mock";
+import { editaisMock } from "@/features/opportunities/mocks/editais.mock";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

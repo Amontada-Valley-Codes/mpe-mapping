@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { Building2, MapPin, ReceiptText, Store } from "lucide-react";
 
-import { empresaLogadaMock } from "@/mocks/empresa-logada.mock";
+import { empresaLogadaMock } from "@/features/account/mocks/empresa-logada.mock";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";

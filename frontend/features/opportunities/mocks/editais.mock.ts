@@ -1,4 +1,4 @@
-import type { Edital } from "@/types/edital";
+import type { Edital } from "@/features/opportunities/types/edital";
 
 export const editaisMock: Edital[] = [
   {

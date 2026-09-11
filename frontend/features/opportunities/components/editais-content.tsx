@@ -2,10 +2,10 @@
 
 import { useMemo, useState } from "react";
 
-import { EditaisFilters } from "@/components/editais/editais-filters";
-import { EditaisList } from "@/components/editais/editais-list";
+import { EditaisFilters } from "@/features/opportunities/components/editais-filters";
+import { EditaisList } from "@/features/opportunities/components/editais-list";
 
-import { editaisMock } from "@/mocks/editais.mock";
+import { editaisMock } from "@/features/opportunities/mocks/editais.mock";
 
 export function EditaisContent() {
   const [busca, setBusca] = useState("");

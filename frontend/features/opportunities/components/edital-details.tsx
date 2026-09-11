@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import type { Edital } from "@/types/edital";
+import type { Edital } from "@/features/opportunities/types/edital";
 
 type EditalDetailsProps = {
   edital: Edital | null;

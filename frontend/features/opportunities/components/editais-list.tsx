@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { Building2, Eye, FileText, Landmark, MapPin } from "lucide-react";
 
-import { EditalDetails } from "@/components/editais/edital-details";
+import { EditalDetails } from "@/features/opportunities/components/edital-details";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
-import type { Edital } from "@/types/edital";
+import type { Edital } from "@/features/opportunities/types/edital";
 
 type EditaisListProps = {
   editais: Edital[];

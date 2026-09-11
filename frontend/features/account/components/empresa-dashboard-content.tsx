@@ -3,10 +3,10 @@
 import { Building2, FileText, Target, WalletCards } from "lucide-react";
 
 import { MetricCard } from "@/components/shared/metric-card";
-import { EmpresaOportunidadesResumo } from "@/components/empresa/empresa-oportunidades-resumo";
+import { EmpresaOportunidadesResumo } from "@/features/opportunities/components/empresa-oportunidades-resumo";
 
-import { editaisMock } from "@/mocks/editais.mock";
-import { empresaLogadaMock } from "@/mocks/empresa-logada.mock";
+import { editaisMock } from "@/features/opportunities/mocks/editais.mock";
+import { empresaLogadaMock } from "@/features/account/mocks/empresa-logada.mock";
 
 export function EmpresaDashboardContent() {
   const empresa = empresaLogadaMock;

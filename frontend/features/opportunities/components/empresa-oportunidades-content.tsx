@@ -12,15 +12,15 @@ import {
   WalletCards,
 } from "lucide-react";
 
-import { EditalDetails } from "@/components/editais/edital-details";
+import { EditalDetails } from "@/features/opportunities/components/edital-details";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-import { editaisMock } from "@/mocks/editais.mock";
+import { editaisMock } from "@/features/opportunities/mocks/editais.mock";
 
-import type { Edital } from "@/types/edital";
+import type { Edital } from "@/features/opportunities/types/edital";
 
 export function EmpresaOportunidadesContent() {
   const [oportunidadeSelecionada, setOportunidadeSelecionada] =

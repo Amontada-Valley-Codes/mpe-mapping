@@ -1,4 +1,4 @@
-import { EditaisContent } from "@/components/editais/editais-content";
+import { EditaisContent } from "@/features/opportunities/components/editais-content";
 import { AppLayout } from "@/components/layout/app-layout";
 
 export default function EditaisPage() {
