@@ -27,7 +27,7 @@ import { ApiError } from "@/lib/api/client";
 import {
   baixarRelatorioEmpresas,
   type FormatoRelatorio,
-} from "@/services/relatorios.service";
+} from "@/features/reports/services/relatorios.service";
 
 type RelatorioConfigProps = {
   open: boolean;

@@ -4,12 +4,12 @@ import dynamic from "next/dynamic";
 import { useMemo, useState } from "react";
 import { Building2, MapPin } from "lucide-react";
 
-import { MapaFilters } from "@/components/mapa/mapa-filters";
+import { MapaFilters } from "@/features/map/components/mapa-filters";
 import { empresasMock } from "@/features/companies/mocks/empresas.mock";
 
 const MapaEmpresas = dynamic(
   () =>
-    import("@/components/mapa/mapa-empresas").then((mod) => mod.MapaEmpresas),
+    import("@/features/map/components/mapa-empresas").then((mod) => mod.MapaEmpresas),
   {
     ssr: false,
     loading: () => (

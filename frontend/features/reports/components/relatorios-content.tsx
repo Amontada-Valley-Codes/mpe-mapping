@@ -11,7 +11,7 @@ import {
   Store,
 } from "lucide-react";
 
-import { RelatorioConfig } from "@/components/relatorios/relatorio-config";
+import { RelatorioConfig } from "@/features/reports/components/relatorio-config";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 

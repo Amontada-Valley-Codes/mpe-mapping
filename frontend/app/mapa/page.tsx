@@ -1,5 +1,5 @@
 import { AppLayout } from "@/components/layout/app-layout";
-import { MapaContent } from "@/components/mapa/mapa-content";
+import { MapaContent } from "@/features/map/components/mapa-content";
 
 export default function MapaPage() {
   return (

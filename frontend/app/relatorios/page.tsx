@@ -1,5 +1,5 @@
 import { AppLayout } from "@/components/layout/app-layout";
-import { RelatoriosContent } from "@/components/relatorios/relatorios-content";
+import { RelatoriosContent } from "@/features/reports/components/relatorios-content";
 export default function RelatoriosPage() {
   return (
     <AppLayout titulo="Relatórios">
