@@ -7,7 +7,7 @@ import type { Data, Layout } from "plotly.js";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
-import type { GraficoPlotly } from "@/services/graficos.service";
+import type { GraficoPlotly } from "@/features/analytics/services/graficos.service";
 
 const Plot = dynamic(() => import("react-plotly.js"), {
   ssr: false,

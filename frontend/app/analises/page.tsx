@@ -1,4 +1,4 @@
-import { AnalisesContent } from "@/components/analises/analises-content";
+import { AnalisesContent } from "@/features/analytics/components/analysis/analises-content";
 import { AppLayout } from "@/components/layout/app-layout";
 
 export default function AnalisesPage() {

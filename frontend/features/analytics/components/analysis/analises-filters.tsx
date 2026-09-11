@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { useMunicipios } from "@/hooks/use-municipios";
+import { useMunicipios } from "@/features/municipalities/hooks/use-municipios";
 
 type AnalisesFiltersProps = {
   municipio: string;

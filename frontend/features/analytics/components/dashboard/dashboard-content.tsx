@@ -8,17 +8,17 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { ChartPortes } from "@/components/dashboard/chart-portes";
-import { ChartValoresPorPorte } from "@/components/dashboard/chart-valores-por-porte";
-import { DashboardFilters } from "@/components/dashboard/dashboard-filters";
-import { MetricCard } from "@/components/dashboard/metric-card";
-import { buscarAnalise } from "@/services/analise.service";
+import { ChartPortes } from "@/features/analytics/components/dashboard/chart-portes";
+import { ChartValoresPorPorte } from "@/features/analytics/components/dashboard/chart-valores-por-porte";
+import { DashboardFilters } from "@/features/analytics/components/dashboard/dashboard-filters";
+import { MetricCard } from "@/components/shared/metric-card";
+import { buscarAnalise } from "@/features/analytics/services/analise.service";
 import {
   buscarGraficoColuna,
   buscarGraficoPizza,
   type GraficoPlotly,
-} from "@/services/graficos.service";
-import type { ResumoEmpresas } from "@/types/resumo-empresas";
+} from "@/features/analytics/services/graficos.service";
+import type { ResumoEmpresas } from "@/features/analytics/types/resumo-empresas";
 
 type Filtros = {
   municipio: string;

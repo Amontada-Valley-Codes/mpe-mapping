@@ -2,7 +2,7 @@
 
 import { Building2, FileText, Target, WalletCards } from "lucide-react";
 
-import { MetricCard } from "@/components/dashboard/metric-card";
+import { MetricCard } from "@/components/shared/metric-card";
 import { EmpresaOportunidadesResumo } from "@/components/empresa/empresa-oportunidades-resumo";
 
 import { editaisMock } from "@/mocks/editais.mock";

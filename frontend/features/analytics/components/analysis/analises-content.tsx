@@ -10,11 +10,11 @@ import {
 
 import { empresasMock } from "@/mocks/empresas.mock";
 
-import { AnalisesFilters } from "@/components/analises/analises-filters";
-import { ChartPorte } from "@/components/analises/chart-porte";
-import { RankingMunicipios } from "@/components/analises/ranking-municipios";
-import { MetricCard } from "@/components/dashboard/metric-card";
-import { ChartValoresSetor } from "@/components/analises/chart-valores-setor";
+import { AnalisesFilters } from "@/features/analytics/components/analysis/analises-filters";
+import { ChartPorte } from "@/features/analytics/components/analysis/chart-porte";
+import { RankingMunicipios } from "@/features/analytics/components/analysis/ranking-municipios";
+import { MetricCard } from "@/components/shared/metric-card";
+import { ChartValoresSetor } from "@/features/analytics/components/analysis/chart-valores-setor";
 
 export function AnalisesContent() {
   const [municipio, setMunicipio] = useState("todos");

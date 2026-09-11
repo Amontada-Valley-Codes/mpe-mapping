@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 
-import { listarMunicipios } from "@/services/municipios.service";
+import { listarMunicipios } from "@/features/municipalities/services/municipios.service";
 
-import type { Municipio } from "@/types/municipio";
+import type { Municipio } from "@/features/municipalities/types/municipio";
 
 export function useMunicipios() {
   const [municipios, setMunicipios] = useState<Municipio[]>([]);
