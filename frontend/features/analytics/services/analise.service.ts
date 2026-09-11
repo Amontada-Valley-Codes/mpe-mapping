@@ -1,4 +1,4 @@
-import type { ResumoEmpresas } from "@/types/resumo-empresas";
+import type { ResumoEmpresas } from "@/features/analytics/types/resumo-empresas";
 
 const API_URL = "https://mpe-mapping.onrender.com";
 

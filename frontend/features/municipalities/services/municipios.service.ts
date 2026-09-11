@@ -1,4 +1,4 @@
-import type { Municipio, MunicipiosResponse } from "@/types/municipio";
+import type { Municipio, MunicipiosResponse } from "@/features/municipalities/types/municipio";
 
 const API_URL = "https://mpe-mapping.onrender.com";
 
