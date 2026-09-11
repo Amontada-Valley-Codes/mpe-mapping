@@ -8,7 +8,7 @@ import {
   Percent,
 } from "lucide-react";
 
-import { empresasMock } from "@/mocks/empresas.mock";
+import { empresasMock } from "@/features/companies/mocks/empresas.mock";
 
 import { AnalisesFilters } from "@/features/analytics/components/analysis/analises-filters";
 import { ChartPorte } from "@/features/analytics/components/analysis/chart-porte";

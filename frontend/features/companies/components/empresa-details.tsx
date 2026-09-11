@@ -11,7 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-import type { Empresa } from "@/types/empresa";
+import type { Empresa } from "@/features/companies/types/empresa";
 
 type EmpresaDetailsProps = {
   empresa: Empresa | null;

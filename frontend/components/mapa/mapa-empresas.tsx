@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import L from "leaflet";
 import { MapContainer, Marker, Popup, TileLayer, useMap } from "react-leaflet";
 
-import type { Empresa } from "@/types/empresa";
+import type { Empresa } from "@/features/companies/types/empresa";
 
 type MapaEmpresasProps = {
   empresas: Empresa[];

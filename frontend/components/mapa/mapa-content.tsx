@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { Building2, MapPin } from "lucide-react";
 
 import { MapaFilters } from "@/components/mapa/mapa-filters";
-import { empresasMock } from "@/mocks/empresas.mock";
+import { empresasMock } from "@/features/companies/mocks/empresas.mock";
 
 const MapaEmpresas = dynamic(
   () =>

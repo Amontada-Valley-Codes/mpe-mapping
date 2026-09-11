@@ -24,7 +24,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
-import type { Empresa } from "@/types/empresa";
+import type { Empresa } from "@/features/companies/types/empresa";
 
 type OrdenacaoCampo = "nome" | "municipio" | "valor";
 type OrdenacaoDirecao = "asc" | "desc";

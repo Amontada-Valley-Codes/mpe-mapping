@@ -2,15 +2,15 @@
 
 import { useMemo, useState } from "react";
 
-import { EmpresaDetails } from "@/components/empresas/empresa-details";
-import { EmpresasFilters } from "@/components/empresas/empresas-filters";
-import { EmpresasTable } from "@/components/empresas/empresas-table";
+import { EmpresaDetails } from "@/features/companies/components/empresa-details";
+import { EmpresasFilters } from "@/features/companies/components/empresas-filters";
+import { EmpresasTable } from "@/features/companies/components/empresas-table";
 
 import { Button } from "@/components/ui/button";
 
-import { empresasMock } from "@/mocks/empresas.mock";
+import { empresasMock } from "@/features/companies/mocks/empresas.mock";
 
-import type { Empresa } from "@/types/empresa";
+import type { Empresa } from "@/features/companies/types/empresa";
 
 const ITENS_POR_PAGINA = 10;
 
