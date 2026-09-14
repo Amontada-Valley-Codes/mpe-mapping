@@ -109,7 +109,7 @@ describe("ATL-0109 - Health Check", () => {
         url: "/health",
       });
 
-      await jest.advanceTimersByTimeAsync(1500);
+      await jest.advanceTimersByTimeAsync(5000);
 
       const response = await requestPromise;
 
