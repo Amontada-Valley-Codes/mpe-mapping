@@ -1,11 +1,11 @@
-import { AuditAction, AuditResource } from '../../domain/audit/audit-event';
-import { sanitizarAuditPayload } from '../../domain/audit/audit-sanitizer';
-import { validarAuditEvent } from '../../domain/audit/audit-rules';
+import { AuditAction, AuditResource } from '../../../domain/audit/audit-event';
+import { sanitizarAuditPayload } from '../../../domain/audit/audit-sanitizer';
+import { validarAuditEvent } from '../../../domain/audit/audit-rules';
 
-import { StatusCadastro } from '../../domain/enums';
+import { StatusCadastro } from '../../../domain/enums';
 
-import type { EmpresaEntity } from '../../domain/entities/empresa.entity';
-import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
+import type { EmpresaEntity } from '../../../domain/entities/empresa.entity';
+import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
 
 export type AprovarCadastroInput = {
   empresaId: string;

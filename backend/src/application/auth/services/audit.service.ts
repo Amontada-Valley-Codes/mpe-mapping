@@ -1,12 +1,12 @@
-import type { AuditoriaEntity } from '../../domain/entities/auditoria.entity';
+import type { AuditoriaEntity } from '../../../domain/entities/auditoria.entity';
 
-import type { AuditoriaRepository } from '../../domain/repositories/auditoria.repository';
+import type { AuditoriaRepository } from '../../../domain/repositories/auditoria.repository';
 
-import type { AuditEvent } from '../../domain/audit/audit-event';
+import type { AuditEvent } from '../../../domain/audit/audit-event';
 
-import { validarAuditEvent } from '../../domain/audit/audit-rules';
+import { validarAuditEvent } from '../../../domain/audit/audit-rules';
 
-import { sanitizarAuditPayload } from '../../domain/audit/audit-sanitizer';
+import { sanitizarAuditPayload } from '../../../domain/audit/audit-sanitizer';
 
 export class AuditService {
   constructor(private readonly auditorias: AuditoriaRepository) {}
