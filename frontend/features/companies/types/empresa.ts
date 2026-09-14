@@ -1,4 +1,4 @@
-export type PorteEmpresa = "ME" | "EPP";
+type PorteEmpresa = "ME" | "EPP";
 
 export type Empresa = {
   id: string;

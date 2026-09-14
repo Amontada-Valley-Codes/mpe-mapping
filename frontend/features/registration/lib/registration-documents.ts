@@ -1,6 +1,6 @@
 import type { RegistrationDocumentType } from "@/features/registration/types/registration";
 
-export const MAX_REGISTRATION_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_REGISTRATION_FILE_SIZE = 10 * 1024 * 1024;
 
 export const ACCEPTED_REGISTRATION_FILE_TYPES = [
   "application/pdf",
