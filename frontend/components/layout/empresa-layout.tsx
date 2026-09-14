@@ -13,7 +13,7 @@ type EmpresaLayoutProps = {
   titulo: string;
 };
 
-const EMPRESA_ROLES = ["MPE"] as const;
+const EMPRESA_ROLES = ["EMPRESA"] as const;
 
 export function EmpresaLayout({
   children,

@@ -27,7 +27,7 @@ vi.mock("@/features/auth/context/auth-context", () => ({
 }));
 
 const ADMIN_ROLES = ["ADMIN"] as const;
-const MPE_ROLES = ["MPE"] as const;
+const EMPRESA_ROLES = ["EMPRESA"] as const;
 const PENDING_STATUSES = ["PENDENTE"] as const;
 
 function criarUsuario(
@@ -80,7 +80,7 @@ describe("RoleGate", () => {
   });
 
   it("direciona perfil não autorizado para acesso negado", async () => {
-    mocks.authState.user = criarUsuario("GESTOR");
+    mocks.authState.user = criarUsuario("EMPRESA");
 
     render(
       <RoleGate allow={ADMIN_ROLES}>
@@ -124,17 +124,22 @@ describe("RoleGate", () => {
     expect(mocks.replace).not.toHaveBeenCalled();
   });
 
-  it("permite MPE pendente somente quando configurado", () => {
-    mocks.authState.user = criarUsuario("MPE", "PENDENTE");
+  it("permite empresa pendente somente quando configurado", () => {
+  mocks.authState.user = criarUsuario(
+    "EMPRESA",
+    "PENDENTE",
+  );
 
-    render(
-      <RoleGate allow={MPE_ROLES} allowStatuses={PENDING_STATUSES}>
-        <p>Cadastro permitido</p>
-      </RoleGate>,
-    );
+  render(
+    <RoleGate
+      allow={EMPRESA_ROLES}
+      allowStatuses={PENDING_STATUSES}
+    >
+      <p>Cadastro permitido</p>
+    </RoleGate>,
+  );
 
-    expect(screen.getByText("Cadastro permitido")).toBeInTheDocument();
-
-    expect(mocks.replace).not.toHaveBeenCalled();
-  });
+  expect(screen.getByText("Cadastro permitido")).toBeInTheDocument();
+  expect(mocks.replace).not.toHaveBeenCalled();
+});
 });

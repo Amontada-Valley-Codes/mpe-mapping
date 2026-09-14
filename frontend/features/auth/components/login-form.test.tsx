@@ -75,7 +75,7 @@ async function preencherFormulario() {
 
   await user.type(
     screen.getByLabelText("E-mail"),
-    "gestor@atlas.local",
+    "empresa@atlas.local",
   );
 
   await user.type(
@@ -118,12 +118,13 @@ describe("LoginForm", () => {
 
   it.each([
     ["ADMIN", "/admin/analises"],
-    ["GESTOR", "/dashboard"],
-    ["MPE", "/empresa/dashboard"],
+    ["EMPRESA", "/empresa/dashboard"],
   ] satisfies Array<[AuthRole, string]>)(
     "redireciona o perfil %s para %s",
     async (perfil, destino) => {
-      mocks.login.mockResolvedValue(criarUsuario(perfil));
+      mocks.login.mockResolvedValue(
+        criarUsuario(perfil),
+      );
 
       render(<LoginForm />);
 
@@ -141,9 +142,9 @@ describe("LoginForm", () => {
     },
   );
 
-  it("direciona MPE pendente para o cadastro", async () => {
+  it("direciona empresa pendente para o cadastro", async () => {
     mocks.login.mockResolvedValue(
-      criarUsuario("MPE", "PENDENTE"),
+      criarUsuario("EMPRESA", "PENDENTE"),
     );
 
     render(<LoginForm />);
@@ -155,9 +156,7 @@ describe("LoginForm", () => {
     );
 
     await waitFor(() => {
-      expect(mocks.replace).toHaveBeenCalledWith(
-        "/cadastro",
-      );
+      expect(mocks.replace).toHaveBeenCalledWith("/cadastro");
     });
   });
 
@@ -179,12 +178,14 @@ describe("LoginForm", () => {
     expect(mocks.login).toHaveBeenCalledOnce();
 
     await act(async () => {
-      requisicao.resolver(criarUsuario("GESTOR"));
+      requisicao.resolver(criarUsuario("EMPRESA"));
       await requisicao.promise;
     });
 
     await waitFor(() => {
-      expect(mocks.replace).toHaveBeenCalledWith("/dashboard");
+      expect(mocks.replace).toHaveBeenCalledWith(
+        "/empresa/dashboard",
+      );
     });
   });
 
@@ -204,7 +205,9 @@ describe("LoginForm", () => {
       "setItem",
     );
 
-    mocks.login.mockResolvedValue(criarUsuario("GESTOR"));
+    mocks.login.mockResolvedValue(
+      criarUsuario("EMPRESA"),
+    );
 
     render(<LoginForm />);
 
@@ -215,7 +218,9 @@ describe("LoginForm", () => {
     );
 
     await waitFor(() => {
-      expect(mocks.replace).toHaveBeenCalledWith("/dashboard");
+      expect(mocks.replace).toHaveBeenCalledWith(
+        "/empresa/dashboard",
+      );
     });
 
     expect(storageSpy).not.toHaveBeenCalled();
