@@ -1,6 +1,10 @@
-export type AuthRole = "ADMIN" | "GESTOR" | "MPE";
+export type AuthRole = "ADMIN" | "EMPRESA";
 
-export type AuthStatus = "PENDENTE" | "ATIVO" | "INATIVO" | "BLOQUEADO";
+export type AuthStatus =
+  | "PENDENTE"
+  | "ATIVO"
+  | "INATIVO"
+  | "BLOQUEADO";
 
 export type AuthUser = {
   id: string;

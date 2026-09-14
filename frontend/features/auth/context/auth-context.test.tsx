@@ -7,11 +7,11 @@ import { AuthProvider, useAuth } from "@/features/auth/context/auth-context";
 import type { AuthUser } from "@/features/auth/types/auth";
 import { ApiError } from "@/lib/api/client";
 
-const gestor: AuthUser = {
-  id: "gestor-teste",
-  nome: "Gestor Teste",
-  email: "gestor@atlas.local",
-  perfil: "GESTOR",
+const empresa: AuthUser = {
+  id: "empresa-teste",
+  nome: "Empresa Assinante",
+  email: "empresa@atlas.local",
+  perfil: "EMPRESA",
   status: "ATIVO",
   permissoes: ["DASHBOARD"],
 };
@@ -34,7 +34,7 @@ describe("AuthProvider", () => {
   it("restaura uma sessão existente", async () => {
     const gateway = criarGateway();
 
-    gateway.me.mockResolvedValue(gestor);
+    gateway.me.mockResolvedValue(empresa);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: criarWrapper(gateway),
@@ -44,7 +44,7 @@ describe("AuthProvider", () => {
       expect(result.current.loading).toBe(false);
     });
 
-    expect(result.current.user).toEqual(gestor);
+    expect(result.current.user).toEqual(empresa);
     expect(result.current.error).toBeNull();
     expect(gateway.me).toHaveBeenCalledOnce();
   });
@@ -92,7 +92,7 @@ describe("AuthProvider", () => {
       new ApiError(401, "NAO_AUTENTICADO", "Faça login."),
     );
 
-    gateway.login.mockResolvedValue(gestor);
+    gateway.login.mockResolvedValue(empresa);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: criarWrapper(gateway),
@@ -104,12 +104,12 @@ describe("AuthProvider", () => {
 
     await act(async () => {
       await result.current.login({
-        email: "gestor@atlas.local",
+        email: "empresa@atlas.local",
         password: "Atlas123!",
       });
     });
 
-    expect(result.current.user).toEqual(gestor);
+    expect(result.current.user).toEqual(empresa);
     expect(result.current.error).toBeNull();
   });
 
@@ -135,7 +135,7 @@ describe("AuthProvider", () => {
     await act(async () => {
       await result.current
         .login({
-          email: "gestor@atlas.local",
+          email: "empresa@atlas.local",
           password: "senha-incorreta",
         })
         .catch(() => undefined);
@@ -148,7 +148,7 @@ describe("AuthProvider", () => {
   it("limpa a sessão mesmo quando o logout falha", async () => {
     const gateway = criarGateway();
 
-    gateway.me.mockResolvedValue(gestor);
+    gateway.me.mockResolvedValue(empresa);
     gateway.logout.mockRejectedValue(new Error("API indisponível"));
 
     const { result } = renderHook(() => useAuth(), {
@@ -156,7 +156,7 @@ describe("AuthProvider", () => {
     });
 
     await waitFor(() => {
-      expect(result.current.user).toEqual(gestor);
+      expect(result.current.user).toEqual(empresa);
     });
 
     await act(async () => {
@@ -170,14 +170,14 @@ describe("AuthProvider", () => {
   it("limpa o usuário quando qualquer requisição recebe 401", async () => {
     const gateway = criarGateway();
 
-    gateway.me.mockResolvedValue(gestor);
+    gateway.me.mockResolvedValue(empresa);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: criarWrapper(gateway),
     });
 
     await waitFor(() => {
-      expect(result.current.user).toEqual(gestor);
+      expect(result.current.user).toEqual(empresa);
     });
 
     act(() => {
@@ -195,7 +195,7 @@ describe("AuthProvider", () => {
       new ApiError(401, "NAO_AUTENTICADO", "Faça login."),
     );
 
-    gateway.me.mockResolvedValueOnce(gestor);
+    gateway.me.mockResolvedValueOnce(empresa);
 
     const { result } = renderHook(() => useAuth(), {
       wrapper: criarWrapper(gateway),
@@ -209,7 +209,7 @@ describe("AuthProvider", () => {
       await result.current.reload();
     });
 
-    expect(result.current.user).toEqual(gestor);
+    expect(result.current.user).toEqual(empresa);
     expect(gateway.me).toHaveBeenCalledTimes(2);
   });
 });

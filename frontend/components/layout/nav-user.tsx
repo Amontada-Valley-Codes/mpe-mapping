@@ -5,6 +5,7 @@ import {
   BellIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
+  LogInIcon,
   LogOutIcon,
   Settings2Icon,
 } from "lucide-react";
@@ -45,7 +46,17 @@ export function NavUser({
   const [saindo, setSaindo] = useState(false);
 
   if (!user) {
-    return null;
+    return (
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton size="lg" render={<Link href="/login" />}>
+            <LogInIcon className="size-4" />
+
+            <span>Área do assinante</span>
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    );
   }
 
   const iniciais = user.nome
@@ -78,10 +89,7 @@ export function NavUser({
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <SidebarMenuButton
-                size="lg"
-                className="aria-expanded:bg-muted"
-              />
+              <SidebarMenuButton size="lg" className="aria-expanded:bg-muted" />
             }
           >
             <Avatar>
@@ -89,9 +97,7 @@ export function NavUser({
             </Avatar>
 
             <div className="grid flex-1 text-left text-sm leading-tight">
-              <span className="truncate font-medium">
-                {user.nome}
-              </span>
+              <span className="truncate font-medium">{user.nome}</span>
 
               <span className="truncate text-xs text-muted-foreground">
                 {user.email}
@@ -115,9 +121,7 @@ export function NavUser({
                   </Avatar>
 
                   <div className="grid flex-1 text-left text-sm leading-tight">
-                    <span className="truncate font-medium">
-                      {user.nome}
-                    </span>
+                    <span className="truncate font-medium">{user.nome}</span>
 
                     <span className="truncate text-xs text-muted-foreground">
                       {user.email}
@@ -130,16 +134,12 @@ export function NavUser({
             <DropdownMenuSeparator />
 
             <DropdownMenuGroup>
-              <DropdownMenuItem
-                render={<Link href={perfilUrl} />}
-              >
+              <DropdownMenuItem render={<Link href={perfilUrl} />}>
                 <BadgeCheckIcon />
                 Meu perfil
               </DropdownMenuItem>
 
-              <DropdownMenuItem
-                render={<Link href={configuracoesUrl} />}
-              >
+              <DropdownMenuItem render={<Link href={configuracoesUrl} />}>
                 <Settings2Icon />
                 Configurações
               </DropdownMenuItem>
@@ -153,10 +153,7 @@ export function NavUser({
             <DropdownMenuSeparator />
 
             <DropdownMenuGroup>
-              <DropdownMenuItem
-                disabled={saindo}
-                onClick={() => void sair()}
-              >
+              <DropdownMenuItem disabled={saindo} onClick={() => void sair()}>
                 {saindo ? (
                   <Loader2Icon className="animate-spin" />
                 ) : (

@@ -47,11 +47,6 @@ const data = {
       icon: <ChartNoAxesCombinedIcon />,
     },
     {
-      title: "Editais",
-      url: "/editais",
-      icon: <FileTextIcon />,
-    },
-    {
       title: "Relatórios",
       url: "/relatorios",
       icon: <FileTextIcon />,

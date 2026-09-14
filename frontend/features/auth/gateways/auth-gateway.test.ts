@@ -20,11 +20,11 @@ vi.mock("@/lib/api/client", async (importOriginal) => {
   };
 });
 
-const gestor: AuthUser = {
-  id: "gestor-local",
-  nome: "Gestor Atlas",
-  email: "gestor@atlas.local",
-  perfil: "GESTOR",
+const empresa: AuthUser = {
+  id: "empresa-local",
+  nome: "Empresa Assinante",
+  email: "empresa@atlas.local",
+  perfil: "EMPRESA",
   status: "ATIVO",
   permissoes: ["DASHBOARD"],
 };
@@ -36,16 +36,16 @@ describe("HttpAuthGateway", () => {
 
   it("envia login sem token CSRF e retorna o usuário", async () => {
     mocks.apiFetch.mockResolvedValue({
-      user: gestor,
+      user: empresa,
     });
 
     const gateway = new HttpAuthGateway();
     const input = {
-      email: "gestor@atlas.local",
+      email: "empresa@atlas.local",
       password: "Atlas123!",
     };
 
-    await expect(gateway.login(input)).resolves.toEqual(gestor);
+    await expect(gateway.login(input)).resolves.toEqual(empresa);
 
     expect(mocks.apiFetch).toHaveBeenCalledWith("/auth/login", {
       method: "POST",
@@ -55,11 +55,11 @@ describe("HttpAuthGateway", () => {
   });
 
   it("restaura a sessão usando /auth/me", async () => {
-    mocks.apiFetch.mockResolvedValue(gestor);
+    mocks.apiFetch.mockResolvedValue(empresa);
 
     const gateway = new HttpAuthGateway();
 
-    await expect(gateway.me()).resolves.toEqual(gestor);
+    await expect(gateway.me()).resolves.toEqual(empresa);
 
     expect(mocks.apiFetch).toHaveBeenCalledWith("/auth/me");
   });
@@ -82,11 +82,11 @@ describe("MockAuthGateway", () => {
     const gateway = new MockAuthGateway();
 
     const user = await gateway.login({
-      email: "  GESTOR@ATLAS.LOCAL ",
+      email: "  EMPRESA@ATLAS.LOCAL ",
       password: "Atlas123!",
     });
 
-    expect(user.perfil).toBe("GESTOR");
+    expect(user.perfil).toBe("EMPRESA");
     expect(user.status).toBe("ATIVO");
   });
 
@@ -94,7 +94,7 @@ describe("MockAuthGateway", () => {
     const gateway = new MockAuthGateway();
 
     const request = gateway.login({
-      email: "gestor@atlas.local",
+      email: "empresa@atlas.local",
       password: "senha-incorreta",
     });
 
@@ -129,7 +129,7 @@ describe("MockAuthGateway", () => {
     });
 
     const authenticatedUser = await gateway.login({
-      email: "mpe.pendente@atlas.local",
+      email: "empresa.pendente@atlas.local",
       password: "Atlas123!",
     });
 
