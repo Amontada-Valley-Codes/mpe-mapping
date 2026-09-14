@@ -60,7 +60,7 @@ export default function Home() {
             href="/dashboard"
             className="group flex items-center gap-2 rounded-lg border border-[#26364c] bg-[#101a2a] px-4 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:scale-105 hover:border-[#3189ff] hover:bg-[#13233a]"
           >
-            Acessar plataforma
+            Explorar gratuitamente
             <ArrowRight
               size={15}
               className="transition-transform group-hover:translate-x-0.5"
@@ -372,7 +372,7 @@ export default function Home() {
                 href="/login"
                 className="group mt-9 flex w-fit items-center gap-2 rounded-lg bg-[#1677ff] px-5 py-4 text-sm font-semibold text-white shadow-[0_8px_30px_rgba(22,119,255,0.18)] transition-all duration-200 hover:scale-105 hover:bg-[#2683ff]"
               >
-                Conheça a plataforma
+                Acessar área do assinante
                 <ArrowRight
                   size={15}
                   className="transition-transform group-hover:translate-x-1"
@@ -505,7 +505,7 @@ export default function Home() {
             href="/dashboard"
             className="group mx-auto mt-9 flex w-fit items-center gap-2 rounded-lg bg-[#1677ff] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_8px_30px_rgba(22,119,255,0.16)] transition-all duration-200 hover:scale-105 hover:bg-[#2683ff]"
           >
-            Acessar plataforma
+            Explorar gratuitamente
             <ArrowRight
               size={16}
               className="transition-transform group-hover:translate-x-1"

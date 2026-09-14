@@ -28,19 +28,28 @@ export default function CadastroPage() {
             })}
           >
             <ArrowLeft className="size-4" />
-            Já tenho cadastro
+            Já possuo acesso
           </Link>
         </header>
 
         <section className="mx-auto w-full max-w-4xl space-y-6">
           <div className="space-y-2">
             <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-              Cadastro da empresa
+              Cadastro de empresa assinante
             </h1>
 
             <p className="max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
-              Informe os dados da empresa e envie os documentos necessários
-              para solicitar acesso ao Atlas.
+              Informe os dados e documentos necessários para solicitar acesso ao
+              módulo de oportunidades do Atlas.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              Deseja apenas consultar indicadores?{" "}
+              <Link
+                href="/dashboard"
+                className="font-medium text-primary hover:underline"
+              >
+                Acesse gratuitamente, sem cadastro.
+              </Link>
             </p>
           </div>
 
