@@ -1,9 +1,4 @@
-import {
-  BarChart3,
-  Building2,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
+import { BarChart3, Building2, MapPin, ShieldCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -13,15 +8,15 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 const benefits = [
   {
     icon: Building2,
-    text: "Encontre micro e pequenas empresas.",
+    text: "Gerencie os dados da sua empresa.",
   },
   {
     icon: MapPin,
-    text: "Visualize empresas aprovadas no mapa.",
+    text: "Acompanhe oportunidades compatíveis.",
   },
   {
     icon: BarChart3,
-    text: "Analise indicadores e oportunidades.",
+    text: "Configure preferências e alertas.",
   },
 ];
 
@@ -50,8 +45,8 @@ export default function LoginPage() {
           </h1>
 
           <p className="mt-5 max-w-lg leading-7 text-slate-400">
-            Acesse o Atlas para cadastrar, localizar e analisar micro e
-            pequenas empresas de forma segura.
+            O módulo analítico é aberto e gratuito. O login é reservado a
+            empresas assinantes e administradores autorizados.
           </p>
 
           <div className="mt-10 space-y-5">
@@ -67,9 +62,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="text-xs text-slate-500">
-          © 2026 Atlas MPE
-        </p>
+        <p className="text-xs text-slate-500">© 2026 Atlas MPE</p>
       </section>
 
       <section className="relative flex items-center justify-center px-5 py-12 sm:px-8">
@@ -94,11 +87,11 @@ export default function LoginPage() {
 
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">
-                Acessar sua conta
+                Área do assinante
               </h2>
 
               <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                Informe seu e-mail e sua senha para entrar no Atlas.
+                Use as credenciais da empresa assinante ou do administrador.
               </p>
             </div>
           </CardHeader>
@@ -107,7 +100,7 @@ export default function LoginPage() {
             <LoginForm />
 
             <p className="mt-6 text-center text-sm text-muted-foreground">
-              Sua empresa ainda não possui cadastro?{" "}
+              Sua empresa deseja acessar as oportunidades?{" "}
               <Link
                 href="/cadastro"
                 className="font-medium text-primary hover:underline"
