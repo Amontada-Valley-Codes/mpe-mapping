@@ -1,0 +1,42 @@
+import { Module } from '@nestjs/common';
+import { AuthController } from './auth.controller';
+import { LoginService } from '../../application/auth/services/login.service';
+import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-unit-of-work';
+import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
+import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
+import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
+import {
+  ACCESS_TOKEN_SERVICE,
+  PASSWORD_HASHER,
+  REFRESH_TOKEN_GENERATOR,
+  UNIT_OF_WORK,
+} from '../../application/auth/auth.tokens';
+
+@Module({
+  controllers: [AuthController],
+
+  providers: [
+    LoginService,
+
+    {
+      provide: UNIT_OF_WORK,
+      useExisting: PrismaUnitOfWork,
+    },
+
+    {
+      provide: PASSWORD_HASHER,
+      useClass: Argon2PasswordHasher,
+    },
+
+    {
+      provide: REFRESH_TOKEN_GENERATOR,
+      useClass: CryptoRefreshTokenGenerator,
+    },
+
+    {
+      provide: ACCESS_TOKEN_SERVICE,
+      useClass: JwtAccessTokenService,
+    },
+  ],
+})
+export class AuthModule {}

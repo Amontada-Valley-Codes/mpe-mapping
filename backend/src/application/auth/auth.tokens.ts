@@ -1,0 +1,7 @@
+export const PASSWORD_HASHER = Symbol('PASSWORD_HASHER');
+
+export const REFRESH_TOKEN_GENERATOR = Symbol('REFRESH_TOKEN_GENERATOR');
+
+export const ACCESS_TOKEN_SERVICE = Symbol('ACCESS_TOKEN_SERVICE');
+
+export const UNIT_OF_WORK = Symbol('UNIT_OF_WORK');
