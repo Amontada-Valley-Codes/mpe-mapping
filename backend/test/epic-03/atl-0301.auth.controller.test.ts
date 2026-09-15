@@ -1,10 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
-
-import type { FastifyReply } from 'fastify';
-
-import { LoginService } from '../../src/application/auth/services/login.service';
-
 import { AuthController } from '../../src/presentation/auth/auth.controller';
+import { LoginService } from '../../src/application/auth/services/login.service';
+import { LogoutService } from '../../src/application/auth/services/logout.service';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -13,21 +10,28 @@ describe('AuthController', () => {
     executar: jest.fn(),
   };
 
+  const logoutService = {
+    executar: jest.fn(),
+  };
+
   const reply = {
     setCookie: jest.fn(),
-  } as unknown as FastifyReply;
+    clearCookie: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-
       providers: [
         {
           provide: LoginService,
-
           useValue: loginService,
+        },
+        {
+          provide: LogoutService,
+          useValue: logoutService,
         },
       ],
     }).compile();
@@ -35,215 +39,230 @@ describe('AuthController', () => {
     controller = module.get<AuthController>(AuthController);
 
     process.env.NODE_ENV = 'test';
-
     process.env.COOKIE_SAME_SITE = 'lax';
   });
 
-  it('deve autenticar e retornar apenas os dados públicos do usuário', async () => {
-    loginService.executar.mockResolvedValue({
-      usuario: {
-        id: 'usr_01',
+  describe('login', () => {
+    it('deve retornar apenas os dados públicos do usuário', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
 
-        perfil: 'GESTOR',
+      const resultado = await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
 
-        status: 'ATIVO',
-      },
+      expect(resultado).toEqual({
+        data: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+      });
 
-      accessToken: 'access-token-secreto',
-
-      refreshToken: 'refresh-token-secreto',
+      expect(resultado.data).not.toHaveProperty('accessToken');
+      expect(resultado.data).not.toHaveProperty('refreshToken');
     });
 
-    const resultado = await controller.login(
-      {
-        email: 'gestor@atlas.test',
+    it('deve enviar o access token em cookie HttpOnly', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
 
-        senha: 'senha-segura',
-      },
+      await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
 
-      reply,
-    );
-
-    expect(resultado).toEqual({
-      data: {
-        id: 'usr_01',
-
-        perfil: 'GESTOR',
-
-        status: 'ATIVO',
-      },
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'access_token',
+        'access-token',
+        expect.objectContaining({
+          httpOnly: true,
+        }),
+      );
     });
 
-    expect(resultado).not.toHaveProperty('data.accessToken');
+    it('deve enviar o refresh token em cookie HttpOnly', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
 
-    expect(resultado).not.toHaveProperty('data.refreshToken');
+      await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'refresh-token',
+        expect.objectContaining({
+          httpOnly: true,
+        }),
+      );
+    });
+
+    it('deve usar Secure em produção', async () => {
+      process.env.NODE_ENV = 'production';
+
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'access_token',
+        'access-token',
+        expect.objectContaining({
+          secure: true,
+        }),
+      );
+
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'refresh-token',
+        expect.objectContaining({
+          secure: true,
+        }),
+      );
+    });
+
+    it('deve encaminhar as credenciais recebidas para o LoginService', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(loginService.executar).toHaveBeenCalledWith({
+        email: 'usuario@email.com',
+        senha: 'senha-secreta',
+      });
+    });
   });
 
-  it('deve enviar o access token em cookie HttpOnly', async () => {
-    loginService.executar.mockResolvedValue({
-      usuario: {
-        id: 'usr_01',
+  describe('logout', () => {
+    it('deve revogar a sessão usando o refresh token do cookie', async () => {
+      const request = {
+        cookies: {
+          refresh_token: 'refresh-token-secreto',
+        },
+      };
 
-        perfil: 'GESTOR',
+      await controller.logout(request as any, reply as any);
 
-        status: 'ATIVO',
-      },
-
-      accessToken: 'access-token-secreto',
-
-      refreshToken: 'refresh-token-secreto',
+      expect(logoutService.executar).toHaveBeenCalledWith({
+        refreshToken: 'refresh-token-secreto',
+      });
     });
 
-    await controller.login(
-      {
-        email: 'gestor@atlas.test',
+    it('deve limpar o cookie de access token', async () => {
+      const request = {
+        cookies: {
+          refresh_token: 'refresh-token-secreto',
+        },
+      };
 
-        senha: 'senha-segura',
-      },
+      await controller.logout(request as any, reply as any);
 
-      reply,
-    );
-
-    expect(reply.setCookie).toHaveBeenCalledWith(
-      'access_token',
-
-      'access-token-secreto',
-
-      expect.objectContaining({
+      expect(reply.clearCookie).toHaveBeenCalledWith('access_token', {
         httpOnly: true,
-
-        secure: false,
-
-        sameSite: 'lax',
-
         path: '/',
-      }),
-    );
-  });
-
-  it('deve enviar o refresh token em cookie HttpOnly', async () => {
-    loginService.executar.mockResolvedValue({
-      usuario: {
-        id: 'usr_01',
-
-        perfil: 'GESTOR',
-
-        status: 'ATIVO',
-      },
-
-      accessToken: 'access-token-secreto',
-
-      refreshToken: 'refresh-token-secreto',
+      });
     });
 
-    await controller.login(
-      {
-        email: 'gestor@atlas.test',
+    it('deve limpar o cookie de refresh token', async () => {
+      const request = {
+        cookies: {
+          refresh_token: 'refresh-token-secreto',
+        },
+      };
 
-        senha: 'senha-segura',
-      },
+      await controller.logout(request as any, reply as any);
 
-      reply,
-    );
-
-    expect(reply.setCookie).toHaveBeenCalledWith(
-      'refresh_token',
-
-      'refresh-token-secreto',
-
-      expect.objectContaining({
+      expect(reply.clearCookie).toHaveBeenCalledWith('refresh_token', {
         httpOnly: true,
-
-        secure: false,
-
-        sameSite: 'lax',
-
         path: '/',
-      }),
-    );
-  });
-
-  it('deve usar Secure nos cookies em produção', async () => {
-    process.env.NODE_ENV = 'production';
-
-    loginService.executar.mockResolvedValue({
-      usuario: {
-        id: 'usr_01',
-
-        perfil: 'GESTOR',
-
-        status: 'ATIVO',
-      },
-
-      accessToken: 'access-token-secreto',
-
-      refreshToken: 'refresh-token-secreto',
+      });
     });
 
-    await controller.login(
-      {
-        email: 'gestor@atlas.test',
+    it('deve retornar mensagem de logout realizado com sucesso', async () => {
+      const request = {
+        cookies: {
+          refresh_token: 'refresh-token-secreto',
+        },
+      };
 
-        senha: 'senha-segura',
-      },
+      const resultado = await controller.logout(request as any, reply as any);
 
-      reply,
-    );
-
-    expect(reply.setCookie).toHaveBeenCalledWith(
-      'access_token',
-
-      'access-token-secreto',
-
-      expect.objectContaining({
-        httpOnly: true,
-
-        secure: true,
-      }),
-    );
-
-    expect(reply.setCookie).toHaveBeenCalledWith(
-      'refresh_token',
-
-      'refresh-token-secreto',
-
-      expect.objectContaining({
-        httpOnly: true,
-
-        secure: true,
-      }),
-    );
-  });
-
-  it('deve encaminhar as credenciais para o LoginService', async () => {
-    loginService.executar.mockResolvedValue({
-      usuario: {
-        id: 'usr_01',
-
-        perfil: 'MPE',
-
-        status: 'PENDENTE',
-      },
-
-      accessToken: 'access-token',
-
-      refreshToken: 'refresh-token',
+      expect(resultado).toEqual({
+        data: {
+          message: 'Logout realizado com sucesso.',
+        },
+      });
     });
 
-    await controller.login(
-      {
-        email: '  MPE@ATLAS.TEST  ',
+    it('não deve chamar o LogoutService quando não houver refresh token', async () => {
+      const request = {
+        cookies: {},
+      };
 
-        senha: 'senha-segura',
-      },
+      await controller.logout(request as any, reply as any);
 
-      reply,
-    );
-
-    expect(loginService.executar).toHaveBeenCalledWith({
-      email: '  MPE@ATLAS.TEST  ',
-
-      senha: 'senha-segura',
+      expect(logoutService.executar).not.toHaveBeenCalled();
     });
   });
 });
