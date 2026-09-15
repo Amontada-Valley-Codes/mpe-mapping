@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { LoginService } from '../../application/auth/services/login.service';
+import { LogoutService } from '../../application/auth/services/logout.service';
 import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-unit-of-work';
 import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
 import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
@@ -17,6 +18,7 @@ import {
 
   providers: [
     LoginService,
+    LogoutService,
 
     {
       provide: UNIT_OF_WORK,

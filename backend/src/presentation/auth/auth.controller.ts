@@ -1,14 +1,15 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
-
-import type { FastifyReply } from 'fastify';
-
+import { Body, Controller, Post, Req, Res } from '@nestjs/common';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import { LoginService } from '../../application/auth/services/login.service';
-
+import { LogoutService } from '../../application/auth/services/logout.service';
 import { LoginDto } from './dto/login.dto';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly loginService: LoginService) {}
+  constructor(
+    private readonly loginService: LoginService,
+    private readonly logoutService: LogoutService,
+  ) {}
 
   @Post('login')
   async login(
@@ -48,6 +49,36 @@ export class AuthController {
         id: resultado.usuario.id,
         perfil: resultado.usuario.perfil,
         status: resultado.usuario.status,
+      },
+    };
+  }
+
+  @Post('logout')
+  async logout(
+    @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
+  ) {
+    const refreshToken = request.cookies?.refresh_token;
+
+    if (refreshToken) {
+      await this.logoutService.executar({
+        refreshToken,
+      });
+    }
+
+    reply.clearCookie('access_token', {
+      httpOnly: true,
+      path: '/',
+    });
+
+    reply.clearCookie('refresh_token', {
+      httpOnly: true,
+      path: '/',
+    });
+
+    return {
+      data: {
+        message: 'Logout realizado com sucesso.',
       },
     };
   }
