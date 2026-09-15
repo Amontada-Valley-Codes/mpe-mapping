@@ -1,4 +1,4 @@
-import { Body, Controller, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { LoginService } from '../../application/auth/services/login.service';
 import { LogoutService } from '../../application/auth/services/logout.service';
@@ -80,6 +80,13 @@ export class AuthController {
       data: {
         message: 'Logout realizado com sucesso.',
       },
+    };
+  }
+
+  @Get('me')
+  async me(@Req() request: FastifyRequest) {
+    return {
+      data: request.user,
     };
   }
 }
