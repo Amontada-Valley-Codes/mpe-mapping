@@ -6,12 +6,7 @@ import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-un
 import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
 import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
 import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
-import {
-  ACCESS_TOKEN_SERVICE,
-  PASSWORD_HASHER,
-  REFRESH_TOKEN_GENERATOR,
-  UNIT_OF_WORK,
-} from '../../application/auth/auth.tokens';
+import { ACCESS_TOKEN_SERVICE, PASSWORD_HASHER, REFRESH_TOKEN_GENERATOR, UNIT_OF_WORK, } from '../../application/auth/auth.tokens';
 
 @Module({
   controllers: [AuthController],
