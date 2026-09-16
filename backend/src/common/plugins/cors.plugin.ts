@@ -14,10 +14,22 @@ export async function registerCors(
   fastify.addHook('onRequest', async (request, reply) => {
     const origin = request.headers.origin;
 
-    // Requisições sem Origin são permitidas.
-    // Ex.: health checker e comunicação servidor-servidor.
-    if (!origin) {
+    const mutatingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+    // Requisições não mutáveis não exigem Origin.
+    if (!mutatingMethods.has(request.method)) {
       return;
+    }
+
+    // Requisições mutáveis precisam informar Origin.
+    if (!origin) {
+      return reply.status(403).send({
+        error: {
+          code: 'ORIGIN_NAO_INFORMADA',
+          message: 'Origem não informada.',
+          requestId: request.id,
+        },
+      });
     }
 
     // Permite somente origens presentes na allowlist.
@@ -46,14 +58,7 @@ export async function registerCors(
 
     credentials: true,
 
-    methods: [
-      'GET',
-      'POST',
-      'PUT',
-      'PATCH',
-      'DELETE',
-      'OPTIONS',
-    ],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     allowedHeaders: [
       'Content-Type',

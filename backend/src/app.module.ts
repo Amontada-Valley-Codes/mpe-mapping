@@ -8,17 +8,16 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { HealthModule } from './health/health.module';
 import { PingController } from './health/ping.controller';
+import { AuthModule } from './presentation/auth/auth.module';
 
 @Module({
   imports: [
     LoggerModule.forRoot({
       pinoHttp: {
-        level:
-          process.env.NODE_ENV === 'production'
-            ? 'info'
-            : 'debug',
+        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
       },
     }),
+
     ThrottlerModule.forRoot([
       {
         ttl: 60_000,
@@ -28,12 +27,10 @@ import { PingController } from './health/ping.controller';
 
     DatabaseModule,
     HealthModule,
+    AuthModule,
   ],
 
-  controllers: [
-    AppController,
-    PingController,
-  ],
+  controllers: [AppController, PingController],
 
   providers: [
     AppService,

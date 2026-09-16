@@ -20,6 +20,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
     trustProxy: true,
     bodyLimit: 1024 * 1024,
+
     genReqId(request: IncomingMessage) {
       const received = request.headers['x-request-id'];
 
@@ -41,12 +42,31 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
   await app.register(fastifyCsrfProtection);
 
+  const fastify = app.getHttpAdapter().getInstance();
+
+  fastify.addHook('onRequest', async (request, reply) => {
+    const mutatingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+    if (!mutatingMethods.has(request.method)) {
+      return;
+    }
+
+    if (request.url === '/api/v1/auth/login') {
+      return;
+    }
+
+    await new Promise<void>((resolve) => {
+      fastify.csrfProtection(request, reply, () => {
+        resolve();
+      });
+    });
+  });
+
   configureApiVersioning(app);
 
   const isProduction = process.env.NODE_ENV === 'production';
 
   await registerSecurityHeaders(app, isProduction);
-
   await registerCors(app, loadEnv().FRONTEND_ORIGINS);
 
   app.useGlobalPipes(
@@ -64,7 +84,6 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
 async function bootstrap() {
   const app = await createApplication();
-
   const env = loadEnv();
 
   await app.listen({
