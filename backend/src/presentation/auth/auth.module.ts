@@ -7,6 +7,8 @@ import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-un
 import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
 import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
 import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
+import { JwtAccessTokenVerifier } from '../../infrastructure/auth/jwt-access-token-verifier';
+import { ACCESS_TOKEN_VERIFIER } from '../../application/auth/auth.tokens';
 import {
   ACCESS_TOKEN_SERVICE,
   PASSWORD_HASHER,
@@ -40,6 +42,11 @@ import {
     {
       provide: ACCESS_TOKEN_SERVICE,
       useClass: JwtAccessTokenService,
+    },
+
+    {
+      provide: ACCESS_TOKEN_VERIFIER,
+      useClass: JwtAccessTokenVerifier,
     },
   ],
 })
