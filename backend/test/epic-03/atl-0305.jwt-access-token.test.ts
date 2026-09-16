@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { JwtAccessTokenService } from '../../src/infrastructure/auth/jwt-access-token.service';
 import { Perfil } from '../../src/domain/enums';
 
