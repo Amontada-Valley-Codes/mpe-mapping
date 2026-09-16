@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { FastifyRequest } from 'fastify';
-import { AuthGuard } from '../../src/presentation/auth/guards/auth.guard';
+import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
 import type { AccessTokenVerifier } from '../../src/application/auth/ports/access-token-verifier';
 import { Perfil } from '../../src/domain/enums';
 
