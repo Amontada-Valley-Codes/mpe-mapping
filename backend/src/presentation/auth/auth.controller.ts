@@ -17,6 +17,18 @@ export class AuthController {
   
   @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
+
+  @Get('csrf')
+  async csrf(@Res({ passthrough: true }) reply: FastifyReply) {
+    const csrfToken = await reply.generateCsrf();
+
+    return {
+      data: {
+        csrfToken,
+      },
+    };
+  }
+
   @Post('login')
   async login(
     @Body() body: LoginDto,

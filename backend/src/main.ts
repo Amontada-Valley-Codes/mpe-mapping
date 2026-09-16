@@ -7,6 +7,7 @@ import {
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
 import fastifyCookie from '@fastify/cookie';
+import fastifyCsrfProtection from '@fastify/csrf-protection';
 import { AppModule } from './app.module';
 import { loadEnv } from './config/env';
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
@@ -37,6 +38,8 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   await app.register(fastifyCookie, {
     secret: process.env.COOKIE_SECRET,
   });
+
+  await app.register(fastifyCsrfProtection);
 
   configureApiVersioning(app);
 
