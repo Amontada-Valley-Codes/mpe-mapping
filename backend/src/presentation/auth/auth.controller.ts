@@ -1,10 +1,11 @@
-import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res, UseGuards, } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { LoginService } from '../../application/auth/services/login.service';
 import { LogoutService } from '../../application/auth/services/logout.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenService } from '../../application/auth/services/refresh-token.service';
-import { Throttle } from '@nestjs/throttler';
+import { Throttle, ThrottlerGuard, } from '@nestjs/throttler';
+
 
 @Controller('auth')
 export class AuthController {
@@ -13,7 +14,8 @@ export class AuthController {
     private readonly logoutService: LogoutService,
     private readonly refreshTokenService: RefreshTokenService,
   ) {}
-
+  
+  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   async login(

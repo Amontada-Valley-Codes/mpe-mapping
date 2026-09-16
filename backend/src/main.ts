@@ -1,17 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-
 import fastifyCookie from '@fastify/cookie';
 import { AppModule } from './app.module';
 import { loadEnv } from './config/env';
-
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
 import { registerCors } from './common/plugins/cors.plugin';
 import { configureApiVersioning } from './common/http/api-versioning';
@@ -45,11 +42,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
   const isProduction = process.env.NODE_ENV === 'production';
 
-
-
-  await registerSecurityHeaders(
-    app, isProduction, 
-  );
+  await registerSecurityHeaders(app, isProduction);
 
   await registerCors(app, loadEnv().FRONTEND_ORIGINS);
 
