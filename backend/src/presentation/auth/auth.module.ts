@@ -2,11 +2,17 @@ import { Module } from '@nestjs/common';
 import { AuthController } from './auth.controller';
 import { LoginService } from '../../application/auth/services/login.service';
 import { LogoutService } from '../../application/auth/services/logout.service';
+import { RefreshTokenService } from '../../application/auth/services/refresh-token.service';
 import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-unit-of-work';
 import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
 import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
 import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
-import { ACCESS_TOKEN_SERVICE, PASSWORD_HASHER, REFRESH_TOKEN_GENERATOR, UNIT_OF_WORK, } from '../../application/auth/auth.tokens';
+import {
+  ACCESS_TOKEN_SERVICE,
+  PASSWORD_HASHER,
+  REFRESH_TOKEN_GENERATOR,
+  UNIT_OF_WORK,
+} from '../../application/auth/auth.tokens';
 
 @Module({
   controllers: [AuthController],
@@ -14,6 +20,7 @@ import { ACCESS_TOKEN_SERVICE, PASSWORD_HASHER, REFRESH_TOKEN_GENERATOR, UNIT_OF
   providers: [
     LoginService,
     LogoutService,
+    RefreshTokenService,
 
     {
       provide: UNIT_OF_WORK,
