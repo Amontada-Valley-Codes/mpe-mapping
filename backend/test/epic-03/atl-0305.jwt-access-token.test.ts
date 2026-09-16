@@ -1,4 +1,3 @@
-import { jwtVerify } from 'jose';
 import { JwtAccessTokenService } from '../../src/infrastructure/auth/jwt-access-token.service';
 import { Perfil } from '../../src/domain/enums';
 
@@ -6,6 +5,10 @@ describe('JwtAccessTokenService - ATL-0305', () => {
   let service: JwtAccessTokenService;
 
   const jwtSecret = 'test-jwt-secret-123456789';
+
+  const getJose = async () => {
+    return import('jose');
+  };
 
   beforeEach(() => {
     service = new JwtAccessTokenService();
@@ -33,6 +36,8 @@ describe('JwtAccessTokenService - ATL-0305', () => {
       perfil: Perfil.MPE,
     });
 
+    const { jwtVerify } = await getJose();
+
     const secretKey = new TextEncoder().encode(jwtSecret);
 
     const { payload } = await jwtVerify(token, secretKey);
@@ -45,6 +50,8 @@ describe('JwtAccessTokenService - ATL-0305', () => {
       sub: 'usr_01',
       perfil: Perfil.MPE,
     });
+
+    const { jwtVerify } = await getJose();
 
     const secretKey = new TextEncoder().encode(jwtSecret);
 
@@ -63,6 +70,8 @@ describe('JwtAccessTokenService - ATL-0305', () => {
 
     const depois = Math.floor(Date.now() / 1000);
 
+    const { jwtVerify } = await getJose();
+
     const secretKey = new TextEncoder().encode(jwtSecret);
 
     const { payload } = await jwtVerify(token, secretKey);
@@ -80,6 +89,8 @@ describe('JwtAccessTokenService - ATL-0305', () => {
       perfil: Perfil.MPE,
     });
 
+    const { jwtVerify } = await getJose();
+
     const secretKey = new TextEncoder().encode(jwtSecret);
 
     const { payload } = await jwtVerify(token, secretKey);
@@ -90,6 +101,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     expect(payload.exp! - payload.iat!).toBe(15 * 60);
 
     expect(payload.exp).toBeGreaterThanOrEqual(agora + 15 * 60 - 1);
+
     expect(payload.exp).toBeLessThanOrEqual(agora + 15 * 60 + 1);
   });
 
@@ -98,6 +110,8 @@ describe('JwtAccessTokenService - ATL-0305', () => {
       sub: 'usr_01',
       perfil: Perfil.MPE,
     });
+
+    const { jwtVerify } = await getJose();
 
     const secretKey = new TextEncoder().encode(jwtSecret);
 
@@ -123,6 +137,8 @@ describe('JwtAccessTokenService - ATL-0305', () => {
       sub: 'usr_01',
       perfil: Perfil.MPE,
     });
+
+    const { jwtVerify } = await getJose();
 
     const wrongSecret = new TextEncoder().encode('wrong-jwt-secret-123456789');
 
