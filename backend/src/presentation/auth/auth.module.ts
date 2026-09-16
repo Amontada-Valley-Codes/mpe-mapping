@@ -8,13 +8,19 @@ import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-
 import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
 import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
 import { JwtAccessTokenVerifier } from '../../infrastructure/auth/jwt-access-token-verifier';
-import { ACCESS_TOKEN_VERIFIER } from '../../application/auth/auth.tokens';
 import {
   ACCESS_TOKEN_SERVICE,
+  ACCESS_TOKEN_VERIFIER,
+  DOCUMENTO_OWNERSHIP_READER,
+  EMPRESA_OWNERSHIP_READER,
   PASSWORD_HASHER,
   REFRESH_TOKEN_GENERATOR,
   UNIT_OF_WORK,
 } from '../../application/auth/auth.tokens';
+import { EmpresaOwnershipReader } from '../../infrastructure/auth/ownership/empresa-ownership-reader';
+import { OWNERSHIP_READER } from '../../application/auth/auth.tokens';
+import { DocumentoOwnershipReader } from '../../infrastructure/auth/ownership/documento-ownership-reader';
+import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard';
 
 @Module({
   controllers: [AuthController],
@@ -23,6 +29,9 @@ import {
     LoginService,
     LogoutService,
     RefreshTokenService,
+    EmpresaOwnershipReader,
+    DocumentoOwnershipReader,
+    OwnershipGuard,
 
     {
       provide: UNIT_OF_WORK,
@@ -48,6 +57,22 @@ import {
       provide: ACCESS_TOKEN_VERIFIER,
       useClass: JwtAccessTokenVerifier,
     },
+
+    {
+      provide: OWNERSHIP_READER,
+      useClass: EmpresaOwnershipReader,
+    },
+    
+    {
+      provide: EMPRESA_OWNERSHIP_READER,
+      useClass: EmpresaOwnershipReader,
+    },
+
+    {
+      provide: DOCUMENTO_OWNERSHIP_READER,
+      useClass: DocumentoOwnershipReader,
+    },
+
   ],
 })
 export class AuthModule {}
