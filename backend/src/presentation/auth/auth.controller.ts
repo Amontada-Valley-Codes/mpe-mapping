@@ -4,6 +4,7 @@ import { LoginService } from '../../application/auth/services/login.service';
 import { LogoutService } from '../../application/auth/services/logout.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenService } from '../../application/auth/services/refresh-token.service';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
@@ -13,6 +14,7 @@ export class AuthController {
     private readonly refreshTokenService: RefreshTokenService,
   ) {}
 
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   async login(
     @Body() body: LoginDto,
