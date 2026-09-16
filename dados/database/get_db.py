@@ -65,3 +65,41 @@ def get_itens_com_empresa() -> pd.DataFrame:
         return pd.read_sql(query, engine)
     finally:
         db.close()
+
+
+def get_dados_analise() -> pd.DataFrame:
+    """
+    Retorna um DataFrame único para as análises.
+
+    Une:
+        itens_licitacao
+        empresas
+        dotações
+    """
+
+    empresas = get_empresas()
+    itens = get_itens_licitacao()
+    dotacoes = get_dotacoes()
+
+    # ============================================================
+    # 1. ITENS + EMPRESAS
+    # ============================================================
+
+    df = itens.merge(empresas, left_on="cnpj_vencedor", right_on="cnpj", how="left")
+
+    # ============================================================
+    # 2. ITENS + DOTAÇÕES
+    # ============================================================
+
+    # O merge com dotações deve usar as colunas
+    # que identificam a mesma licitação.
+    #
+    # Exemplo:
+    #
+    # df = df.merge(
+    #     dotacoes,
+    #     on=["codigo_municipio", "numero_licitacao"],
+    #     how="left"
+    # )
+
+    return df

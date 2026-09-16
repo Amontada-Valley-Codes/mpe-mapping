@@ -1,14 +1,9 @@
 import pandas as pd
 
 
-def analisar_me_epp(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
+def analisar_me_epp(df, municipio_codigo=None, ano_inicio=None, ano_fim=None):
     """
-    Analisa ME/EPP.
+    Analisa empresas ME e EPP.
 
     Filtros:
         municipio_codigo:
@@ -33,15 +28,10 @@ def analisar_me_epp(
     # ============================================================
 
     if municipio_codigo is not None:
-
-        df_filtrado["municipio_codigo"] = (
-            df_filtrado["municipio_codigo"]
-            .astype(str)
-        )
+        df_filtrado["codigo_municipio"] = df_filtrado["codigo_municipio"].astype(str)
 
         df_filtrado = df_filtrado[
-            df_filtrado["municipio_codigo"]
-            == str(municipio_codigo)
+            df_filtrado["codigo_municipio"] == str(municipio_codigo)
         ]
 
     # ============================================================
@@ -49,18 +39,14 @@ def analisar_me_epp(
     # ============================================================
 
     df_filtrado["data_licitacao"] = pd.to_datetime(
-        df_filtrado["data_licitacao"],
-        errors="coerce"
+        df_filtrado["data_licitacao"], errors="coerce"
     )
 
     # ============================================================
     # 3. CRIAR COLUNA ANO
     # ============================================================
 
-    df_filtrado["ano"] = (
-        df_filtrado["data_licitacao"]
-        .dt.year
-    )
+    df_filtrado["ano"] = df_filtrado["data_licitacao"].dt.year
 
     # ============================================================
     # 4. FILTRO POR ANO
@@ -70,23 +56,16 @@ def analisar_me_epp(
 
         ano_inicio = int(ano_inicio)
 
-        # Se não informou ano final,
-        # considera somente o ano inicial
         if ano_fim is None:
 
-            df_filtrado = df_filtrado[
-                df_filtrado["ano"] == ano_inicio
-            ]
+            df_filtrado = df_filtrado[df_filtrado["ano"] == ano_inicio]
 
-        # Se informou os dois anos,
-        # considera o intervalo
         else:
 
             ano_fim = int(ano_fim)
 
             df_filtrado = df_filtrado[
-                (df_filtrado["ano"] >= ano_inicio)
-                & (df_filtrado["ano"] <= ano_fim)
+                (df_filtrado["ano"] >= ano_inicio) & (df_filtrado["ano"] <= ano_fim)
             ]
 
     # ============================================================
@@ -94,24 +73,20 @@ def analisar_me_epp(
     # ============================================================
 
     if df_filtrado.empty:
-
         return {
             "total_empresas": 0,
             "micro_empresas": 0,
             "pequenas_empresas": 0,
             "me_epp": 0,
             "demais_empresas": 0,
-
             "percentual_me": 0,
             "percentual_epp": 0,
             "percentual_me_epp": 0,
-
             "valor_total": 0,
             "valor_me": 0,
             "valor_epp": 0,
             "valor_me_epp": 0,
             "valor_demais": 0,
-
             "percentual_valor_me": 0,
             "percentual_valor_epp": 0,
             "percentual_valor_me_epp": 0,
@@ -123,17 +98,16 @@ def analisar_me_epp(
     # ============================================================
 
     df_filtrado["valor_vencedor"] = pd.to_numeric(
-        df_filtrado["valor_vencedor"],
-        errors="coerce"
+        df_filtrado["valor_vencedor"], errors="coerce"
     ).fillna(0)
 
     # ============================================================
     # 7. NORMALIZAR PORTE
     # ============================================================
 
-    df_filtrado["porte"] = (
-        df_filtrado["porte"]
-        .fillna("")
+    df_filtrado["porte_empresa"] = (
+        df_filtrado["porte_empresa"]
+        .fillna("DEMAIS")
         .astype(str)
         .str.strip()
         .str.upper()
@@ -143,9 +117,7 @@ def analisar_me_epp(
     # 8. EMPRESAS ÚNICAS
     # ============================================================
 
-    empresas = df_filtrado.drop_duplicates(
-        subset=["cnpj_vencedor"]
-    )
+    empresas = df_filtrado.drop_duplicates(subset=["cnpj_vencedor"])
 
     total_empresas = len(empresas)
 
@@ -153,19 +125,9 @@ def analisar_me_epp(
     # 9. CLASSIFICAR EMPRESAS
     # ============================================================
 
-    micro_empresas = empresas[
-        empresas["porte"].str.contains(
-            "MICROEMPRESA",
-            na=False
-        )
-    ]
+    micro_empresas = empresas[empresas["porte_empresa"] == "ME"]
 
-    pequenas_empresas = empresas[
-        empresas["porte"].str.contains(
-            "PEQUENO PORTE",
-            na=False
-        )
-    ]
+    pequenas_empresas = empresas[empresas["porte_empresa"] == "EPP"]
 
     qtd_me = len(micro_empresas)
     qtd_epp = len(pequenas_empresas)
@@ -178,45 +140,23 @@ def analisar_me_epp(
     # 10. PERCENTUAIS DE EMPRESAS
     # ============================================================
 
-    percentual_me = (
-        qtd_me / total_empresas * 100
-        if total_empresas > 0
-        else 0
-    )
+    percentual_me = qtd_me / total_empresas * 100 if total_empresas > 0 else 0
 
-    percentual_epp = (
-        qtd_epp / total_empresas * 100
-        if total_empresas > 0
-        else 0
-    )
+    percentual_epp = qtd_epp / total_empresas * 100 if total_empresas > 0 else 0
 
-    percentual_me_epp = (
-        qtd_me_epp / total_empresas * 100
-        if total_empresas > 0
-        else 0
-    )
+    percentual_me_epp = qtd_me_epp / total_empresas * 100 if total_empresas > 0 else 0
 
     # ============================================================
     # 11. VALORES
     # ============================================================
 
-    valor_total = df_filtrado[
+    valor_total = df_filtrado["valor_vencedor"].sum()
+
+    valor_me = df_filtrado[df_filtrado["porte_empresa"] == "ME"]["valor_vencedor"].sum()
+
+    valor_epp = df_filtrado[df_filtrado["porte_empresa"] == "EPP"][
         "valor_vencedor"
     ].sum()
-
-    valor_me = df_filtrado[
-        df_filtrado["porte"].str.contains(
-            "MICROEMPRESA",
-            na=False
-        )
-    ]["valor_vencedor"].sum()
-
-    valor_epp = df_filtrado[
-        df_filtrado["porte"].str.contains(
-            "PEQUENO PORTE",
-            na=False
-        )
-    ]["valor_vencedor"].sum()
 
     valor_me_epp = valor_me + valor_epp
 
@@ -226,29 +166,13 @@ def analisar_me_epp(
     # 12. PERCENTUAIS POR VALOR
     # ============================================================
 
-    percentual_valor_me = (
-        valor_me / valor_total * 100
-        if valor_total > 0
-        else 0
-    )
+    percentual_valor_me = valor_me / valor_total * 100 if valor_total > 0 else 0
 
-    percentual_valor_epp = (
-        valor_epp / valor_total * 100
-        if valor_total > 0
-        else 0
-    )
+    percentual_valor_epp = valor_epp / valor_total * 100 if valor_total > 0 else 0
 
-    percentual_valor_me_epp = (
-        valor_me_epp / valor_total * 100
-        if valor_total > 0
-        else 0
-    )
+    percentual_valor_me_epp = valor_me_epp / valor_total * 100 if valor_total > 0 else 0
 
-    percentual_valor_demais = (
-        valor_demais / valor_total * 100
-        if valor_total > 0
-        else 0
-    )
+    percentual_valor_demais = valor_demais / valor_total * 100 if valor_total > 0 else 0
 
     # ============================================================
     # 13. RETORNO
@@ -260,17 +184,14 @@ def analisar_me_epp(
         "pequenas_empresas": qtd_epp,
         "me_epp": qtd_me_epp,
         "demais_empresas": qtd_demais,
-
         "percentual_me": percentual_me,
         "percentual_epp": percentual_epp,
         "percentual_me_epp": percentual_me_epp,
-
         "valor_total": valor_total,
         "valor_me": valor_me,
         "valor_epp": valor_epp,
         "valor_me_epp": valor_me_epp,
         "valor_demais": valor_demais,
-
         "percentual_valor_me": percentual_valor_me,
         "percentual_valor_epp": percentual_valor_epp,
         "percentual_valor_me_epp": percentual_valor_me_epp,
