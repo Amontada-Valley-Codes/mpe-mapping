@@ -18,6 +18,7 @@ export class JwtAccessTokenService implements AccessTokenService {
 
     return new SignJWT({
       perfil: payload.perfil,
+      sid: payload.sid,
     })
       .setProtectedHeader({
         alg: 'HS256',

@@ -1,15 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
-
 import type { AccessTokenService } from '../ports/access-token-service';
 import type { PasswordHasher } from '../ports/password-hasher';
 import type { RefreshTokenGenerator } from '../ports/refresh-token-generator';
-
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
-
 import { StatusUsuario } from '../../../domain/enums';
-
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
-
 import {
   ACCESS_TOKEN_SERVICE,
   PASSWORD_HASHER,
@@ -57,8 +52,7 @@ export class LoginService {
       return repositorios.usuarios.buscarParaAutenticacao(emailNormalizado);
     });
 
-    const senhaHash =
-      usuario?.senhaHash ?? this.getDummyPasswordHash();
+    const senhaHash = usuario?.senhaHash ?? this.getDummyPasswordHash();
 
     const senhaValida = await this.passwordHasher.verify(
       senhaHash,
@@ -78,15 +72,12 @@ export class LoginService {
 
     const refreshToken = this.refreshTokenGenerator.gerar();
 
-    const refreshTokenHash =
-      await this.hashRefreshToken(refreshToken);
+    const refreshTokenHash = await this.hashRefreshToken(refreshToken);
 
-    const expiraEm = new Date(
-      Date.now() + REFRESH_TOKEN_EXPIRATION_MS,
-    );
+    const expiraEm = new Date(Date.now() + REFRESH_TOKEN_EXPIRATION_MS);
 
-    await this.unitOfWork.executar(async (repositorios) => {
-      await repositorios.sessoes.criar({
+    const sessao = await this.unitOfWork.executar(async (repositorios) => {
+      return repositorios.sessoes.criar({
         usuarioId: usuario.id,
         refreshTokenHash,
         expiraEm,
@@ -96,6 +87,7 @@ export class LoginService {
     const accessToken = await this.accessTokenService.gerar({
       sub: usuario.id,
       perfil: usuario.perfil,
+      sid: sessao.id,
     });
 
     return {
@@ -113,13 +105,9 @@ export class LoginService {
     return '$argon2id$v=19$m=65536,p=4,t=3$pcMr0vFSelqW08hTMsgyPg$qOQ3P1RxuivqOpp/7XRzPu9ZP8InrQCxp94hw0JONXo';
   }
 
-  private async hashRefreshToken(
-    refreshToken: string,
-  ): Promise<string> {
+  private async hashRefreshToken(refreshToken: string): Promise<string> {
     const { createHash } = await import('node:crypto');
 
-    return createHash('sha256')
-      .update(refreshToken, 'utf8')
-      .digest('hex');
+    return createHash('sha256').update(refreshToken, 'utf8').digest('hex');
   }
 }

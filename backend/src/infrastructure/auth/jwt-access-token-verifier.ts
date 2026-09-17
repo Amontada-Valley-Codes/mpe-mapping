@@ -4,7 +4,6 @@ import type {
   AccessTokenVerifier,
   VerifiedAccessTokenPayload,
 } from '../../application/auth/ports/access-token-verifier';
-
 import { Perfil } from '../../domain/enums';
 
 @Injectable()
@@ -22,8 +21,8 @@ export class JwtAccessTokenVerifier implements AccessTokenVerifier {
       algorithms: ['HS256'],
     });
 
-    if (typeof payload.sub !== 'string' || !payload.sub) {
-      throw new Error('Access token inválido.');
+    if (typeof payload.sub !== 'string' || payload.sub.length === 0) {
+      throw new Error('Token sem usuário válido.');
     }
 
     if (
@@ -31,12 +30,17 @@ export class JwtAccessTokenVerifier implements AccessTokenVerifier {
       payload.perfil !== Perfil.GESTOR &&
       payload.perfil !== Perfil.MPE
     ) {
-      throw new Error('Access token inválido.');
+      throw new Error('Token sem perfil válido.');
+    }
+
+    if (typeof payload.sid !== 'string' || payload.sid.length === 0) {
+      throw new Error('Token sem sessão válida.');
     }
 
     return {
       sub: payload.sub,
       perfil: payload.perfil,
+      sid: payload.sid,
     };
   }
 }

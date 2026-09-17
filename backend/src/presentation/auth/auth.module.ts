@@ -21,6 +21,7 @@ import { EmpresaOwnershipReader } from '../../infrastructure/auth/ownership/empr
 import { OWNERSHIP_READER } from '../../application/auth/auth.tokens';
 import { DocumentoOwnershipReader } from '../../infrastructure/auth/ownership/documento-ownership-reader';
 import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard';
+import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 
 @Module({
   controllers: [AuthController],
@@ -32,6 +33,7 @@ import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard
     EmpresaOwnershipReader,
     DocumentoOwnershipReader,
     OwnershipGuard,
+    LoginThrottlerGuard,
 
     {
       provide: UNIT_OF_WORK,
@@ -62,7 +64,7 @@ import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard
       provide: OWNERSHIP_READER,
       useClass: EmpresaOwnershipReader,
     },
-    
+
     {
       provide: EMPRESA_OWNERSHIP_READER,
       useClass: EmpresaOwnershipReader,
@@ -72,7 +74,6 @@ import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard
       provide: DOCUMENTO_OWNERSHIP_READER,
       useClass: DocumentoOwnershipReader,
     },
-
   ],
 })
 export class AuthModule {}

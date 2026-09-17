@@ -1,3 +1,4 @@
+import { BadRequestException, UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { jest } from '@jest/globals';
 import {
@@ -44,7 +45,9 @@ describe('AuthController', () => {
           },
         ]),
       ],
+
       controllers: [AuthController],
+
       providers: [
         {
           provide: LoginService,
@@ -68,6 +71,59 @@ describe('AuthController', () => {
   });
 
   describe('login', () => {
+    it('deve autenticar um usuário válido', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      const resultado = await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(resultado).toEqual({
+        data: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+      });
+    });
+
+    it('deve encaminhar as credenciais recebidas para o LoginService', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(loginService.executar).toHaveBeenCalledWith({
+        email: 'usuario@email.com',
+        senha: 'senha-secreta',
+      });
+    });
+
     it('deve retornar apenas os dados públicos do usuário', async () => {
       loginService.executar.mockResolvedValue({
         usuario: {
@@ -94,10 +150,77 @@ describe('AuthController', () => {
           status: 'ATIVO',
         },
       });
+    });
+
+    it('não deve retornar o access token no JSON', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      const resultado = await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
 
       expect(resultado.data).not.toHaveProperty('accessToken');
+      expect(resultado.data).not.toHaveProperty('access_token');
+    });
+
+    it('não deve retornar o refresh token no JSON', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      const resultado = await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
 
       expect(resultado.data).not.toHaveProperty('refreshToken');
+      expect(resultado.data).not.toHaveProperty('refresh_token');
+    });
+
+    it('não deve retornar hash de senha no JSON', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      const resultado = await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(resultado.data).not.toHaveProperty('senha');
+      expect(resultado.data).not.toHaveProperty('senhaHash');
+      expect(resultado.data).not.toHaveProperty('password');
+      expect(resultado.data).not.toHaveProperty('passwordHash');
     });
 
     it('deve enviar o access token em cookie HttpOnly', async () => {
@@ -194,7 +317,9 @@ describe('AuthController', () => {
       );
     });
 
-    it('deve encaminhar as credenciais recebidas para o LoginService', async () => {
+    it('não deve usar Secure fora de produção', async () => {
+      process.env.NODE_ENV = 'test';
+
       loginService.executar.mockResolvedValue({
         usuario: {
           id: 'usr_01',
@@ -213,10 +338,117 @@ describe('AuthController', () => {
         reply as any,
       );
 
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'access_token',
+        'access-token',
+        expect.objectContaining({
+          secure: false,
+        }),
+      );
+
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'refresh-token',
+        expect.objectContaining({
+          secure: false,
+        }),
+      );
+    });
+
+    it('deve configurar SameSite usando a configuração definida', async () => {
+      process.env.COOKIE_SAME_SITE = 'strict';
+
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'access_token',
+        'access-token',
+        expect.objectContaining({
+          sameSite: 'strict',
+        }),
+      );
+
+      expect(reply.setCookie).toHaveBeenCalledWith(
+        'refresh_token',
+        'refresh-token',
+        expect.objectContaining({
+          sameSite: 'strict',
+        }),
+      );
+    });
+
+    it('deve criar a sessão por meio do LoginService', async () => {
+      loginService.executar.mockResolvedValue({
+        usuario: {
+          id: 'usr_01',
+          perfil: 'MPE',
+          status: 'ATIVO',
+        },
+        accessToken: 'access-token',
+        refreshToken: 'refresh-token',
+      });
+
+      await controller.login(
+        {
+          email: 'usuario@email.com',
+          senha: 'senha-secreta',
+        } as any,
+        reply as any,
+      );
+
+      expect(loginService.executar).toHaveBeenCalledTimes(1);
       expect(loginService.executar).toHaveBeenCalledWith({
         email: 'usuario@email.com',
         senha: 'senha-secreta',
       });
+    });
+
+    it('deve propagar erro genérico de autenticação', async () => {
+      loginService.executar.mockRejectedValue(
+        new UnauthorizedException('Credenciais inválidas.'),
+      );
+
+      await expect(
+        controller.login(
+          {
+            email: 'usuario@email.com',
+            senha: 'senha-incorreta',
+          } as any,
+          reply as any,
+        ),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+    });
+
+    it('deve propagar erro de body inválido', async () => {
+      loginService.executar.mockRejectedValue(
+        new BadRequestException('Dados de login inválidos.'),
+      );
+
+      await expect(
+        controller.login(
+          {
+            email: '',
+            senha: '',
+          } as any,
+          reply as any,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

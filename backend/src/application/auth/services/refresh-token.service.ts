@@ -78,7 +78,7 @@ export class RefreshTokenService {
 
       const novaExpiracao = new Date(Date.now() + REFRESH_TOKEN_EXPIRATION_MS);
 
-      await repositorios.sessoes.criar({
+      const novaSessao = await repositorios.sessoes.criar({
         usuarioId: usuario.id,
         refreshTokenHash: novoRefreshTokenHash,
         expiraEm: novaExpiracao,
@@ -87,6 +87,7 @@ export class RefreshTokenService {
       const novoAccessToken = await this.accessTokenService.gerar({
         sub: usuario.id,
         perfil: usuario.perfil,
+        sid: novaSessao.id,
       });
 
       return {

@@ -6,10 +6,12 @@ import {
 } from '@nestjs/platform-fastify';
 import { ThrottlerModule } from '@nestjs/throttler';
 import fastifyCookie from '@fastify/cookie';
+import { createHash } from 'node:crypto';
 import { AuthController } from '../../src/presentation/auth/auth.controller';
 import { LoginService } from '../../src/application/auth/services/login.service';
 import { LogoutService } from '../../src/application/auth/services/logout.service';
 import { RefreshTokenService } from '../../src/application/auth/services/refresh-token.service';
+import { LoginThrottlerGuard } from '../../src/infrastructure/auth/guards/login-throttler.guard';
 
 describe('ATL-0310 — Login Rate Limiting', () => {
   let app: NestFastifyApplication;
@@ -46,7 +48,9 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     executar: jest.fn(),
   };
 
-  beforeAll(async () => {
+  beforeEach(async () => {
+    jest.clearAllMocks();
+
     const moduleRef = await Test.createTestingModule({
       imports: [
         ThrottlerModule.forRoot([
@@ -60,14 +64,18 @@ describe('ATL-0310 — Login Rate Limiting', () => {
       controllers: [AuthController],
 
       providers: [
+        LoginThrottlerGuard,
+
         {
           provide: LoginService,
           useValue: loginService,
         },
+
         {
           provide: LogoutService,
           useValue: logoutService,
         },
+
         {
           provide: RefreshTokenService,
           useValue: refreshTokenService,
@@ -76,7 +84,9 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     }).compile();
 
     app = moduleRef.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
+      new FastifyAdapter({
+        trustProxy: true,
+      }),
     );
 
     await app.register(fastifyCookie);
@@ -84,36 +94,183 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     await app.init();
   });
 
-  afterAll(async () => {
+  afterEach(async () => {
     await app.close();
   });
 
-  beforeEach(() => {
-    jest.clearAllMocks();
+  async function login(email: string, ip?: string) {
+    return app.inject({
+      method: 'POST',
+      url: '/auth/login',
+
+      remoteAddress: ip,
+
+      payload: {
+        email,
+        senha: 'senha123',
+      },
+    });
+  }
+
+  it('deve permitir tentativas abaixo do limite', async () => {
+    const response1 = await login('abaixo-1@email.com', '10.0.0.1');
+
+    const response2 = await login('abaixo-2@email.com', '10.0.0.1');
+
+    expect(response1.statusCode).toBe(201);
+    expect(response2.statusCode).toBe(201);
   });
 
-  it('deve bloquear a 6ª tentativa de login dentro de 60 segundos', async () => {
+  it('deve permitir exatamente o limite de 5 tentativas', async () => {
     const respostas = [];
 
-    for (let i = 0; i < 6; i++) {
-      const resposta = await app.inject({
-        method: 'POST',
-        url: '/auth/login',
-        payload: {
-          email: 'teste@email.com',
-          senha: 'senha123',
-        },
-      });
-
-      respostas.push(resposta);
+    for (let i = 0; i < 5; i++) {
+      respostas.push(await login(`limite-${i}@email.com`, '10.0.0.2'));
     }
 
-    expect(respostas[0].statusCode).toBe(201);
-    expect(respostas[1].statusCode).toBe(201);
-    expect(respostas[2].statusCode).toBe(201);
-    expect(respostas[3].statusCode).toBe(201);
-    expect(respostas[4].statusCode).toBe(201);
+    expect(respostas.every((resposta) => resposta.statusCode === 201)).toBe(
+      true,
+    );
+  });
 
-    expect(respostas[5].statusCode).toBe(429);
+  it('deve bloquear a 6ª tentativa dentro da janela', async () => {
+    const email = 'excede@email.com';
+
+    for (let i = 0; i < 5; i++) {
+      const resposta = await login(email, '10.0.0.3');
+
+      expect(resposta.statusCode).toBe(201);
+    }
+
+    const sextaTentativa = await login(email, '10.0.0.3');
+
+    expect(sextaTentativa.statusCode).toBe(429);
+  });
+
+  it('deve usar uma chave diferente para IPs diferentes', async () => {
+    const email = 'ip-diferente@email.com';
+
+    for (let i = 0; i < 5; i++) {
+      const resposta = await login(email, '10.0.0.10');
+
+      expect(resposta.statusCode).toBe(201);
+    }
+
+    const mesmaContaOutroIp = await login(email, '10.0.0.11');
+
+    expect(mesmaContaOutroIp.statusCode).toBe(201);
+  });
+
+  it('deve usar uma chave diferente para identificadores diferentes', async () => {
+    const ip = '10.0.0.20';
+
+    for (let i = 0; i < 5; i++) {
+      const resposta = await login('usuario-a@email.com', ip);
+
+      expect(resposta.statusCode).toBe(201);
+    }
+
+    const outroUsuario = await login('usuario-b@email.com', ip);
+
+    expect(outroUsuario.statusCode).toBe(201);
+  });
+
+  it('deve aceitar IPv6 como identificador do cliente', async () => {
+    const ipv6 = '2001:db8::1';
+
+    const response = await login('ipv6@email.com', ipv6);
+
+    expect(response.statusCode).toBe(201);
+  });
+
+  it('deve considerar o IP do cliente quando existe proxy confiável', async () => {
+    const guard = app.get(LoginThrottlerGuard);
+
+    const tracker = await (guard as any).getTracker({
+      ip: '10.0.0.30',
+      ips: ['192.168.1.100', '10.0.0.30'],
+    });
+
+    expect(tracker).toBe('192.168.1.100');
+  });
+
+  it('não deve colocar o e-mail puro na chave do rate limit', async () => {
+    const guard = app.get(LoginThrottlerGuard);
+
+    const email = 'usuario@email.com';
+
+    const request = {
+      body: {
+        email,
+      },
+      ip: '10.0.0.40',
+      ips: [],
+    };
+
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => request,
+      }),
+    };
+
+    const tracker = await (guard as any).getTracker(request);
+
+    const key = (guard as any).generateKey(context, tracker, 'default');
+
+    const emailHash = createHash('sha256').update(email).digest('hex');
+
+    expect(key).toContain(emailHash);
+
+    expect(key).not.toContain(email);
+
+    expect(key).toContain('login');
+  });
+
+  it('deve normalizar o e-mail antes de gerar a chave', async () => {
+    const guard = app.get(LoginThrottlerGuard);
+
+    const request = {
+      body: {
+        email: '  USUARIO@EMAIL.COM  ',
+      },
+      ip: '10.0.0.41',
+      ips: [],
+    };
+
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => request,
+      }),
+    };
+
+    const tracker = await (guard as any).getTracker(request);
+
+    const key = (guard as any).generateKey(context, tracker, 'default');
+
+    const expectedHash = createHash('sha256')
+      .update('usuario@email.com')
+      .digest('hex');
+
+    expect(key).toContain(expectedHash);
+
+    expect(key).not.toContain('USUARIO@EMAIL.COM');
+
+    expect(key).not.toContain('  USUARIO@EMAIL.COM  ');
+  });
+
+  it('deve gerar trackers diferentes para IPs diferentes', async () => {
+    const guard = app.get(LoginThrottlerGuard);
+
+    const trackerA = await (guard as any).getTracker({
+      ip: '10.0.0.50',
+      ips: [],
+    });
+
+    const trackerB = await (guard as any).getTracker({
+      ip: '10.0.0.51',
+      ips: [],
+    });
+
+    expect(trackerA).not.toBe(trackerB);
   });
 });

@@ -7,7 +7,8 @@ import {
   Res,
   UseGuards,
 } from '@nestjs/common';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
+import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { LoginService } from '../../application/auth/services/login.service';
 import { LogoutService } from '../../application/auth/services/logout.service';
@@ -33,7 +34,7 @@ export class AuthController {
     };
   }
 
-  @UseGuards(ThrottlerGuard)
+  @UseGuards(LoginThrottlerGuard)
   @Throttle({
     default: {
       limit: 5,

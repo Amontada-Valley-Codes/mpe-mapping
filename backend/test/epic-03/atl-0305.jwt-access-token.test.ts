@@ -13,11 +13,13 @@ describe('JwtAccessTokenService - ATL-0305', () => {
 
   beforeEach(() => {
     service = new JwtAccessTokenService();
+
     process.env.JWT_SECRET = jwtSecret;
   });
 
   afterEach(() => {
     delete process.env.JWT_SECRET;
+
     jest.restoreAllMocks();
   });
 
@@ -25,9 +27,11 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const token = await service.gerar({
       sub: 'usr_01',
       perfil: Perfil.MPE,
+      sid: 'sessao_01',
     });
 
     expect(token).toEqual(expect.any(String));
+
     expect(token.split('.')).toHaveLength(3);
   });
 
@@ -35,6 +39,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const token = await service.gerar({
       sub: 'usr_01',
       perfil: Perfil.MPE,
+      sid: 'sessao_01',
     });
 
     const { jwtVerify } = await getJose();
@@ -50,6 +55,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const token = await service.gerar({
       sub: 'usr_01',
       perfil: Perfil.MPE,
+      sid: 'sessao_01',
     });
 
     const { jwtVerify } = await getJose();
@@ -61,12 +67,29 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     expect(payload.perfil).toBe(Perfil.MPE);
   });
 
+  it('deve incluir o ID da sessão no payload', async () => {
+    const token = await service.gerar({
+      sub: 'usr_01',
+      perfil: Perfil.MPE,
+      sid: 'sessao_01',
+    });
+
+    const { jwtVerify } = await getJose();
+
+    const secretKey = new TextEncoder().encode(jwtSecret);
+
+    const { payload } = await jwtVerify(token, secretKey);
+
+    expect(payload.sid).toBe('sessao_01');
+  });
+
   it('deve incluir o claim iat', async () => {
     const antes = Math.floor(Date.now() / 1000);
 
     const token = await service.gerar({
       sub: 'usr_01',
       perfil: Perfil.MPE,
+      sid: 'sessao_01',
     });
 
     const depois = Math.floor(Date.now() / 1000);
@@ -78,7 +101,9 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const { payload } = await jwtVerify(token, secretKey);
 
     expect(payload.iat).toBeDefined();
+
     expect(payload.iat).toBeGreaterThanOrEqual(antes);
+
     expect(payload.iat).toBeLessThanOrEqual(depois);
   });
 
@@ -88,6 +113,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const token = await service.gerar({
       sub: 'usr_01',
       perfil: Perfil.MPE,
+      sid: 'sessao_01',
     });
 
     const { jwtVerify } = await getJose();
@@ -97,6 +123,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const { payload } = await jwtVerify(token, secretKey);
 
     expect(payload.exp).toBeDefined();
+
     expect(payload.iat).toBeDefined();
 
     expect(payload.exp! - payload.iat!).toBe(15 * 60);
@@ -110,6 +137,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const token = await service.gerar({
       sub: 'usr_01',
       perfil: Perfil.MPE,
+      sid: 'sessao_01',
     });
 
     const { jwtVerify } = await getJose();
@@ -119,6 +147,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const { protectedHeader } = await jwtVerify(token, secretKey);
 
     expect(protectedHeader.alg).toBe('HS256');
+
     expect(protectedHeader.typ).toBe('JWT');
   });
 
@@ -129,6 +158,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
       service.gerar({
         sub: 'usr_01',
         perfil: Perfil.MPE,
+        sid: 'sessao_01',
       }),
     ).rejects.toThrow('JWT_SECRET não configurado.');
   });
@@ -137,6 +167,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     const token = await service.gerar({
       sub: 'usr_01',
       perfil: Perfil.MPE,
+      sid: 'sessao_01',
     });
 
     const { jwtVerify } = await getJose();

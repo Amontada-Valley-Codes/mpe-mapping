@@ -36,6 +36,7 @@ describe('RefreshTokenService - ATL-0306', () => {
   >;
 
   const refreshToken = 'refresh-token-antigo';
+
   const novoRefreshToken = 'refresh-token-novo';
 
   const usuario: UsuarioEntity = {
@@ -98,7 +99,6 @@ describe('RefreshTokenService - ATL-0306', () => {
     const repositorios: RepositoriosTransacionais = {
       usuarios: {
         buscarPorId,
-
         buscarPorEmailNormalizado:
           jest.fn<
             (emailNormalizado: string) => Promise<UsuarioEntity | null>
@@ -243,8 +243,9 @@ describe('RefreshTokenService - ATL-0306', () => {
     });
 
     expect(gerarAccessToken).toHaveBeenCalledWith({
-      sub: usuario.id,
-      perfil: usuario.perfil,
+      sub: 'usr_01',
+      perfil: Perfil.MPE,
+      sid: 'sessao_02',
     });
   });
 
@@ -258,6 +259,7 @@ describe('RefreshTokenService - ATL-0306', () => {
     ).rejects.toThrow('Refresh token inválido.');
 
     expect(revogar).not.toHaveBeenCalled();
+
     expect(criar).not.toHaveBeenCalled();
   });
 
@@ -274,6 +276,7 @@ describe('RefreshTokenService - ATL-0306', () => {
     ).rejects.toThrow('Refresh token inválido.');
 
     expect(revogar).not.toHaveBeenCalled();
+
     expect(criar).not.toHaveBeenCalled();
   });
 
@@ -290,6 +293,7 @@ describe('RefreshTokenService - ATL-0306', () => {
     ).rejects.toThrow('Refresh token expirado.');
 
     expect(revogar).not.toHaveBeenCalled();
+
     expect(criar).not.toHaveBeenCalled();
   });
 
@@ -303,6 +307,7 @@ describe('RefreshTokenService - ATL-0306', () => {
     ).rejects.toThrow('Usuário não encontrado.');
 
     expect(revogar).not.toHaveBeenCalled();
+
     expect(criar).not.toHaveBeenCalled();
   });
 
@@ -319,6 +324,7 @@ describe('RefreshTokenService - ATL-0306', () => {
     ).rejects.toThrow('Usuário não pode renovar a sessão.');
 
     expect(revogar).not.toHaveBeenCalled();
+
     expect(criar).not.toHaveBeenCalled();
   });
 
@@ -335,6 +341,7 @@ describe('RefreshTokenService - ATL-0306', () => {
     ).rejects.toThrow('Usuário não pode renovar a sessão.');
 
     expect(revogar).not.toHaveBeenCalled();
+
     expect(criar).not.toHaveBeenCalled();
   });
 });

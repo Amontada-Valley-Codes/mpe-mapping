@@ -9,7 +9,6 @@ describe('LoginService', () => {
 
   const passwordHasher = {
     hash: jest.fn<(senha: string) => Promise<string>>(),
-
     verify: jest.fn<(hash: string, senha: string) => Promise<boolean>>(),
   };
 
@@ -19,7 +18,9 @@ describe('LoginService', () => {
 
   const accessTokenService = {
     gerar:
-      jest.fn<(input: { sub: string; perfil: string }) => Promise<string>>(),
+      jest.fn<
+        (input: { sub: string; perfil: Perfil; sid: string }) => Promise<string>
+      >(),
   };
 
   beforeEach(() => {
@@ -70,6 +71,8 @@ describe('LoginService', () => {
       senha: 'senha-teste',
     });
 
+    const sessao = unitOfWork.sessoes.sessoes[0];
+
     expect(resultado.usuario.id).toBe(usuario.id);
 
     expect(resultado.usuario.perfil).toBe(Perfil.MPE);
@@ -90,6 +93,7 @@ describe('LoginService', () => {
     expect(accessTokenService.gerar).toHaveBeenCalledWith({
       sub: usuario.id,
       perfil: Perfil.MPE,
+      sid: sessao.id,
     });
 
     expect(unitOfWork.sessoes.sessoes).toHaveLength(1);
@@ -208,9 +212,12 @@ describe('LoginService', () => {
       senha: 'senha-teste',
     });
 
+    const sessao = unitOfWork.sessoes.sessoes[0];
+
     expect(accessTokenService.gerar).toHaveBeenCalledWith({
       sub: usuario.id,
       perfil: Perfil.GESTOR,
+      sid: sessao.id,
     });
   });
 

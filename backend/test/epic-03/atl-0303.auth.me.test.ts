@@ -9,9 +9,17 @@ import { RefreshTokenService } from '../../src/application/auth/services/refresh
 describe('AuthController - Me', () => {
   let controller: AuthController;
 
-  const loginService = { executar: jest.fn() };
-  const logoutService = { executar: jest.fn() };
-  const refreshTokenService = { executar: jest.fn() };
+  const loginService = {
+    executar: jest.fn(),
+  };
+
+  const logoutService = {
+    executar: jest.fn(),
+  };
+
+  const refreshTokenService = {
+    executar: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -27,8 +35,14 @@ describe('AuthController - Me', () => {
       ],
       controllers: [AuthController],
       providers: [
-        { provide: LoginService, useValue: loginService },
-        { provide: LogoutService, useValue: logoutService },
+        {
+          provide: LoginService,
+          useValue: loginService,
+        },
+        {
+          provide: LogoutService,
+          useValue: logoutService,
+        },
         {
           provide: RefreshTokenService,
           useValue: refreshTokenService,
@@ -73,8 +87,13 @@ describe('AuthController - Me', () => {
     });
 
     expect(resultado.data).not.toHaveProperty('senha');
+
     expect(resultado.data).not.toHaveProperty('senhaHash');
+
     expect(resultado.data).not.toHaveProperty('accessToken');
+
     expect(resultado.data).not.toHaveProperty('refreshToken');
+
+    expect(resultado.data).not.toHaveProperty('refreshHash');
   });
 });

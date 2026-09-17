@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeAll, afterAll } from '@jest/globals';
-
 import { createTestApp, closeTestApp } from '../helpers/create-test-app';
+import { JwtAccessTokenVerifier } from '../../src/infrastructure/auth/jwt-access-token-verifier';
 
 describe('ATL-0311 — CSRF protection', () => {
   let app: Awaited<ReturnType<typeof createTestApp>>;

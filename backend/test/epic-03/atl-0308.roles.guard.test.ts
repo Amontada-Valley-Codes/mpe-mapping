@@ -77,4 +77,46 @@ describe('RolesGuard', () => {
 
     expect(guard.canActivate(context)).toBe(false);
   });
+
+  it('deve negar o perfil GESTOR em rota ADMIN', () => {
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Perfil.ADMIN]);
+
+    const context = criarContexto({
+      perfil: Perfil.GESTOR,
+    });
+
+    expect(guard.canActivate(context)).toBe(false);
+  });
+
+  it('deve negar o perfil MPE em rota ADMIN', () => {
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Perfil.ADMIN]);
+
+    const context = criarContexto({
+      perfil: Perfil.MPE,
+    });
+
+    expect(guard.canActivate(context)).toBe(false);
+  });
+
+  it('deve permitir ADMIN em rota ADMIN/GESTOR', () => {
+    jest
+      .spyOn(reflector, 'getAllAndOverride')
+      .mockReturnValue([Perfil.ADMIN, Perfil.GESTOR]);
+
+    const context = criarContexto({
+      perfil: Perfil.ADMIN,
+    });
+
+    expect(guard.canActivate(context)).toBe(true);
+  });
+
+  it('deve negar quando o perfil não existe', () => {
+    jest.spyOn(reflector, 'getAllAndOverride').mockReturnValue([Perfil.ADMIN]);
+
+    const context = criarContexto({
+      perfil: 'PERFIL_INEXISTENTE' as Perfil,
+    });
+
+    expect(guard.canActivate(context)).toBe(false);
+  });
 });
