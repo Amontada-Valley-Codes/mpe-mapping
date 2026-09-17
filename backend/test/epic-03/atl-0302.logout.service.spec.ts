@@ -1,5 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { createHash } from 'node:crypto';
+import { jest } from '@jest/globals';
+import type { SessaoEntity } from '../../src/domain/entities/sessao.entity';
 import { LogoutService } from '../../src/application/auth/services/logout.service';
 import { UNIT_OF_WORK } from '../../src/application/auth/auth.tokens';
 
@@ -7,8 +9,10 @@ describe('LogoutService', () => {
   let service: LogoutService;
 
   const sessaoRepository = {
-    buscarPorRefreshTokenHash: jest.fn(),
-    revogar: jest.fn(),
+    buscarPorRefreshTokenHash:
+      jest.fn<(refreshTokenHash: string) => Promise<SessaoEntity | null>>(),
+
+    revogar: jest.fn<(id: string) => Promise<void>>(),
   };
 
   const unitOfWork = {

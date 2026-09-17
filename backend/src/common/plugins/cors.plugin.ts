@@ -16,13 +16,24 @@ export async function registerCors(
 
     const mutatingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-    // Requisições não mutáveis não exigem Origin.
-    if (!mutatingMethods.has(request.method)) {
+    // O preflight OPTIONS é tratado pelo @fastify/cors.
+    if (request.method === 'OPTIONS') {
       return;
     }
 
+    // Se informou Origin, ela precisa estar na allowlist.
+    if (origin && !allowedOrigins.has(origin)) {
+      return reply.status(403).send({
+        error: {
+          code: 'ORIGIN_NAO_PERMITIDA',
+          message: 'Origem não permitida.',
+          requestId: request.id,
+        },
+      });
+    }
+
     // Requisições mutáveis precisam informar Origin.
-    if (!origin) {
+    if (mutatingMethods.has(request.method) && !origin) {
       return reply.status(403).send({
         error: {
           code: 'ORIGIN_NAO_INFORMADA',
@@ -31,19 +42,6 @@ export async function registerCors(
         },
       });
     }
-
-    // Permite somente origens presentes na allowlist.
-    if (allowedOrigins.has(origin)) {
-      return;
-    }
-
-    return reply.status(403).send({
-      error: {
-        code: 'ORIGIN_NAO_PERMITIDA',
-        message: 'Origem não permitida.',
-        requestId: request.id,
-      },
-    });
   });
 
   await app.register(fastifyCors, {

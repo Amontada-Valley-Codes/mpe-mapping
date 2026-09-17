@@ -1,16 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { jest } from '@jest/globals';
-
 import {
   LoginService,
   LoginOutput,
 } from '../../src/application/auth/services/login.service';
-
 import { LogoutService } from '../../src/application/auth/services/logout.service';
-
 import { RefreshTokenService } from '../../src/application/auth/services/refresh-token.service';
-
 import { AuthController } from '../../src/presentation/auth/auth.controller';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -39,6 +36,14 @@ describe('AuthController', () => {
     jest.clearAllMocks();
 
     const module: TestingModule = await Test.createTestingModule({
+      imports: [
+        ThrottlerModule.forRoot([
+          {
+            ttl: 60_000,
+            limit: 5,
+          },
+        ]),
+      ],
       controllers: [AuthController],
       providers: [
         {

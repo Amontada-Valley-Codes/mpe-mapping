@@ -1,5 +1,5 @@
 import { ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
-
+import { jest } from '@jest/globals';
 import { AppError } from '../../src/common/errors/app-error';
 import { GlobalExceptionFilter } from '../../src/common/filters/global-exception.filter';
 
