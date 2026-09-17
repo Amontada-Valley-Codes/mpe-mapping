@@ -1,4 +1,4 @@
-export type AuthRole = "ADMIN" | "EMPRESA";
+export type AuthRole = "ADMIN" | "GESTOR" | "EMPRESA";
 
 export type AuthStatus =
   | "PENDENTE"

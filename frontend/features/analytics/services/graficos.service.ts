@@ -1,44 +1,49 @@
+import { apiFetch } from "@/lib/api/client";
 import type { Data, Layout } from "plotly.js";
-
-const API_URL = "https://mpe-mapping.onrender.com";
 
 export type GraficoPlotly = {
   data: Data[];
   layout: Partial<Layout>;
 };
 
-export async function buscarGraficoPizza(
+function montarQuery(
   municipioCodigo?: string,
   anoInicio?: number,
   anoFim?: number,
-): Promise<GraficoPlotly> {
+): string {
   const params = new URLSearchParams();
 
   if (municipioCodigo && municipioCodigo !== "todos") {
     params.set("municipio_codigo", municipioCodigo);
   }
 
-  if (anoInicio) {
+  if (anoInicio !== undefined) {
     params.set("ano_inicio", String(anoInicio));
   }
 
-  if (anoFim) {
+  if (anoFim !== undefined) {
     params.set("ano_fim", String(anoFim));
   }
 
   const query = params.toString();
 
-  const url = query
-    ? `${API_URL}/graficos_pizza?${query}`
-    : `${API_URL}/graficos_pizza`;
+  return query ? `?${query}` : "";
+}
 
-  const response = await fetch(url);
+export async function buscarGraficoPizza(
+  municipioCodigo?: string,
+  anoInicio?: number,
+  anoFim?: number,
+): Promise<GraficoPlotly> {
+  const query = montarQuery(
+    municipioCodigo,
+    anoInicio,
+    anoFim,
+  );
 
-  if (!response.ok) {
-    throw new Error(`Erro ao buscar gráfico de pizza: ${response.status}`);
-  }
-
-  return response.json();
+  return apiFetch<GraficoPlotly>(
+    `/mpe-mapping/graficos/pizza${query}`,
+  );
 }
 
 export async function buscarGraficoColuna(
@@ -46,31 +51,13 @@ export async function buscarGraficoColuna(
   anoInicio?: number,
   anoFim?: number,
 ): Promise<GraficoPlotly> {
-  const params = new URLSearchParams();
+  const query = montarQuery(
+    municipioCodigo,
+    anoInicio,
+    anoFim,
+  );
 
-  if (municipioCodigo && municipioCodigo !== "todos") {
-    params.set("municipio_codigo", municipioCodigo);
-  }
-
-  if (anoInicio) {
-    params.set("ano_inicio", String(anoInicio));
-  }
-
-  if (anoFim) {
-    params.set("ano_fim", String(anoFim));
-  }
-
-  const query = params.toString();
-
-  const url = query
-    ? `${API_URL}/graficos_coluna?${query}`
-    : `${API_URL}/graficos_coluna`;
-
-  const response = await fetch(url);
-
-  if (!response.ok) {
-    throw new Error(`Erro ao buscar gráfico de coluna: ${response.status}`);
-  }
-
-  return response.json();
+  return apiFetch<GraficoPlotly>(
+    `/mpe-mapping/graficos/coluna${query}`,
+  );
 }

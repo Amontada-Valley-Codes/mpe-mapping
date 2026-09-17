@@ -1,19 +1,23 @@
-import type { Municipio, MunicipiosResponse } from "@/features/municipalities/types/municipio";
-
-const API_URL = "https://mpe-mapping.onrender.com";
+import { apiFetch } from "@/lib/api/client";
+import type {
+  Municipio,
+  MunicipiosResponse,
+} from "@/features/municipalities/types/municipio";
 
 export async function listarMunicipios(): Promise<Municipio[]> {
-  const response = await fetch(`${API_URL}/municipios`);
-
-  if (!response.ok) {
-    throw new Error(`Erro ao buscar municípios: ${response.status}`);
-  }
-
-  const dados: MunicipiosResponse = await response.json();
+  const dados = await apiFetch<MunicipiosResponse>(
+    "/mpe-mapping/municipios",
+  );
 
   return dados.elements
-    .filter((municipio) => municipio.codigo_municipio_ibge !== null)
+    .filter(
+      (municipio) =>
+        municipio.codigo_municipio_ibge !== null,
+    )
     .sort((a, b) =>
-      a.nome_municipio.localeCompare(b.nome_municipio, "pt-BR"),
+      a.nome_municipio.localeCompare(
+        b.nome_municipio,
+        "pt-BR",
+      ),
     );
 }

@@ -42,6 +42,16 @@ const MOCK_USERS: Record<string, AuthUser> = {
     status: "ATIVO",
     permissoes: ["ADMIN"],
   },
+
+  "gestor@atlas.local": {
+    id: "gestor-local",
+    nome: "Gestor Municipal",
+    email: "gestor@atlas.local",
+    perfil: "GESTOR",
+    status: "ATIVO",
+    permissoes: ["GESTOR", "ANALISES"],
+  },
+
   "empresa@atlas.local": {
     id: "empresa-local",
     nome: "Empresa Assinante",
@@ -51,6 +61,7 @@ const MOCK_USERS: Record<string, AuthUser> = {
     empresaId: "empresa-local",
     permissoes: ["EMPRESA", "OPORTUNIDADES"],
   },
+
   "empresa.pendente@atlas.local": {
     id: "empresa-pendente-local",
     nome: "Empresa Pendente",

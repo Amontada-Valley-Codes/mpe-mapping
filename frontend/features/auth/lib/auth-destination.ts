@@ -16,5 +16,9 @@ export function getAuthDestination(user: AuthUser): string {
     return "/admin/analises";
   }
 
+  if (user.perfil === "GESTOR") {
+    return "/analises";
+  }
+
   return "/empresa/dashboard";
 }
