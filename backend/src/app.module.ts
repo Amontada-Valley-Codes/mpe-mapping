@@ -9,6 +9,7 @@ import { DatabaseModule } from './infrastructure/database/database.module';
 import { HealthModule } from './health/health.module';
 import { PingController } from './health/ping.controller';
 import { AuthModule } from './presentation/auth/auth.module';
+import { MpeMappingModule } from './infrastructure/external/mpe-mapping/mpe-mapping.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AuthModule } from './presentation/auth/auth.module';
     DatabaseModule,
     HealthModule,
     AuthModule,
+    MpeMappingModule,
   ],
 
   controllers: [AppController, PingController],

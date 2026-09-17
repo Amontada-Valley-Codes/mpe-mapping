@@ -8,6 +8,10 @@ import {
 } from '@nestjs/platform-fastify';
 import fastifyCookie from '@fastify/cookie';
 import fastifyCsrfProtection from '@fastify/csrf-protection';
+import {
+  DocumentBuilder,
+  SwaggerModule,
+} from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { loadEnv } from './config/env';
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
@@ -64,10 +68,30 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
   configureApiVersioning(app);
 
-  const isProduction = process.env.NODE_ENV === 'production';
+  const swaggerConfig = new DocumentBuilder()
+    .setTitle('Atlas API')
+    .setDescription(
+      'API do Atlas para consulta e mapeamento de Micro e Pequenas Empresas.',
+    )
+    .setVersion('1.0')
+    .build();
+
+  const swaggerDocument = SwaggerModule.createDocument(
+    app,
+    swaggerConfig,
+  );
+
+  SwaggerModule.setup('docs', app, swaggerDocument);
+
+  const env = loadEnv();
+
+  const isProduction = env.NODE_ENV === 'production';
 
   await registerSecurityHeaders(app, isProduction);
-  await registerCors(app, loadEnv().FRONTEND_ORIGINS);
+
+  console.log('FRONTEND_ORIGINS:', env.FRONTEND_ORIGINS);
+
+  await registerCors(app, env.FRONTEND_ORIGINS);
 
   app.useGlobalPipes(
     new ValidationPipe({
