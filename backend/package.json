@@ -93,7 +93,8 @@
           "useESM": true,
           "tsconfig": {
             "module": "ESNext",
-            "moduleResolution": "Bundler"
+            "moduleResolution": "Bundler",
+            "resolvePackageJsonExports": false
           }
         }
       ]

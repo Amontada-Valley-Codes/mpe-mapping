@@ -1,16 +1,32 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { AuthController } from '../../src/presentation/auth/auth.controller';
-import { LoginService } from '../../src/application/auth/services/login.service';
+import { jest } from '@jest/globals';
+
+import {
+  LoginService,
+  LoginOutput,
+} from '../../src/application/auth/services/login.service';
+
 import { LogoutService } from '../../src/application/auth/services/logout.service';
+
+import { RefreshTokenService } from '../../src/application/auth/services/refresh-token.service';
+
+import { AuthController } from '../../src/presentation/auth/auth.controller';
 
 describe('AuthController', () => {
   let controller: AuthController;
 
   const loginService = {
-    executar: jest.fn(),
+    executar:
+      jest.fn<
+        (input: { email: string; senha: string }) => Promise<LoginOutput>
+      >(),
   };
 
   const logoutService = {
+    executar: jest.fn(),
+  };
+
+  const refreshTokenService = {
     executar: jest.fn(),
   };
 
@@ -32,6 +48,10 @@ describe('AuthController', () => {
         {
           provide: LogoutService,
           useValue: logoutService,
+        },
+        {
+          provide: RefreshTokenService,
+          useValue: refreshTokenService,
         },
       ],
     }).compile();
@@ -71,6 +91,7 @@ describe('AuthController', () => {
       });
 
       expect(resultado.data).not.toHaveProperty('accessToken');
+
       expect(resultado.data).not.toHaveProperty('refreshToken');
     });
 
