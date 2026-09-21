@@ -4,9 +4,13 @@ import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import { ThrottlerModule } from '@nestjs/throttler';
+import {
+  ThrottlerModule,
+  type ThrottlerStorage,
+} from '@nestjs/throttler';
 import fastifyCookie from '@fastify/cookie';
 import { createHash } from 'node:crypto';
+
 import { AuthController } from '../../src/presentation/auth/auth.controller';
 import { LoginService } from '../../src/application/auth/services/login.service';
 import { LogoutService } from '../../src/application/auth/services/logout.service';
@@ -60,22 +64,17 @@ describe('ATL-0310 — Login Rate Limiting', () => {
           },
         ]),
       ],
-
       controllers: [AuthController],
-
       providers: [
         LoginThrottlerGuard,
-
         {
           provide: LoginService,
           useValue: loginService,
         },
-
         {
           provide: LogoutService,
           useValue: logoutService,
         },
-
         {
           provide: RefreshTokenService,
           useValue: refreshTokenService,
@@ -90,7 +89,6 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     );
 
     await app.register(fastifyCookie);
-
     await app.init();
   });
 
@@ -102,9 +100,7 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     return app.inject({
       method: 'POST',
       url: '/auth/login',
-
       remoteAddress: ip,
-
       payload: {
         email,
         senha: 'senha123',
@@ -114,7 +110,6 @@ describe('ATL-0310 — Login Rate Limiting', () => {
 
   it('deve permitir tentativas abaixo do limite', async () => {
     const response1 = await login('abaixo-1@email.com', '10.0.0.1');
-
     const response2 = await login('abaixo-2@email.com', '10.0.0.1');
 
     expect(response1.statusCode).toBe(201);
@@ -125,12 +120,14 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     const respostas = [];
 
     for (let i = 0; i < 5; i++) {
-      respostas.push(await login(`limite-${i}@email.com`, '10.0.0.2'));
+      respostas.push(
+        await login(`limite-${i}@email.com`, '10.0.0.2'),
+      );
     }
 
-    expect(respostas.every((resposta) => resposta.statusCode === 201)).toBe(
-      true,
-    );
+    expect(
+      respostas.every((resposta) => resposta.statusCode === 201),
+    ).toBe(true);
   });
 
   it('deve bloquear a 6ª tentativa dentro da janela', async () => {
@@ -147,6 +144,49 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     expect(sextaTentativa.statusCode).toBe(429);
   });
 
+  it('deve permitir nova tentativa após a expiração da janela', async () => {
+    const guard = app.get(LoginThrottlerGuard);
+
+    const request = {
+      body: {
+        email: 'janela-expirada@email.com',
+      },
+      ip: '10.0.0.60',
+      ips: [],
+    };
+
+    const context = {
+      switchToHttp: () => ({
+        getRequest: () => request,
+      }),
+    };
+
+    const tracker = await (guard as any).getTracker(request);
+    const key = (guard as any).generateKey(
+      context,
+      tracker,
+      'default',
+    );
+
+    const storage = (guard as any).storageService;
+
+    expect(storage).toBeDefined();
+
+    await storage.increment(key, 100, 5, 0, 'default');
+
+    await new Promise((resolve) => setTimeout(resolve, 150));
+
+    const resultado = await storage.increment(
+      key,
+      100,
+      5,
+      0,
+      'default',
+    );
+
+    expect(resultado.totalHits).toBe(1);
+  });
+
   it('deve usar uma chave diferente para IPs diferentes', async () => {
     const email = 'ip-diferente@email.com';
 
@@ -156,7 +196,10 @@ describe('ATL-0310 — Login Rate Limiting', () => {
       expect(resposta.statusCode).toBe(201);
     }
 
-    const mesmaContaOutroIp = await login(email, '10.0.0.11');
+    const mesmaContaOutroIp = await login(
+      email,
+      '10.0.0.11',
+    );
 
     expect(mesmaContaOutroIp.statusCode).toBe(201);
   });
@@ -165,12 +208,18 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     const ip = '10.0.0.20';
 
     for (let i = 0; i < 5; i++) {
-      const resposta = await login('usuario-a@email.com', ip);
+      const resposta = await login(
+        'usuario-a@email.com',
+        ip,
+      );
 
       expect(resposta.statusCode).toBe(201);
     }
 
-    const outroUsuario = await login('usuario-b@email.com', ip);
+    const outroUsuario = await login(
+      'usuario-b@email.com',
+      ip,
+    );
 
     expect(outroUsuario.statusCode).toBe(201);
   });
@@ -178,7 +227,10 @@ describe('ATL-0310 — Login Rate Limiting', () => {
   it('deve aceitar IPv6 como identificador do cliente', async () => {
     const ipv6 = '2001:db8::1';
 
-    const response = await login('ipv6@email.com', ipv6);
+    const response = await login(
+      'ipv6@email.com',
+      ipv6,
+    );
 
     expect(response.statusCode).toBe(201);
   });
@@ -215,14 +267,18 @@ describe('ATL-0310 — Login Rate Limiting', () => {
 
     const tracker = await (guard as any).getTracker(request);
 
-    const key = (guard as any).generateKey(context, tracker, 'default');
+    const key = (guard as any).generateKey(
+      context,
+      tracker,
+      'default',
+    );
 
-    const emailHash = createHash('sha256').update(email).digest('hex');
+    const emailHash = createHash('sha256')
+      .update(email)
+      .digest('hex');
 
     expect(key).toContain(emailHash);
-
     expect(key).not.toContain(email);
-
     expect(key).toContain('login');
   });
 
@@ -245,16 +301,18 @@ describe('ATL-0310 — Login Rate Limiting', () => {
 
     const tracker = await (guard as any).getTracker(request);
 
-    const key = (guard as any).generateKey(context, tracker, 'default');
+    const key = (guard as any).generateKey(
+      context,
+      tracker,
+      'default',
+    );
 
     const expectedHash = createHash('sha256')
       .update('usuario@email.com')
       .digest('hex');
 
     expect(key).toContain(expectedHash);
-
     expect(key).not.toContain('USUARIO@EMAIL.COM');
-
     expect(key).not.toContain('  USUARIO@EMAIL.COM  ');
   });
 
@@ -272,5 +330,92 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     });
 
     expect(trackerA).not.toBe(trackerB);
+  });
+
+  it('deve tratar falha do store do rate limit', async () => {
+    const increment = jest.fn<
+      (
+        key: string,
+        ttl: number,
+        limit: number,
+        blockDuration: number,
+        throttlerName: string,
+      ) => Promise<{
+        totalHits: number;
+        timeToExpire: number;
+        isBlocked: boolean;
+        timeToBlockExpire: number;
+      }>
+    >();
+
+    increment.mockRejectedValue(
+      new Error('Falha no store do rate limit'),
+    );
+
+    const storageComFalha = {
+      increment,
+    } as unknown as ThrottlerStorage;
+
+    const moduleRef = await Test.createTestingModule({
+      imports: [
+        ThrottlerModule.forRoot({
+          throttlers: [
+            {
+              ttl: 100,
+              limit: 5,
+            },
+          ],
+          storage: storageComFalha,
+        }),
+      ],
+      controllers: [AuthController],
+      providers: [
+        LoginThrottlerGuard,
+        {
+          provide: LoginService,
+          useValue: loginService,
+        },
+        {
+          provide: LogoutService,
+          useValue: logoutService,
+        },
+        {
+          provide: RefreshTokenService,
+          useValue: refreshTokenService,
+        },
+      ],
+    }).compile();
+
+    const testApp =
+      moduleRef.createNestApplication<NestFastifyApplication>(
+        new FastifyAdapter({
+          trustProxy: true,
+        }),
+      );
+
+    await testApp.register(fastifyCookie);
+    await testApp.init();
+
+    try {
+      const resposta = await testApp.inject({
+        method: 'POST',
+        url: '/auth/login',
+        remoteAddress: '10.0.0.70',
+        payload: {
+          email: 'store-falha@email.com',
+          senha: 'senha123',
+        },
+      });
+
+      expect(increment).toHaveBeenCalled();
+
+      /*
+       * A falha do storage não deve ser confundida
+       * com uma resposta 429 de limite excedido.
+       */
+      expect(resposta.statusCode).not.toBe(429);
+    } finally {
+      await testApp.close();
+    }
   });
 });

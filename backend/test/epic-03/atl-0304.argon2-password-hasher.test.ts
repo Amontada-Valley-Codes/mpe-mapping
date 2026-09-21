@@ -51,4 +51,14 @@ describe('Argon2PasswordHasher', () => {
 
     expect(hash1).not.toBe(hash2);
   });
+
+  it('deve indicar quando o hash não precisa ser refeito', async () => {
+    const senha = 'senha-secreta';
+
+    const hash = await hasher.hash(senha);
+
+    const resultado = await hasher.needsRehash(hash);
+
+    expect(resultado).toBe(false);
+  });
 });

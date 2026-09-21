@@ -10,6 +10,7 @@ describe('LoginService', () => {
   const passwordHasher = {
     hash: jest.fn<(senha: string) => Promise<string>>(),
     verify: jest.fn<(hash: string, senha: string) => Promise<boolean>>(),
+    needsRehash: jest.fn<(hash: string) => Promise<boolean>>(),
   };
 
   const refreshTokenGenerator = {

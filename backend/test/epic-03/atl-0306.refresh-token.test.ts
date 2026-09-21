@@ -1,10 +1,7 @@
 import { jest } from '@jest/globals';
 import { Perfil, StatusUsuario } from '../../src/domain/enums';
 import { RefreshTokenService } from '../../src/application/auth/services/refresh-token.service';
-import type {
-  RepositoriosTransacionais,
-  UnitOfWork,
-} from '../../src/domain/repositories/unit-of-work';
+import type { RepositoriosTransacionais, UnitOfWork, } from '../../src/domain/repositories/unit-of-work';
 import type { RefreshTokenGenerator } from '../../src/application/auth/ports/refresh-token-generator';
 import type { AccessTokenService } from '../../src/application/auth/ports/access-token-service';
 import type { SessaoEntity } from '../../src/domain/entities/sessao.entity';
@@ -343,5 +340,58 @@ describe('RefreshTokenService - ATL-0306', () => {
     expect(revogar).not.toHaveBeenCalled();
 
     expect(criar).not.toHaveBeenCalled();
+  });
+
+  it('deve rejeitar o uso do mesmo refresh token duas vezes', async () => {
+    buscarPorRefreshTokenHash
+      .mockResolvedValueOnce(sessao)
+      .mockResolvedValueOnce({
+        ...sessao,
+        revogadaEm: new Date(),
+      });
+
+    const primeiraResposta = await service.executar({
+      refreshToken,
+    });
+
+    expect(primeiraResposta).toEqual({
+      accessToken: 'novo-access-token',
+      refreshToken: novoRefreshToken,
+    });
+
+    await expect(
+      service.executar({
+        refreshToken,
+      }),
+    ).rejects.toThrow('Refresh token inválido.');
+
+    expect(buscarPorRefreshTokenHash).toHaveBeenCalledTimes(2);
+    expect(revogar).toHaveBeenCalledTimes(1);
+    expect(criar).toHaveBeenCalledTimes(1);
+  });
+
+  it('deve rejeitar replay do refresh token antigo após a rotação', async () => {
+    buscarPorRefreshTokenHash
+      .mockResolvedValueOnce(sessao)
+      .mockResolvedValueOnce({
+        ...sessao,
+        revogadaEm: new Date(),
+      });
+
+    const primeiraResposta = await service.executar({
+      refreshToken,
+    });
+
+    expect(primeiraResposta.refreshToken).toBe(novoRefreshToken);
+
+    await expect(
+      service.executar({
+        refreshToken,
+      }),
+    ).rejects.toThrow('Refresh token inválido.');
+
+    expect(revogar).toHaveBeenCalledTimes(1);
+    expect(criar).toHaveBeenCalledTimes(1);
+    expect(gerarRefreshToken).toHaveBeenCalledTimes(1);
   });
 });

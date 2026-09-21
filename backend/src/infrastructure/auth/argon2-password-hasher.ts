@@ -13,4 +13,8 @@ export class Argon2PasswordHasher implements PasswordHasher {
   async verify(hash: string, senha: string): Promise<boolean> {
     return argon2.verify(hash, senha);
   }
+
+  async needsRehash(hash: string): Promise<boolean> {
+    return argon2.needsRehash(hash);
+  }
 }
