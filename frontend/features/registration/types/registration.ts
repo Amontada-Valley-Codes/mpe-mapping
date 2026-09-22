@@ -1,22 +1,37 @@
+/**
+ * Fluxo de cadastro de empresa (ERS Seção 9).
+ *
+ * CNPJ → consulta/enriquecimento → confirmação dos dados → configuração
+ * de CNAE → configuração de municípios → preferências → cadastro
+ * pendente → administrador libera → empresa pode usar oportunidades.
+ *
+ * Não há etapa de upload/análise de documentos nem ciclo de correção no
+ * produto real — isso pertencia a um template genérico anterior e foi
+ * removido para alinhar com o ERS.
+ */
 export const REGISTRATION_STEPS = [
   "INFORMAR_CNPJ",
   "INFORMAR_RESPONSAVEL",
   "CONFIRMAR_DADOS",
-  "ENVIAR_DOCUMENTOS",
+  "DEFINIR_CNAES",
+  "DEFINIR_MUNICIPIOS",
+  "DEFINIR_PREFERENCIAS",
   "ACOMPANHAR_STATUS",
 ] as const;
 
 export type RegistrationStep = (typeof REGISTRATION_STEPS)[number];
 
-export type RegistrationStatus =
-  | "RASCUNHO"
-  | "DOCUMENTOS_PENDENTES"
-  | "PROCESSANDO"
-  | "EM_ANALISE"
-  | "CORRECAO_NECESSARIA"
-  | "APROVADO"
-  | "REJEITADO"
-  | "BLOQUEADO";
+/**
+ * Estados do cadastro. A partir de PENDENTE, apenas o administrador altera
+ * o status (a empresa nunca muda seu próprio estado) — ver
+ * features/admin.
+ */
+export type RegistrationStatus = "RASCUNHO" | "PENDENTE" | "LIBERADO" | "SUSPENSO";
+
+export type MunicipioInteresse = {
+  codigoIbge: string;
+  nome: string;
+};
 
 export type RegistrationCompanyData = {
   cnpj: string;
@@ -25,6 +40,9 @@ export type RegistrationCompanyData = {
   situacaoCadastral?: string;
   responsavelNome?: string;
   email?: string;
+  cnaes?: string[];
+  municipiosInteresse?: MunicipioInteresse[];
+  limiteDiarioDigest?: number;
 };
 
 export type RegistrationSnapshot = {
@@ -52,13 +70,14 @@ export type CreateRegistrationInput = {
   senha: string;
 };
 
-export type RegistrationDocumentType =
-  | "CARTAO_CNPJ"
-  | "CONTRATO_SOCIAL"
-  | "COMPROVANTE_ENDERECO"
-  | "DOCUMENTO_SOCIO";
+export type CnaesStepInput = {
+  cnaes: string[];
+};
 
-export type UploadRegistrationDocumentInput = {
-  tipo: RegistrationDocumentType;
-  arquivo: File;
+export type MunicipiosStepInput = {
+  municipiosInteresse: MunicipioInteresse[];
+};
+
+export type PreferenciasStepInput = {
+  limiteDiarioDigest: number;
 };

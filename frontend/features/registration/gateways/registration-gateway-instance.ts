@@ -20,7 +20,9 @@ function createUnavailableGateway(): RegistrationGateway {
     submitCnpj: unavailable,
     createRegistration: unavailable,
     confirmData: unavailable,
-    submitDocuments: unavailable,
+    submitCnaes: unavailable,
+    submitMunicipios: unavailable,
+    submitPreferencias: unavailable,
     goBack: unavailable,
     reset: unavailable,
   };

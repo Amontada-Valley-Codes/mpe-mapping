@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cnaesStepSchema,
   cnpjStepSchema,
   isValidCnpj,
+  municipiosStepSchema,
   normalizeCnpj,
+  preferenciasStepSchema,
   responsibleStepSchema,
 } from "@/features/registration/schemas/registration-schemas";
 
@@ -91,6 +94,82 @@ describe("registration-schemas", () => {
           "As senhas não são iguais.",
         );
       }
+    });
+  });
+
+  describe("CNAEs", () => {
+    it("aceita e normaliza CNAEs válidos", () => {
+      const result = cnaesStepSchema.parse({ cnaes: ["4711-3/02"] });
+
+      expect(result.cnaes).toEqual(["4711302"]);
+    });
+
+    it("rejeita lista vazia", () => {
+      expect(cnaesStepSchema.safeParse({ cnaes: [] }).success).toBe(false);
+    });
+
+    it("rejeita CNAE com formato inválido", () => {
+      expect(cnaesStepSchema.safeParse({ cnaes: ["123"] }).success).toBe(false);
+    });
+
+    it("rejeita CNAEs repetidos", () => {
+      const result = cnaesStepSchema.safeParse({
+        cnaes: ["4711-3/02", "4711302"],
+      });
+
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("municípios", () => {
+    const municipioValido = { codigoIbge: "2304400", nome: "Fortaleza" };
+
+    it("aceita ao menos um município", () => {
+      const result = municipiosStepSchema.parse({
+        municipiosInteresse: [municipioValido],
+      });
+
+      expect(result.municipiosInteresse).toEqual([municipioValido]);
+    });
+
+    it("rejeita lista vazia", () => {
+      expect(
+        municipiosStepSchema.safeParse({ municipiosInteresse: [] }).success,
+      ).toBe(false);
+    });
+
+    it("rejeita municípios repetidos pelo código IBGE", () => {
+      const result = municipiosStepSchema.safeParse({
+        municipiosInteresse: [municipioValido, municipioValido],
+      });
+
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe("preferências", () => {
+    it("aceita um limite diário válido", () => {
+      expect(
+        preferenciasStepSchema.parse({ limiteDiarioDigest: 10 }),
+      ).toEqual({ limiteDiarioDigest: 10 });
+    });
+
+    it("rejeita limite menor que 1", () => {
+      expect(
+        preferenciasStepSchema.safeParse({ limiteDiarioDigest: 0 }).success,
+      ).toBe(false);
+    });
+
+    it("rejeita limite maior que 50", () => {
+      expect(
+        preferenciasStepSchema.safeParse({ limiteDiarioDigest: 51 }).success,
+      ).toBe(false);
+    });
+
+    it("rejeita valores não inteiros", () => {
+      expect(
+        preferenciasStepSchema.safeParse({ limiteDiarioDigest: 3.5 }).success,
+      ).toBe(false);
     });
   });
 });

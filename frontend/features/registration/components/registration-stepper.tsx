@@ -41,7 +41,7 @@ export function RegistrationStepper({ currentStep }: RegistrationStepperProps) {
         </div>
       </div>
 
-      <ol className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {REGISTRATION_STEP_DETAILS.map((stepDetails, index) => {
           const state = getRegistrationStepState(stepDetails.id, currentStep);
 

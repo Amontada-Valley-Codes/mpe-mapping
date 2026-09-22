@@ -39,6 +39,9 @@ export const editaisMock: Edital[] = [
       "Oportunidade com itens compatíveis com fornecedores classificados como ME ou EPP.",
 
     compatibilidade: 95,
+
+    camadaCorrespondencia: "CNAE_ITEM",
+    confiancaCorrespondencia: 92,
   },
 
   {
@@ -79,6 +82,9 @@ export const editaisMock: Edital[] = [
       "O edital possui itens com potencial de participação de pequenos fornecedores locais.",
 
     compatibilidade: 82,
+
+    camadaCorrespondencia: "CNAE_ITEM",
+    confiancaCorrespondencia: 79,
   },
 
   {
@@ -119,6 +125,9 @@ export const editaisMock: Edital[] = [
       "Pode ser interessante para EPPs atuantes no setor de construção e manutenção.",
 
     compatibilidade: 41,
+
+    camadaCorrespondencia: "MAPEAMENTO_DIVISAO_GRUPO",
+    confiancaCorrespondencia: 38,
   },
 
   {
@@ -159,6 +168,9 @@ export const editaisMock: Edital[] = [
       "Processo encerrado, mantido na plataforma para consulta e análise histórica.",
 
     compatibilidade: 38,
+
+    camadaCorrespondencia: "PALAVRA_CHAVE",
+    confiancaCorrespondencia: 35,
   },
 
   {
@@ -199,6 +211,9 @@ export const editaisMock: Edital[] = [
       "Oportunidade relevante para empresas de tecnologia classificadas como ME ou EPP.",
 
     compatibilidade: 32,
+
+    camadaCorrespondencia: "PALAVRA_CHAVE",
+    confiancaCorrespondencia: 29,
   },
 
   {
@@ -239,6 +254,9 @@ export const editaisMock: Edital[] = [
       "Edital com potencial para empresas de consultoria e serviços especializados.",
 
     compatibilidade: 35,
+
+    camadaCorrespondencia: "PALAVRA_CHAVE",
+    confiancaCorrespondencia: 32,
   },
 
   {
@@ -279,6 +297,9 @@ export const editaisMock: Edital[] = [
       "Oportunidade direcionada a empresas de desenvolvimento de software e tecnologia.",
 
     compatibilidade: 29,
+
+    camadaCorrespondencia: "PALAVRA_CHAVE",
+    confiancaCorrespondencia: 26,
   },
 
   {
@@ -319,5 +340,8 @@ export const editaisMock: Edital[] = [
       "Pode ser compatível com fornecedores locais classificados como ME ou EPP.",
 
     compatibilidade: 67,
+
+    camadaCorrespondencia: "MAPEAMENTO_DIVISAO_GRUPO",
+    confiancaCorrespondencia: 64,
   },
 ];

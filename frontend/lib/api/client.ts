@@ -38,6 +38,20 @@ function getApiUrl(): string {
   return API_URL;
 }
 
+/**
+ * Indica se há uma API real configurada para este ambiente.
+ *
+ * Usado pelas camadas de serviço para decidir entre chamar o backend real
+ * ou operar em modo de demonstração (ERS Seção 24): quando não há URL
+ * configurada, a ausência de backend é uma condição esperada, não um erro
+ * — a aplicação deve continuar funcionando com dados determinísticos. Se a
+ * URL está configurada e a chamada falha, o erro real deve ser exibido,
+ * nunca mascarado por dados de demonstração.
+ */
+export function isApiConfigured(): boolean {
+  return Boolean(API_URL);
+}
+
 async function createApiError(
   response: Response,
 ): Promise<ApiError> {

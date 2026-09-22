@@ -1,6 +1,9 @@
 import {
+  cnaesStepSchema,
   cnpjStepSchema,
   createRegistrationSchema,
+  municipiosStepSchema,
+  preferenciasStepSchema,
 } from "@/features/registration/schemas/registration-schemas";
 
 import {
@@ -10,32 +13,22 @@ import {
 
 import {
   REGISTRATION_STEPS,
+  type CnaesStepInput,
   type CnpjStepInput,
   type CreateRegistrationInput,
-  type RegistrationDocumentType,
+  type MunicipiosStepInput,
+  type PreferenciasStepInput,
   type RegistrationSnapshot,
   type RegistrationStatus,
-  type UploadRegistrationDocumentInput,
 } from "@/features/registration/types/registration";
 
 export const MOCK_REGISTRATION_STORAGE_KEY = "atlas:mock-registration";
 
 const REGISTRATION_STATUSES: readonly RegistrationStatus[] = [
   "RASCUNHO",
-  "DOCUMENTOS_PENDENTES",
-  "PROCESSANDO",
-  "EM_ANALISE",
-  "CORRECAO_NECESSARIA",
-  "APROVADO",
-  "REJEITADO",
-  "BLOQUEADO",
-];
-
-const REQUIRED_DOCUMENTS: readonly RegistrationDocumentType[] = [
-  "CARTAO_CNPJ",
-  "CONTRATO_SOCIAL",
-  "COMPROVANTE_ENDERECO",
-  "DOCUMENTO_SOCIO",
+  "PENDENTE",
+  "LIBERADO",
+  "SUSPENSO",
 ];
 
 type RegistrationStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
@@ -57,6 +50,10 @@ function cloneSnapshot(snapshot: RegistrationSnapshot): RegistrationSnapshot {
     ...snapshot,
     dados: {
       ...snapshot.dados,
+      cnaes: snapshot.dados.cnaes ? [...snapshot.dados.cnaes] : undefined,
+      municipiosInteresse: snapshot.dados.municipiosInteresse
+        ? snapshot.dados.municipiosInteresse.map((municipio) => ({ ...municipio }))
+        : undefined,
     },
   };
 }
@@ -176,48 +173,92 @@ export class MockRegistrationGateway implements RegistrationGateway {
 
     const snapshot: RegistrationSnapshot = {
       ...currentSnapshot,
-      statusCadastro: "DOCUMENTOS_PENDENTES",
-      proximaEtapa: "ENVIAR_DOCUMENTOS",
+      proximaEtapa: "DEFINIR_CNAES",
     };
 
     return Promise.resolve(this.writeSnapshot(snapshot));
   }
 
-  async submitDocuments(
-    documents: UploadRegistrationDocumentInput[],
-  ): Promise<RegistrationSnapshot> {
-    const currentSnapshot = this.requireCurrent("ENVIAR_DOCUMENTOS");
+  async submitCnaes(input: CnaesStepInput): Promise<RegistrationSnapshot> {
+    const currentSnapshot = this.requireCurrent("DEFINIR_CNAES");
 
-    const receivedTypes = new Set(documents.map((document) => document.tipo));
+    const result = cnaesStepSchema.safeParse(input);
 
-    const hasAllDocuments = REQUIRED_DOCUMENTS.every((type) =>
-      receivedTypes.has(type),
-    );
-
-    const hasEmptyFile = documents.some(
-      (document) => document.arquivo.size === 0,
-    );
-
-    if (
-      documents.length !== REQUIRED_DOCUMENTS.length ||
-      receivedTypes.size !== REQUIRED_DOCUMENTS.length ||
-      !hasAllDocuments ||
-      hasEmptyFile
-    ) {
+    if (!result.success) {
       throw new RegistrationGatewayError(
-        "INVALID_DOCUMENTS",
-        "Envie todos os documentos obrigatórios.",
+        "VALIDATION_ERROR",
+        result.error.issues[0]?.message ?? "Não foi possível validar os CNAEs.",
       );
     }
 
     const snapshot: RegistrationSnapshot = {
       ...currentSnapshot,
-      statusCadastro: "EM_ANALISE",
-      proximaEtapa: "ACOMPANHAR_STATUS",
+      proximaEtapa: "DEFINIR_MUNICIPIOS",
+      dados: {
+        ...currentSnapshot.dados,
+        cnaes: result.data.cnaes,
+      },
     };
 
     return Promise.resolve(this.writeSnapshot(snapshot));
   }
+
+  async submitMunicipios(
+    input: MunicipiosStepInput,
+  ): Promise<RegistrationSnapshot> {
+    const currentSnapshot = this.requireCurrent("DEFINIR_MUNICIPIOS");
+
+    const result = municipiosStepSchema.safeParse(input);
+
+    if (!result.success) {
+      throw new RegistrationGatewayError(
+        "VALIDATION_ERROR",
+        result.error.issues[0]?.message ?? "Não foi possível validar os municípios.",
+      );
+    }
+
+    const snapshot: RegistrationSnapshot = {
+      ...currentSnapshot,
+      proximaEtapa: "DEFINIR_PREFERENCIAS",
+      dados: {
+        ...currentSnapshot.dados,
+        municipiosInteresse: result.data.municipiosInteresse,
+      },
+    };
+
+    return Promise.resolve(this.writeSnapshot(snapshot));
+  }
+
+  async submitPreferencias(
+    input: PreferenciasStepInput,
+  ): Promise<RegistrationSnapshot> {
+    const currentSnapshot = this.requireCurrent("DEFINIR_PREFERENCIAS");
+
+    const result = preferenciasStepSchema.safeParse(input);
+
+    if (!result.success) {
+      throw new RegistrationGatewayError(
+        "VALIDATION_ERROR",
+        result.error.issues[0]?.message ??
+          "Não foi possível validar as preferências.",
+      );
+    }
+
+    // Última etapa: o cadastro passa a PENDENTE. Apenas o administrador
+    // poderá liberá-lo a partir daqui — a empresa nunca altera esse status.
+    const snapshot: RegistrationSnapshot = {
+      ...currentSnapshot,
+      statusCadastro: "PENDENTE",
+      proximaEtapa: "ACOMPANHAR_STATUS",
+      dados: {
+        ...currentSnapshot.dados,
+        limiteDiarioDigest: result.data.limiteDiarioDigest,
+      },
+    };
+
+    return Promise.resolve(this.writeSnapshot(snapshot));
+  }
+
   async goBack(): Promise<RegistrationSnapshot | null> {
     const currentSnapshot = this.readSnapshot();
 
@@ -228,24 +269,27 @@ export class MockRegistrationGateway implements RegistrationGateway {
       );
     }
 
+    const etapaAnterior: Partial<
+      Record<RegistrationSnapshot["proximaEtapa"], RegistrationSnapshot["proximaEtapa"]>
+    > = {
+      CONFIRMAR_DADOS: "INFORMAR_RESPONSAVEL",
+      DEFINIR_CNAES: "CONFIRMAR_DADOS",
+      DEFINIR_MUNICIPIOS: "DEFINIR_CNAES",
+      DEFINIR_PREFERENCIAS: "DEFINIR_MUNICIPIOS",
+    };
+
     if (currentSnapshot.proximaEtapa === "INFORMAR_RESPONSAVEL") {
       await this.reset();
 
       return null;
     }
 
-    if (currentSnapshot.proximaEtapa === "CONFIRMAR_DADOS") {
-      return this.writeSnapshot({
-        ...currentSnapshot,
-        proximaEtapa: "INFORMAR_RESPONSAVEL",
-      });
-    }
+    const anterior = etapaAnterior[currentSnapshot.proximaEtapa];
 
-    if (currentSnapshot.proximaEtapa === "ENVIAR_DOCUMENTOS") {
+    if (anterior) {
       return this.writeSnapshot({
         ...currentSnapshot,
-        statusCadastro: "RASCUNHO",
-        proximaEtapa: "CONFIRMAR_DADOS",
+        proximaEtapa: anterior,
       });
     }
 

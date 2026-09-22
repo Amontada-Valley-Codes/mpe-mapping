@@ -144,7 +144,7 @@ describe("apiFetch", () => {
       jsonResponse({
         data: {
           user: {
-            id: "gestor-teste",
+            id: "empresa-teste",
           },
         },
       }),
@@ -154,7 +154,7 @@ describe("apiFetch", () => {
       method: "POST",
       csrf: false,
       body: JSON.stringify({
-        email: "gestor@atlas.local",
+        email: "empresa@atlas.local",
         password: "Atlas123!",
       }),
     });

@@ -14,10 +14,12 @@ import {
 import { registrationGateway } from "@/features/registration/gateways/registration-gateway-instance";
 
 import type {
+  CnaesStepInput,
   CnpjStepInput,
+  MunicipiosStepInput,
+  PreferenciasStepInput,
   RegistrationSnapshot,
   ResponsibleStepInput,
-  UploadRegistrationDocumentInput,
 } from "@/features/registration/types/registration";
 
 function getRegistrationErrorMessage(error: unknown): string {
@@ -131,11 +133,23 @@ export function useRegistration(
     return execute(() => gateway.confirmData());
   }, [execute, gateway]);
 
-  const submitDocuments = useCallback(
-    (documents: UploadRegistrationDocumentInput[]) => {
-      return execute(() =>
-        gateway.submitDocuments(documents),
-      );
+  const submitCnaes = useCallback(
+    (input: CnaesStepInput) => {
+      return execute(() => gateway.submitCnaes(input));
+    },
+    [execute, gateway],
+  );
+
+  const submitMunicipios = useCallback(
+    (input: MunicipiosStepInput) => {
+      return execute(() => gateway.submitMunicipios(input));
+    },
+    [execute, gateway],
+  );
+
+  const submitPreferencias = useCallback(
+    (input: PreferenciasStepInput) => {
+      return execute(() => gateway.submitPreferencias(input));
     },
     [execute, gateway],
   );
@@ -191,7 +205,9 @@ export function useRegistration(
     submitCnpj,
     submitResponsible,
     confirmData,
-    submitDocuments,
+    submitCnaes,
+    submitMunicipios,
+    submitPreferencias,
     goBack,
     restart,
     clearError,

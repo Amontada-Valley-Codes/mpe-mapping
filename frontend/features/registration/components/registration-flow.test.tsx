@@ -3,6 +3,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 
 import {
@@ -18,59 +19,20 @@ import { MockCnpjGateway } from "@/features/registration/gateways/mock-cnpj-gate
 
 import { MockRegistrationGateway } from "@/features/registration/gateways/mock-registration-gateway";
 
-import type { UploadRegistrationDocumentInput } from "@/features/registration/types/registration";
-
-type RegistrationDocuments = [
-  UploadRegistrationDocumentInput,
-  UploadRegistrationDocumentInput,
-  UploadRegistrationDocumentInput,
-  UploadRegistrationDocumentInput,
-];
-
-function createDocuments(): RegistrationDocuments {
-  return [
+// A etapa de municípios usa a lista real de /mpe-mapping/municipios (sem
+// fallback de demonstração). Este teste cobre o fluxo do formulário, não a
+// integração com a API — isso já é coberto pelos testes do próprio
+// município.service — então a lista é isolada aqui com uma lista fixa.
+vi.mock("@/features/municipalities/services/municipios.service", () => ({
+  listarMunicipios: vi.fn().mockResolvedValue([
     {
-      tipo: "CARTAO_CNPJ",
-      arquivo: new File(
-        ["cartao"],
-        "cartao.pdf",
-        {
-          type: "application/pdf",
-        },
-      ),
+      codigo_municipio: "057",
+      nome_municipio: "Fortaleza",
+      codigo_municipio_ibge: "2304400",
+      codigo_municipio_geonames: "3399415",
     },
-    {
-      tipo: "CONTRATO_SOCIAL",
-      arquivo: new File(
-        ["contrato"],
-        "contrato.pdf",
-        {
-          type: "application/pdf",
-        },
-      ),
-    },
-    {
-      tipo: "COMPROVANTE_ENDERECO",
-      arquivo: new File(
-        ["comprovante"],
-        "comprovante.pdf",
-        {
-          type: "application/pdf",
-        },
-      ),
-    },
-    {
-      tipo: "DOCUMENTO_SOCIO",
-      arquivo: new File(
-        ["documento"],
-        "documento.pdf",
-        {
-          type: "application/pdf",
-        },
-      ),
-    },
-  ];
-}
+  ]),
+}));
 
 async function reachConfirmation(
   gateway: MockRegistrationGateway,
@@ -188,48 +150,57 @@ describe("RegistrationFlow", () => {
 
     expect(
       await screen.findByRole("heading", {
-        name: "Envie os documentos",
+        name: "Configure os CNAEs de interesse",
       }),
     ).toBeInTheDocument();
 
-    const documents = createDocuments();
+    await user.type(screen.getByLabelText("CNAE"), "4711302");
+    await user.click(screen.getByRole("button", { name: "Adicionar" }));
 
-    await user.upload(
-      screen.getByLabelText("Cartão CNPJ"),
-      documents[0].arquivo,
-    );
-
-    await user.upload(
-      screen.getByLabelText("Contrato social"),
-      documents[1].arquivo,
-    );
-
-    await user.upload(
-      screen.getByLabelText(
-        "Comprovante de endereço",
-      ),
-      documents[2].arquivo,
-    );
-
-    await user.upload(
-      screen.getByLabelText("Documento do sócio"),
-      documents[3].arquivo,
-    );
+    expect(screen.getByText("4711-3/02")).toBeInTheDocument();
 
     await user.click(
-      screen.getByRole("button", {
-        name: "Enviar documentos",
-      }),
+      screen.getByRole("button", { name: "Continuar" }),
     );
 
     expect(
       await screen.findByRole("heading", {
-        name: "Acompanhe seu cadastro",
+        name: "Municípios de interesse",
+      }),
+    ).toBeInTheDocument();
+
+    const checkboxFortaleza = await screen.findByRole("checkbox", {
+      name: /Fortaleza/,
+    });
+
+    await user.click(checkboxFortaleza);
+
+    await user.click(
+      screen.getByRole("button", { name: "Continuar" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Preferências de alertas",
+      }),
+    ).toBeInTheDocument();
+
+    await user.click(
+      screen.getByRole("button", { name: "Enviar cadastro" }),
+    );
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Acompanhe o acesso da sua empresa",
       }),
     ).toBeInTheDocument();
 
     expect(
-      screen.getByText("Em análise"),
+      screen.getByText("Pendente"),
+    ).toBeInTheDocument();
+
+    expect(
+      screen.getByText(/aguarda a liberação de um administrador/i),
     ).toBeInTheDocument();
   });
 
@@ -264,7 +235,7 @@ describe("RegistrationFlow", () => {
 
     expect(
       screen.getByRole("progressbar"),
-    ).toHaveAttribute("aria-valuenow", "40");
+    ).toHaveAttribute("aria-valuenow", "29");
 
     expect(
       screen.getByLabelText("Senha"),

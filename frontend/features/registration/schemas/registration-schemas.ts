@@ -94,3 +94,47 @@ export const createRegistrationSchema = z.object({
   email: emailField,
   senha: passwordField,
 });
+
+const cnaeField = z
+  .string()
+  .trim()
+  .transform((value) => value.replace(/\D/g, ""))
+  .refine((value) => value.length === 7, {
+    message: "Informe um CNAE válido (7 dígitos).",
+  });
+
+export const cnaesStepSchema = z.object({
+  cnaes: z
+    .array(cnaeField)
+    .min(1, "Informe ao menos um CNAE.")
+    .max(10, "Informe no máximo 10 CNAEs.")
+    .refine((valores) => new Set(valores).size === valores.length, {
+      message: "Há CNAEs repetidos na lista.",
+    }),
+});
+
+export const municipiosStepSchema = z.object({
+  municipiosInteresse: z
+    .array(
+      z.object({
+        codigoIbge: z.string().trim().min(1),
+        nome: z.string().trim().min(1),
+      }),
+    )
+    .min(1, "Selecione ao menos um município de interesse.")
+    .max(20, "Selecione no máximo 20 municípios.")
+    .refine(
+      (valores) =>
+        new Set(valores.map((municipio) => municipio.codigoIbge)).size ===
+        valores.length,
+      { message: "Há municípios repetidos na lista." },
+    ),
+});
+
+export const preferenciasStepSchema = z.object({
+  limiteDiarioDigest: z
+    .number({ message: "Informe um número válido." })
+    .int("Informe um número inteiro.")
+    .min(1, "O limite diário deve ser de pelo menos 1 oportunidade.")
+    .max(50, "O limite diário deve ser de no máximo 50 oportunidades."),
+});

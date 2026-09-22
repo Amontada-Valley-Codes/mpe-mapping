@@ -1,17 +1,18 @@
 "use client";
 
 import {
-  Building2Icon,
   ChartNoAxesCombinedIcon,
-  FileTextIcon,
+  ClipboardCheckIcon,
+  FileBarChart2Icon,
   LayoutDashboardIcon,
-  MapPinnedIcon,
+  MapIcon,
+  ShieldCheckIcon,
 } from "lucide-react";
 import Image from "next/image";
 import * as React from "react";
 
 import { NavMain } from "@/components/layout/nav-main";
-import { NavUser } from "@/components/layout/nav-user";
+// import { NavUser } from "@/components/layout/nav-user";
 
 import {
   Sidebar,
@@ -24,37 +25,42 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar";
 
-const data = {
-  navMain: [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: <LayoutDashboardIcon />,
-    },
-    {
-      title: "Empresas",
-      url: "/empresas",
-      icon: <Building2Icon />,
-    },
-    {
-      title: "Mapa",
-      url: "/mapa",
-      icon: <MapPinnedIcon />,
-    },
-    {
-      title: "Análises",
-      url: "/analises",
-      icon: <ChartNoAxesCombinedIcon />,
-    },
-    {
-      title: "Relatórios",
-      url: "/relatorios",
-      icon: <FileTextIcon />,
-    },
-  ],
-};
+const ITENS_ADMIN = [
+  {
+    title: "Visão geral",
+    url: "/admin",
+    icon: <ShieldCheckIcon />,
+  },
+  {
+    title: "Fila de análise",
+    url: "/admin/fila-analise",
+    icon: <ClipboardCheckIcon />,
+  },
+  {
+    title: "Empresas",
+    url: "/admin/empresas",
+    icon: <LayoutDashboardIcon />,
+  },
+  {
+    title: "Mapa",
+    url: "/admin/mapa",
+    icon: <MapIcon />,
+  },
+  {
+    title: "Relatórios",
+    url: "/admin/relatorios",
+    icon: <FileBarChart2Icon />,
+  },
+  {
+    title: "Análises administrativas",
+    url: "/admin/analises",
+    icon: <ChartNoAxesCombinedIcon />,
+  },
+];
 
-export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
+export function AppSidebar({
+  ...props
+}: React.ComponentProps<typeof Sidebar>) {
   return (
     <Sidebar collapsible="icon" {...props}>
       <SidebarHeader>
@@ -78,11 +84,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent>
-        <NavMain items={data.navMain} />
+        <NavMain items={ITENS_ADMIN} label="Administração" />
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser />
+        {/* <NavUser /> */}
       </SidebarFooter>
 
       <SidebarRail />

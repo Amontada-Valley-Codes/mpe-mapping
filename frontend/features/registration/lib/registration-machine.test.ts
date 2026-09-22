@@ -8,20 +8,24 @@ import {
 } from "@/features/registration/lib/registration-machine";
 
 const progressCases = [
-  ["INFORMAR_CNPJ", 0, 20],
-  ["INFORMAR_RESPONSAVEL", 1, 40],
-  ["CONFIRMAR_DADOS", 2, 60],
-  ["ENVIAR_DOCUMENTOS", 3, 80],
-  ["ACOMPANHAR_STATUS", 4, 100],
+  ["INFORMAR_CNPJ", 0, 14],
+  ["INFORMAR_RESPONSAVEL", 1, 29],
+  ["CONFIRMAR_DADOS", 2, 43],
+  ["DEFINIR_CNAES", 3, 57],
+  ["DEFINIR_MUNICIPIOS", 4, 71],
+  ["DEFINIR_PREFERENCIAS", 5, 86],
+  ["ACOMPANHAR_STATUS", 6, 100],
 ] as const;
 
 describe("registration-machine", () => {
-  it("mantém as cinco etapas na ordem correta", () => {
+  it("mantém as sete etapas na ordem correta", () => {
     expect(REGISTRATION_STEP_DETAILS.map((step) => step.id)).toEqual([
       "INFORMAR_CNPJ",
       "INFORMAR_RESPONSAVEL",
       "CONFIRMAR_DADOS",
-      "ENVIAR_DOCUMENTOS",
+      "DEFINIR_CNAES",
+      "DEFINIR_MUNICIPIOS",
+      "DEFINIR_PREFERENCIAS",
       "ACOMPANHAR_STATUS",
     ]);
   });
@@ -48,7 +52,7 @@ describe("registration-machine", () => {
 
   it("marca etapas posteriores como pendentes", () => {
     expect(
-      getRegistrationStepState("ENVIAR_DOCUMENTOS", "CONFIRMAR_DADOS"),
+      getRegistrationStepState("DEFINIR_PREFERENCIAS", "CONFIRMAR_DADOS"),
     ).toBe("pending");
   });
 });

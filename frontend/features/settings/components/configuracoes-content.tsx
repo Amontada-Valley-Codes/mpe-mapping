@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bell, Moon, UserRound } from "lucide-react";
+import { Bell, CheckCircle2, Moon, UserRound } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -17,13 +17,14 @@ export function ConfiguracoesContent() {
   const [nome, setNome] = useState("Analista Atlas");
   const [email, setEmail] = useState("atlas.ce");
   const [notificacoes, setNotificacoes] = useState(true);
+  const [salvo, setSalvo] = useState(false);
 
+  // Ainda não há endpoint de perfil/preferências no backend real — o
+  // formulário funciona apenas localmente, com feedback visual de
+  // sucesso, em vez de persistir silenciosamente ou não dar retorno.
   function salvarConfiguracoes() {
-    console.log({
-      nome,
-      email,
-      notificacoes,
-    });
+    setSalvo(true);
+    window.setTimeout(() => setSalvo(false), 2500);
   }
 
   return (
@@ -87,8 +88,9 @@ export function ConfiguracoesContent() {
               />
             </div>
 
-            <Button onClick={salvarConfiguracoes}>
-              Salvar alterações
+            <Button onClick={salvarConfiguracoes} className="gap-2">
+              {salvo ? <CheckCircle2 className="size-4" /> : null}
+              {salvo ? "Salvo" : "Salvar alterações"}
             </Button>
           </CardContent>
         </Card>

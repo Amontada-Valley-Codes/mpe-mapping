@@ -1,13 +1,6 @@
 import Link from "next/link";
 
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Clock3,
-  FileClock,
-  LockKeyhole,
-  XCircle,
-} from "lucide-react";
+import { CheckCircle2, Clock3, ShieldAlert } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -29,101 +22,62 @@ type StatusContent = {
   className: string;
 };
 
-const STATUS_CONTENT: Record<RegistrationStatus, StatusContent> = {
-  RASCUNHO: {
-    label: "Rascunho",
-    description: "Seu cadastro ainda possui etapas pendentes.",
-    className:
-      "border-slate-500/30 bg-slate-500/10 text-slate-700 dark:text-slate-300",
-  },
-  DOCUMENTOS_PENDENTES: {
-    label: "Documentos pendentes",
-    description: "Ainda existem documentos obrigatórios aguardando envio.",
+const STATUS_CONTENT: Record<Exclude<RegistrationStatus, "RASCUNHO">, StatusContent> = {
+  PENDENTE: {
+    label: "Pendente",
+    description:
+      "Seu cadastro foi enviado e aguarda a liberação de um administrador do Atlas. Isso não é um processo automático.",
     className:
       "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
   },
-  PROCESSANDO: {
-    label: "Processando",
-    description: "Os documentos estão passando pelas verificações automáticas.",
-    className:
-      "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  },
-  EM_ANALISE: {
-    label: "Em análise",
+  LIBERADO: {
+    label: "Liberado",
     description:
-      "Seu cadastro foi recebido e aguarda a análise da equipe responsável.",
-    className:
-      "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  },
-  CORRECAO_NECESSARIA: {
-    label: "Correção necessária",
-    description:
-      "Algumas informações precisam ser corrigidas antes de uma nova análise.",
-    className:
-      "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
-  },
-  APROVADO: {
-    label: "Aprovado",
-    description: "O cadastro foi aprovado. A empresa já pode acessar o Atlas.",
+      "Seu acesso está liberado. A empresa já pode acompanhar oportunidades compatíveis com os CNAEs e municípios configurados.",
     className:
       "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   },
-  REJEITADO: {
-    label: "Rejeitado",
+  SUSPENSO: {
+    label: "Suspenso",
     description:
-      "O cadastro não foi aprovado. Consulte as orientações recebidas.",
-    className: "border-destructive/30 bg-destructive/10 text-destructive",
-  },
-  BLOQUEADO: {
-    label: "Bloqueado",
-    description: "O cadastro está bloqueado. Entre em contato com o suporte.",
+      "O acesso da empresa foi suspenso por decisão administrativa. Entre em contato com o suporte para mais informações.",
     className: "border-destructive/30 bg-destructive/10 text-destructive",
   },
 };
 
-function StatusIcon({ status }: { status: RegistrationStatus }) {
-  if (status === "APROVADO") {
+function StatusIcon({ status }: { status: keyof typeof STATUS_CONTENT }) {
+  if (status === "LIBERADO") {
     return <CheckCircle2 className="size-7" />;
   }
 
-  if (status === "REJEITADO") {
-    return <XCircle className="size-7" />;
-  }
-
-  if (status === "BLOQUEADO") {
-    return <LockKeyhole className="size-7" />;
-  }
-
-  if (status === "CORRECAO_NECESSARIA") {
-    return <AlertTriangle className="size-7" />;
-  }
-
-  if (status === "PROCESSANDO") {
-    return <FileClock className="size-7" />;
+  if (status === "SUSPENSO") {
+    return <ShieldAlert className="size-7" />;
   }
 
   return <Clock3 className="size-7" />;
 }
 
 export function StatusStep({ snapshot }: StatusStepProps) {
-  const content = STATUS_CONTENT[snapshot.statusCadastro];
+  const status =
+    snapshot.statusCadastro === "RASCUNHO" ? "PENDENTE" : snapshot.statusCadastro;
+  const content = STATUS_CONTENT[status];
 
   return (
     <section aria-labelledby="status-step-title" className="space-y-6">
       <div className="space-y-2">
         <h2 id="status-step-title" className="text-xl font-semibold">
-          Acompanhe seu cadastro
+          Acompanhe o acesso da sua empresa
         </h2>
 
         <p className="text-sm leading-6 text-muted-foreground">
-          O status abaixo é fornecido pelo servidor e será atualizado conforme o
-          andamento da análise.
+          O status abaixo reflete a decisão administrativa mais recente sobre o acesso da
+          sua empresa às oportunidades.
         </p>
       </div>
 
       <div className={cn("space-y-4 rounded-xl border p-5", content.className)}>
         <div className="flex items-center gap-3">
-          <StatusIcon status={snapshot.statusCadastro} />
+          <StatusIcon status={status} />
 
           <div className="space-y-1">
             <Badge variant="outline" className={content.className}>
@@ -145,8 +99,9 @@ export function StatusStep({ snapshot }: StatusStepProps) {
         <p className="text-sm font-medium">O que acontece agora?</p>
 
         <p className="mt-1 text-sm leading-6 text-muted-foreground">
-          Você poderá retornar a esta página para acompanhar alterações no
-          status sem repetir o cadastro.
+          Você poderá retornar a esta página para acompanhar alterações no status sem
+          repetir o cadastro. A empresa nunca altera seu próprio status — apenas um
+          administrador do Atlas pode liberar ou suspender o acesso.
         </p>
       </div>
 

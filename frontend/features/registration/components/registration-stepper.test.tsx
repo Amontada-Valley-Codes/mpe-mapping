@@ -4,16 +4,18 @@ import { describe, expect, it } from "vitest";
 import { RegistrationStepper } from "@/features/registration/components/registration-stepper";
 
 describe("RegistrationStepper", () => {
-  it("renderiza as cinco etapas", () => {
+  it("renderiza as sete etapas", () => {
     render(<RegistrationStepper currentStep="INFORMAR_CNPJ" />);
 
     expect(screen.getByText("CNPJ")).toBeInTheDocument();
     expect(screen.getByText("Responsável")).toBeInTheDocument();
     expect(screen.getByText("Confirmação")).toBeInTheDocument();
-    expect(screen.getByText("Documentos")).toBeInTheDocument();
+    expect(screen.getByText("CNAEs")).toBeInTheDocument();
+    expect(screen.getByText("Municípios")).toBeInTheDocument();
+    expect(screen.getByText("Preferências")).toBeInTheDocument();
     expect(screen.getByText("Status")).toBeInTheDocument();
 
-    expect(screen.getAllByRole("listitem")).toHaveLength(5);
+    expect(screen.getAllByRole("listitem")).toHaveLength(7);
   });
 
   it("exibe o progresso correspondente à etapa atual", () => {
@@ -23,9 +25,9 @@ describe("RegistrationStepper", () => {
       screen.getByRole("progressbar", {
         name: "Progresso do cadastro",
       }),
-    ).toHaveAttribute("aria-valuenow", "60");
+    ).toHaveAttribute("aria-valuenow", "43");
 
-    expect(screen.getByText("60%")).toBeInTheDocument();
+    expect(screen.getByText("43%")).toBeInTheDocument();
   });
 
   it("marca a etapa atual com aria-current", () => {
@@ -46,7 +48,7 @@ describe("RegistrationStepper", () => {
       "completed",
     );
 
-    expect(screen.getByText("Documentos").closest("li")).toHaveAttribute(
+    expect(screen.getByText("CNAEs").closest("li")).toHaveAttribute(
       "data-state",
       "pending",
     );

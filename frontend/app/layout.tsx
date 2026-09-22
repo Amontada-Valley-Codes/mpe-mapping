@@ -16,8 +16,12 @@ export const metadata: Metadata = {
   icons: {
     icon: "/fundoescuro.svg",
   },
-  title: "Atlas MPE",
-  description: "Inteligência para pequenos negócios",
+  title: {
+    default: "Atlas | Inteligência sobre compras públicas municipais",
+    template: "%s | Atlas",
+  },
+  description:
+    "GovTech ágil de monitoramento de compras públicas: análise aberta de participação de MPE e oportunidades de negócio para empresas fornecedoras.",
 };
 
 export default function RootLayout({
@@ -30,8 +34,8 @@ export default function RootLayout({
       <body className={`${poppins.variable} font-poppins`}>
         <ThemeProvider
           attribute="class"
-          defaultTheme="dark"
-          enableSystem
+          defaultTheme="light"
+          enableSystem={false}
           disableTransitionOnChange
         >
           <AuthProvider>{children}</AuthProvider>

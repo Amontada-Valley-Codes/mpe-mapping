@@ -18,13 +18,19 @@ type NavItem = {
   disabled?: boolean;
 };
 
-export function NavMain({ items }: { items: NavItem[] }) {
+export function NavMain({
+  items,
+  label = "Navegação",
+}: {
+  items: NavItem[];
+  label?: string;
+}) {
   const pathname = usePathname();
 
   return (
     <SidebarGroup>
       <SidebarGroupLabel className="text-sm font-semibold">
-        Navegação
+        {label}
       </SidebarGroupLabel>
 
       <SidebarMenu className="gap-1">

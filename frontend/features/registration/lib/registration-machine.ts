@@ -28,14 +28,24 @@ export const REGISTRATION_STEP_DETAILS = [
     description: "Revisão das informações",
   },
   {
-    id: "ENVIAR_DOCUMENTOS",
-    title: "Documentos",
-    description: "Envio dos documentos",
+    id: "DEFINIR_CNAES",
+    title: "CNAEs",
+    description: "Atividades econômicas",
+  },
+  {
+    id: "DEFINIR_MUNICIPIOS",
+    title: "Municípios",
+    description: "Municípios de interesse",
+  },
+  {
+    id: "DEFINIR_PREFERENCIAS",
+    title: "Preferências",
+    description: "Alertas de oportunidades",
   },
   {
     id: "ACOMPANHAR_STATUS",
     title: "Status",
-    description: "Acompanhamento da análise",
+    description: "Acompanhamento do acesso",
   },
 ] as const satisfies readonly RegistrationStepDetails[];
 

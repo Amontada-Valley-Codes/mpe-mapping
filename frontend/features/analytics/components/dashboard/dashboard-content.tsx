@@ -1,290 +1,133 @@
 "use client";
 
-import {
-  Building2,
-  Landmark,
-  Percent,
-  Store,
-} from "lucide-react";
+import { Building2, ChartNoAxesCombined, Landmark, Percent, Settings } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { ChartPortes } from "@/features/analytics/components/dashboard/chart-portes";
-import { ChartValoresPorPorte } from "@/features/analytics/components/dashboard/chart-valores-por-porte";
-import { DashboardFilters } from "@/features/analytics/components/dashboard/dashboard-filters";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { MetricCard } from "@/components/shared/metric-card";
-import { buscarAnalise } from "@/features/analytics/services/analise.service";
-import {
-  buscarGraficoColuna,
-  buscarGraficoPizza,
-  type GraficoPlotly,
-} from "@/features/analytics/services/graficos.service";
-import type { ResumoEmpresas } from "@/features/analytics/types/resumo-empresas";
 
-type Filtros = {
-  municipio: string;
-  ano: string;
-};
-
-type DadosDashboard = {
-  resumo: ResumoEmpresas;
-  graficoPortes: GraficoPlotly;
-  graficoValores: GraficoPlotly;
-};
-
-const filtrosIniciais: Filtros = {
-  municipio: "todos",
-  ano: "todos",
-};
-
-async function buscarDadosDashboard(
-  filtros: Filtros,
-  municipioCodigo?: string,
-): Promise<DadosDashboard> {
-  const anoSelecionado =
-    filtros.ano !== "todos" ? Number(filtros.ano) : undefined;
-
-  const codigoMunicipio =
-    municipioCodigo && municipioCodigo !== "todos"
-      ? municipioCodigo
-      : undefined;
-
-  const [resumo, graficoPortes, graficoValores] =
-    await Promise.all([
-      buscarAnalise(
-        codigoMunicipio,
-        anoSelecionado,
-        anoSelecionado,
-      ),
-      buscarGraficoPizza(
-        codigoMunicipio,
-        anoSelecionado,
-        anoSelecionado,
-      ),
-      buscarGraficoColuna(
-        codigoMunicipio,
-        anoSelecionado,
-        anoSelecionado,
-      ),
-    ]);
-
-  return {
-    resumo,
-    graficoPortes,
-    graficoValores,
-  };
-}
+import { buscarIndicadores } from "@/features/analytics/services/analise.service";
+import type { IndicadoresPorte } from "@/features/analytics/types/indicadores";
+import { formatarCentavos, formatarPercentual } from "@/lib/money";
 
 export function DashboardContent() {
-  const [municipio, setMunicipio] = useState(
-    filtrosIniciais.municipio,
-  );
-  const [ano, setAno] = useState(filtrosIniciais.ano);
-  const [filtrosAplicados, setFiltrosAplicados] =
-    useState<Filtros>(filtrosIniciais);
-  const [resumo, setResumo] =
-    useState<ResumoEmpresas | null>(null);
-  const [graficoPortes, setGraficoPortes] =
-    useState<GraficoPlotly | null>(null);
-  const [graficoValores, setGraficoValores] =
-    useState<GraficoPlotly | null>(null);
+  const [indicadores, setIndicadores] = useState<IndicadoresPorte | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
-  async function carregarDashboard(
-    filtros: Filtros,
-    municipioCodigo?: string,
-  ) {
-    setCarregando(true);
-    setErro(null);
-
-    try {
-      const dados = await buscarDadosDashboard(
-        filtros,
-        municipioCodigo,
-      );
-
-      setResumo(dados.resumo);
-      setGraficoPortes(dados.graficoPortes);
-      setGraficoValores(dados.graficoValores);
-      setFiltrosAplicados(filtros);
-    } catch (error) {
-      console.error("Erro ao carregar dashboard:", error);
-
-      setErro(
-        "Não foi possível carregar os dados do dashboard.",
-      );
-    } finally {
-      setCarregando(false);
-    }
-  }
-
   useEffect(() => {
-    let active = true;
+    let ativo = true;
 
-    buscarDadosDashboard(filtrosIniciais)
-      .then((dados) => {
-        if (!active) {
-          return;
-        }
-
-        setResumo(dados.resumo);
-        setGraficoPortes(dados.graficoPortes);
-        setGraficoValores(dados.graficoValores);
-        setFiltrosAplicados(filtrosIniciais);
-        setErro(null);
+    buscarIndicadores({})
+      .then((resultado) => {
+        if (ativo) setIndicadores(resultado);
       })
       .catch((error: unknown) => {
-        if (!active) {
-          return;
-        }
-
-        console.error("Erro ao carregar dashboard:", error);
-
-        setErro(
-          "Não foi possível carregar os dados do dashboard.",
-        );
+        console.error("Erro ao carregar visão geral:", error);
+        if (ativo) setErro("Não foi possível carregar a visão geral agora.");
       })
       .finally(() => {
-        if (active) {
-          setCarregando(false);
-        }
+        if (ativo) setCarregando(false);
       });
 
     return () => {
-      active = false;
+      ativo = false;
     };
   }, []);
-
-  function aplicarFiltros() {
-    void carregarDashboard(
-      {
-        municipio,
-        ano,
-      },
-      municipio,
-    );
-  }
-
-  function limparFiltros() {
-    setMunicipio(filtrosIniciais.municipio);
-    setAno(filtrosIniciais.ano);
-
-    void carregarDashboard(filtrosIniciais);
-  }
-
-  if (carregando && !resumo) {
-    return (
-      <div className="mx-auto w-full max-w-[1600px] p-6">
-        <p className="text-sm text-muted-foreground">
-          Carregando indicadores...
-        </p>
-      </div>
-    );
-  }
-
-  if (erro && !resumo) {
-    return (
-      <div className="mx-auto w-full max-w-[1600px] p-6">
-        <p className="text-sm text-destructive">{erro}</p>
-      </div>
-    );
-  }
-
-  if (!resumo) {
-    return null;
-  }
 
   return (
     <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Visão geral
-        </h1>
+        <h1 className="text-2xl font-bold tracking-tight">Visão geral</h1>
 
         <p className="mt-1 text-sm text-muted-foreground">
-          Acompanhe os principais indicadores das Micro e Pequenas
-          Empresas.
+          Panorama das compras públicas consideradas. Para filtrar por município e
+          período, use a página de Análises.
         </p>
       </div>
 
-      <DashboardFilters
-        municipio={municipio}
-        ano={ano}
-        onMunicipioChange={setMunicipio}
-        onAnoChange={setAno}
-        onAplicar={aplicarFiltros}
-        onLimpar={limparFiltros}
-      />
-
       {erro ? (
-        <div className="rounded-lg border border-destructive/30 bg-destructive/10 p-3">
-          <p className="text-sm text-destructive">{erro}</p>
+        <p className="text-sm text-destructive">{erro}</p>
+      ) : carregando ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, indice) => (
+            <Skeleton key={indice} className="h-28 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : indicadores ? (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            titulo="Total de empresas"
+            valor={indicadores.totalEmpresas.toLocaleString("pt-BR")}
+            descricao="participantes das compras consideradas"
+            icon={Landmark}
+          />
+
+          <MetricCard
+            titulo="Participação de MPE"
+            valor={formatarPercentual(indicadores.percentualMeEpp)}
+            descricao="ME + EPP, em número de empresas"
+            icon={Building2}
+          />
+
+          <MetricCard
+            titulo="Participação de Microempresa"
+            valor={formatarPercentual(indicadores.percentualMe)}
+            descricao="percentual isolado"
+            icon={Percent}
+          />
+
+          <MetricCard
+            titulo="Valor total das compras"
+            valor={formatarCentavos(indicadores.valorTotalCentavos)}
+            descricao={`${formatarPercentual(indicadores.percentualValorMeEpp)} para ME + EPP`}
+            icon={ChartNoAxesCombined}
+          />
         </div>
       ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        <MetricCard
-          titulo="Total de empresas"
-          valor={resumo.total_empresas.toLocaleString("pt-BR")}
-          descricao="empresas analisadas"
-          icon={Building2}
-        />
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Explorar análises</CardTitle>
+          </CardHeader>
 
-        <MetricCard
-          titulo="ME + EPP"
-          valor={resumo.me_epp.toLocaleString("pt-BR")}
-          descricao={`${resumo.percentual_me_epp.toFixed(1)}% das empresas`}
-          icon={Store}
-        />
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Filtre por município e período, e exporte os resultados em Excel.
+            </p>
 
-        <MetricCard
-          titulo="Valor das MPEs"
-          valor={resumo.valor_me_epp.toLocaleString("pt-BR", {
-            style: "currency",
-            currency: "BRL",
-          })}
-          descricao="valor contratado por ME e EPP"
-          icon={Landmark}
-        />
+            <Button render={<Link href="/analises" />} className="w-fit gap-2">
+              <ChartNoAxesCombined className="size-4" />
+              Ir para Análises
+            </Button>
+          </CardContent>
+        </Card>
 
-        <MetricCard
-          titulo="Participação das MPEs"
-          valor={`${resumo.percentual_valor_me_epp.toFixed(1)}%`}
-          descricao="participação no valor contratado"
-          icon={Percent}
-        />
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Configurações</CardTitle>
+          </CardHeader>
+
+          <CardContent className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">
+              Ajuste preferências da sua conta e de notificações.
+            </p>
+
+            <Button
+              render={<Link href="/configuracoes" />}
+              variant="outline"
+              className="w-fit gap-2"
+            >
+              <Settings className="size-4" />
+              Abrir configurações
+            </Button>
+          </CardContent>
+        </Card>
       </div>
-
-      <div className="grid gap-4 xl:grid-cols-2">
-        <ChartValoresPorPorte
-          grafico={graficoValores}
-          carregando={carregando}
-        />
-
-        <ChartPortes
-          grafico={graficoPortes}
-          carregando={carregando}
-        />
-      </div>
-
-      {carregando ? (
-        <div className="rounded-lg border bg-card p-3">
-          <p className="text-sm text-muted-foreground">
-            Atualizando dados...
-          </p>
-        </div>
-      ) : null}
-
-      <p className="text-xs text-muted-foreground">
-        Filtros aplicados:{" "}
-        {filtrosAplicados.municipio === "todos"
-          ? "Todos os municípios"
-          : `Município ${filtrosAplicados.municipio}`}
-        {" • "}
-        {filtrosAplicados.ano === "todos"
-          ? "Todos os anos"
-          : `Ano ${filtrosAplicados.ano}`}
-      </p>
     </div>
   );
 }

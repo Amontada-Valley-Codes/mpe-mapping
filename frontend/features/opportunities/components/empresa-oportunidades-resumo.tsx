@@ -8,7 +8,12 @@ import { editaisMock } from "@/features/opportunities/mocks/editais.mock";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
 export function EmpresaOportunidadesResumo() {
   const oportunidades = editaisMock
@@ -21,9 +26,9 @@ export function EmpresaOportunidadesResumo() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-4">
+      <CardHeader className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
         <div>
-          <CardTitle className="text-2xl">
+          <CardTitle className="text-lg font-semibold tracking-tight">
             Oportunidades recomendadas
           </CardTitle>
 
@@ -48,31 +53,35 @@ export function EmpresaOportunidadesResumo() {
             {oportunidades.map((oportunidade) => (
               <div
                 key={oportunidade.id}
-                className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0"
+                className="flex flex-col gap-4 py-4 first:pt-0 last:pb-0"
               >
                 <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
                       <FileText className="size-4 shrink-0 text-primary" />
 
-                      <p className="truncate text-2xl font-semibold">
+                      <p className="truncate text-base font-semibold">
                         {oportunidade.titulo}
                       </p>
                     </div>
 
-                    <div className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                      <Landmark className="size-3.5 shrink-0" />
+                    <div className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                      <Landmark className="size-4 shrink-0" />
 
-                      <span className="truncate">{oportunidade.orgao}</span>
+                      <span className="truncate">
+                        {oportunidade.orgao}
+                      </span>
                     </div>
                   </div>
 
-                  <Badge>{oportunidade.compatibilidade ?? 0}%</Badge>
+                  <Badge className="shrink-0">
+                    {oportunidade.compatibilidade ?? 0}%
+                  </Badge>
                 </div>
 
-                <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                <div className="flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex items-center gap-2">
-                    <WalletCards className="size-4 text-primary" />
+                    <WalletCards className="size-4 shrink-0 text-primary" />
 
                     <span className="font-medium">
                       {oportunidade.valorEstimado.toLocaleString("pt-BR", {
@@ -83,9 +92,11 @@ export function EmpresaOportunidadesResumo() {
                   </div>
 
                   <div className="flex items-center gap-2 text-muted-foreground">
-                    <CalendarDays className="size-4" />
+                    <CalendarDays className="size-4 shrink-0" />
 
-                    <span>Prazo: {oportunidade.prazoEntrega}</span>
+                    <span>
+                      Prazo: {oportunidade.prazoEntrega}
+                    </span>
                   </div>
                 </div>
               </div>

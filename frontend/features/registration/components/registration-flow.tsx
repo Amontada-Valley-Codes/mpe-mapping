@@ -6,9 +6,11 @@ import { Loader2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 import { RegistrationStepper } from "@/features/registration/components/registration-stepper";
+import { CnaeStep } from "@/features/registration/components/steps/cnae-step";
 import { CnpjStep } from "@/features/registration/components/steps/cnpj-step";
 import { ConfirmationStep } from "@/features/registration/components/steps/confirmation-step";
-import { DocumentsStep } from "@/features/registration/components/steps/documents-step";
+import { MunicipiosStep } from "@/features/registration/components/steps/municipios-step";
+import { PreferenciasStep } from "@/features/registration/components/steps/preferencias-step";
 import { ResponsibleStep } from "@/features/registration/components/steps/responsible-step";
 import { StatusStep } from "@/features/registration/components/steps/status-step";
 
@@ -36,7 +38,9 @@ export function RegistrationFlow({
     submitCnpj,
     submitResponsible,
     confirmData,
-    submitDocuments,
+    submitCnaes,
+    submitMunicipios,
+    submitPreferencias,
     goBack,
   } = useRegistration(gateway);
 
@@ -69,10 +73,7 @@ export function RegistrationFlow({
     );
   }
 
-  if (
-    currentStep === "INFORMAR_RESPONSAVEL" &&
-    snapshot
-  ) {
+  if (currentStep === "INFORMAR_RESPONSAVEL" && snapshot) {
     stepContent = (
       <ResponsibleStep
         defaultName={snapshot.dados.responsavelNome}
@@ -84,10 +85,7 @@ export function RegistrationFlow({
     );
   }
 
-  if (
-    currentStep === "CONFIRMAR_DADOS" &&
-    snapshot
-  ) {
+  if (currentStep === "CONFIRMAR_DADOS" && snapshot) {
     stepContent = (
       <ConfirmationStep
         snapshot={snapshot}
@@ -99,27 +97,44 @@ export function RegistrationFlow({
     );
   }
 
-  if (
-    currentStep === "ENVIAR_DOCUMENTOS" &&
-    snapshot
-  ) {
+  if (currentStep === "DEFINIR_CNAES" && snapshot) {
     stepContent = (
-      <DocumentsStep
+      <CnaeStep
+        defaultValue={snapshot.dados.cnaes}
         submitting={submitting}
         error={error}
         onBack={goBack}
-        onContinue={submitDocuments}
+        onContinue={submitCnaes}
       />
     );
   }
 
-  if (
-    currentStep === "ACOMPANHAR_STATUS" &&
-    snapshot
-  ) {
+  if (currentStep === "DEFINIR_MUNICIPIOS" && snapshot) {
     stepContent = (
-      <StatusStep snapshot={snapshot} />
+      <MunicipiosStep
+        defaultValue={snapshot.dados.municipiosInteresse}
+        submitting={submitting}
+        error={error}
+        onBack={goBack}
+        onContinue={submitMunicipios}
+      />
     );
+  }
+
+  if (currentStep === "DEFINIR_PREFERENCIAS" && snapshot) {
+    stepContent = (
+      <PreferenciasStep
+        defaultValue={snapshot.dados.limiteDiarioDigest}
+        submitting={submitting}
+        error={error}
+        onBack={goBack}
+        onContinue={submitPreferencias}
+      />
+    );
+  }
+
+  if (currentStep === "ACOMPANHAR_STATUS" && snapshot) {
+    stepContent = <StatusStep snapshot={snapshot} />;
   }
 
   return (

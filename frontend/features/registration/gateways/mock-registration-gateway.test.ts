@@ -5,10 +5,7 @@ import {
   MockRegistrationGateway,
 } from "@/features/registration/gateways/mock-registration-gateway";
 
-import type {
-  CreateRegistrationInput,
-  UploadRegistrationDocumentInput,
-} from "@/features/registration/types/registration";
+import type { CreateRegistrationInput } from "@/features/registration/types/registration";
 
 const createInput: CreateRegistrationInput = {
   cnpj: "11222333000181",
@@ -16,35 +13,6 @@ const createInput: CreateRegistrationInput = {
   email: "maria@exemplo.com",
   senha: "Atlas123!",
 };
-
-function createDocuments(): UploadRegistrationDocumentInput[] {
-  return [
-    {
-      tipo: "CARTAO_CNPJ",
-      arquivo: new File(["conteudo-cartao-cnpj"], "cartao-cnpj.pdf", {
-        type: "application/pdf",
-      }),
-    },
-    {
-      tipo: "CONTRATO_SOCIAL",
-      arquivo: new File(["conteudo-contrato"], "contrato-social.pdf", {
-        type: "application/pdf",
-      }),
-    },
-    {
-      tipo: "COMPROVANTE_ENDERECO",
-      arquivo: new File(["conteudo-comprovante"], "comprovante-endereco.pdf", {
-        type: "application/pdf",
-      }),
-    },
-    {
-      tipo: "DOCUMENTO_SOCIO",
-      arquivo: new File(["conteudo-documento"], "documento-socio.pdf", {
-        type: "application/pdf",
-      }),
-    },
-  ];
-}
 
 async function reachConfirmation(
   gateway: MockRegistrationGateway,
@@ -54,6 +22,23 @@ async function reachConfirmation(
   });
 
   await gateway.createRegistration(createInput);
+}
+
+async function reachCnaes(gateway: MockRegistrationGateway): Promise<void> {
+  await reachConfirmation(gateway);
+  await gateway.confirmData();
+}
+
+async function reachMunicipios(gateway: MockRegistrationGateway): Promise<void> {
+  await reachCnaes(gateway);
+  await gateway.submitCnaes({ cnaes: ["4711302"] });
+}
+
+async function reachPreferencias(gateway: MockRegistrationGateway): Promise<void> {
+  await reachMunicipios(gateway);
+  await gateway.submitMunicipios({
+    municipiosInteresse: [{ codigoIbge: "2304400", nome: "Fortaleza" }],
+  });
 }
 
 describe("MockRegistrationGateway", () => {
@@ -131,39 +116,79 @@ describe("MockRegistrationGateway", () => {
     });
   });
 
-  it("exige todos os documentos obrigatórios", async () => {
+  it("avança da confirmação para a etapa de CNAEs", async () => {
     const gateway = new MockRegistrationGateway();
 
     await reachConfirmation(gateway);
-    await gateway.confirmData();
+    const snapshot = await gateway.confirmData();
 
-    const incompleteDocuments = createDocuments().slice(0, 3);
-
-    await expect(
-      gateway.submitDocuments(incompleteDocuments),
-    ).rejects.toMatchObject({
-      code: "INVALID_DOCUMENTS",
-    });
+    expect(snapshot.proximaEtapa).toBe("DEFINIR_CNAES");
   });
 
-  it("conclui o envio sem persistir arquivos", async () => {
+  it("rejeita CNAEs inválidos", async () => {
     const gateway = new MockRegistrationGateway();
 
-    await reachConfirmation(gateway);
-    await gateway.confirmData();
+    await reachCnaes(gateway);
 
-    const snapshot = await gateway.submitDocuments(createDocuments());
+    await expect(
+      gateway.submitCnaes({ cnaes: ["123"] }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
 
-    expect(snapshot.statusCadastro).toBe("EM_ANALISE");
+  it("avança dos CNAEs para os municípios de interesse", async () => {
+    const gateway = new MockRegistrationGateway();
+
+    await reachCnaes(gateway);
+    const snapshot = await gateway.submitCnaes({ cnaes: ["4711-3/02"] });
+
+    expect(snapshot.proximaEtapa).toBe("DEFINIR_MUNICIPIOS");
+    expect(snapshot.dados.cnaes).toEqual(["4711302"]);
+  });
+
+  it("rejeita cadastro sem nenhum município de interesse", async () => {
+    const gateway = new MockRegistrationGateway();
+
+    await reachMunicipios(gateway);
+
+    await expect(
+      gateway.submitMunicipios({ municipiosInteresse: [] }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+  });
+
+  it("avança dos municípios para as preferências", async () => {
+    const gateway = new MockRegistrationGateway();
+
+    await reachMunicipios(gateway);
+
+    const snapshot = await gateway.submitMunicipios({
+      municipiosInteresse: [{ codigoIbge: "2304400", nome: "Fortaleza" }],
+    });
+
+    expect(snapshot.proximaEtapa).toBe("DEFINIR_PREFERENCIAS");
+  });
+
+  it("conclui o cadastro como PENDENTE após as preferências, nunca como aprovação automática", async () => {
+    const gateway = new MockRegistrationGateway();
+
+    await reachPreferencias(gateway);
+
+    const snapshot = await gateway.submitPreferencias({
+      limiteDiarioDigest: 15,
+    });
+
+    expect(snapshot.statusCadastro).toBe("PENDENTE");
     expect(snapshot.proximaEtapa).toBe("ACOMPANHAR_STATUS");
+    expect(snapshot.dados.limiteDiarioDigest).toBe(15);
+  });
 
-    const storedValue = window.sessionStorage.getItem(
-      MOCK_REGISTRATION_STORAGE_KEY,
-    );
+  it("rejeita um limite diário fora da faixa permitida", async () => {
+    const gateway = new MockRegistrationGateway();
 
-    expect(storedValue).not.toContain("cartao-cnpj.pdf");
-    expect(storedValue).not.toContain("conteudo-cartao-cnpj");
-    expect(storedValue).not.toContain("documento-socio.pdf");
+    await reachPreferencias(gateway);
+
+    await expect(
+      gateway.submitPreferencias({ limiteDiarioDigest: 0 }),
+    ).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
   });
 
   it("descarta um estado armazenado inválido", async () => {
@@ -196,6 +221,17 @@ describe("MockRegistrationGateway", () => {
 
     await expect(gateway.getCurrent()).resolves.toMatchObject({
       proximaEtapa: "INFORMAR_RESPONSAVEL",
+    });
+  });
+
+  it("impede voltar depois que o cadastro foi enviado para análise", async () => {
+    const gateway = new MockRegistrationGateway();
+
+    await reachPreferencias(gateway);
+    await gateway.submitPreferencias({ limiteDiarioDigest: 10 });
+
+    await expect(gateway.goBack()).rejects.toMatchObject({
+      code: "INVALID_STEP",
     });
   });
 

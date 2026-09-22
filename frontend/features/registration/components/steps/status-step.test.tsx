@@ -25,40 +25,48 @@ function createSnapshot(status: RegistrationStatus): RegistrationSnapshot {
 }
 
 describe("StatusStep", () => {
-  it("exibe o cadastro em análise", () => {
-    render(<StatusStep snapshot={createSnapshot("EM_ANALISE")} />);
+  it("exibe o cadastro pendente e explica que a decisão é administrativa", () => {
+    render(<StatusStep snapshot={createSnapshot("PENDENTE")} />);
 
-    expect(screen.getByText("Em análise")).toBeInTheDocument();
+    expect(screen.getByText("Pendente")).toBeInTheDocument();
 
     expect(
-      screen.getByText(/aguarda a análise da equipe responsável/i),
+      screen.getByText(/aguarda a liberação de um administrador/i),
     ).toBeInTheDocument();
   });
 
-  it("exibe o estado aprovado", () => {
-    render(<StatusStep snapshot={createSnapshot("APROVADO")} />);
+  it("exibe o estado liberado", () => {
+    render(<StatusStep snapshot={createSnapshot("LIBERADO")} />);
 
-    expect(screen.getByText("Aprovado")).toBeInTheDocument();
+    expect(screen.getByText("Liberado")).toBeInTheDocument();
+
+    expect(screen.getByText(/acesso está liberado/i)).toBeInTheDocument();
+  });
+
+  it("exibe o estado suspenso", () => {
+    render(<StatusStep snapshot={createSnapshot("SUSPENSO")} />);
+
+    expect(screen.getByText("Suspenso")).toBeInTheDocument();
+
+    expect(screen.getByText(/foi suspenso por decisão administrativa/i)).toBeInTheDocument();
+  });
+
+  it("trata rascunho residual como pendente, nunca como aprovação automática", () => {
+    render(<StatusStep snapshot={createSnapshot("RASCUNHO")} />);
+
+    expect(screen.getByText("Pendente")).toBeInTheDocument();
+  });
+
+  it("deixa claro que a empresa nunca altera o próprio status", () => {
+    render(<StatusStep snapshot={createSnapshot("PENDENTE")} />);
 
     expect(
-      screen.getByText(/empresa já pode acessar o Atlas/i),
+      screen.getByText(/nunca altera seu próprio status/i),
     ).toBeInTheDocument();
-  });
-
-  it("exibe quando uma correção é necessária", () => {
-    render(<StatusStep snapshot={createSnapshot("CORRECAO_NECESSARIA")} />);
-
-    expect(screen.getByText("Correção necessária")).toBeInTheDocument();
-  });
-
-  it("exibe o estado rejeitado", () => {
-    render(<StatusStep snapshot={createSnapshot("REJEITADO")} />);
-
-    expect(screen.getByText("Rejeitado")).toBeInTheDocument();
   });
 
   it("possui acesso para a tela de login", () => {
-    render(<StatusStep snapshot={createSnapshot("APROVADO")} />);
+    render(<StatusStep snapshot={createSnapshot("LIBERADO")} />);
 
     expect(
       screen.getByRole("link", {

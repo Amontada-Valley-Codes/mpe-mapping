@@ -1,15 +1,16 @@
 import type {
+  CnaesStepInput,
   CnpjStepInput,
   CreateRegistrationInput,
+  MunicipiosStepInput,
+  PreferenciasStepInput,
   RegistrationSnapshot,
-  UploadRegistrationDocumentInput,
 } from "@/features/registration/types/registration";
 
 export type RegistrationGatewayErrorCode =
   | "VALIDATION_ERROR"
   | "INVALID_STEP"
   | "SESSION_EXPIRED"
-  | "INVALID_DOCUMENTS"
   | "SERVICE_UNAVAILABLE";
 
 export class RegistrationGatewayError extends Error {
@@ -34,8 +35,13 @@ export interface RegistrationGateway {
 
   confirmData(): Promise<RegistrationSnapshot>;
 
-  submitDocuments(
-    documents: UploadRegistrationDocumentInput[],
+  submitCnaes(input: CnaesStepInput): Promise<RegistrationSnapshot>;
+
+  submitMunicipios(input: MunicipiosStepInput): Promise<RegistrationSnapshot>;
+
+  /** Etapa final: define preferências e envia o cadastro para PENDENTE. */
+  submitPreferencias(
+    input: PreferenciasStepInput,
   ): Promise<RegistrationSnapshot>;
 
   goBack(): Promise<RegistrationSnapshot | null>;

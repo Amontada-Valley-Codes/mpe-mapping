@@ -2,6 +2,7 @@
 
 import {
   Building2Icon,
+  ChartNoAxesCombinedIcon,
   FileTextIcon,
   LayoutDashboardIcon,
 } from "lucide-react";
@@ -9,12 +10,10 @@ import Image from "next/image";
 import * as React from "react";
 
 import { NavMain } from "@/components/layout/nav-main";
-import { NavUser } from "@/components/layout/nav-user";
 
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -30,14 +29,19 @@ const data = {
       icon: <LayoutDashboardIcon />,
     },
     {
-      title: "Minha empresa",
-      url: "/empresa/perfil",
-      icon: <Building2Icon />,
-    },
-    {
       title: "Oportunidades",
       url: "/empresa/oportunidades",
       icon: <FileTextIcon />,
+    },
+    {
+      title: "Modo Analítico",
+      url: "/empresa/analises",
+      icon: <ChartNoAxesCombinedIcon />,
+    },
+    {
+      title: "Minha empresa",
+      url: "/empresa/perfil",
+      icon: <Building2Icon />,
     },
   ],
 };
@@ -70,13 +74,6 @@ export function EmpresaSidebar({
       <SidebarContent>
         <NavMain items={data.navMain} />
       </SidebarContent>
-
-      <SidebarFooter>
-        <NavUser
-          perfilUrl="/empresa/perfil"
-          configuracoesUrl="/empresa/perfil"
-        />
-      </SidebarFooter>
 
       <SidebarRail />
     </Sidebar>

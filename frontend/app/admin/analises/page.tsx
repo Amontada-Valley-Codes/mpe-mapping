@@ -1,31 +1,22 @@
-import { FileSearch } from "lucide-react";
+import { ModuloAnalitico } from "@/features/analytics/components/modulo-analitico";
+import { AppLayout } from "@/components/layout/app-layout";
 
-import { RoleGate } from "@/features/auth/components/role-gate";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-
-const ADMIN_ROLES = ["ADMIN"] as const;
-
-export default function AdminAnalisesPage() {
+export default function AnalisesPage() {
   return (
-    <RoleGate allow={ADMIN_ROLES}>
-      <main className="flex min-h-screen items-center justify-center bg-muted/30 p-6">
-        <Card className="w-full max-w-xl">
-          <CardHeader>
-            <div className="mb-3 flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <FileSearch className="size-6" />
-            </div>
+    <AppLayout titulo="Análises">
+      <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-6">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Análises</h1>
 
-            <CardTitle>Painel de análises</CardTitle>
-          </CardHeader>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Explore em detalhe a participação de MPE e a origem dos fornecedores
+            nas compras públicas municipais. Acesso aberto e gratuito — não é
+            necessário cadastro.
+          </p>
+        </div>
 
-          <CardContent>
-            <p className="text-sm leading-6 text-muted-foreground">
-              Os cadastros pendentes e as decisões administrativas serão
-              implementados na ATL-1308.
-            </p>
-          </CardContent>
-        </Card>
-      </main>
-    </RoleGate>
+        <ModuloAnalitico permitirExportacao />
+      </div>
+    </AppLayout>
   );
-}
+} 
