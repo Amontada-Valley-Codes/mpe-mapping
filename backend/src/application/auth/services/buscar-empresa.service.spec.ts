@@ -1,13 +1,8 @@
-import {
-  beforeEach,
-  describe,
-  expect,
-  it,
-} from '@jest/globals';
+import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import { StatusCadastro } from '../../domain/enums';
-import { RegistroNaoEncontradoError } from '../../domain/errors/persistence.errors';
-import { FakeEmpresaRepository } from '../../testing/fakes/fake-empresa.repository';
+import { StatusCadastro } from '../../../domain/enums';
+import { RegistroNaoEncontradoError } from '../../../domain/errors/persistence.errors';
+import { FakeEmpresaRepository } from '../../../testing/fakes/fake-empresa.repository';
 
 import { BuscarEmpresaService } from './buscar-empresa.service';
 
@@ -27,23 +22,16 @@ describe('BuscarEmpresaService', () => {
       razaoSocial: 'Empresa Teste LTDA',
     });
 
-    const resultado =
-      await service.executar(empresa.id);
+    const resultado = await service.executar(empresa.id);
 
     expect(resultado.id).toBe(empresa.id);
-    expect(resultado.cnpj).toBe(
-      '12345678000190',
-    );
+    expect(resultado.cnpj).toBe('12345678000190');
 
-    expect(resultado.statusCadastro).toBe(
-      StatusCadastro.DOCUMENTOS_PENDENTES,
-    );
+    expect(resultado.statusCadastro).toBe(StatusCadastro.DOCUMENTOS_PENDENTES);
   });
 
   it('deve lançar erro de domínio quando a empresa não existir', async () => {
-    await expect(
-      service.executar(crypto.randomUUID()),
-    ).rejects.toBeInstanceOf(
+    await expect(service.executar(crypto.randomUUID())).rejects.toBeInstanceOf(
       RegistroNaoEncontradoError,
     );
   });

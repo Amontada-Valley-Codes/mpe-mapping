@@ -1,18 +1,19 @@
-import { Test } from "@nestjs/testing";
+import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
   NestFastifyApplication,
-} from "@nestjs/platform-fastify";
-import { AppModule } from "../../src/app.module";
-import { PrismaService } from "../../src/infrastructure/database/prisma/prisma.service";
+} from '@nestjs/platform-fastify';
+import { AppModule } from '../../src/app.module';
+import { PrismaService } from '../../src/infrastructure/database/prisma/prisma.service';
+import { jest } from '@jest/globals';
 
-describe("ATL-0109 - Health Check", () => {
+describe('ATL-0109 - Health Check', () => {
   let app: NestFastifyApplication;
 
   const prismaMock = {
-    checkConnection: jest.fn(),
-    $connect: jest.fn(),
-    $disconnect: jest.fn(),
+    checkConnection: jest.fn<() => Promise<void>>(),
+    $connect: jest.fn<() => Promise<void>>(),
+    $disconnect: jest.fn<() => Promise<void>>(),
   };
 
   beforeEach(async () => {
@@ -22,11 +23,10 @@ describe("ATL-0109 - Health Check", () => {
 
     prismaMock.checkConnection.mockResolvedValue(undefined);
 
-    process.env.NODE_ENV = "test";
+    process.env.NODE_ENV = 'test';
 
     process.env.DATABASE_URL =
-      process.env.DATABASE_URL ??
-      "postgresql://test:test@localhost:5432/test";
+      process.env.DATABASE_URL ?? 'postgresql://test:test@localhost:5432/test';
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],
@@ -35,9 +35,7 @@ describe("ATL-0109 - Health Check", () => {
       .useValue(prismaMock)
       .compile();
 
-    app = moduleRef.createNestApplication(
-      new FastifyAdapter(),
-    );
+    app = moduleRef.createNestApplication(new FastifyAdapter());
 
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
@@ -51,10 +49,10 @@ describe("ATL-0109 - Health Check", () => {
     }
   });
 
-  it("deve retornar 200 quando o banco estiver disponível", async () => {
+  it('deve retornar 200 quando o banco estiver disponível', async () => {
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
     expect(response.statusCode).toBe(200);
@@ -62,10 +60,10 @@ describe("ATL-0109 - Health Check", () => {
     const body = response.json();
 
     expect(body).toEqual({
-      service: "atlas",
-      status: "ok",
+      service: 'atlas',
+      status: 'ok',
       checks: {
-        database: "up",
+        database: 'up',
       },
       timestamp: expect.any(String),
     });
@@ -75,28 +73,26 @@ describe("ATL-0109 - Health Check", () => {
     expect(prismaMock.checkConnection).toHaveBeenCalledTimes(1);
   });
 
-  it("deve retornar 503 quando o banco falhar", async () => {
+  it('deve retornar 503 quando o banco falhar', async () => {
     prismaMock.checkConnection.mockRejectedValueOnce(
-      new Error(
-        "ECONNREFUSED database password DATABASE_URL SELECT 1",
-      ),
+      new Error('ECONNREFUSED database password DATABASE_URL SELECT 1'),
     );
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
     expect(response.statusCode).toBe(503);
 
     const body = response.json();
 
-    expect(body.service).toBe("atlas");
-    expect(body.status).toBe("degraded");
-    expect(body.checks.database).toBe("down");
+    expect(body.service).toBe('atlas');
+    expect(body.status).toBe('degraded');
+    expect(body.checks.database).toBe('down');
   });
 
-  it("deve retornar 503 quando o banco ultrapassar o timeout de 1,5 segundo", async () => {
+  it('deve retornar 503 quando o banco ultrapassar o timeout de 1,5 segundo', async () => {
     jest.useFakeTimers();
 
     try {
@@ -105,8 +101,8 @@ describe("ATL-0109 - Health Check", () => {
       );
 
       const requestPromise = app.inject({
-        method: "GET",
-        url: "/health",
+        method: 'GET',
+        url: '/health',
       });
 
       await jest.advanceTimersByTimeAsync(5000);
@@ -118,10 +114,10 @@ describe("ATL-0109 - Health Check", () => {
       const body = response.json();
 
       expect(body).toEqual({
-        service: "atlas",
-        status: "degraded",
+        service: 'atlas',
+        status: 'degraded',
         checks: {
-          database: "down",
+          database: 'down',
         },
         timestamp: expect.any(String),
       });
@@ -130,43 +126,43 @@ describe("ATL-0109 - Health Check", () => {
     }
   });
 
-  it("deve funcionar sem autenticação", async () => {
+  it('deve funcionar sem autenticação', async () => {
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
     expect(response.statusCode).toBe(200);
   });
 
-  it("não deve expor informações internas ou sensíveis", async () => {
+  it('não deve expor informações internas ou sensíveis', async () => {
     prismaMock.checkConnection.mockRejectedValueOnce(
       new Error(
-        "DATABASE_URL=postgresql://user:password@host:5432/db SELECT 1 stack trace",
+        'DATABASE_URL=postgresql://user:password@host:5432/db SELECT 1 stack trace',
       ),
     );
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
     expect(response.statusCode).toBe(503);
 
     const rawBody = response.body;
 
-    expect(rawBody).not.toContain("DATABASE_URL");
-    expect(rawBody).not.toContain("postgresql://");
-    expect(rawBody).not.toContain("password");
-    expect(rawBody).not.toContain("SELECT");
-    expect(rawBody).not.toContain("stack");
-    expect(rawBody).not.toContain("ECONN");
+    expect(rawBody).not.toContain('DATABASE_URL');
+    expect(rawBody).not.toContain('postgresql://');
+    expect(rawBody).not.toContain('password');
+    expect(rawBody).not.toContain('SELECT');
+    expect(rawBody).not.toContain('stack');
+    expect(rawBody).not.toContain('ECONN');
   });
 
-  it("deve permitir controlar o timestamp durante o teste", async () => {
+  it('deve permitir controlar o timestamp durante o teste', async () => {
     const RealDate = Date;
 
-    const fixedTimestamp = "2026-01-01T12:00:00.000Z";
+    const fixedTimestamp = '2026-01-01T12:00:00.000Z';
 
     class MockDate extends RealDate {
       constructor(...args: any[]) {
@@ -186,17 +182,15 @@ describe("ATL-0109 - Health Check", () => {
 
     try {
       const response = await app.inject({
-        method: "GET",
-        url: "/health",
+        method: 'GET',
+        url: '/health',
       });
 
       expect(response.statusCode).toBe(200);
 
       const body = response.json();
 
-      expect(body.timestamp).toBe(
-        fixedTimestamp,
-      );
+      expect(body.timestamp).toBe(fixedTimestamp);
     } finally {
       global.Date = RealDate;
     }

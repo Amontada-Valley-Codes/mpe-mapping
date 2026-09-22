@@ -1,5 +1,5 @@
 import { Test } from "@nestjs/testing";
-
+import { jest } from '@jest/globals';
 import { DatabaseModule } from "../../src/infrastructure/database/database.module";
 import { PrismaService } from "../../src/infrastructure/database/prisma/prisma.service";
 

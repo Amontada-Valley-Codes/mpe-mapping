@@ -1,0 +1,79 @@
+import { Module } from '@nestjs/common';
+import { AuthController } from './auth.controller';
+import { LoginService } from '../../application/auth/services/login.service';
+import { LogoutService } from '../../application/auth/services/logout.service';
+import { RefreshTokenService } from '../../application/auth/services/refresh-token.service';
+import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-unit-of-work';
+import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
+import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
+import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
+import { JwtAccessTokenVerifier } from '../../infrastructure/auth/jwt-access-token-verifier';
+import {
+  ACCESS_TOKEN_SERVICE,
+  ACCESS_TOKEN_VERIFIER,
+  DOCUMENTO_OWNERSHIP_READER,
+  EMPRESA_OWNERSHIP_READER,
+  PASSWORD_HASHER,
+  REFRESH_TOKEN_GENERATOR,
+  UNIT_OF_WORK,
+} from '../../application/auth/auth.tokens';
+import { EmpresaOwnershipReader } from '../../infrastructure/auth/ownership/empresa-ownership-reader';
+import { OWNERSHIP_READER } from '../../application/auth/auth.tokens';
+import { DocumentoOwnershipReader } from '../../infrastructure/auth/ownership/documento-ownership-reader';
+import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard';
+import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
+
+@Module({
+  controllers: [AuthController],
+
+  providers: [
+    LoginService,
+    LogoutService,
+    RefreshTokenService,
+    EmpresaOwnershipReader,
+    DocumentoOwnershipReader,
+    OwnershipGuard,
+    LoginThrottlerGuard,
+
+    {
+      provide: UNIT_OF_WORK,
+      useExisting: PrismaUnitOfWork,
+    },
+
+    {
+      provide: PASSWORD_HASHER,
+      useClass: Argon2PasswordHasher,
+    },
+
+    {
+      provide: REFRESH_TOKEN_GENERATOR,
+      useClass: CryptoRefreshTokenGenerator,
+    },
+
+    {
+      provide: ACCESS_TOKEN_SERVICE,
+      useClass: JwtAccessTokenService,
+    },
+
+    {
+      provide: ACCESS_TOKEN_VERIFIER,
+      useClass: JwtAccessTokenVerifier,
+    },
+
+    {
+      provide: OWNERSHIP_READER,
+      useClass: EmpresaOwnershipReader,
+    },
+
+    {
+      provide: EMPRESA_OWNERSHIP_READER,
+      useClass: EmpresaOwnershipReader,
+    },
+
+    {
+      provide: DOCUMENTO_OWNERSHIP_READER,
+      useClass: DocumentoOwnershipReader,
+    },
+  ],
+})
+export class AuthModule {}

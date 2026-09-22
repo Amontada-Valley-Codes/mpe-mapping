@@ -14,24 +14,34 @@ export async function registerCors(
   fastify.addHook('onRequest', async (request, reply) => {
     const origin = request.headers.origin;
 
-    // Requisições sem Origin são permitidas.
-    // Ex.: health checker e comunicação servidor-servidor.
-    if (!origin) {
+    const mutatingMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+    // O preflight OPTIONS é tratado pelo @fastify/cors.
+    if (request.method === 'OPTIONS') {
       return;
     }
 
-    // Permite somente origens presentes na allowlist.
-    if (allowedOrigins.has(origin)) {
-      return;
+    // Se informou Origin, ela precisa estar na allowlist.
+    if (origin && !allowedOrigins.has(origin)) {
+      return reply.status(403).send({
+        error: {
+          code: 'ORIGIN_NAO_PERMITIDA',
+          message: 'Origem não permitida.',
+          requestId: request.id,
+        },
+      });
     }
 
-    return reply.status(403).send({
-      error: {
-        code: 'ORIGIN_NAO_PERMITIDA',
-        message: 'Origem não permitida.',
-        requestId: request.id,
-      },
-    });
+    // Requisições mutáveis precisam informar Origin.
+    if (mutatingMethods.has(request.method) && !origin) {
+      return reply.status(403).send({
+        error: {
+          code: 'ORIGIN_NAO_INFORMADA',
+          message: 'Origem não informada.',
+          requestId: request.id,
+        },
+      });
+    }
   });
 
   await app.register(fastifyCors, {
@@ -46,14 +56,7 @@ export async function registerCors(
 
     credentials: true,
 
-    methods: [
-      'GET',
-      'POST',
-      'PUT',
-      'PATCH',
-      'DELETE',
-      'OPTIONS',
-    ],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 
     allowedHeaders: [
       'Content-Type',

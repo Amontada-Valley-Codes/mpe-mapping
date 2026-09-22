@@ -1,31 +1,35 @@
 import type {
   RepositoriosTransacionais,
   UnitOfWork,
-} from '../../domain/repositories/unit-of-work';
+} from "../../domain/repositories/unit-of-work";
 
 import type {
   EmpresaEntity,
-} from '../../domain/entities/empresa.entity';
+} from "../../domain/entities/empresa.entity";
 
 import type {
   AuditoriaEntity,
-} from '../../domain/entities/auditoria.entity';
+} from "../../domain/entities/auditoria.entity";
 
 import {
   FakeUsuarioRepository,
-} from './fake-usuario.repository';
+} from "./fake-usuario.repository";
 
 import {
   FakeEmpresaRepository,
-} from './fake-empresa.repository';
+} from "./fake-empresa.repository";
 
 import {
   FakeDocumentoRepository,
-} from './fake-documento.repository';
+} from "./fake-documento.repository";
 
 import {
   FakeAuditoriaRepository,
-} from './fake-auditoria.repository';
+} from "./fake-auditoria.repository";
+
+import {
+  FakeSessaoRepository,
+} from "./fake-sessao.repository";
 
 export class FakeUnitOfWork
   implements UnitOfWork
@@ -41,6 +45,9 @@ export class FakeUnitOfWork
 
   public readonly auditorias =
     new FakeAuditoriaRepository();
+
+  public readonly sessoes =
+    new FakeSessaoRepository();
 
   async executar<T>(
     operacao: (
@@ -63,6 +70,7 @@ export class FakeUnitOfWork
         empresas: this.empresas,
         documentos: this.documentos,
         auditorias: this.auditorias,
+        sessoes: this.sessoes,
       });
     } catch (error) {
       this.empresas.empresas.splice(

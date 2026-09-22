@@ -11,6 +11,7 @@ import { executarComTratamentoPrisma } from "./prisma-error-translator";
 import { PrismaAuditoriaRepository } from "./repositories/prisma-auditoria.repository";
 import { PrismaDocumentoRepository } from "./repositories/prisma-documento.repository";
 import { PrismaEmpresaRepository } from "./repositories/prisma-empresa.repository";
+import { PrismaSessaoRepository } from "./repositories/prisma-sessao.repository";
 import { PrismaUsuarioRepository } from "./repositories/prisma-usuario.repository";
 
 @Injectable()
@@ -39,6 +40,9 @@ export class PrismaUnitOfWork implements UnitOfWork {
 
             auditorias:
               new PrismaAuditoriaRepository(transaction),
+
+            sessoes:
+              new PrismaSessaoRepository(transaction),
           };
 
           return operacao(repositorios);

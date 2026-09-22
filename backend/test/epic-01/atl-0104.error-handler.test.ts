@@ -1,9 +1,5 @@
-import {
-  ArgumentsHost,
-  HttpException,
-  HttpStatus,
-} from '@nestjs/common';
-
+import { ArgumentsHost, HttpException, HttpStatus } from '@nestjs/common';
+import { jest } from '@jest/globals';
 import { AppError } from '../../src/common/errors/app-error';
 import { GlobalExceptionFilter } from '../../src/common/filters/global-exception.filter';
 
@@ -135,11 +131,7 @@ describe('ATL-0104 - GlobalExceptionFilter', () => {
 
     const { host, response } = createHost('abc-12345');
 
-    const error = new AppError(
-      'ERRO_TESTE',
-      400,
-      'Erro de teste.',
-    );
+    const error = new AppError('ERRO_TESTE', 400, 'Erro de teste.');
 
     filter.catch(error, host);
 
@@ -158,10 +150,7 @@ describe('ATL-0104 - GlobalExceptionFilter', () => {
 
     const { host, response } = createHost();
 
-    const error = new HttpException(
-      'Mensagem interna',
-      HttpStatus.BAD_REQUEST,
-    );
+    const error = new HttpException('Mensagem interna', HttpStatus.BAD_REQUEST);
 
     filter.catch(error, host);
 

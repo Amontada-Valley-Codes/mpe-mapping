@@ -1,6 +1,7 @@
 import type { AuditoriaRepository } from "./auditoria.repository";
 import type { DocumentoRepository } from "./documento.repository";
 import type { EmpresaRepository } from "./empresa.repository";
+import type { SessaoRepository } from "./sessao.repository";
 import type { UsuarioRepository } from "./usuario.repository";
 
 export type RepositoriosTransacionais = {
@@ -8,6 +9,7 @@ export type RepositoriosTransacionais = {
   empresas: EmpresaRepository;
   documentos: DocumentoRepository;
   auditorias: AuditoriaRepository;
+  sessoes: SessaoRepository;
 };
 
 export interface UnitOfWork {

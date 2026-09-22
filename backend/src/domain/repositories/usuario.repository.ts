@@ -11,12 +11,23 @@ export type CriarUsuarioInput = {
   primeiroAcessoPendente?: boolean;
 };
 
+export type UsuarioParaAutenticacao = {
+  id: string;
+  senhaHash: string;
+  perfil: Perfil;
+  status: StatusUsuario;
+};
+
 export interface UsuarioRepository {
   buscarPorId(id: string): Promise<UsuarioEntity | null>;
 
   buscarPorEmailNormalizado(
     emailNormalizado: string,
   ): Promise<UsuarioEntity | null>;
+  
+  buscarParaAutenticacao(
+    emailNormalizado: string,
+  ): Promise<UsuarioParaAutenticacao | null>;
 
   criar(input: CriarUsuarioInput): Promise<UsuarioEntity>;
 
@@ -24,4 +35,5 @@ export interface UsuarioRepository {
     id: string,
     status: StatusUsuario,
   ): Promise<UsuarioEntity>;
+  
 }

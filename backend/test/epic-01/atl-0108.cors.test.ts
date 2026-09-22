@@ -1,6 +1,5 @@
 import Fastify from 'fastify';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
-
 import { registerCors } from '../../src/common/plugins/cors.plugin';
 
 describe('ATL-0108 — CORS por allowlist', () => {
