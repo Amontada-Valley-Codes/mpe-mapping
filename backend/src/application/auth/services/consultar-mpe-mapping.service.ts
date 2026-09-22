@@ -4,8 +4,9 @@ import type {
   MpeMappingColumnChartResponse,
   MpeMappingMunicipiosResponse,
   MpeMappingPieChartResponse,
-} from '../../infrastructure/external/mpe-mapping/mpe-mapping.types';
-import type { MpeMappingClient } from '../../infrastructure/external/mpe-mapping/mpe-mapping.client';
+} from '../../../infrastructure/external/mpe-mapping/mpe-mapping.types';
+
+import type { MpeMappingClient } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.client';
 
 export class ConsultarMpeMappingService {
   constructor(

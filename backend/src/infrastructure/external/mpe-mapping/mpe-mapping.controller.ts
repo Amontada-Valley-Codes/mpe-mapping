@@ -5,7 +5,7 @@ import {
   Version,
 } from '@nestjs/common';
 
-import { ConsultarMpeMappingService } from '../../../application/services/consultar-mpe-mapping.service';
+import { ConsultarMpeMappingService } from '../../../application/auth/services/consultar-mpe-mapping.service';
 import { MpeMappingQueryDto } from './dto/mpe-mapping-query.dto';
 
 @Controller('mpe-mapping')
