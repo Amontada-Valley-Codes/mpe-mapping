@@ -2,14 +2,18 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
 import { ThrottlerModule } from '@nestjs/throttler';
+
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
+
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { HealthModule } from './health/health.module';
-import { PingController } from './health/ping.controller';
 import { AuthModule } from './presentation/auth/auth.module';
 import { MpeMappingModule } from './infrastructure/external/mpe-mapping/mpe-mapping.module';
+
+import { PingController } from './health/ping.controller';
 
 @Module({
   imports: [
@@ -32,7 +36,10 @@ import { MpeMappingModule } from './infrastructure/external/mpe-mapping/mpe-mapp
     MpeMappingModule,
   ],
 
-  controllers: [AppController, PingController],
+  controllers: [
+    AppController,
+    PingController,
+  ],
 
   providers: [
     AppService,
