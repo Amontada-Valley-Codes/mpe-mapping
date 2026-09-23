@@ -1,4 +1,4 @@
-import { StatusCadastro } from "../enums";
+import { EstadoAcesso, StatusCadastro } from "../enums";
 import type { EmpresaEntity } from "../entities/empresa.entity";
 
 export type CriarEmpresaInput = {
@@ -35,5 +35,10 @@ export interface EmpresaRepository {
   atualizarStatus(
     id: string,
     status: StatusCadastro,
+  ): Promise<EmpresaEntity>;
+
+  atualizarEstadoAcesso(
+    id: string,
+    estadoAcesso: EstadoAcesso,
   ): Promise<EmpresaEntity>;
 }

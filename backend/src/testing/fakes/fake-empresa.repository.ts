@@ -1,4 +1,4 @@
-import { StatusCadastro } from '../../domain/enums';
+import { EstadoAcesso, StatusCadastro } from '../../domain/enums';
 
 import type { EmpresaEntity } from '../../domain/entities/empresa.entity';
 
@@ -39,6 +39,7 @@ export class FakeEmpresaRepository implements EmpresaRepository {
       situacaoCadastral: input.situacaoCadastral ?? null,
 
       statusCadastro: StatusCadastro.DOCUMENTOS_PENDENTES,
+      estadoAcesso: EstadoAcesso.PENDENTE,
 
       cep: input.cep ?? null,
       logradouro: input.logradouro ?? null,
@@ -73,6 +74,24 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     }
 
     empresa.statusCadastro = status;
+    empresa.atualizadoEm = new Date();
+
+    return empresa;
+  }
+
+  async atualizarEstadoAcesso(
+    id: string,
+    estadoAcesso: EstadoAcesso,
+  ): Promise<EmpresaEntity> {
+    const empresa = await this.buscarPorId(id);
+
+    if (!empresa) {
+      throw new Error(
+        'Empresa não encontrada no FakeEmpresaRepository.',
+      );
+    }
+
+    empresa.estadoAcesso = estadoAcesso;
     empresa.atualizadoEm = new Date();
 
     return empresa;
