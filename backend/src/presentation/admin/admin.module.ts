@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { LiberarEmpresaService } from '../../application/auth/services/liberar-empresa.service';
 
-import { ACCESS_TOKEN_VERIFIER, UNIT_OF_WORK,} from '../../application/auth/auth.tokens';
+import { ACCESS_TOKEN_VERIFIER, UNIT_OF_WORK, } from '../../application/auth/auth.tokens';
 
 import { JwtAccessTokenVerifier } from '../../infrastructure/auth/jwt-access-token-verifier';
 
@@ -10,26 +10,27 @@ import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-un
 
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
+import { SuspenderEmpresaService } from '../../application/auth/services/suspender-empresa.service';
 
 import { AdminController } from './admin.controller';
 
 @Module({
-  controllers: [AdminController],
-  providers: [
-    LiberarEmpresaService,
+    controllers: [AdminController],
+    providers: [
+        LiberarEmpresaService,
+        SuspenderEmpresaService,
+        AuthGuard,
+        RolesGuard,
 
-    AuthGuard,
-    RolesGuard,
+        {
+            provide: UNIT_OF_WORK,
+            useExisting: PrismaUnitOfWork,
+        },
 
-    {
-      provide: UNIT_OF_WORK,
-      useExisting: PrismaUnitOfWork,
-    },
-
-    {
-      provide: ACCESS_TOKEN_VERIFIER,
-      useClass: JwtAccessTokenVerifier,
-    },
-  ],
+        {
+            provide: ACCESS_TOKEN_VERIFIER,
+            useClass: JwtAccessTokenVerifier,
+        },
+    ],
 })
-export class AdminModule {}
+export class AdminModule { }

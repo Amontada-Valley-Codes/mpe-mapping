@@ -22,6 +22,7 @@ import { ROLES_KEY } from '../../src/infrastructure/auth/decorators/roles.decora
 import { RegistroNaoEncontradoError } from '../../src/domain/errors/persistence.errors';
 
 import { FakeUnitOfWork } from '../../src/testing/fakes/fake-unit-of-work';
+import { SuspenderEmpresaService } from '../../src/application/auth/services/suspender-empresa.service';
 
 describe('ATL-0401 — Liberar empresa', () => {
     let service: LiberarEmpresaService;
@@ -110,13 +111,24 @@ describe('ATL-0401 — Liberar empresa', () => {
             >;
         };
 
+        let suspenderServiceMock: {
+            executar: jest.MockedFunction<
+                SuspenderEmpresaService['executar']
+            >;
+        };
+
         beforeEach(() => {
             serviceMock = {
                 executar: jest.fn(),
             };
 
+            suspenderServiceMock = {
+                executar: jest.fn(),
+            };
+
             controller = new AdminController(
                 serviceMock as unknown as LiberarEmpresaService,
+                suspenderServiceMock as unknown as SuspenderEmpresaService,
             );
         });
 
