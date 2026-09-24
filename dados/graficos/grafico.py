@@ -3,7 +3,7 @@ import pandas as pd
 
 
 # ============================================================
-# 1. CÓDIGO 30 - MATERIAL DE CONSUMO
+# 1. - MATERIAL DE CONSUMO
 # GRÁFICO: BARRAS
 # ============================================================
 
@@ -35,7 +35,7 @@ def grafico_material_consumo(analise):
 
 
 # ============================================================
-# 2. CÓDIGO 32 - MATERIAL, BEM OU SERVIÇO
+# 2.         - MATERIAL, BEM OU SERVIÇO
 # PARA DISTRIBUIÇÃO GRATUITA
 # GRÁFICO: PIZZA
 # ============================================================
@@ -72,7 +72,7 @@ def grafico_distribuicao_gratuita(analise):
 
 
 # ============================================================
-# 3. CÓDIGO 35 - SERVIÇOS DE CONSULTORIA
+# 3.         - SERVIÇOS DE CONSULTORIA
 # GRÁFICO: DISPERSÃO
 # ============================================================
 
@@ -99,7 +99,7 @@ def grafico_servicos_consultoria(analise):
 
 
 # ============================================================
-# 4. CÓDIGO 39 - OUTROS SERVIÇOS DE TERCEIROS
+# 4.  - OUTROS SERVIÇOS DE TERCEIROS
 # PESSOA JURÍDICA
 # GRÁFICO: LINHAS
 # ============================================================
@@ -132,7 +132,7 @@ def grafico_outros_servicos(analise):
 
 
 # ============================================================
-# 5. CÓDIGO 40 - SERVIÇOS DE TIC
+# 5.         - SERVIÇOS DE TIC
 # PESSOA JURÍDICA
 # GRÁFICO: BARRAS EMPILHADAS
 # ============================================================
@@ -164,7 +164,7 @@ def grafico_servicos_tic(analise):
 
 
 # ============================================================
-# 6. CÓDIGO 51 - OBRAS E INSTALAÇÕES
+# 6.  - OBRAS E INSTALAÇÕES
 # GRÁFICO: ÁREA
 # ============================================================
 
@@ -195,7 +195,7 @@ def grafico_obras_instalacoes(analise):
 
 
 # ============================================================
-# 7. CÓDIGO 52 - EQUIPAMENTOS E MATERIAL PERMANENTE
+# 7.- EQUIPAMENTOS E MATERIAL PERMANENTE
 # GRÁFICO: HISTOGRAMA
 # ============================================================
 
