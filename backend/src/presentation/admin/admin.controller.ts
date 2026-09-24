@@ -1,7 +1,9 @@
 import {
     Controller,
+    Get,
     Param,
     Post,
+    Query,
     UseGuards,
 } from '@nestjs/common';
 
@@ -12,7 +14,8 @@ import {
 } from '@nestjs/swagger';
 
 import { SuspenderEmpresaService } from '../../application/auth/services/suspender-empresa.service';
-import { Perfil } from '../../domain/enums';
+import { ListarEmpresasService } from '../../application/auth/services/listar-empresas.service';
+import { EstadoAcesso, Perfil } from '../../domain/enums';
 import { LiberarEmpresaService } from '../../application/auth/services/liberar-empresa.service';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
@@ -26,7 +29,33 @@ export class AdminController {
     constructor(
         private readonly liberarEmpresaService: LiberarEmpresaService,
         private readonly suspenderEmpresaService: SuspenderEmpresaService,
+        private readonly listarEmpresasService: ListarEmpresasService,
     ) { }
+
+    @Get()
+    @Roles(Perfil.ADMIN)
+    @ApiOperation({
+        summary: 'Listar empresas',
+        description:
+            'Lista as empresas cadastradas e permite filtrar pelo estado de acesso.',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Lista de empresas retornada com sucesso.',
+    })
+    @ApiResponse({
+        status: 401,
+        description: 'Usuário não autenticado.',
+    })
+    @ApiResponse({
+        status: 403,
+        description: 'Usuário não possui permissão de administrador.',
+    })
+    async listarEmpresas(
+        @Query('estado') estado?: EstadoAcesso,
+    ) {
+        return this.listarEmpresasService.executar(estado);
+    }
 
     @Post(':cnpj/liberar')
     @Roles(Perfil.ADMIN)

@@ -24,6 +24,16 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     );
   }
 
+  async listar(estadoAcesso?: EstadoAcesso,): Promise<EmpresaEntity[]> {
+    if (!estadoAcesso) {
+      return [...this.empresas];
+    }
+
+    return this.empresas.filter(
+      (empresa) => empresa.estadoAcesso === estadoAcesso,
+    );
+  }
+
   async criar(input: CriarEmpresaInput): Promise<EmpresaEntity> {
     const agora = new Date();
 
@@ -37,6 +47,8 @@ export class FakeEmpresaRepository implements EmpresaRepository {
       razaoSocial: input.razaoSocial,
       nomeFantasia: input.nomeFantasia ?? null,
       situacaoCadastral: input.situacaoCadastral ?? null,
+
+      cnaeSelecionado: null,
 
       statusCadastro: StatusCadastro.DOCUMENTOS_PENDENTES,
       estadoAcesso: EstadoAcesso.PENDENTE,

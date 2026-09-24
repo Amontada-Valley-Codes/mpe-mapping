@@ -11,6 +11,7 @@ import {
 } from '../../src/domain/enums';
 
 import { LiberarEmpresaService } from '../../src/application/auth/services/liberar-empresa.service';
+import { ListarEmpresasService } from '../../src/application/auth/services/listar-empresas.service';
 
 import { AdminController } from '../../src/presentation/admin/admin.controller';
 
@@ -117,6 +118,12 @@ describe('ATL-0401 — Liberar empresa', () => {
             >;
         };
 
+        let listarEmpresasServiceMock: {
+            executar: jest.MockedFunction<
+                ListarEmpresasService['executar']
+            >;
+        };
+
         beforeEach(() => {
             serviceMock = {
                 executar: jest.fn(),
@@ -126,9 +133,14 @@ describe('ATL-0401 — Liberar empresa', () => {
                 executar: jest.fn(),
             };
 
+            listarEmpresasServiceMock = {
+                executar: jest.fn(),
+            };
+
             controller = new AdminController(
                 serviceMock as unknown as LiberarEmpresaService,
                 suspenderServiceMock as unknown as SuspenderEmpresaService,
+                listarEmpresasServiceMock as unknown as ListarEmpresasService,
             );
         });
 

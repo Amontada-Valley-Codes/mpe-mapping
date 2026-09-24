@@ -30,6 +30,8 @@ export interface EmpresaRepository {
 
   buscarPorUsuarioId(usuarioId: string): Promise<EmpresaEntity | null>;
 
+  listar(estadoAcesso?: EstadoAcesso): Promise<EmpresaEntity[]>;
+
   criar(input: CriarEmpresaInput): Promise<EmpresaEntity>;
 
   atualizarStatus(

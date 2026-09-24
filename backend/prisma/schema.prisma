@@ -146,6 +146,9 @@ model Empresa {
   nomeFantasia      String? @db.VarChar(255)
   situacaoCadastral String? @db.VarChar(80)
 
+  // Ramo de atividade selecionado pela empresa.
+  cnaeSelecionado String? @db.VarChar(20)
+
   // Endereço
   cep             String? @db.Char(8)
   logradouro      String? @db.VarChar(255)

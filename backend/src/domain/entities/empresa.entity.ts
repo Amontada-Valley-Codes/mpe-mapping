@@ -13,6 +13,8 @@ export type EmpresaEntity = {
 
   situacaoCadastral: string | null;
 
+  cnaeSelecionado: string | null;
+
   statusCadastro: StatusCadastro;
 
   cep: string | null;

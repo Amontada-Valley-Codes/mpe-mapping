@@ -11,6 +11,7 @@ import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-un
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
 import { SuspenderEmpresaService } from '../../application/auth/services/suspender-empresa.service';
+import { ListarEmpresasService } from '../../application/auth/services/listar-empresas.service';
 
 import { AdminController } from './admin.controller';
 
@@ -19,6 +20,7 @@ import { AdminController } from './admin.controller';
     providers: [
         LiberarEmpresaService,
         SuspenderEmpresaService,
+        ListarEmpresasService,
         AuthGuard,
         RolesGuard,
 

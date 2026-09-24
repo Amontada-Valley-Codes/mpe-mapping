@@ -17,6 +17,8 @@ export class EmpresaPrismaMapper {
       nomeFantasia: empresa.nomeFantasia,
       situacaoCadastral: empresa.situacaoCadastral,
 
+      cnaeSelecionado: empresa.cnaeSelecionado,
+
       statusCadastro:
         empresa.statusCadastro as StatusCadastro,
 

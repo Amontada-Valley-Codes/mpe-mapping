@@ -65,6 +65,22 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
       : null;
   }
 
+  async listar(
+    estadoAcesso?: EstadoAcesso,
+  ): Promise<EmpresaEntity[]> {
+    const empresas = await this.prisma.empresa.findMany({
+      where: estadoAcesso
+        ? {
+          estadoAcesso,
+        }
+        : undefined,
+    });
+
+    return empresas.map((empresa) =>
+      EmpresaPrismaMapper.paraDominio(empresa),
+    );
+  }
+
   async criar(
     input: CriarEmpresaInput,
   ): Promise<EmpresaEntity> {
