@@ -1,6 +1,6 @@
 import type { Empresa as PrismaEmpresa } from "../../../../generated/prisma/client";
 
-import { StatusCadastro } from "../../../../domain/enums";
+import { EstadoAcesso, StatusCadastro } from "../../../../domain/enums";
 import type { EmpresaEntity } from "../../../../domain/entities/empresa.entity";
 
 export class EmpresaPrismaMapper {
@@ -17,8 +17,15 @@ export class EmpresaPrismaMapper {
       nomeFantasia: empresa.nomeFantasia,
       situacaoCadastral: empresa.situacaoCadastral,
 
+      cnaeSelecionado: empresa.cnaeSelecionado,
+
       statusCadastro:
         empresa.statusCadastro as StatusCadastro,
+
+      estadoAcesso:
+        empresa.estadoAcesso as EstadoAcesso,
+
+      limiteDiario: empresa.limiteDiario,
 
       cep: empresa.cep,
       logradouro: empresa.logradouro,

@@ -45,6 +45,14 @@ enum StatusCadastro {
   @@map("status_cadastro")
 }
 
+enum EstadoAcesso {
+  PENDENTE
+  LIBERADO
+  SUSPENSO
+
+  @@map("estado_acesso")
+}
+
 enum TipoDocumento {
   CARTAO_CNPJ
   CONTRATO_SOCIAL
@@ -138,6 +146,9 @@ model Empresa {
   nomeFantasia      String? @db.VarChar(255)
   situacaoCadastral String? @db.VarChar(80)
 
+  // Ramo de atividade selecionado pela empresa.
+  cnaeSelecionado String? @db.VarChar(20)
+
   // Endereço
   cep             String? @db.Char(8)
   logradouro      String? @db.VarChar(255)
@@ -154,6 +165,12 @@ model Empresa {
 
   // Estado atual do fluxo de cadastro.
   statusCadastro StatusCadastro @default(DOCUMENTOS_PENDENTES)
+
+  // Estado de acesso da empresa ao Módulo de Oportunidades.
+  estadoAcesso EstadoAcesso @default(PENDENTE)
+
+  // Limite diário de mensagens no Módulo de Oportunidades.
+  limiteDiario Int @default(0)
 
   // Relações
   documentos    Documento[]

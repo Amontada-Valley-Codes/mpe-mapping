@@ -1,4 +1,4 @@
-import { StatusCadastro } from "../enums";
+import { EstadoAcesso, StatusCadastro } from '../enums';
 
 export type EmpresaEntity = {
   id: string;
@@ -8,7 +8,14 @@ export type EmpresaEntity = {
 
   razaoSocial: string | null;
   nomeFantasia: string | null;
+
+  estadoAcesso: EstadoAcesso;
+
+  limiteDiario: number;
+
   situacaoCadastral: string | null;
+
+  cnaeSelecionado: string | null;
 
   statusCadastro: StatusCadastro;
 

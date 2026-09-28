@@ -1,4 +1,4 @@
-import { StatusCadastro } from '../../domain/enums';
+import { EstadoAcesso, StatusCadastro } from '../../domain/enums';
 
 import type { EmpresaEntity } from '../../domain/entities/empresa.entity';
 
@@ -24,6 +24,16 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     );
   }
 
+  async listar(estadoAcesso?: EstadoAcesso,): Promise<EmpresaEntity[]> {
+    if (!estadoAcesso) {
+      return [...this.empresas];
+    }
+
+    return this.empresas.filter(
+      (empresa) => empresa.estadoAcesso === estadoAcesso,
+    );
+  }
+
   async criar(input: CriarEmpresaInput): Promise<EmpresaEntity> {
     const agora = new Date();
 
@@ -38,7 +48,12 @@ export class FakeEmpresaRepository implements EmpresaRepository {
       nomeFantasia: input.nomeFantasia ?? null,
       situacaoCadastral: input.situacaoCadastral ?? null,
 
+      cnaeSelecionado: null,
+
       statusCadastro: StatusCadastro.DOCUMENTOS_PENDENTES,
+      estadoAcesso: EstadoAcesso.PENDENTE,
+
+      limiteDiario: 0,
 
       cep: input.cep ?? null,
       logradouro: input.logradouro ?? null,
@@ -73,6 +88,42 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     }
 
     empresa.statusCadastro = status;
+    empresa.atualizadoEm = new Date();
+
+    return empresa;
+  }
+
+  async atualizarEstadoAcesso(
+    id: string,
+    estadoAcesso: EstadoAcesso,
+  ): Promise<EmpresaEntity> {
+    const empresa = await this.buscarPorId(id);
+
+    if (!empresa) {
+      throw new Error(
+        'Empresa não encontrada no FakeEmpresaRepository.',
+      );
+    }
+
+    empresa.estadoAcesso = estadoAcesso;
+    empresa.atualizadoEm = new Date();
+
+    return empresa;
+  }
+
+  async atualizarLimiteDiario(
+    id: string,
+    limiteDiario: number,
+  ): Promise<EmpresaEntity> {
+    const empresa = await this.buscarPorId(id);
+
+    if (!empresa) {
+      throw new Error(
+        'Empresa não encontrada no FakeEmpresaRepository.',
+      );
+    }
+
+    empresa.limiteDiario = limiteDiario;
     empresa.atualizadoEm = new Date();
 
     return empresa;

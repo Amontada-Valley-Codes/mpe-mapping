@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 
 import { StatusCadastro as PrismaStatusCadastro } from "../../../../generated/prisma/client";
 
-import { StatusCadastro } from "../../../../domain/enums";
+import { EstadoAcesso, StatusCadastro } from "../../../../domain/enums";
 import type { EmpresaEntity } from "../../../../domain/entities/empresa.entity";
 
 import {
@@ -21,7 +21,7 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaDatabaseClient,
-  ) {}
+  ) { }
 
   async buscarPorId(
     id: string,
@@ -63,6 +63,22 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
     return empresa
       ? EmpresaPrismaMapper.paraDominio(empresa)
       : null;
+  }
+
+  async listar(
+    estadoAcesso?: EstadoAcesso,
+  ): Promise<EmpresaEntity[]> {
+    const empresas = await this.prisma.empresa.findMany({
+      where: estadoAcesso
+        ? {
+          estadoAcesso,
+        }
+        : undefined,
+    });
+
+    return empresas.map((empresa) =>
+      EmpresaPrismaMapper.paraDominio(empresa),
+    );
   }
 
   async criar(
@@ -117,5 +133,33 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
 
       return EmpresaPrismaMapper.paraDominio(empresa);
     });
+  }
+
+  async atualizarEstadoAcesso(
+    id: string,
+    estadoAcesso: EstadoAcesso,
+  ): Promise<EmpresaEntity> {
+    return executarComTratamentoPrisma(async () => {
+      const empresa = await this.prisma.empresa.update({
+        where: { id },
+        data: {
+          estadoAcesso,
+        },
+      });
+
+      return EmpresaPrismaMapper.paraDominio(empresa);
+    });
+  }
+
+  async atualizarLimiteDiario(
+    id: string,
+    limiteDiario: number,
+  ): Promise<EmpresaEntity> {
+    const empresa = await this.prisma.empresa.update({
+      where: { id },
+      data: { limiteDiario },
+    });
+
+    return EmpresaPrismaMapper.paraDominio(empresa);
   }
 }
