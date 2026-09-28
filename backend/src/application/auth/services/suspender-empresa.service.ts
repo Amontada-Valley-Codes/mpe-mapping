@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { EstadoAcesso } from '../../../generated/prisma/enums';
+import { EstadoAcesso } from '../../../domain/enums';
 
 import type { EmpresaEntity } from '../../../domain/entities/empresa.entity';
 
@@ -17,7 +17,11 @@ export class SuspenderEmpresaService {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async executar(cnpj: string): Promise<EmpresaEntity> {
+  async executar(
+    cnpj: string,
+    autorId: string,
+    requestId: string,
+  ): Promise<EmpresaEntity> {
     return this.unitOfWork.executar(async (repositorios) => {
       const empresa = await repositorios.empresas.buscarPorCnpj(cnpj);
 
@@ -31,10 +35,31 @@ export class SuspenderEmpresaService {
         return empresa;
       }
 
-      return repositorios.empresas.atualizarEstadoAcesso(
-        empresa.id,
-        EstadoAcesso.SUSPENSO,
-      );
+      const estadoAcessoAntes = empresa.estadoAcesso;
+
+      const empresaAtualizada =
+        await repositorios.empresas.atualizarEstadoAcesso(
+          empresa.id,
+          EstadoAcesso.SUSPENSO,
+        );
+
+      await repositorios.auditorias.registrar({
+        autorId,
+        acao: 'SUSPENDER_EMPRESA',
+        entidade: 'Empresa',
+        entidadeId: empresa.id,
+        requestId,
+        dadosAntes: {
+          estadoAcesso: estadoAcessoAntes,
+        },
+        dadosDepois: {
+          estadoAcesso: empresaAtualizada.estadoAcesso,
+        },
+        motivo: null,
+        metadados: null,
+      });
+
+      return empresaAtualizada;
     });
   }
 }

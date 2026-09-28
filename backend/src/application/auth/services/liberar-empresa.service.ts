@@ -17,7 +17,11 @@ export class LiberarEmpresaService {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async executar(cnpj: string): Promise<EmpresaEntity> {
+  async executar(
+    cnpj: string,
+    autorId: string,
+    requestId: string,
+  ): Promise<EmpresaEntity> {
     return this.unitOfWork.executar(async (repositorios) => {
       const empresa = await repositorios.empresas.buscarPorCnpj(cnpj);
 
@@ -31,10 +35,31 @@ export class LiberarEmpresaService {
         return empresa;
       }
 
-      return repositorios.empresas.atualizarEstadoAcesso(
-        empresa.id,
-        EstadoAcesso.LIBERADO,
-      );
+      const estadoAcessoAntes = empresa.estadoAcesso;
+
+      const empresaAtualizada =
+        await repositorios.empresas.atualizarEstadoAcesso(
+          empresa.id,
+          EstadoAcesso.LIBERADO,
+        );
+
+      await repositorios.auditorias.registrar({
+        autorId,
+        acao: 'LIBERAR_EMPRESA',
+        entidade: 'Empresa',
+        entidadeId: empresa.id,
+        requestId,
+        dadosAntes: {
+          estadoAcesso: estadoAcessoAntes,
+        },
+        dadosDepois: {
+          estadoAcesso: empresaAtualizada.estadoAcesso,
+        },
+        motivo: null,
+        metadados: null,
+      });
+
+      return empresaAtualizada;
     });
   }
 }

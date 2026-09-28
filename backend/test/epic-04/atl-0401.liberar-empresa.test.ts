@@ -2,8 +2,6 @@ import 'reflect-metadata';
 
 import { jest } from '@jest/globals';
 
-import { Reflector } from '@nestjs/core';
-
 import {
     EstadoAcesso,
     Perfil,
@@ -11,23 +9,25 @@ import {
 } from '../../src/domain/enums';
 
 import { LiberarEmpresaService } from '../../src/application/auth/services/liberar-empresa.service';
+
 import { ListarEmpresasService } from '../../src/application/auth/services/listar-empresas.service';
 
 import { AdminController } from '../../src/presentation/admin/admin.controller';
 
-import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
-import { RolesGuard } from '../../src/infrastructure/auth/guards/roles.guard';
-
-import { ROLES_KEY } from '../../src/infrastructure/auth/decorators/roles.decorator';
-
 import { RegistroNaoEncontradoError } from '../../src/domain/errors/persistence.errors';
 
 import { FakeUnitOfWork } from '../../src/testing/fakes/fake-unit-of-work';
+
 import { SuspenderEmpresaService } from '../../src/application/auth/services/suspender-empresa.service';
+
+import { ConfigurarLimiteDiarioService } from '../../src/application/auth/services/configurar-limite-diario.service';
 
 describe('ATL-0401 — Liberar empresa', () => {
     let service: LiberarEmpresaService;
     let unitOfWork: FakeUnitOfWork;
+
+    const autorId = 'admin_01';
+    const requestId = 'req_0401';
 
     beforeEach(() => {
         unitOfWork = new FakeUnitOfWork();
@@ -44,7 +44,11 @@ describe('ATL-0401 — Liberar empresa', () => {
 
             expect(empresa.estadoAcesso).toBe(EstadoAcesso.PENDENTE);
 
-            const resultado = await service.executar(empresa.cnpj);
+            const resultado = await service.executar(
+                empresa.cnpj,
+                autorId,
+                requestId,
+            );
 
             expect(resultado.estadoAcesso).toBe(EstadoAcesso.LIBERADO);
         });
@@ -56,7 +60,11 @@ describe('ATL-0401 — Liberar empresa', () => {
                 razaoSocial: 'Empresa Teste LTDA',
             });
 
-            const resultado = await service.executar(empresa.cnpj);
+            const resultado = await service.executar(
+                empresa.cnpj,
+                autorId,
+                requestId,
+            );
 
             expect(resultado.cnpj).toBe(empresa.cnpj);
             expect(resultado.id).toBe(empresa.id);
@@ -64,7 +72,11 @@ describe('ATL-0401 — Liberar empresa', () => {
 
         it('deve lançar erro quando a empresa não existe', async () => {
             await expect(
-                service.executar('99999999000199'),
+                service.executar(
+                    '99999999000199',
+                    autorId,
+                    requestId,
+                ),
             ).rejects.toBeInstanceOf(RegistroNaoEncontradoError);
         });
 
@@ -79,7 +91,11 @@ describe('ATL-0401 — Liberar empresa', () => {
 
             const atualizadoEmAntes = empresa.atualizadoEm;
 
-            const resultado = await service.executar(empresa.cnpj);
+            const resultado = await service.executar(
+                empresa.cnpj,
+                autorId,
+                requestId,
+            );
 
             expect(resultado.estadoAcesso).toBe(EstadoAcesso.LIBERADO);
             expect(resultado.atualizadoEm).toBe(atualizadoEmAntes);
@@ -94,12 +110,66 @@ describe('ATL-0401 — Liberar empresa', () => {
 
             const statusAntes = empresa.statusCadastro;
 
-            const resultado = await service.executar(empresa.cnpj);
+            const resultado = await service.executar(
+                empresa.cnpj,
+                autorId,
+                requestId,
+            );
 
             expect(resultado.statusCadastro).toBe(statusAntes);
             expect(resultado.statusCadastro).toBe(
                 StatusCadastro.DOCUMENTOS_PENDENTES,
             );
+        });
+
+        it('deve registrar auditoria ao liberar a empresa', async () => {
+            const empresa = await unitOfWork.empresas.criar({
+                usuarioId: 'usr_01',
+                cnpj: '12345678000199',
+                razaoSocial: 'Empresa Teste LTDA',
+            });
+
+            await service.executar(
+                empresa.cnpj,
+                autorId,
+                requestId,
+            );
+
+            expect(unitOfWork.auditorias.auditorias).toHaveLength(1);
+
+            const auditoria = unitOfWork.auditorias.auditorias[0];
+
+            expect(auditoria.autorId).toBe(autorId);
+            expect(auditoria.acao).toBe('LIBERAR_EMPRESA');
+            expect(auditoria.entidade).toBe('Empresa');
+            expect(auditoria.entidadeId).toBe(empresa.id);
+            expect(auditoria.requestId).toBe(requestId);
+
+            expect(auditoria.dadosAntes).toEqual({
+                estadoAcesso: EstadoAcesso.PENDENTE,
+            });
+
+            expect(auditoria.dadosDepois).toEqual({
+                estadoAcesso: EstadoAcesso.LIBERADO,
+            });
+        });
+
+        it('não deve registrar auditoria quando a empresa já está liberada', async () => {
+            const empresa = await unitOfWork.empresas.criar({
+                usuarioId: 'usr_01',
+                cnpj: '12345678000199',
+                razaoSocial: 'Empresa Teste LTDA',
+            });
+
+            empresa.estadoAcesso = EstadoAcesso.LIBERADO;
+
+            await service.executar(
+                empresa.cnpj,
+                autorId,
+                requestId,
+            );
+
+            expect(unitOfWork.auditorias.auditorias).toHaveLength(0);
         });
     });
 
@@ -124,6 +194,12 @@ describe('ATL-0401 — Liberar empresa', () => {
             >;
         };
 
+        let configurarLimiteDiarioServiceMock: {
+            executar: jest.MockedFunction<
+                ConfigurarLimiteDiarioService['executar']
+            >;
+        };
+
         beforeEach(() => {
             serviceMock = {
                 executar: jest.fn(),
@@ -137,10 +213,15 @@ describe('ATL-0401 — Liberar empresa', () => {
                 executar: jest.fn(),
             };
 
+            configurarLimiteDiarioServiceMock = {
+                executar: jest.fn(),
+            };
+
             controller = new AdminController(
                 serviceMock as unknown as LiberarEmpresaService,
                 suspenderServiceMock as unknown as SuspenderEmpresaService,
                 listarEmpresasServiceMock as unknown as ListarEmpresasService,
+                configurarLimiteDiarioServiceMock as unknown as ConfigurarLimiteDiarioService,
             );
         });
 
@@ -155,12 +236,23 @@ describe('ATL-0401 — Liberar empresa', () => {
 
             serviceMock.executar.mockResolvedValue(empresa);
 
+            const request = {
+                id: requestId,
+                user: {
+                    id: autorId,
+                    perfil: Perfil.ADMIN,
+                },
+            } as any;
+
             const resultado = await controller.liberarEmpresa(
                 '12345678000199',
+                request,
             );
 
             expect(serviceMock.executar).toHaveBeenCalledWith(
                 '12345678000199',
+                autorId,
+                requestId,
             );
 
             expect(resultado).toEqual(empresa);
@@ -173,8 +265,19 @@ describe('ATL-0401 — Liberar empresa', () => {
                 ),
             );
 
+            const request = {
+                id: requestId,
+                user: {
+                    id: autorId,
+                    perfil: Perfil.ADMIN,
+                },
+            } as any;
+
             await expect(
-                controller.liberarEmpresa('99999999000199'),
+                controller.liberarEmpresa(
+                    '99999999000199',
+                    request,
+                ),
             ).rejects.toBeInstanceOf(RegistroNaoEncontradoError);
         });
     });

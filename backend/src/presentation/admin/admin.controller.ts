@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Post, Query, UseGuards, Body, Patch, } from '@nestjs/common';
+import { Controller, Get, Param, Post, Query, UseGuards, Body, Patch, Req, } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags, } from '@nestjs/swagger';
 import { SuspenderEmpresaService } from '../../application/auth/services/suspender-empresa.service';
 import { ListarEmpresasService } from '../../application/auth/services/listar-empresas.service';
@@ -9,6 +9,7 @@ import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
 import { Roles } from '../../infrastructure/auth/decorators/roles.decorator';
 import { ConfigurarLimiteDiarioDto } from './dtos/configurar-limite-diario.dto';
 import { ConfigurarLimiteDiarioService } from '../../application/auth/services/configurar-limite-diario.service';
+import type { FastifyRequest } from 'fastify';
 
 @ApiTags('Admin - Empresas')
 @Controller('admin/empresas')
@@ -71,8 +72,13 @@ export class AdminController {
     })
     async liberarEmpresa(
         @Param('cnpj') cnpj: string,
+        @Req() request: FastifyRequest,
     ) {
-        return this.liberarEmpresaService.executar(cnpj);
+        return this.liberarEmpresaService.executar(
+            cnpj,
+            request.user.id,
+            request.id,
+        );
     }
 
     @Post(':cnpj/suspender')
@@ -100,8 +106,13 @@ export class AdminController {
     })
     async suspenderEmpresa(
         @Param('cnpj') cnpj: string,
+        @Req() request: FastifyRequest,
     ) {
-        return this.suspenderEmpresaService.executar(cnpj);
+        return this.suspenderEmpresaService.executar(
+            cnpj,
+            request.user.id,
+            request.id,
+        );
     }
 
     @Patch(':cnpj/limite-diario')
