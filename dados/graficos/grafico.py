@@ -72,7 +72,7 @@ def grafico_distribuicao_gratuita(analise):
 
 
 # ============================================================
-# 3.         - SERVIÇOS DE CONSULTORIA
+# 3.  - SERVIÇOS DE CONSULTORIA
 # GRÁFICO: DISPERSÃO
 # ============================================================
 
@@ -132,7 +132,7 @@ def grafico_outros_servicos(analise):
 
 
 # ============================================================
-# 5.         - SERVIÇOS DE TIC
+# 5.- SERVIÇOS DE TIC       
 # PESSOA JURÍDICA
 # GRÁFICO: BARRAS EMPILHADAS
 # ============================================================
@@ -225,7 +225,7 @@ def grafico_equipamentos(analise):
 
 
 # ============================================================
-# GRÁFICO EXTRA - COMPARAÇÃO POR PORTE
+# GRÁFICO- COMPARAÇÃO POR PORTE     
 # ============================================================
 
 def grafico_valor_por_porte(analise):
@@ -259,7 +259,7 @@ def grafico_valor_por_porte(analise):
 
 
 # ============================================================
-# GRÁFICO EXTRA - EMPRESAS POR PORTE
+# GRÁFICO - EMPRESAS POR PORTE
 # ============================================================
 
 def grafico_empresas_por_porte(analise):
