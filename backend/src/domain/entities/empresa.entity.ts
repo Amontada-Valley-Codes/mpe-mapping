@@ -11,6 +11,8 @@ export type EmpresaEntity = {
 
   estadoAcesso: EstadoAcesso;
 
+  limiteDiario: number;
+
   situacaoCadastral: string | null;
 
   cnaeSelecionado: string | null;

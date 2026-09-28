@@ -1,26 +1,14 @@
-import {
-    Controller,
-    Get,
-    Param,
-    Post,
-    Query,
-    UseGuards,
-} from '@nestjs/common';
-
-import {
-    ApiOperation,
-    ApiResponse,
-    ApiTags,
-} from '@nestjs/swagger';
-
+import { Controller, Get, Param, Post, Query, UseGuards, Body, Patch, } from '@nestjs/common';
+import { ApiOperation, ApiResponse, ApiTags, } from '@nestjs/swagger';
 import { SuspenderEmpresaService } from '../../application/auth/services/suspender-empresa.service';
 import { ListarEmpresasService } from '../../application/auth/services/listar-empresas.service';
 import { EstadoAcesso, Perfil } from '../../domain/enums';
 import { LiberarEmpresaService } from '../../application/auth/services/liberar-empresa.service';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
-
 import { Roles } from '../../infrastructure/auth/decorators/roles.decorator';
+import { ConfigurarLimiteDiarioDto } from './dtos/configurar-limite-diario.dto';
+import { ConfigurarLimiteDiarioService } from '../../application/auth/services/configurar-limite-diario.service';
 
 @ApiTags('Admin - Empresas')
 @Controller('admin/empresas')
@@ -30,6 +18,7 @@ export class AdminController {
         private readonly liberarEmpresaService: LiberarEmpresaService,
         private readonly suspenderEmpresaService: SuspenderEmpresaService,
         private readonly listarEmpresasService: ListarEmpresasService,
+        private readonly configurarLimiteDiarioService: ConfigurarLimiteDiarioService,
     ) { }
 
     @Get()
@@ -113,5 +102,26 @@ export class AdminController {
         @Param('cnpj') cnpj: string,
     ) {
         return this.suspenderEmpresaService.executar(cnpj);
+    }
+
+    @Patch(':cnpj/limite-diario')
+    @Roles(Perfil.ADMIN)
+    @ApiOperation({
+        summary: 'Configurar limite diário de mensagens',
+        description:
+            'Define a quantidade máxima de mensagens que uma empresa pode enviar por dia.',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Limite diário atualizado com sucesso.',
+    })
+    async configurarLimiteDiario(
+        @Param('cnpj') cnpj: string,
+        @Body() dto: ConfigurarLimiteDiarioDto,
+    ) {
+        return this.configurarLimiteDiarioService.executar(
+            cnpj,
+            dto.limiteDiario,
+        );
     }
 }

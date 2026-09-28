@@ -1,19 +1,14 @@
 import { Module } from '@nestjs/common';
-
 import { LiberarEmpresaService } from '../../application/auth/services/liberar-empresa.service';
-
 import { ACCESS_TOKEN_VERIFIER, UNIT_OF_WORK, } from '../../application/auth/auth.tokens';
-
 import { JwtAccessTokenVerifier } from '../../infrastructure/auth/jwt-access-token-verifier';
-
 import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-unit-of-work';
-
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
 import { SuspenderEmpresaService } from '../../application/auth/services/suspender-empresa.service';
 import { ListarEmpresasService } from '../../application/auth/services/listar-empresas.service';
-
 import { AdminController } from './admin.controller';
+import { ConfigurarLimiteDiarioService } from '../../application/auth/services/configurar-limite-diario.service';
 
 @Module({
     controllers: [AdminController],
@@ -23,6 +18,7 @@ import { AdminController } from './admin.controller';
         ListarEmpresasService,
         AuthGuard,
         RolesGuard,
+        ConfigurarLimiteDiarioService,
 
         {
             provide: UNIT_OF_WORK,

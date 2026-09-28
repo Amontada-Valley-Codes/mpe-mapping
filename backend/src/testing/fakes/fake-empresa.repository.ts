@@ -53,6 +53,8 @@ export class FakeEmpresaRepository implements EmpresaRepository {
       statusCadastro: StatusCadastro.DOCUMENTOS_PENDENTES,
       estadoAcesso: EstadoAcesso.PENDENTE,
 
+      limiteDiario: 0,
+
       cep: input.cep ?? null,
       logradouro: input.logradouro ?? null,
       numero: input.numero ?? null,
@@ -104,6 +106,24 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     }
 
     empresa.estadoAcesso = estadoAcesso;
+    empresa.atualizadoEm = new Date();
+
+    return empresa;
+  }
+
+  async atualizarLimiteDiario(
+    id: string,
+    limiteDiario: number,
+  ): Promise<EmpresaEntity> {
+    const empresa = await this.buscarPorId(id);
+
+    if (!empresa) {
+      throw new Error(
+        'Empresa não encontrada no FakeEmpresaRepository.',
+      );
+    }
+
+    empresa.limiteDiario = limiteDiario;
     empresa.atualizadoEm = new Date();
 
     return empresa;

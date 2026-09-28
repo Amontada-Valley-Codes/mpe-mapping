@@ -25,6 +25,8 @@ export class EmpresaPrismaMapper {
       estadoAcesso:
         empresa.estadoAcesso as EstadoAcesso,
 
+      limiteDiario: empresa.limiteDiario,
+
       cep: empresa.cep,
       logradouro: empresa.logradouro,
       numero: empresa.numero,

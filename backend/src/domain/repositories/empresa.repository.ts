@@ -43,4 +43,9 @@ export interface EmpresaRepository {
     id: string,
     estadoAcesso: EstadoAcesso,
   ): Promise<EmpresaEntity>;
+
+  atualizarLimiteDiario(
+    id: string,
+    limiteDiario: number,
+  ): Promise<EmpresaEntity>;
 }

@@ -150,4 +150,16 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
       return EmpresaPrismaMapper.paraDominio(empresa);
     });
   }
+
+  async atualizarLimiteDiario(
+    id: string,
+    limiteDiario: number,
+  ): Promise<EmpresaEntity> {
+    const empresa = await this.prisma.empresa.update({
+      where: { id },
+      data: { limiteDiario },
+    });
+
+    return EmpresaPrismaMapper.paraDominio(empresa);
+  }
 }
