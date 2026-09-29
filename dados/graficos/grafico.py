@@ -1,414 +1,148 @@
 import pandas as pd
 import plotly.express as px
-<<<<<<< HEAD
-=======
-
-from dados.analise.analise import analisar_me_epp
-
-from dados.kpis.kpis import (
-    share_financeiro_e_empresas_mpe,
-    share_itens_mpe,
-    share_por_ano,
-    crescimento_mpe,
-    teste_t_welch_mpe,
-    valor_mpe_por_ano,
-)
->>>>>>> 62653d9 (Update grafico.py)
-
-
-<<<<<<< HEAD
-=======
-
-# ============================================================
-# FUNÇÃO AUXILIAR
-# ============================================================
-
-def _analise(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Centraliza a chamada da análise oficial.
-
-    O gráfico NÃO faz a análise dos dados.
-    Ele recebe os resultados produzidos por analisar_me_epp().
-    """
-
-    return analisar_me_epp(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
-    )
 
 
 # ============================================================
 # 1. VALOR DAS COMPRAS POR PORTE
 # ============================================================
 
-def grafico_valor_por_porte(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Mostra o valor total das compras públicas
-    dividido entre ME, EPP e Demais.
+def grafico_valor_por_porte(itens, empresas):
 
-    Fonte dos indicadores:
-        analisar_me_epp()
-    """
-
-    analise = _analise(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "porte_empresa",
+            "classificacao_mpe"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
     )
 
-<<<<<<< HEAD
-    fig.update_traces(
-        textposition="inside",
-        textinfo="percent+label"
+    df = df.drop_duplicates(subset=["id_item"])
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    df["porte"] = df["porte_empresa"].fillna("NÃO INFORMADO")
+
+    resultado = (
+        df.groupby("porte", as_index=False)["valor_vencedor"]
+        .sum()
+        .rename(columns={
+            "valor_vencedor": "valor"
+        })
     )
-
-    return fig
-
-
-# ============================================================
-# 3.  - SERVIÇOS DE CONSULTORIA
-# GRÁFICO: DISPERSÃO
-# ============================================================
-
-def grafico_servicos_consultoria(analise):
-
-    df = pd.DataFrame({
-        "contratos": analise["quantidade_contratos"],
-        "valor": analise["valores_contratos"]
-    })
-
-    fig = px.scatter(
-        df,
-        x="contratos",
-        y="valor",
-        title="Relação entre Contratos e Valor Gasto com Consultoria",
-        labels={
-            "contratos": "Quantidade de contratos",
-            "valor": "Valor gasto (R$)"
-        },
-        trendline="ols"
-    )
-
-    return fig
-
-
-# ============================================================
-# 4.  - OUTROS SERVIÇOS DE TERCEIROS
-# PESSOA JURÍDICA
-# GRÁFICO: LINHAS
-# ============================================================
-
-def grafico_outros_servicos(analise):
-
-    df = pd.DataFrame({
-        "periodo": analise["periodos"],
-        "valor": analise["valores"]
-    })
-
-    fig = px.line(
-        df,
-        x="periodo",
-        y="valor",
-        title="Evolução dos Gastos com Serviços de Terceiros",
-        labels={
-            "periodo": "Período",
-            "valor": "Valor gasto (R$)"
-        },
-        markers=True
-    )
-
-    fig.update_layout(
-        xaxis_title="Período",
-        yaxis_title="Valor gasto (R$)"
-    )
-
-    return fig
-
-
-# ============================================================
-# 5.- SERVIÇOS DE TIC       
-# PESSOA JURÍDICA
-# GRÁFICO: BARRAS EMPILHADAS
-# ============================================================
-
-def grafico_servicos_tic(analise):
-
-    df = pd.DataFrame({
-        "municipio": analise["municipios"],
-        "periodo": analise["periodos"],
-        "valor": analise["valores"]
-    })
 
     fig = px.bar(
-        df,
-        x="municipio",
-        y="valor",
-        color="periodo",
-        title="Gastos com Serviços de TIC por Município e Período",
-        labels={
-            "municipio": "Município",
-            "periodo": "Período",
-            "valor": "Valor gasto (R$)"
-        },
-        barmode="stack",
-        text_auto=".2f"
-    )
-
-    return fig
-
-
-# ============================================================
-# 6.  - OBRAS E INSTALAÇÕES
-# GRÁFICO: ÁREA
-# ============================================================
-
-def grafico_obras_instalacoes(analise):
-
-    df = pd.DataFrame({
-        "periodo": analise["periodos"],
-        "valor": analise["valores"]
-    })
-
-    fig = px.area(
-        df,
-        x="periodo",
-        y="valor",
-        title="Evolução dos Investimentos em Obras e Instalações",
-        labels={
-            "periodo": "Período",
-            "valor": "Valor investido (R$)"
-        }
-    )
-
-    fig.update_layout(
-        xaxis_title="Período",
-        yaxis_title="Valor investido (R$)"
-    )
-
-    return fig
-
-
-# ============================================================
-# 7.- EQUIPAMENTOS E MATERIAL PERMANENTE
-# GRÁFICO: HISTOGRAMA
-# ============================================================
-
-def grafico_equipamentos(analise):
-
-    df = pd.DataFrame({
-        "valor": analise["valores_equipamentos"]
-    })
-
-    fig = px.histogram(
-        df,
-        x="valor",
-        nbins=10,
-        title="Distribuição dos Valores Gastos em Equipamentos",
-        labels={
-            "valor": "Valor gasto (R$)",
-            "count": "Quantidade de despesas"
-        }
-    )
-
-    fig.update_layout(
-        xaxis_title="Valor gasto (R$)",
-        yaxis_title="Quantidade"
-    )
-
-    return fig
-
-
-# ============================================================
-# GRÁFICO- COMPARAÇÃO POR PORTE     
-# ============================================================
-
->>>>>>> 8dffaba (Update grafico.py)
-def grafico_valor_por_porte(analise):
-
-    df = pd.DataFrame(
-        {
-            "porte": ["Microempresa", "Empresa de Pequeno Porte", "Demais"],
-            "valor": [
-                analise["valor_me"],
-                analise["valor_epp"],
-                analise["valor_demais"],
-            ],
-        }
-    )
-=======
-    dados = pd.DataFrame({
-        "porte": [
-            "Microempresa",
-            "Empresa de Pequeno Porte",
-            "Demais"
-        ],
-        "valor": [
-            analise["valor_me"],
-            analise["valor_epp"],
-            analise["valor_demais"]
-        ]
-    })
->>>>>>> 62653d9 (Update grafico.py)
-
-    fig = px.bar(
-        dados,
+        resultado,
         x="porte",
         y="valor",
-<<<<<<< HEAD
-<<<<<<< HEAD
         title="Valor das compras por porte empresarial",
-        labels={"porte": "Porte da empresa", "valor": "Valor contratado (R$)"},
-=======
-        title="Valor das Compras por Porte Empresarial",
-=======
-        title="Valor das compras públicas por porte empresarial",
->>>>>>> 62653d9 (Update grafico.py)
         labels={
             "porte": "Porte da empresa",
             "valor": "Valor contratado (R$)"
         },
-<<<<<<< HEAD
-        text_auto=".2f"
->>>>>>> 8dffaba (Update grafico.py)
-=======
         text_auto=".2s"
->>>>>>> 62653d9 (Update grafico.py)
     )
 
     return fig
 
 
-<<<<<<< HEAD
-def grafico_empresas_por_porte(analise):
+# ============================================================
+# 2. PERCENTUAL DO VALOR POR PORTE
+# ============================================================
 
-    df = pd.DataFrame(
-        {
-            "porte": ["Microempresa", "Empresa de Pequeno Porte", "Demais"],
-            "quantidade": [
-                analise["micro_empresas"],
-                analise["pequenas_empresas"],
-                analise["demais_empresas"],
-            ],
-        }
+def grafico_percentual_valor_por_porte(itens, empresas):
+
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "porte_empresa"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
+
+    df = df.drop_duplicates(subset=["id_item"])
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    resultado = (
+        df.groupby("porte_empresa", as_index=False)["valor_vencedor"]
+        .sum()
+    )
+
+    total = resultado["valor_vencedor"].sum()
+
+    resultado["percentual"] = (
+        resultado["valor_vencedor"] / total * 100
+        if total > 0
+        else 0
     )
 
     fig = px.pie(
-        df, names="porte", values="quantidade", title="Empresas vencedoras por porte"
-=======
-# ============================================================
-# 2. PERCENTUAL FINANCEIRO POR PORTE
-# ============================================================
-
-def grafico_percentual_valor_por_porte(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Mostra a participação financeira de ME, EPP e Demais.
-
-    Os percentuais vêm diretamente da análise oficial.
-    """
-
-    analise = _analise(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
+        resultado,
+        names="porte_empresa",
+        values="valor_vencedor",
+        title="Distribuição do valor contratado por porte empresarial"
     )
 
-    dados = pd.DataFrame({
-        "porte": [
-            "Microempresa",
-            "Empresa de Pequeno Porte",
-            "Demais"
-        ],
-        "percentual": [
-            analise["percentual_valor_me"],
-            analise["percentual_valor_epp"],
-            analise["percentual_valor_demais"]
-        ]
-    })
+    return fig
+
+
+# ============================================================
+# 3. MPE X DEMAIS EMPRESAS
+# ============================================================
+
+def grafico_valor_mpe_vs_demais(itens, empresas):
+
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "classificacao_mpe"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
+
+    df = df.drop_duplicates(subset=["id_item"])
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    df["grupo"] = df["classificacao_mpe"].map({
+        "MPE": "MPE",
+        "OUTROS": "Demais empresas"
+    }).fillna("Não informado")
+
+    resultado = (
+        df.groupby("grupo", as_index=False)["valor_vencedor"]
+        .sum()
+        .rename(columns={
+            "valor_vencedor": "valor"
+        })
+    )
 
     fig = px.bar(
-        dados,
-        x="porte",
-        y="percentual",
-        title="Participação financeira por porte empresarial",
+        resultado,
+        x="grupo",
+        y="valor",
+        title="Valor contratado: MPEs x demais empresas",
         labels={
-            "porte": "Porte da empresa",
-            "percentual": "Participação (%)"
+            "grupo": "Grupo",
+            "valor": "Valor contratado (R$)"
         },
-        text="percentual"
-    )
-
-    fig.update_traces(
-        texttemplate="%{text:.2f}%",
-        textposition="outside"
-    )
-
-    return fig
-
-
-# ============================================================
-# 3. MPE X DEMAIS — VALOR
-# ============================================================
-
-def grafico_valor_mpe_vs_demais(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Compara o valor destinado às MPEs com o valor
-    destinado às demais empresas.
-
-    MPE = ME + EPP.
-    """
-
-    analise = _analise(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
-    )
-
-    dados = pd.DataFrame({
-        "grupo": [
-            "MPE (ME + EPP)",
-            "Demais empresas"
-        ],
-        "valor": [
-            analise["valor_me_epp"],
-            analise["valor_demais"]
-        ]
-    })
-
-    fig = px.pie(
-        dados,
-        names="grupo",
-        values="valor",
-        title="Distribuição do valor das compras: MPE x Demais",
-        hole=0.45
-    )
-
-    fig.update_traces(
-        texttemplate="%{percent:.2f}%"
+        text_auto=".2s"
     )
 
     return fig
@@ -418,163 +152,134 @@ def grafico_valor_mpe_vs_demais(
 # 4. QUANTIDADE DE EMPRESAS POR PORTE
 # ============================================================
 
-def grafico_empresas_por_porte(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Mostra a quantidade de empresas vencedoras
-    por porte empresarial.
+def grafico_empresas_por_porte(itens, empresas):
 
-    Os números vêm da análise oficial.
-    """
+    vencedoras = itens[
+        ["cnpj_vencedor"]
+    ].drop_duplicates()
 
-    analise = _analise(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
+    df = vencedoras.merge(
+        empresas[[
+            "cnpj",
+            "porte_empresa"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
     )
 
-    dados = pd.DataFrame({
-        "porte": [
-            "Microempresa",
-            "Empresa de Pequeno Porte",
-            "Demais"
-        ],
-        "empresas": [
-            analise["micro_empresas"],
-            analise["pequenas_empresas"],
-            analise["demais_empresas"]
-        ]
-    })
+    df["porte_empresa"] = (
+        df["porte_empresa"]
+        .fillna("NÃO INFORMADO")
+    )
 
-<<<<<<< HEAD
+    resultado = (
+        df.groupby("porte_empresa")
+        .size()
+        .reset_index(name="quantidade")
+    )
+
     fig = px.pie(
-        df,
-        names="porte",
+        resultado,
+        names="porte_empresa",
         values="quantidade",
-        title="Empresas Vencedoras por Porte",
-        hole=0.3
+        title="Empresas vencedoras por porte"
     )
 
-    fig.update_traces(
-        textposition="inside",
-        textinfo="percent+label"
->>>>>>> 8dffaba (Update grafico.py)
-=======
+    return fig
+
+
+# ============================================================
+# 5. PERCENTUAL DE EMPRESAS MPE
+# ============================================================
+
+def grafico_percentual_empresas_por_porte(itens, empresas):
+
+    vencedoras = itens[
+        ["cnpj_vencedor"]
+    ].drop_duplicates()
+
+    df = vencedoras.merge(
+        empresas[[
+            "cnpj",
+            "porte_empresa"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
+
+    df["porte_empresa"] = (
+        df["porte_empresa"]
+        .fillna("NÃO INFORMADO")
+    )
+
+    resultado = (
+        df.groupby("porte_empresa")
+        .size()
+        .reset_index(name="quantidade")
+    )
+
     fig = px.bar(
-        dados,
-        x="porte",
-        y="empresas",
+        resultado,
+        x="porte_empresa",
+        y="quantidade",
         title="Quantidade de empresas vencedoras por porte",
         labels={
-            "porte": "Porte da empresa",
-            "empresas": "Quantidade de empresas"
+            "porte_empresa": "Porte da empresa",
+            "quantidade": "Quantidade de empresas"
         },
-        text="empresas"
->>>>>>> 62653d9 (Update grafico.py)
+        text_auto=True
     )
 
     return fig
 
 
 # ============================================================
-# 5. PERCENTUAL DE EMPRESAS POR PORTE
+# 6. MICROEMPRESA X EMPRESA DE PEQUENO PORTE
 # ============================================================
 
-def grafico_percentual_empresas_por_porte(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Mostra a participação percentual das empresas
-    vencedoras por porte.
+def grafico_me_vs_epp(itens, empresas):
 
-    Não recalcula o percentual de Demais aqui.
-    O valor precisa vir da camada de análise.
-    """
+    vencedoras = itens[
+        ["cnpj_vencedor"]
+    ].drop_duplicates()
 
-    analise = _analise(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
+    df = vencedoras.merge(
+        empresas[[
+            "cnpj",
+            "porte_empresa"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
     )
 
-    dados = pd.DataFrame({
-        "porte": [
-            "Microempresa",
-            "Empresa de Pequeno Porte",
-            "Demais"
-        ],
-        "percentual": [
-            analise["percentual_me"],
-            analise["percentual_epp"],
-            analise["percentual_demais"]
-        ]
-    })
+    df = df[
+        df["porte_empresa"].isin([
+            "ME",
+            "EPP",
+            "MICROEMPRESA",
+            "EMPRESA DE PEQUENO PORTE"
+        ])
+    ]
 
-    fig = px.pie(
-        dados,
-        names="porte",
-        values="percentual",
-        title="Participação das empresas vencedoras por porte"
+    resultado = (
+        df.groupby("porte_empresa")
+        .size()
+        .reset_index(name="quantidade")
     )
-
-    fig.update_traces(
-        texttemplate="%{percent:.2f}%"
-    )
-
-    return fig
-
-
-# ============================================================
-# 6. ME X EPP — COMPARAÇÃO FINANCEIRA
-# ============================================================
-
-def grafico_me_vs_epp(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Compara financeiramente Microempresas e EPPs.
-    """
-
-    analise = _analise(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
-    )
-
-    dados = pd.DataFrame({
-        "porte": [
-            "Microempresa",
-            "Empresa de Pequeno Porte"
-        ],
-        "valor": [
-            analise["valor_me"],
-            analise["valor_epp"]
-        ]
-    })
 
     fig = px.bar(
-        dados,
-        x="porte",
-        y="valor",
-        title="Valor das compras públicas: ME x EPP",
+        resultado,
+        x="porte_empresa",
+        y="quantidade",
+        title="Microempresas x Empresas de Pequeno Porte",
         labels={
-            "porte": "Porte",
-            "valor": "Valor contratado (R$)"
+            "porte_empresa": "Porte",
+            "quantidade": "Quantidade de empresas"
         },
-        text_auto=".2s"
+        text_auto=True
     )
 
     return fig
@@ -584,63 +289,52 @@ def grafico_me_vs_epp(
 # 7. VALOR MÉDIO POR EMPRESA
 # ============================================================
 
-def grafico_valor_medio_por_empresa(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
-):
-    """
-    Mostra o valor médio por empresa.
+def grafico_valor_medio_por_empresa(itens, empresas):
 
-    IMPORTANTE:
-    A métrica deve ser fornecida pela camada de análise.
-    Caso o campo ainda não exista em analisar_me_epp(),
-    o gráfico informa que o indicador não está disponível.
-    """
-
-    analise = _analise(
-        df,
-        municipio_codigo,
-        ano_inicio,
-        ano_fim
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "porte_empresa"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
     )
 
-    campos_necessarios = [
-        "valor_medio_me",
-        "valor_medio_epp",
-        "valor_medio_demais"
-    ]
+    df = df.drop_duplicates(subset=["id_item"])
 
-    if not all(campo in analise for campo in campos_necessarios):
-        return px.bar(
-            title=(
-                "Valor médio por empresa — "
-                "indicador ainda não disponível na análise"
-            )
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    resultado = (
+        df.groupby("cnpj_vencedor", as_index=False)
+        .agg(
+            valor_total=("valor_vencedor", "sum")
         )
+    )
 
-    dados = pd.DataFrame({
-        "porte": [
-            "Microempresa",
-            "Empresa de Pequeno Porte",
-            "Demais"
-        ],
-        "valor_medio": [
-            analise["valor_medio_me"],
-            analise["valor_medio_epp"],
-            analise["valor_medio_demais"]
-        ]
-    })
+    resultado["porte_empresa"] = resultado["cnpj_vencedor"].map(
+        df.drop_duplicates("cnpj_vencedor")
+        .set_index("cnpj_vencedor")["porte_empresa"]
+    )
+
+    resultado = (
+        resultado.groupby("porte_empresa", as_index=False)
+        .agg(
+            valor_medio=("valor_total", "mean")
+        )
+    )
 
     fig = px.bar(
-        dados,
-        x="porte",
+        resultado,
+        x="porte_empresa",
         y="valor_medio",
-        title="Valor médio vencido por empresa, por porte",
+        title="Valor médio contratado por empresa",
         labels={
-            "porte": "Porte da empresa",
-            "valor_medio": "Valor médio (R$)"
+            "porte_empresa": "Porte da empresa",
+            "valor_medio": "Valor médio contratado (R$)"
         },
         text_auto=".2s"
     )
@@ -649,362 +343,582 @@ def grafico_valor_medio_por_empresa(
 
 
 # ============================================================
-# 8. EVOLUÇÃO DO VALOR DESTINADO ÀS MPEs
+# 8. VALOR DAS MPEs POR ANO
 # ============================================================
 
-def grafico_valor_mpe_por_ano(
-    df,
-    municipio_codigo=None
-):
-    """
-    Usa exclusivamente o KPI oficial valor_mpe_por_ano().
-    """
+def grafico_valor_mpe_por_ano(itens, empresas):
 
-    dados_ano = valor_mpe_por_ano(
-        df,
-        municipio_codigo
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "classificacao_mpe"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
     )
 
-    if not dados_ano:
-        return px.line(
-            title="Evolução do valor vencido por MPEs — sem dados"
-        )
+    df = df.drop_duplicates(subset=["id_item"])
 
-    dados = pd.DataFrame({
-        "ano": list(dados_ano.keys()),
-        "valor_mpe": list(dados_ano.values())
-    })
-
-    dados = dados.sort_values("ano")
-
-    fig = px.line(
-        dados,
-        x="ano",
-        y="valor_mpe",
-        markers=True,
-        title="Evolução do valor vencido por MPEs",
-        labels={
-            "ano": "Ano",
-            "valor_mpe": "Valor vencido por MPEs (R$)"
-        }
+    df["data_licitacao"] = pd.to_datetime(
+        df["data_licitacao"],
+        errors="coerce"
     )
 
-    return fig
+    df["ano"] = df["data_licitacao"].dt.year
 
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
 
-# ============================================================
-# 9. EVOLUÇÃO DOS SHARES DE MPE
-# ============================================================
+    df = df[df["classificacao_mpe"] == "MPE"]
 
-def grafico_evolucao_shares_mpe(
-    df,
-    municipio_codigo=None
-):
-    """
-    Usa o KPI oficial share_por_ano().
-
-    Indicadores:
-        - Share financeiro MPE
-        - Share de empresas MPE
-        - Share de itens MPE
-    """
-
-    dados_ano = share_por_ano(
-        df,
-        municipio_codigo
-    )
-
-    if not dados_ano:
-        return px.line(
-            title="Evolução dos indicadores de MPEs — sem dados"
-        )
-
-    linhas = []
-
-    for ano, dados in dados_ano.items():
-
-        linhas.append({
-            "ano": ano,
-            "Share financeiro MPE": dados[
-                "share_financeiro_mpe"
-            ],
-            "Share de empresas MPE": dados[
-                "share_empresas_mpe"
-            ],
-            "Share de itens MPE": dados[
-                "share_itens_mpe"
-            ]
+    resultado = (
+        df.groupby("ano", as_index=False)["valor_vencedor"]
+        .sum()
+        .rename(columns={
+            "valor_vencedor": "valor"
         })
-
-    dados = pd.DataFrame(linhas).sort_values("ano")
-
-    dados_long = dados.melt(
-        id_vars="ano",
-        var_name="indicador",
-        value_name="percentual"
     )
 
     fig = px.line(
-        dados_long,
+        resultado,
         x="ano",
-        y="percentual",
-        color="indicador",
-        markers=True,
-        title="Evolução dos indicadores de participação das MPEs",
-        labels={
-            "ano": "Ano",
-            "percentual": "Participação (%)",
-            "indicador": "Indicador"
-        }
-    )
-
-    return fig
-
-
-# ============================================================
-# 10. CRESCIMENTO ANUAL DOS SHARES
-# ============================================================
-
-def grafico_crescimento_mpe(
-    df,
-    municipio_codigo=None
-):
-    """
-    Usa exclusivamente o KPI crescimento_mpe().
-    """
-
-    dados_crescimento = crescimento_mpe(
-        df,
-        municipio_codigo
-    )
-
-    if not dados_crescimento:
-        return px.bar(
-            title=(
-                "Crescimento anual dos indicadores "
-                "de MPEs — dados insuficientes"
-            )
-        )
-
-    linhas = []
-
-    for ano, dados in dados_crescimento.items():
-
-        linhas.append({
-            "ano": ano,
-            "Share financeiro": dados[
-                "crescimento_share_financeiro"
-            ],
-            "Share de empresas": dados[
-                "crescimento_share_empresas"
-            ],
-            "Share de itens": dados[
-                "crescimento_share_itens"
-            ]
-        })
-
-    dados = pd.DataFrame(linhas).sort_values("ano")
-
-    dados_long = dados.melt(
-        id_vars="ano",
-        var_name="indicador",
-        value_name="crescimento"
-    )
-
-    fig = px.bar(
-        dados_long,
-        x="ano",
-        y="crescimento",
-        color="indicador",
-        barmode="group",
-        title="Variação anual dos indicadores de MPEs",
-        labels={
-            "ano": "Ano",
-            "crescimento": "Variação (%)",
-            "indicador": "Indicador"
-        }
-    )
-
-    return fig
-
-
-# ============================================================
-# 11. TESTE T DE WELCH
-# ============================================================
-
-def grafico_teste_t_welch_mpe(
-    df,
-    municipio_codigo=None
-):
-    """
-    Apresenta o resultado do teste estatístico de Welch.
-
-    O cálculo estatístico pertence ao kpis.py.
-    Aqui apenas transformamos o resultado em uma figura.
-    """
-
-    resultado = teste_t_welch_mpe(
-        df,
-        municipio_codigo
-    )
-
-    if not resultado:
-        return px.bar(
-            title="Teste t de Welch — sem dados disponíveis"
-        )
-
-    dados = pd.DataFrame({
-        "indicador": [
-            "Estatística t",
-            "p-valor"
-        ],
-        "valor": [
-            resultado.get("estatistica_t"),
-            resultado.get("p_valor")
-        ]
-    })
-
-    dados = dados.dropna()
-
-    if dados.empty:
-        return px.bar(
-            title="Teste t de Welch — resultado não disponível"
-        )
-
-    fig = px.bar(
-        dados,
-        x="indicador",
         y="valor",
-        title="Resultado do teste t de Welch — MPEs",
+        markers=True,
+        title="Valor contratado por MPEs ao longo dos anos",
         labels={
-            "indicador": "Indicador",
-            "valor": "Valor"
-        },
-        text="valor"
+            "ano": "Ano",
+            "valor": "Valor contratado (R$)"
+        }
     )
 
     return fig
 
 
 # ============================================================
-# 12. GERAR TODOS OS GRÁFICOS
+# 9. EVOLUÇÃO DA PARTICIPAÇÃO FINANCEIRA DAS MPEs
 # ============================================================
 
-def gerar_graficos(
-    df,
-    municipio_codigo=None,
-    ano_inicio=None,
-    ano_fim=None
+def grafico_evolucao_shares_mpe(itens, empresas):
+
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "classificacao_mpe"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
+
+    df = df.drop_duplicates(subset=["id_item"])
+
+    df["data_licitacao"] = pd.to_datetime(
+        df["data_licitacao"],
+        errors="coerce"
+    )
+
+    df["ano"] = df["data_licitacao"].dt.year
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    total_ano = (
+        df.groupby("ano")["valor_vencedor"]
+        .sum()
+    )
+
+    mpe_ano = (
+        df[df["classificacao_mpe"] == "MPE"]
+        .groupby("ano")["valor_vencedor"]
+        .sum()
+    )
+
+    resultado = pd.DataFrame({
+        "valor_total": total_ano,
+        "valor_mpe": mpe_ano
+    }).fillna(0).reset_index()
+
+    resultado["percentual_mpe"] = (
+        resultado["valor_mpe"] /
+        resultado["valor_total"] *
+        100
+    )
+
+    fig = px.line(
+        resultado,
+        x="ano",
+        y="percentual_mpe",
+        markers=True,
+        title="Participação financeira das MPEs ao longo dos anos",
+        labels={
+            "ano": "Ano",
+            "percentual_mpe": "Participação das MPEs (%)"
+        }
+    )
+
+    return fig
+
+
+# ============================================================
+# 10. EVOLUÇÃO DA PARTICIPAÇÃO DAS EMPRESAS MPE
+# ============================================================
+
+def grafico_evolucao_participacao_empresas_mpe(itens, empresas):
+
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "classificacao_mpe"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
+
+    df["data_licitacao"] = pd.to_datetime(
+        df["data_licitacao"],
+        errors="coerce"
+    )
+
+    df["ano"] = df["data_licitacao"].dt.year
+
+    empresas_ano = (
+        df.groupby("ano")["cnpj_vencedor"]
+        .nunique()
+        .rename("total_empresas")
+    )
+
+    empresas_mpe = (
+        df[df["classificacao_mpe"] == "MPE"]
+        .groupby("ano")["cnpj_vencedor"]
+        .nunique()
+        .rename("empresas_mpe")
+    )
+
+    resultado = pd.concat(
+        [
+            empresas_ano,
+            empresas_mpe
+        ],
+        axis=1
+    ).fillna(0)
+
+    resultado["percentual_mpe"] = (
+        resultado["empresas_mpe"] /
+        resultado["total_empresas"] *
+        100
+    )
+
+    resultado = resultado.reset_index()
+
+    fig = px.line(
+        resultado,
+        x="ano",
+        y="percentual_mpe",
+        markers=True,
+        title="Participação das MPEs entre as empresas vencedoras",
+        labels={
+            "ano": "Ano",
+            "percentual_mpe": "Participação (%)"
+        }
+    )
+
+    return fig
+
+
+# ============================================================
+# 11. CRESCIMENTO DO VALOR CONTRATADO COM MPEs
+# ============================================================
+
+def grafico_crescimento_mpe(itens, empresas):
+
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "classificacao_mpe"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
+
+    df = df.drop_duplicates(subset=["id_item"])
+
+    df["data_licitacao"] = pd.to_datetime(
+        df["data_licitacao"],
+        errors="coerce"
+    )
+
+    df["ano"] = df["data_licitacao"].dt.year
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    df = df[df["classificacao_mpe"] == "MPE"]
+
+    resultado = (
+        df.groupby("ano", as_index=False)["valor_vencedor"]
+        .sum()
+        .rename(columns={
+            "valor_vencedor": "valor"
+        })
+    )
+
+    resultado["crescimento_percentual"] = (
+        resultado["valor"].pct_change() * 100
+    )
+
+    fig = px.line(
+        resultado,
+        x="ano",
+        y="crescimento_percentual",
+        markers=True,
+        title="Crescimento anual do valor contratado com MPEs",
+        labels={
+            "ano": "Ano",
+            "crescimento_percentual": "Crescimento (%)"
+        }
+    )
+
+    return fig
+
+
+# ============================================================
+# 12. VALOR POR ORIGEM GEOGRÁFICA
+# ============================================================
+
+def grafico_valor_por_origem_geografica(
+    itens,
+    empresas,
+    municipios
 ):
-    """
-    Gera todas as figuras do projeto.
 
-    A função não calcula KPIs.
-    Ela somente chama:
-        - análise oficial
-        - KPIs oficiais
-        - funções de visualização
-    """
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "municipio",
+            "uf"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
 
-    return {
+    df = df.merge(
+        municipios[[
+            "codigo_municipio",
+            "nome_municipio"
+        ]],
+        on="codigo_municipio",
+        how="left"
+    )
 
-        "valor_por_porte":
-            grafico_valor_por_porte(
-                df,
-                municipio_codigo,
-                ano_inicio,
-                ano_fim
-            ),
+    df = df.drop_duplicates(subset=["id_item"])
 
-        "percentual_valor_por_porte":
-            grafico_percentual_valor_por_porte(
-                df,
-                municipio_codigo,
-                ano_inicio,
-                ano_fim
-            ),
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
 
-        "valor_mpe_vs_demais":
-            grafico_valor_mpe_vs_demais(
-                df,
-                municipio_codigo,
-                ano_inicio,
-                ano_fim
-            ),
+    df["municipio_empresa"] = (
+        df["municipio"]
+        .fillna("")
+        .astype(str)
+        .str.upper()
+        .str.strip()
+    )
 
-        "empresas_por_porte":
-            grafico_empresas_por_porte(
-                df,
-                municipio_codigo,
-                ano_inicio,
-                ano_fim
-            ),
+    df["municipio_contratante"] = (
+        df["nome_municipio"]
+        .fillna("")
+        .astype(str)
+        .str.upper()
+        .str.strip()
+    )
 
-        "percentual_empresas_por_porte":
-            grafico_percentual_empresas_por_porte(
-                df,
-                municipio_codigo,
-                ano_inicio,
-                ano_fim
-            ),
+    df["uf"] = (
+        df["uf"]
+        .fillna("")
+        .astype(str)
+        .str.upper()
+        .str.strip()
+    )
 
-        "me_vs_epp":
-            grafico_me_vs_epp(
-                df,
-                municipio_codigo,
-                ano_inicio,
-                ano_fim
-            ),
+    df["origem"] = "Fora do Ceará"
 
-        "valor_medio_por_empresa":
-            grafico_valor_medio_por_empresa(
-                df,
-                municipio_codigo,
-                ano_inicio,
-                ano_fim
-            ),
+    df.loc[
+        df["uf"] == "CE",
+        "origem"
+    ] = "Outro município do Ceará"
 
-        "valor_mpe_por_ano":
-            grafico_valor_mpe_por_ano(
-                df,
-                municipio_codigo
-            ),
+    df.loc[
+        (
+            df["uf"] == "CE"
+        )
+        &
+        (
+            df["municipio_empresa"] ==
+            df["municipio_contratante"]
+        ),
+        "origem"
+    ] = "Próprio município"
 
-        "evolucao_shares_mpe":
-            grafico_evolucao_shares_mpe(
-                df,
-                municipio_codigo
-            ),
+    resultado = (
+        df.groupby("origem", as_index=False)["valor_vencedor"]
+        .sum()
+        .rename(columns={
+            "valor_vencedor": "valor"
+        })
+    )
 
-        "crescimento_mpe":
-            grafico_crescimento_mpe(
-                df,
-                municipio_codigo
-            ),
+    fig = px.bar(
+        resultado,
+        x="origem",
+        y="valor",
+        title="Valor contratado por origem geográfica da empresa",
+        labels={
+            "origem": "Origem da empresa",
+            "valor": "Valor contratado (R$)"
+        },
+        text_auto=".2s"
+    )
 
-        "teste_t_welch_mpe":
-            grafico_teste_t_welch_mpe(
-                df,
-                municipio_codigo
-            ),
-    }
+    return fig
 
 
 # ============================================================
-# CONTRATO PARA A API
+# 13. PERCENTUAL POR ORIGEM GEOGRÁFICA
 # ============================================================
 
-def figura_para_json(fig):
-    """
-    Converte uma figura Plotly para o formato
-    que pode ser enviado pela API.
+def grafico_percentual_por_origem_geografica(
+    itens,
+    empresas,
+    municipios
+):
 
-    Retorno:
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "municipio",
+            "uf"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
 
-    {
-        "data": [...],
-        "layout": {...}
-    }
-    """
+    df = df.merge(
+        municipios[[
+            "codigo_municipio",
+            "nome_municipio"
+        ]],
+        on="codigo_municipio",
+        how="left"
+    )
 
-    return fig.to_dict()
+    df = df.drop_duplicates(subset=["id_item"])
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    df["municipio_empresa"] = (
+        df["municipio"]
+        .fillna("")
+        .astype(str)
+        .str.upper()
+        .str.strip()
+    )
+
+    df["municipio_contratante"] = (
+        df["nome_municipio"]
+        .fillna("")
+        .astype(str)
+        .str.upper()
+        .str.strip()
+    )
+
+    df["uf"] = (
+        df["uf"]
+        .fillna("")
+        .astype(str)
+        .str.upper()
+        .str.strip()
+    )
+
+    df["origem"] = "Fora do Ceará"
+
+    df.loc[
+        df["uf"] == "CE",
+        "origem"
+    ] = "Outro município do Ceará"
+
+    df.loc[
+        (
+            df["uf"] == "CE"
+        )
+        &
+        (
+            df["municipio_empresa"] ==
+            df["municipio_contratante"]
+        ),
+        "origem"
+    ] = "Próprio município"
+
+    resultado = (
+        df.groupby("origem", as_index=False)["valor_vencedor"]
+        .sum()
+    )
+
+    fig = px.pie(
+        resultado,
+        names="origem",
+        values="valor_vencedor",
+        title="Distribuição do valor contratado por origem geográfica"
+    )
+
+    return fig
+
+
+# ============================================================
+# 14. VALOR DAS DOTAÇÕES POR NATUREZA DA DESPESA
+# ============================================================
+
+def grafico_valor_por_natureza(dotacoes):
+
+    df = dotacoes.copy()
+
+    df["valor_dotacao"] = pd.to_numeric(
+        df["valor_dotacao"],
+        errors="coerce"
+    ).fillna(0)
+
+    resultado = (
+        df.groupby(
+            "categoria_despesa",
+            as_index=False
+        )["valor_dotacao"]
+        .sum()
+        .rename(columns={
+            "valor_dotacao": "valor"
+        })
+        .sort_values(
+            "valor",
+            ascending=False
+        )
+    )
+
+    fig = px.bar(
+        resultado,
+        x="categoria_despesa",
+        y="valor",
+        title="Valor das dotações por natureza da despesa",
+        labels={
+            "categoria_despesa": "Natureza da despesa",
+            "valor": "Valor da dotação (R$)"
+        },
+        text_auto=".2s"
+    )
+
+    return fig
+
+
+# ============================================================
+# 15. PERCENTUAL DAS DOTAÇÕES POR NATUREZA
+# ============================================================
+
+def grafico_percentual_por_natureza(dotacoes):
+
+    df = dotacoes.copy()
+
+    df["valor_dotacao"] = pd.to_numeric(
+        df["valor_dotacao"],
+        errors="coerce"
+    ).fillna(0)
+
+    resultado = (
+        df.groupby(
+            "categoria_despesa",
+            as_index=False
+        )["valor_dotacao"]
+        .sum()
+    )
+
+    fig = px.pie(
+        resultado,
+        names="categoria_despesa",
+        values="valor_dotacao",
+        title="Distribuição das dotações por natureza da despesa"
+    )
+
+    return fig
+
+
+# ============================================================
+# 16. VALOR DE MPEs POR NATUREZA
+# ============================================================
+
+def grafico_valor_mpe_por_natureza(
+    itens,
+    empresas
+):
+
+    df = itens.merge(
+        empresas[[
+            "cnpj",
+            "classificacao_mpe"
+        ]],
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left"
+    )
+
+    df = df.drop_duplicates(subset=["id_item"])
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    df = df[
+        df["classificacao_mpe"] == "MPE"
+    ]
+
+    # Este gráfico só pode ser feito corretamente
+    # se o item possuir uma natureza de despesa
+    # diretamente relacionada.
+    if "categoria_despesa" not in df.columns:
+        return None
+
+    resultado = (
+        df.groupby(
+            "categoria_despesa",
+            as_index=False
+        )["valor_vencedor"]
+        .sum()
+        .rename(columns={
+            "valor_vencedor": "valor"
+        })
+    )
+
+    fig = px.bar(
+        resultado,
+        x="categoria_despesa",
+        y="valor",
+        title="Valor contratado com MPEs por natureza da despesa",
+        labels={
+            "categoria_despesa": "Natureza da despesa",
+            "valor": "Valor contratado (R$)"
+        },
+        text_auto=".2s"
+    )
+
+    return fig
