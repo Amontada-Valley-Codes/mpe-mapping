@@ -1,14 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from teste import dashboard_router_teste
 from database.db import Base, engine
-from models.model import Empresa, ItemLicitacao, Dotacao  # garante que sejam registrados no Base.metadata
+from models.model import Empresa, ItemLicitacao, Dotacao
+from routers.analise import router as analise_router
+from routers.kpis import router as kpis_router
+from routers.graficos import router as graficos_router
 
+
+# Garante que os modelos sejam registrados no banco
 Base.metadata.create_all(bind=engine)
 
-
-# uvicorn main:app --reload
 
 app = FastAPI(
     title="Projeto MPE Mapping",
@@ -23,8 +25,6 @@ app = FastAPI(
 
 origins = [
     "http://localhost:3000",
-    # Depois adicione aqui a URL da Vercel:
-    # "https://seu-projeto.vercel.app",
 ]
 
 app.add_middleware(
@@ -45,4 +45,11 @@ def home():
     return {"mensagem": "Olá, FastAPI!"}
 
 
-app.include_router(dashboard_router_teste)
+# Rotas relacionadas à análise
+app.include_router(analise_router)
+
+# Rotas relacionadas aos KPIs
+app.include_router(kpis_router)
+
+# Rotas relacionadas aos gráficos
+app.include_router(graficos_router)

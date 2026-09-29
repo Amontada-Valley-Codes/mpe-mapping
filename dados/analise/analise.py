@@ -153,18 +153,25 @@ def analisar_me_epp(
     # 9. CLASSIFICAR EMPRESAS
     # ============================================================
 
+    # A etapa de limpeza do projeto já padroniza
+    # os portes como ME, EPP e DEMAIS.
+    #
+    # Também mantemos MICROEMPRESA e PEQUENO PORTE
+    # como alternativas para preservar compatibilidade
+    # com dados antigos.
+
     micro_empresas = empresas[
-        empresas["porte"].str.contains(
+        empresas["porte"].isin([
+            "ME",
             "MICROEMPRESA",
-            na=False
-        )
+        ])
     ]
 
     pequenas_empresas = empresas[
-        empresas["porte"].str.contains(
+        empresas["porte"].isin([
+            "EPP",
             "PEQUENO PORTE",
-            na=False
-        )
+        ])
     ]
 
     qtd_me = len(micro_empresas)
@@ -205,17 +212,17 @@ def analisar_me_epp(
     ].sum()
 
     valor_me = df_filtrado[
-        df_filtrado["porte"].str.contains(
+        df_filtrado["porte"].isin([
+            "ME",
             "MICROEMPRESA",
-            na=False
-        )
+        ])
     ]["valor_vencedor"].sum()
 
     valor_epp = df_filtrado[
-        df_filtrado["porte"].str.contains(
+        df_filtrado["porte"].isin([
+            "EPP",
             "PEQUENO PORTE",
-            na=False
-        )
+        ])
     ]["valor_vencedor"].sum()
 
     valor_me_epp = valor_me + valor_epp
