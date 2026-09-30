@@ -11,3 +11,15 @@ class GraficoPorteResponse(BaseModel):
     municipio_codigo: str
     ano: int
     dados: list[GraficoPorteItem]
+
+
+class GraficoValorItem(BaseModel):
+    categoria: str
+    valor: float
+    percentual: float
+
+
+class GraficoValorResponse(BaseModel):
+    municipio_codigo: str
+    ano: int
+    dados: list[GraficoValorItem]
