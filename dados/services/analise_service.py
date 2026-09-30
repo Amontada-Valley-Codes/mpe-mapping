@@ -8,7 +8,13 @@ from database.get_db import get_itens_com_empresa
 
 def obter_analise(municipio_codigo: str, ano: int):
     # Busca os itens de licitação junto com os dados das empresas
-    df = get_itens_com_empresa()
+    try:
+        df = get_itens_com_empresa()
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Erro ao consultar o banco de dados.",
+        )
 
     # Adapta os nomes das colunas do banco
     df = df.rename(
@@ -30,7 +36,7 @@ def obter_analise(municipio_codigo: str, ano: int):
     # Converte a data para identificar o ano dos registros
     df["data_licitacao"] = pd.to_datetime(
         df["data_licitacao"],
-        errors="coerce"
+        errors="coerce",
     )
 
     # Verifica se existem registros para o município e ano

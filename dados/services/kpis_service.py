@@ -18,7 +18,13 @@ def obter_kpis(
     """
 
     # Busca os itens junto com os dados das empresas
-    df = get_itens_com_empresa()
+    try:
+        df = get_itens_com_empresa()
+    except Exception:
+        raise HTTPException(
+            status_code=500,
+            detail="Erro ao consultar o banco de dados.",
+        )
 
     # Adapta os nomes das colunas do banco
     # para os nomes utilizados pela análise
@@ -41,7 +47,7 @@ def obter_kpis(
     # Converte a data para identificar o ano dos registros
     df["data_licitacao"] = pd.to_datetime(
         df["data_licitacao"],
-        errors="coerce"
+        errors="coerce",
     )
 
     # Verifica se existem registros para o município e ano
@@ -66,9 +72,7 @@ def obter_kpis(
     return {
         "municipio_codigo": municipio_codigo,
         "ano": ano,
-
         "valor_total_empenhado": analise["valor_total"],
-
         "participacao_mpe": analise["percentual_valor_me_epp"],
         "participacao_me": analise["percentual_valor_me"],
         "participacao_epp": analise["percentual_valor_epp"],
