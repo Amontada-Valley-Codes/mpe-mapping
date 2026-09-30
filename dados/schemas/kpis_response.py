@@ -1,5 +1,3 @@
-from typing import Optional
-
 from pydantic import BaseModel
 
 
@@ -7,7 +5,7 @@ class KpisResponse(BaseModel):
     municipio_codigo: str
     ano: int
 
-    valor_total_empenhado: Optional[float] = None
+    valor_total_empenhado: float
 
     participacao_mpe: float
     participacao_me: float
