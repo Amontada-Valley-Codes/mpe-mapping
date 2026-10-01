@@ -1,5 +1,5 @@
-import { EmpresaLayout } from "@/components/empresa/empresa-layout";
-import { EmpresaPerfilContent } from "@/components/empresa/empresa-perfil-content";
+import { EmpresaLayout } from "@/components/layout/empresa-layout";
+import { EmpresaPerfilContent } from "@/features/account/components/empresa-perfil-content";
 
 export default function EmpresaPerfilPage() {
   return (

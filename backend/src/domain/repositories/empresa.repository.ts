@@ -1,0 +1,51 @@
+import { EstadoAcesso, StatusCadastro } from "../enums";
+import type { EmpresaEntity } from "../entities/empresa.entity";
+
+export type CriarEmpresaInput = {
+  usuarioId: string;
+
+  cnpj: string;
+
+  razaoSocial: string;
+  nomeFantasia?: string | null;
+  situacaoCadastral?: string | null;
+
+  cep?: string | null;
+  logradouro?: string | null;
+  numero?: string | null;
+  complemento?: string | null;
+  bairro?: string | null;
+  municipio?: string | null;
+  codigoMunicipio?: string | null;
+  uf?: string | null;
+
+  latitude?: number | null;
+  longitude?: number | null;
+};
+
+export interface EmpresaRepository {
+  buscarPorId(id: string): Promise<EmpresaEntity | null>;
+
+  buscarPorCnpj(cnpj: string): Promise<EmpresaEntity | null>;
+
+  buscarPorUsuarioId(usuarioId: string): Promise<EmpresaEntity | null>;
+
+  listar(estadoAcesso?: EstadoAcesso): Promise<EmpresaEntity[]>;
+
+  criar(input: CriarEmpresaInput): Promise<EmpresaEntity>;
+
+  atualizarStatus(
+    id: string,
+    status: StatusCadastro,
+  ): Promise<EmpresaEntity>;
+
+  atualizarEstadoAcesso(
+    id: string,
+    estadoAcesso: EstadoAcesso,
+  ): Promise<EmpresaEntity>;
+
+  atualizarLimiteDiario(
+    id: string,
+    limiteDiario: number,
+  ): Promise<EmpresaEntity>;
+}

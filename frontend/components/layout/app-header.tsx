@@ -1,5 +1,7 @@
 "use client";
 
+import { LogoutButton } from "@/components/layout/logout-button";
+import { NotificationButton } from "@/components/layout/notification-button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
@@ -19,7 +21,11 @@ export function AppHeader({ titulo }: AppHeaderProps) {
         <h1 className="text-lg font-semibold">{titulo}</h1>
       </div>
 
-      <ThemeToggle />
+      <div className="flex items-center gap-1">
+        <ThemeToggle />
+        <NotificationButton />
+        <LogoutButton />
+      </div>
     </header>
   );
 }
