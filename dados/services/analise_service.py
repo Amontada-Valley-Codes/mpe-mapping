@@ -1,65 +1,149 @@
-import pandas as pd
-
 from fastapi import HTTPException
 
-from analise.analise import analisar_me_epp
-from database.get_db import get_itens_com_empresa
+from analise.analise import (
+    preparar_dados,
+    aplicar_filtros,
+    analisar_me_epp,
+)
+
+from database.get_db import (
+    get_itens_licitacao,
+    get_dotacoes,
+    get_empresas,
+)
 
 
-def obter_analise(municipio_codigo: str, ano: int):
-    # Busca os itens de licitação junto com os dados das empresas
+def obter_analise(
+    municipio_codigo: str,
+    ano: int,
+):
+    """
+    Obtém a análise financeira de MPE, ME, EPP
+    e demais empresas para um município e ano.
+
+    O filtro oficial utilizado é:
+        municipio_codigo + ano
+
+    A lógica dos cálculos permanece no módulo
+    analise.analise.
+    """
+
+    # ========================================================
+    # 1. BUSCA OS DADOS DO BANCO
+    # ========================================================
+
     try:
-        df = get_itens_com_empresa()
+        itens = get_itens_licitacao()
+        dotacoes = get_dotacoes()
+        empresas = get_empresas()
+
     except Exception:
         raise HTTPException(
             status_code=500,
             detail="Erro ao consultar o banco de dados.",
         )
 
-    # Adapta os nomes das colunas do banco
-    df = df.rename(
-        columns={
-            "codigo_municipio": "municipio_codigo",
-            "porte_empresa": "porte",
-        }
+    # ========================================================
+    # 2. PREPARA E CRUZA OS DADOS
+    # ========================================================
+
+    try:
+        dados, dotacoes_preparadas = preparar_dados(
+            itens,
+            dotacoes,
+            empresas,
+        )
+
+    except Exception as erro:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Erro ao preparar os dados: {erro}",
+        )
+
+    # ========================================================
+    # 3. VERIFICA SE O MUNICÍPIO EXISTE
+    # ========================================================
+
+    municipios = (
+        dados["codigo_municipio"]
+        .astype(str)
+        .str.strip()
     )
 
-    # Verifica se o município existe nos dados
-    municipios = df["municipio_codigo"].astype(str)
-
     if str(municipio_codigo) not in municipios.values:
+
         raise HTTPException(
             status_code=404,
             detail="Município não encontrado.",
         )
 
-    # Converte a data para identificar o ano dos registros
-    df["data_licitacao"] = pd.to_datetime(
-        df["data_licitacao"],
-        errors="coerce",
+    # ========================================================
+    # 4. FILTRA MUNICÍPIO + ANO
+    # ========================================================
+
+    data_inicio = f"{ano}-01-01"
+    data_fim = f"{ano}-12-31"
+
+    dados_filtrados = aplicar_filtros(
+        dados,
+        municipio=municipio_codigo,
+        data_inicio=data_inicio,
+        data_fim=data_fim,
     )
 
-    # Verifica se existem registros para o município e ano
-    registros_ano = df[
-        (df["municipio_codigo"].astype(str) == str(municipio_codigo))
-        & (df["data_licitacao"].dt.year == ano)
-    ]
+    # ========================================================
+    # 5. VERIFICA SE EXISTEM DADOS PARA O RECORTE
+    # ========================================================
 
-    if registros_ano.empty:
+    if dados_filtrados.empty:
+
         raise HTTPException(
             status_code=404,
-            detail="Não existem dados para o município e ano informados.",
+            detail=(
+                "Não existem dados para o município "
+                "e ano informados."
+            ),
         )
 
-    # Executa a análise utilizando o município e o ano informados
+    # ========================================================
+    # 6. CALCULA MPE, ME, EPP E OUTROS
+    # ========================================================
+    #
+    # A regra de cálculo permanece na função
+    # analisar_me_epp().
+    #
+    # Não fazemos os cálculos novamente aqui.
+    # ========================================================
+
     resultado = analisar_me_epp(
-        df,
+        dados,
         municipio_codigo=municipio_codigo,
         ano_inicio=ano,
     )
 
-    # Adiciona os filtros utilizados na consulta
-    resultado["municipio_codigo"] = municipio_codigo
-    resultado["ano"] = ano
+    # ========================================================
+    # 7. MONTA A RESPOSTA DA API
+    # ========================================================
 
-    return resultado
+    return {
+        "municipio_codigo": str(municipio_codigo),
+        "ano": int(ano),
+
+        "valor_total": resultado["valor_total"],
+        "valor_mpe": resultado["valor_mpe"],
+        "valor_me": resultado["valor_me"],
+        "valor_epp": resultado["valor_epp"],
+        "valor_outros": resultado["valor_outros"],
+
+        "percentual_valor_mpe":
+            resultado["percentual_valor_mpe"],
+
+        "percentual_valor_me":
+            resultado["percentual_valor_me"],
+
+        "percentual_valor_epp":
+            resultado["percentual_valor_epp"],
+
+        "percentual_valor_demais":
+            resultado["percentual_valor_demais"],
+    }

@@ -89,6 +89,7 @@ def converter_valor(serie):
 
     # Se houver vírgula, considera-se que o formato é brasileiro.
     tem_virgula = texto.str.contains(",", na=False)
+
     texto.loc[tem_virgula] = (
         texto.loc[tem_virgula]
         .str.replace(".", "", regex=False)
@@ -99,11 +100,19 @@ def converter_valor(serie):
 
 
 def normalizar_classificacao(coluna):
-    texto = coluna.astype("string").str.strip().str.upper()
+    """
+    Agrupa classificações de porte em MPE, OUTROS
+    ou NÃO INFORMADO.
+    """
+    texto = (
+        coluna.astype("string")
+        .str.strip()
+        .str.upper()
+    )
 
     resultado = texto.copy()
 
-    # Identifica classificações que indicam MPE
+    # Identifica classificações que indicam MPE.
     eh_mpe = texto.str.contains(
         r"\b(ME|EPP|MPE)\b",
         regex=True,
@@ -112,41 +121,15 @@ def normalizar_classificacao(coluna):
 
     resultado.loc[eh_mpe] = "MPE"
 
-    # Valores vazios ou nulos
-    resultado.loc[texto.isna() | (texto == "")] = "NÃO INFORMADO"
+    # Valores vazios ou nulos.
+    resultado.loc[
+        texto.isna() | (texto == "")
+    ] = "NÃO INFORMADO"
 
-    # Tudo que não foi identificado como MPE
+    # Tudo que não foi identificado como MPE.
     resultado.loc[
         ~eh_mpe & texto.notna() & (texto != "")
     ] = "OUTROS"
-
-    return resultado
-    """Agrupa classificações de porte em MPE, OUTROS ou NÃO INFORMADO."""
-    texto = (
-        serie.astype("string")
-        .str.strip()
-        .str.upper()
-    )
-
-    texto = texto.str.normalize("NFKD").str.encode(
-        "ascii", errors="ignore"
-    ).str.decode("utf-8")
-
-    texto = texto.fillna("")
-
-    resultado = texto.map(CLASSIFICACOES_MPE)
-
-    # Também trata valores que contenham a classificação de forma mais longa.
-    resultado = resultado.fillna(
-        np.where(
-            texto.str.contains(r"\b(ME|EPP|MPE)\b", regex=True),
-            "MPE",
-            "OUTROS"
-        )
-    )
-
-    resultado = pd.Series(resultado, index=serie.index)
-    resultado.loc[texto.eq("")] = "NÃO INFORMADO"
 
     return resultado
 
@@ -172,7 +155,10 @@ def normalizar_codigo_elemento(serie):
     resultado = codigo.copy()
 
     codigo_longo = codigo.str.len().ge(6)
-    resultado.loc[codigo_longo] = codigo.loc[codigo_longo].str.slice(-4, -2)
+
+    resultado.loc[codigo_longo] = (
+        codigo.loc[codigo_longo].str.slice(-4, -2)
+    )
 
     return resultado
 
@@ -185,25 +171,43 @@ def percentual(parte, total):
     return (parte / total) * 100
 
 
-def filtrar_por_periodo(df, coluna_data, data_inicio=None, data_fim=None):
+def filtrar_por_periodo(
+    df,
+    coluna_data,
+    data_inicio=None,
+    data_fim=None
+):
     """Filtra por intervalo de datas, incluindo as duas extremidades."""
     if data_inicio is None and data_fim is None:
         return df.copy()
 
     resultado = df.copy()
+
     resultado[coluna_data] = pd.to_datetime(
-        resultado[coluna_data], errors="coerce"
+        resultado[coluna_data],
+        errors="coerce"
     )
 
     if data_inicio is not None:
         inicio = pd.to_datetime(data_inicio)
-        resultado = resultado[resultado[coluna_data] >= inicio]
+
+        resultado = resultado[
+            resultado[coluna_data] >= inicio
+        ]
 
     if data_fim is not None:
         fim = pd.to_datetime(data_fim)
+
         # Inclui todo o dia informado como data final.
-        fim = fim + pd.Timedelta(days=1) - pd.Timedelta(microseconds=1)
-        resultado = resultado[resultado[coluna_data] <= fim]
+        fim = (
+            fim
+            + pd.Timedelta(days=1)
+            - pd.Timedelta(microseconds=1)
+        )
+
+        resultado = resultado[
+            resultado[coluna_data] <= fim
+        ]
 
     return resultado
 
@@ -213,6 +217,7 @@ def filtrar_por_periodo(df, coluna_data, data_inicio=None, data_fim=None):
 # ============================================================
 
 def preparar_dados(itens, dotacoes, empresas):
+
     exigir_colunas(
         itens,
         [
@@ -258,6 +263,7 @@ def preparar_dados(itens, dotacoes, empresas):
     itens["codigo_municipio"] = normalizar_chave(
         itens["codigo_municipio"]
     )
+
     dotacoes["codigo_municipio"] = normalizar_chave(
         dotacoes["codigo_municipio"]
     )
@@ -265,6 +271,7 @@ def preparar_dados(itens, dotacoes, empresas):
     itens["numero_licitacao"] = normalizar_chave(
         itens["numero_licitacao"]
     )
+
     dotacoes["numero_licitacao"] = normalizar_chave(
         dotacoes["numero_licitacao"]
     )
@@ -272,41 +279,63 @@ def preparar_dados(itens, dotacoes, empresas):
     itens["cnpj_vencedor"] = normalizar_chave(
         itens["cnpj_vencedor"]
     )
-    empresas["cnpj"] = normalizar_chave(empresas["cnpj"])
+
+    empresas["cnpj"] = normalizar_chave(
+        empresas["cnpj"]
+    )
 
     # Converte valores financeiros.
     itens["valor_vencedor"] = converter_valor(
         itens["valor_vencedor"]
     )
+
     dotacoes["valor_dotacao"] = converter_valor(
         dotacoes["valor_dotacao"]
     )
 
     # Data e dimensões de tempo.
     itens["data_licitacao"] = pd.to_datetime(
-        itens["data_licitacao"], errors="coerce"
+        itens["data_licitacao"],
+        errors="coerce"
     )
-    itens["ano"] = itens["data_licitacao"].dt.year.astype("Int64")
-    itens["mes"] = itens["data_licitacao"].dt.to_period("M").astype("string")
+
+    itens["ano"] = (
+        itens["data_licitacao"]
+        .dt.year
+        .astype("Int64")
+    )
+
+    itens["mes"] = (
+        itens["data_licitacao"]
+        .dt.to_period("M")
+        .astype("string")
+    )
 
     # Porte da empresa: usa classificacao_mpe como informação principal.
     empresas["tipo_empresa"] = normalizar_classificacao(
         empresas["classificacao_mpe"]
     )
 
-    # Evita multiplicação de itens causada por CNPJs repetidos na tabela empresas.
-    duplicados = empresas["cnpj"].duplicated(keep=False)
+    # Evita multiplicação de itens causada por CNPJs repetidos
+    # na tabela empresas.
+    duplicados = empresas["cnpj"].duplicated(
+        keep=False
+    )
 
     if duplicados.any():
         exemplos = (
-            empresas.loc[duplicados, "cnpj"]
+            empresas.loc[
+                duplicados,
+                "cnpj"
+            ]
             .dropna()
             .unique()[:10]
         )
+
         raise ValueError(
             "A tabela empresas possui CNPJs duplicados. "
-            "Resolva a duplicidade antes do merge para evitar inflar "
-            f"os valores. Exemplos: {list(exemplos)}"
+            "Resolva a duplicidade antes do merge para evitar "
+            f"inflar os valores. Exemplos: {list(exemplos)}"
         )
 
     colunas_empresa = [
@@ -320,9 +349,12 @@ def preparar_dados(itens, dotacoes, empresas):
         "tipo_empresa",
     ]
 
-    # Se alguma coluna opcional não existir, não tenta selecioná-la.
+    # Se alguma coluna opcional não existir,
+    # não tenta selecioná-la.
     colunas_empresa = [
-        col for col in colunas_empresa if col in empresas.columns
+        col
+        for col in colunas_empresa
+        if col in empresas.columns
     ]
 
     dados = itens.merge(
@@ -333,17 +365,21 @@ def preparar_dados(itens, dotacoes, empresas):
         validate="many_to_one"
     )
 
-    dados["tipo_empresa"] = dados["tipo_empresa"].fillna(
-        "NÃO INFORMADO"
+    dados["tipo_empresa"] = (
+        dados["tipo_empresa"]
+        .fillna("NÃO INFORMADO")
     )
 
     # Elemento normalizado para uso na análise de natureza.
-    dotacoes["elemento_normalizado"] = normalizar_codigo_elemento(
-        dotacoes["codigo_elemento_despesa"]
+    dotacoes["elemento_normalizado"] = (
+        normalizar_codigo_elemento(
+            dotacoes["codigo_elemento_despesa"]
+        )
     )
 
     dotacoes["descricao_natureza"] = (
-        dotacoes["elemento_normalizado"].map(NATUREZAS_PROJETO)
+        dotacoes["elemento_normalizado"]
+        .map(NATUREZAS_PROJETO)
     )
 
     return dados, dotacoes
@@ -353,17 +389,25 @@ def preparar_dados(itens, dotacoes, empresas):
 # 4. FILTROS DE MUNICÍPIO E PERÍODO
 # ============================================================
 
-def aplicar_filtros(dados, municipio=None, data_inicio=None, data_fim=None):
+def aplicar_filtros(
+    dados,
+    municipio=None,
+    data_inicio=None,
+    data_fim=None
+):
     """
     Filtra itens por código do município e data da licitação.
     O intervalo de datas inclui data_inicio e data_fim.
     """
+
     resultado = dados.copy()
 
     if municipio is not None:
         municipio = str(municipio).strip()
+
         resultado = resultado[
-            resultado["codigo_municipio"].astype("string") == municipio
+            resultado["codigo_municipio"]
+            .astype("string") == municipio
         ]
 
     resultado = filtrar_por_periodo(
@@ -385,12 +429,20 @@ def analisar_por_porte(dados):
     Retorna valor financeiro, quantidade de itens e participação
     para cada classificação de empresa.
     """
+
     resultado = (
-        dados.groupby("tipo_empresa", dropna=False)
+        dados
+        .groupby(
+            "tipo_empresa",
+            dropna=False
+        )
         .agg(
             valor_total=("valor_vencedor", "sum"),
             quantidade_itens=("valor_vencedor", "size"),
-            quantidade_licitacoes=("numero_licitacao", "nunique"),
+            quantidade_licitacoes=(
+                "numero_licitacao",
+                "nunique"
+            ),
         )
         .reset_index()
     )
@@ -400,19 +452,30 @@ def analisar_por_porte(dados):
 
     resultado["percentual_financeiro"] = (
         resultado["valor_total"].apply(
-            lambda valor: percentual(valor, total_financeiro)
+            lambda valor: percentual(
+                valor,
+                total_financeiro
+            )
         )
     )
 
     resultado["percentual_itens"] = (
         resultado["quantidade_itens"].apply(
-            lambda quantidade: percentual(quantidade, total_itens)
+            lambda quantidade: percentual(
+                quantidade,
+                total_itens
+            )
         )
     )
 
-    return resultado.sort_values(
-        "valor_total", ascending=False
-    ).reset_index(drop=True)
+    return (
+        resultado
+        .sort_values(
+            "valor_total",
+            ascending=False
+        )
+        .reset_index(drop=True)
+    )
 
 
 # ============================================================
@@ -423,15 +486,20 @@ def analisar_origem(dados):
     """
     Agrupa por município e UF da empresa vencedora.
     """
+
     resultado = (
-        dados.groupby(
+        dados
+        .groupby(
             ["municipio", "uf"],
             dropna=False
         )
         .agg(
             valor_total=("valor_vencedor", "sum"),
             quantidade_itens=("valor_vencedor", "size"),
-            quantidade_empresas=("cnpj_vencedor", "nunique"),
+            quantidade_empresas=(
+                "cnpj_vencedor",
+                "nunique"
+            ),
         )
         .reset_index()
     )
@@ -440,50 +508,71 @@ def analisar_origem(dados):
 
     resultado["percentual_financeiro"] = (
         resultado["valor_total"].apply(
-            lambda valor: percentual(valor, total)
+            lambda valor: percentual(
+                valor,
+                total
+            )
         )
     )
 
-    return resultado.sort_values(
-        "valor_total", ascending=False
-    ).reset_index(drop=True)
+    return (
+        resultado
+        .sort_values(
+            "valor_total",
+            ascending=False
+        )
+        .reset_index(drop=True)
+    )
 
 
 def analisar_origem_por_porte(dados):
     """
     Cruza origem geográfica da empresa com classificação de porte.
     """
+
     resultado = (
-        dados.groupby(
+        dados
+        .groupby(
             ["municipio", "uf", "tipo_empresa"],
             dropna=False
         )
         .agg(
             valor_total=("valor_vencedor", "sum"),
             quantidade_itens=("valor_vencedor", "size"),
-            quantidade_empresas=("cnpj_vencedor", "nunique"),
+            quantidade_empresas=(
+                "cnpj_vencedor",
+                "nunique"
+            ),
         )
         .reset_index()
     )
 
     resultado["total_origem"] = (
-        resultado.groupby(["municipio", "uf"])["valor_total"]
+        resultado
+        .groupby(
+            ["municipio", "uf"]
+        )["valor_total"]
         .transform("sum")
     )
 
     resultado["percentual_dentro_origem"] = (
         resultado.apply(
             lambda linha: percentual(
-                linha["valor_total"], linha["total_origem"]
+                linha["valor_total"],
+                linha["total_origem"]
             ),
             axis=1
         )
     )
 
-    return resultado.sort_values(
-        ["municipio", "uf", "valor_total"],
-        ascending=[True, True, False]
-    ).reset_index(drop=True)
+    return (
+        resultado
+        .sort_values(
+            ["municipio", "uf", "valor_total"],
+            ascending=[True, True, False]
+        )
+        .reset_index(drop=True)
+    )
 
 
 # ============================================================
@@ -491,12 +580,20 @@ def analisar_origem_por_porte(dados):
 # ============================================================
 
 def analisar_por_municipio(dados):
+
     resultado = (
-        dados.groupby("codigo_municipio", dropna=False)
+        dados
+        .groupby(
+            "codigo_municipio",
+            dropna=False
+        )
         .agg(
             valor_total=("valor_vencedor", "sum"),
             quantidade_itens=("valor_vencedor", "size"),
-            quantidade_licitacoes=("numero_licitacao", "nunique"),
+            quantidade_licitacoes=(
+                "numero_licitacao",
+                "nunique"
+            ),
         )
         .reset_index()
     )
@@ -505,23 +602,39 @@ def analisar_por_municipio(dados):
 
     resultado["percentual_financeiro"] = (
         resultado["valor_total"].apply(
-            lambda valor: percentual(valor, total)
+            lambda valor: percentual(
+                valor,
+                total
+            )
         )
     )
 
-    return resultado.sort_values(
-        "valor_total", ascending=False
-    ).reset_index(drop=True)
+    return (
+        resultado
+        .sort_values(
+            "valor_total",
+            ascending=False
+        )
+        .reset_index(drop=True)
+    )
 
 
 def analisar_mensal(dados):
+
     resultado = (
-        dados.dropna(subset=["mes"])
-        .groupby("mes", dropna=False)
+        dados
+        .dropna(subset=["mes"])
+        .groupby(
+            "mes",
+            dropna=False
+        )
         .agg(
             valor_total=("valor_vencedor", "sum"),
             quantidade_itens=("valor_vencedor", "size"),
-            quantidade_licitacoes=("numero_licitacao", "nunique"),
+            quantidade_licitacoes=(
+                "numero_licitacao",
+                "nunique"
+            ),
         )
         .reset_index()
         .sort_values("mes")
@@ -532,7 +645,10 @@ def analisar_mensal(dados):
 
     resultado["percentual_financeiro"] = (
         resultado["valor_total"].apply(
-            lambda valor: percentual(valor, total)
+            lambda valor: percentual(
+                valor,
+                total
+            )
         )
     )
 
@@ -540,13 +656,21 @@ def analisar_mensal(dados):
 
 
 def analisar_anual(dados):
+
     resultado = (
-        dados.dropna(subset=["ano"])
-        .groupby("ano", dropna=False)
+        dados
+        .dropna(subset=["ano"])
+        .groupby(
+            "ano",
+            dropna=False
+        )
         .agg(
             valor_total=("valor_vencedor", "sum"),
             quantidade_itens=("valor_vencedor", "size"),
-            quantidade_licitacoes=("numero_licitacao", "nunique"),
+            quantidade_licitacoes=(
+                "numero_licitacao",
+                "nunique"
+            ),
         )
         .reset_index()
         .sort_values("ano")
@@ -557,7 +681,10 @@ def analisar_anual(dados):
 
     resultado["percentual_financeiro"] = (
         resultado["valor_total"].apply(
-            lambda valor: percentual(valor, total)
+            lambda valor: percentual(
+                valor,
+                total
+            )
         )
     )
 
@@ -569,10 +696,14 @@ def analisar_mpe_anual(dados):
     Mede a participação MPE por ano tanto em valor financeiro
     quanto em quantidade de itens.
     """
-    base = dados[dados["tipo_empresa"].eq("MPE")].copy()
+
+    base = dados[
+        dados["tipo_empresa"].eq("MPE")
+    ].copy()
 
     mpe = (
-        base.dropna(subset=["ano"])
+        base
+        .dropna(subset=["ano"])
         .groupby("ano")
         .agg(
             valor_mpe=("valor_vencedor", "sum"),
@@ -581,7 +712,8 @@ def analisar_mpe_anual(dados):
     )
 
     total = (
-        dados.dropna(subset=["ano"])
+        dados
+        .dropna(subset=["ano"])
         .groupby("ano")
         .agg(
             valor_total=("valor_vencedor", "sum"),
@@ -589,44 +721,67 @@ def analisar_mpe_anual(dados):
         )
     )
 
-    resultado = total.join(mpe, how="left").fillna(0).reset_index()
-
-    resultado["percentual_financeiro_mpe"] = resultado.apply(
-        lambda linha: percentual(
-            linha["valor_mpe"], linha["valor_total"]
-        ),
-        axis=1
+    resultado = (
+        total
+        .join(mpe, how="left")
+        .fillna(0)
+        .reset_index()
     )
 
-    resultado["percentual_itens_mpe"] = resultado.apply(
-        lambda linha: percentual(
-            linha["itens_mpe"], linha["itens_total"]
-        ),
-        axis=1
+    resultado["percentual_financeiro_mpe"] = (
+        resultado.apply(
+            lambda linha: percentual(
+                linha["valor_mpe"],
+                linha["valor_total"]
+            ),
+            axis=1
+        )
+    )
+
+    resultado["percentual_itens_mpe"] = (
+        resultado.apply(
+            lambda linha: percentual(
+                linha["itens_mpe"],
+                linha["itens_total"]
+            ),
+            axis=1
+        )
     )
 
     resultado["variacao_pp_financeiro"] = (
-        resultado["percentual_financeiro_mpe"].diff()
+        resultado[
+            "percentual_financeiro_mpe"
+        ].diff()
     )
 
     resultado["variacao_pp_itens"] = (
-        resultado["percentual_itens_mpe"].diff()
+        resultado[
+            "percentual_itens_mpe"
+        ].diff()
     )
 
-    return resultado.sort_values("ano").reset_index(drop=True)
+    return (
+        resultado
+        .sort_values("ano")
+        .reset_index(drop=True)
+    )
 
 
 # ============================================================
 # 8. ANÁLISE DE NATUREZA DA DESPESA
 # ============================================================
 
-def analisar_naturezas(dados_filtrados, dotacoes):
+def analisar_naturezas(
+    dados_filtrados,
+    dotacoes
+):
     """
     Restringe dotações às licitações presentes no recorte filtrado
     de itens, depois agrupa pelos elementos definidos no projeto.
 
     Atenção: o valor retornado é valor_dotacao, não valor empenhado.
     """
+
     if dados_filtrados.empty:
         return pd.DataFrame(
             columns=[
@@ -640,48 +795,80 @@ def analisar_naturezas(dados_filtrados, dotacoes):
     # Pares município + licitação do recorte selecionado.
     licitacoes_selecionadas = (
         dados_filtrados[
-            ["codigo_municipio", "numero_licitacao"]
+            [
+                "codigo_municipio",
+                "numero_licitacao"
+            ]
         ]
         .drop_duplicates()
     )
 
     dotacoes_filtradas = dotacoes.merge(
         licitacoes_selecionadas,
-        on=["codigo_municipio", "numero_licitacao"],
+        on=[
+            "codigo_municipio",
+            "numero_licitacao"
+        ],
         how="inner"
     )
 
     # Mantém apenas naturezas definidas para este projeto.
-    dotacoes_projeto = dotacoes_filtradas[
-        dotacoes_filtradas["elemento_normalizado"].isin(
-            NATUREZAS_PROJETO.keys()
-        )
-    ].copy()
+    dotacoes_projeto = (
+        dotacoes_filtradas[
+            dotacoes_filtradas[
+                "elemento_normalizado"
+            ].isin(
+                NATUREZAS_PROJETO.keys()
+            )
+        ]
+        .copy()
+    )
 
     resultado = (
-        dotacoes_projeto.groupby(
-            ["elemento_normalizado", "descricao_natureza"],
+        dotacoes_projeto
+        .groupby(
+            [
+                "elemento_normalizado",
+                "descricao_natureza"
+            ],
             dropna=False
         )
         .agg(
             valor_total=("valor_dotacao", "sum"),
-            quantidade_dotacoes=("valor_dotacao", "size"),
-            quantidade_licitacoes=("numero_licitacao", "nunique"),
+            quantidade_dotacoes=(
+                "valor_dotacao",
+                "size"
+            ),
+            quantidade_licitacoes=(
+                "numero_licitacao",
+                "nunique"
+            ),
         )
         .reset_index()
         .rename(
             columns={
-                "elemento_normalizado": "codigo_natureza"
+                "elemento_normalizado":
+                    "codigo_natureza"
             }
         )
-        .sort_values("valor_total", ascending=False)
+        .sort_values(
+            "valor_total",
+            ascending=False
+        )
         .reset_index(drop=True)
     )
 
-    total_naturezas = resultado["valor_total"].sum()
+    total_naturezas = (
+        resultado["valor_total"].sum()
+    )
 
-    resultado["percentual_total"] = resultado["valor_total"].apply(
-        lambda valor: percentual(valor, total_naturezas)
+    resultado["percentual_total"] = (
+        resultado["valor_total"].apply(
+            lambda valor: percentual(
+                valor,
+                total_naturezas
+            )
+        )
     )
 
     return resultado
@@ -691,44 +878,261 @@ def analisar_naturezas(dados_filtrados, dotacoes):
 # 9. DIAGNÓSTICO DO RECORTE
 # ============================================================
 
-def gerar_diagnostico(dados, dados_filtrados, dotacoes):
+def gerar_diagnostico(
+    dados,
+    dados_filtrados,
+    dotacoes
+):
     """
     Registra quantos registros entraram no recorte e possíveis
     problemas de qualidade dos dados.
     """
+
     return pd.DataFrame(
         [
             {
-                "indicador": "itens na tabela original",
-                "valor": len(dados),
+                "indicador":
+                    "itens na tabela original",
+                "valor":
+                    len(dados),
             },
             {
-                "indicador": "itens após filtros",
-                "valor": len(dados_filtrados),
+                "indicador":
+                    "itens após filtros",
+                "valor":
+                    len(dados_filtrados),
             },
             {
-                "indicador": "itens sem valor_vencedor",
-                "valor": dados_filtrados["valor_vencedor"].isna().sum(),
+                "indicador":
+                    "itens sem valor_vencedor",
+                "valor":
+                    dados_filtrados[
+                        "valor_vencedor"
+                    ].isna().sum(),
             },
             {
-                "indicador": "itens sem data_licitacao",
-                "valor": dados_filtrados["data_licitacao"].isna().sum(),
+                "indicador":
+                    "itens sem data_licitacao",
+                "valor":
+                    dados_filtrados[
+                        "data_licitacao"
+                    ].isna().sum(),
             },
             {
-                "indicador": "itens sem classificação de empresa",
-                "valor": dados_filtrados["tipo_empresa"]
-                .eq("NÃO INFORMADO").sum(),
+                "indicador":
+                    "itens sem classificação de empresa",
+                "valor":
+                    dados_filtrados[
+                        "tipo_empresa"
+                    ]
+                    .eq("NÃO INFORMADO")
+                    .sum(),
             },
             {
-                "indicador": "dotações na tabela original",
-                "valor": len(dotacoes),
+                "indicador":
+                    "dotações na tabela original",
+                "valor":
+                    len(dotacoes),
             },
         ]
     )
 
 
 # ============================================================
-# 10. FUNÇÃO PRINCIPAL
+# 10. ANÁLISE DE MPE, ME E EPP
+# ============================================================
+
+def analisar_me_epp(
+    df,
+    municipio_codigo,
+    ano_inicio
+):
+    """
+    Calcula os indicadores financeiros de MPE, ME, EPP
+    e demais empresas para um município e ano específicos.
+
+    Retorna:
+        - valor_total
+        - valor_mpe
+        - valor_me
+        - valor_epp
+        - valor_outros
+        - percentuais de participação
+    """
+
+    # Faz uma cópia para não alterar o DataFrame original.
+    dados = df.copy()
+
+    # Colunas necessárias para a análise.
+    colunas_necessarias = [
+        "codigo_municipio",
+        "data_licitacao",
+        "valor_vencedor",
+        "classificacao_mpe",
+    ]
+
+    # Verifica se todas as colunas existem.
+    exigir_colunas(
+        dados,
+        colunas_necessarias,
+        "dados para análise de MPE"
+    )
+
+    # Normaliza o código do município.
+    dados["codigo_municipio"] = (
+        dados["codigo_municipio"]
+        .astype(str)
+        .str.strip()
+    )
+
+    # Converte a data da licitação.
+    dados["data_licitacao"] = pd.to_datetime(
+        dados["data_licitacao"],
+        errors="coerce"
+    )
+
+    # Converte o valor vencedor para número.
+    dados["valor_vencedor"] = pd.to_numeric(
+        dados["valor_vencedor"],
+        errors="coerce"
+    ).fillna(0)
+
+    # Seleciona somente o município e o ano solicitados.
+    dados = dados[
+        (
+            dados["codigo_municipio"]
+            == str(municipio_codigo)
+        )
+        &
+        (
+            dados["data_licitacao"].dt.year
+            == int(ano_inicio)
+        )
+    ].copy()
+
+    # Se não houver registros, devolve valores zerados.
+    if dados.empty:
+        return {
+            "valor_total": 0.0,
+            "valor_mpe": 0.0,
+            "valor_me": 0.0,
+            "valor_epp": 0.0,
+            "valor_outros": 0.0,
+            "percentual_valor_mpe": 0.0,
+            "percentual_valor_me": 0.0,
+            "percentual_valor_epp": 0.0,
+            "percentual_valor_demais": 0.0,
+        }
+
+    # Normaliza a classificação MPE.
+    dados["classificacao_mpe"] = (
+        normalizar_classificacao(
+            dados["classificacao_mpe"]
+        )
+    )
+
+    # Valor total do município no ano selecionado.
+    valor_total = (
+        dados["valor_vencedor"].sum()
+    )
+
+    # Valor destinado às MPEs.
+    valor_mpe = (
+        dados.loc[
+            dados["classificacao_mpe"] == "MPE",
+            "valor_vencedor"
+        ].sum()
+    )
+
+    # Valor das demais empresas.
+    valor_outros = (
+        valor_total - valor_mpe
+    )
+
+    # Inicialmente ME e EPP ficam zerados.
+    valor_me = 0.0
+    valor_epp = 0.0
+
+    # Se existir a coluna porte_empresa,
+    # calcula ME e EPP.
+    if "porte_empresa" in dados.columns:
+
+        dados["porte_empresa"] = (
+            dados["porte_empresa"]
+            .astype(str)
+            .str.strip()
+            .str.upper()
+        )
+
+        valor_me = (
+            dados.loc[
+                dados["porte_empresa"].isin(
+                    [
+                        "ME",
+                        "MICROEMPRESA"
+                    ]
+                ),
+                "valor_vencedor"
+            ].sum()
+        )
+
+        valor_epp = (
+            dados.loc[
+                dados["porte_empresa"].isin(
+                    [
+                        "EPP",
+                        "EMPRESA DE PEQUENO PORTE"
+                    ]
+                ),
+                "valor_vencedor"
+            ].sum()
+        )
+
+    # Calcula os percentuais em relação ao valor total.
+    if valor_total > 0:
+
+        percentual_valor_mpe = (
+            valor_mpe / valor_total
+        ) * 100
+
+        percentual_valor_me = (
+            valor_me / valor_total
+        ) * 100
+
+        percentual_valor_epp = (
+            valor_epp / valor_total
+        ) * 100
+
+        percentual_valor_demais = (
+            valor_outros / valor_total
+        ) * 100
+
+    else:
+
+        percentual_valor_mpe = 0.0
+        percentual_valor_me = 0.0
+        percentual_valor_epp = 0.0
+        percentual_valor_demais = 0.0
+
+    return {
+        "valor_total": float(valor_total),
+        "valor_mpe": float(valor_mpe),
+        "valor_me": float(valor_me),
+        "valor_epp": float(valor_epp),
+        "valor_outros": float(valor_outros),
+        "percentual_valor_mpe":
+            float(percentual_valor_mpe),
+        "percentual_valor_me":
+            float(percentual_valor_me),
+        "percentual_valor_epp":
+            float(percentual_valor_epp),
+        "percentual_valor_demais":
+            float(percentual_valor_demais),
+    }
+
+
+# ============================================================
+# 11. FUNÇÃO PRINCIPAL
 # ============================================================
 
 def executar_analises(
@@ -748,6 +1152,7 @@ def executar_analises(
             data_fim="2024-12-31"
         )
     """
+
     itens = get_itens_licitacao()
     dotacoes = get_dotacoes()
     empresas = get_empresas()
@@ -766,31 +1171,58 @@ def executar_analises(
     )
 
     resultados = {
-        "porte": analisar_por_porte(dados_filtrados),
-        "origem": analisar_origem(dados_filtrados),
-        "origem_por_porte": analisar_origem_por_porte(
+        "porte": analisar_por_porte(
             dados_filtrados
         ),
-        "municipio": analisar_por_municipio(dados_filtrados),
-        "mensal": analisar_mensal(dados_filtrados),
-        "anual": analisar_anual(dados_filtrados),
-        "mpe_anual": analisar_mpe_anual(dados_filtrados),
-        "natureza": analisar_naturezas(
-            dados_filtrados,
-            dotacoes_preparadas
+
+        "origem": analisar_origem(
+            dados_filtrados
         ),
-        "diagnostico": gerar_diagnostico(
-            dados,
-            dados_filtrados,
-            dotacoes_preparadas
-        ),
+
+        "origem_por_porte":
+            analisar_origem_por_porte(
+                dados_filtrados
+            ),
+
+        "municipio":
+            analisar_por_municipio(
+                dados_filtrados
+            ),
+
+        "mensal":
+            analisar_mensal(
+                dados_filtrados
+            ),
+
+        "anual":
+            analisar_anual(
+                dados_filtrados
+            ),
+
+        "mpe_anual":
+            analisar_mpe_anual(
+                dados_filtrados
+            ),
+
+        "natureza":
+            analisar_naturezas(
+                dados_filtrados,
+                dotacoes_preparadas
+            ),
+
+        "diagnostico":
+            gerar_diagnostico(
+                dados,
+                dados_filtrados,
+                dotacoes_preparadas
+            ),
     }
 
     return resultados
 
 
 # ============================================================
-# 11. EXECUTAR
+# 12. EXECUTAR
 # ============================================================
 
 # if __name__ == "__main__":
@@ -801,7 +1233,8 @@ def executar_analises(
 #         print(f"\n===== {nome.upper()} =====")
 #         print(tabela.to_string(index=False))
 
-#     # Os DataFrames podem ser usados diretamente pela parte dos gráficos:
+#     # Os DataFrames podem ser usados diretamente
+#     # pela parte dos gráficos:
 #     grafico_porte = resultados["porte"]
 #     grafico_origem = resultados["origem"]
 #     grafico_origem_porte = resultados["origem_por_porte"]
@@ -812,5 +1245,5 @@ def executar_analises(
 #     grafico_natureza = resultados["natureza"]
 #     diagnostico = resultados["diagnostico"]
 
-dados = get_db() 
+dados = get_db()
 print(dados)

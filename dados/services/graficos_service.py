@@ -13,85 +13,212 @@ def obter_grafico_porte(
     ano: int,
 ):
     """
-    Obtém a distribuição das empresas por porte
+    Obtém a distribuição financeira por porte da empresa
     para um município e ano.
+
+    Categorias:
+        - ME
+        - EPP
+        - Outros
     """
 
-    # Busca os itens junto com os dados das empresas
+    # ========================================================
+    # 1. BUSCA OS DADOS
+    # ========================================================
+
     try:
         df = get_itens_com_empresa()
+
     except Exception:
         raise HTTPException(
             status_code=500,
             detail="Erro ao consultar o banco de dados.",
         )
 
-    # Adapta os nomes das colunas do banco
-    df = df.rename(
-        columns={
-            "codigo_municipio": "municipio_codigo",
-            "porte_empresa": "porte",
-        }
+    # ========================================================
+    # 2. VERIFICA A COLUNA DO MUNICÍPIO
+    # ========================================================
+
+    if "codigo_municipio" not in df.columns:
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "A coluna codigo_municipio "
+                "não está disponível nos dados."
+            ),
+        )
+
+    # ========================================================
+    # 3. VERIFICA SE O MUNICÍPIO EXISTE
+    # ========================================================
+
+    municipios = (
+        df["codigo_municipio"]
+        .astype(str)
+        .str.strip()
     )
 
-    # Verifica se o município existe nos dados
-    municipios = df["municipio_codigo"].astype(str)
-
     if str(municipio_codigo) not in municipios.values:
+
         raise HTTPException(
             status_code=404,
             detail="Município não encontrado.",
         )
 
-    # Converte a data para identificar o ano dos registros
+    # ========================================================
+    # 4. CONVERTE A DATA
+    # ========================================================
+
     df["data_licitacao"] = pd.to_datetime(
         df["data_licitacao"],
         errors="coerce",
     )
 
-    # Verifica se existem registros para o município e ano
-    registros_ano = df[
-        (df["municipio_codigo"].astype(str) == str(municipio_codigo))
-        & (df["data_licitacao"].dt.year == ano)
-    ]
+    # ========================================================
+    # 5. FILTRA MUNICÍPIO + ANO
+    # ========================================================
 
-    if registros_ano.empty:
+    df = df[
+        (
+            df["codigo_municipio"]
+            .astype(str)
+            .str.strip()
+            == str(municipio_codigo)
+        )
+        &
+        (
+            df["data_licitacao"].dt.year
+            == int(ano)
+        )
+    ].copy()
+
+    # ========================================================
+    # 6. VERIFICA SE EXISTEM DADOS
+    # ========================================================
+
+    if df.empty:
+
         raise HTTPException(
             status_code=404,
-            detail="Não existem dados para o município e ano informados.",
+            detail=(
+                "Não existem dados para o município "
+                "e ano informados."
+            ),
         )
 
-    # Executa a análise para o município e ano informados
-    analise = analisar_me_epp(
-        df,
-        municipio_codigo=municipio_codigo,
-        ano_inicio=ano,
+    # ========================================================
+    # 7. VERIFICA A COLUNA DE PORTE
+    # ========================================================
+
+    if "porte_empresa" not in df.columns:
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "A coluna porte_empresa "
+                "não está disponível nos dados."
+            ),
+        )
+
+    # ========================================================
+    # 8. PREPARA OS VALORES
+    # ========================================================
+
+    df["valor_vencedor"] = pd.to_numeric(
+        df["valor_vencedor"],
+        errors="coerce",
+    ).fillna(0)
+
+    df["porte_empresa"] = (
+        df["porte_empresa"]
+        .fillna("OUTROS")
+        .astype(str)
+        .str.strip()
+        .str.upper()
     )
 
+    # ========================================================
+    # 9. PADRONIZA AS CATEGORIAS
+    # ========================================================
+
+    df["categoria"] = "Outros"
+
+    # Microempresa
+    df.loc[
+        df["porte_empresa"].isin(
+            [
+                "ME",
+                "MICROEMPRESA",
+            ]
+        ),
+        "categoria",
+    ] = "ME"
+
+    # Empresa de Pequeno Porte
+    df.loc[
+        df["porte_empresa"].isin(
+            [
+                "EPP",
+                "EMPRESA DE PEQUENO PORTE",
+            ]
+        ),
+        "categoria",
+    ] = "EPP"
+
+    # ========================================================
+    # 10. AGRUPA OS VALORES
+    # ========================================================
+
+    resultado = (
+        df.groupby(
+            "categoria",
+            as_index=False,
+        )["valor_vencedor"]
+        .sum()
+        .rename(
+            columns={
+                "valor_vencedor": "valor",
+            }
+        )
+    )
+
+    # ========================================================
+    # 11. CALCULA O TOTAL
+    # ========================================================
+
+    valor_total = resultado["valor"].sum()
+
+    # ========================================================
+    # 12. CALCULA A PARTICIPAÇÃO
+    # ========================================================
+
+    if valor_total > 0:
+
+        resultado["percentual"] = (
+            resultado["valor"]
+            / valor_total
+            * 100
+        )
+
+    else:
+
+        resultado["percentual"] = 0.0
+
+    # ========================================================
+    # 13. MONTA A RESPOSTA
+    # ========================================================
+
     return {
-        "municipio_codigo": municipio_codigo,
-        "ano": ano,
+        "municipio_codigo": str(municipio_codigo),
+        "ano": int(ano),
         "dados": [
             {
-                "categoria": "ME",
-                "quantidade": analise["micro_empresas"],
-                "percentual": analise["percentual_me"],
-            },
-            {
-                "categoria": "EPP",
-                "quantidade": analise["pequenas_empresas"],
-                "percentual": analise["percentual_epp"],
-            },
-            {
-                "categoria": "Outros",
-                "quantidade": analise["demais_empresas"],
-                "percentual": (
-                    analise["demais_empresas"]
-                    / analise["total_empresas"] * 100
-                    if analise["total_empresas"] > 0
-                    else 0
-                ),
-            },
+                "categoria": row["categoria"],
+                "valor": float(row["valor"]),
+                "percentual": float(row["percentual"]),
+            }
+            for _, row in resultado.iterrows()
         ],
     }
 

@@ -2,22 +2,21 @@ from pydantic import BaseModel
 
 
 class AnaliseResponse(BaseModel):
+    """
+    Resposta da análise financeira de MPE, ME, EPP
+    e demais empresas para um município e ano.
+    """
+
     municipio_codigo: str
     ano: int
-    total_empresas: int
-    micro_empresas: int
-    pequenas_empresas: int
-    me_epp: int
-    demais_empresas: int
-    percentual_me: float
-    percentual_epp: float
-    percentual_me_epp: float
+
     valor_total: float
+    valor_mpe: float
     valor_me: float
     valor_epp: float
-    valor_me_epp: float
-    valor_demais: float
+    valor_outros: float
+
+    percentual_valor_mpe: float
     percentual_valor_me: float
     percentual_valor_epp: float
-    percentual_valor_me_epp: float
     percentual_valor_demais: float

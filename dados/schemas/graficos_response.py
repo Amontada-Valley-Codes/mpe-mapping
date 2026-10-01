@@ -1,25 +1,52 @@
 from pydantic import BaseModel
 
 
-class GraficoPorteItem(BaseModel):
-    categoria: str
-    quantidade: int
-    percentual: float
+class GraficoDado(BaseModel):
+    """
+    Representa um item dos dados de um gráfico.
+    """
 
-
-class GraficoPorteResponse(BaseModel):
-    municipio_codigo: str
-    ano: int
-    dados: list[GraficoPorteItem]
-
-
-class GraficoValorItem(BaseModel):
     categoria: str
     valor: float
     percentual: float
 
 
-class GraficoValorResponse(BaseModel):
+class GraficoPorteResponse(BaseModel):
+    """
+    Resposta do gráfico de porte das empresas.
+    """
+
     municipio_codigo: str
     ano: int
-    dados: list[GraficoValorItem]
+    dados: list[GraficoDado]
+
+
+class GraficoValorResponse(BaseModel):
+    """
+    Resposta dos gráficos que apresentam
+    valores por categoria.
+    """
+
+    municipio_codigo: str
+    ano: int
+    dados: list[GraficoDado]
+
+
+class GraficoOrigemResponse(BaseModel):
+    """
+    Resposta do gráfico de origem das empresas.
+    """
+
+    municipio_codigo: str
+    ano: int
+    dados: list[GraficoDado]
+
+
+class GraficoNaturezaDespesaResponse(BaseModel):
+    """
+    Resposta do gráfico de natureza da despesa.
+    """
+
+    municipio_codigo: str
+    ano: int
+    dados: list[GraficoDado]
