@@ -74,9 +74,8 @@ def get_dados_analise() -> pd.DataFrame:
     Une:
         itens_licitacao
         empresas
-        dotações
+        dotações (agregadas por licitação)
     """
-
     empresas = get_empresas()
     itens = get_itens_licitacao()
     dotacoes = get_dotacoes()
@@ -84,22 +83,34 @@ def get_dados_analise() -> pd.DataFrame:
     # ============================================================
     # 1. ITENS + EMPRESAS
     # ============================================================
-
-    df = itens.merge(empresas, left_on="cnpj_vencedor", right_on="cnpj", how="left")
+    df = itens.merge(
+        empresas,
+        left_on="cnpj_vencedor",
+        right_on="cnpj",
+        how="left",
+    )
 
     # ============================================================
-    # 2. ITENS + DOTAÇÕES
+    # 2. DOTAÇÕES agregadas por licitação (evita duplicar itens)
     # ============================================================
+    dotacoes_agg = (
+        dotacoes
+        .groupby(["codigo_municipio", "numero_licitacao"], as_index=False)
+        .agg(
+            valor_dotacao_total=("valor_dotacao", "sum"),
+            qtd_dotacoes=("id_dotacao", "count"),
+            exercicio_orcamento=("exercicio_orcamento", "max"),
+            categorias_despesa=("categoria_despesa", lambda s: "; ".join(sorted(set(s.dropna())))),
+        )
+    )
 
-    # O merge com dotações deve usar as colunas
-    # que identificam a mesma licitação.
-    #
-    # Exemplo:
-    #
-    # df = df.merge(
-    #     dotacoes,
-    #     on=["codigo_municipio", "numero_licitacao"],
-    #     how="left"
-    # )
+    # ============================================================
+    # 3. ITENS+EMPRESAS + DOTAÇÕES
+    # ============================================================
+    df = df.merge(
+        dotacoes_agg,
+        on=["codigo_municipio", "numero_licitacao"],
+        how="left",
+    )
 
     return df
