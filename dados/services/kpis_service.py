@@ -215,7 +215,16 @@ def obter_kpis(
         )
 
 
-        print("Anos disponíveis:", anos)
+        # Converte os anos para inteiros comuns do Python.
+        # Isso evita aparecer np.int32(...) na mensagem da API.
+
+        anos_disponiveis = sorted(
+            int(ano_disponivel)
+            for ano_disponivel in anos
+        )
+
+
+        print("Anos disponíveis:", anos_disponiveis)
 
 
         raise HTTPException(
@@ -223,7 +232,7 @@ def obter_kpis(
             detail=(
                 f"Não existem dados para o município "
                 f"{municipio_codigo} no ano {ano}. "
-                f"Anos disponíveis: {list(anos)}"
+                f"Anos disponíveis: {anos_disponiveis}"
             ),
         )
 
