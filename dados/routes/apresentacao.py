@@ -334,9 +334,9 @@ for _caminho, _nome in ROTAS_LEGADAS.items():
 # 7. UTILITÁRIO: limpar cache após atualizar o banco
 # ============================================================
 
-@dashboard_router.post("/recarregar", tags=["Admin"])
-def recarregar_dados():
-    _tabelas_brutas.cache_clear()
-    _dados_preparados.cache_clear()
-    _municipios_df.cache_clear()
-    return {"status": "cache limpo"}
+# @dashboard_router.post("/recarregar", tags=["Admin"])
+# def recarregar_dados():
+#     _tabelas_brutas.cache_clear()
+#     _dados_preparados.cache_clear()
+#     _municipios_df.cache_clear()
+#     return {"status": "cache limpo"}
