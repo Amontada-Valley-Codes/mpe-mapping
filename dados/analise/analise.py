@@ -793,24 +793,22 @@ def executar_analises(
 # 11. EXECUTAR
 # ============================================================
 
-# if __name__ == "__main__":
-#     resultados = executar_analises()
+if __name__ == "__main__":
+    resultados = executar_analises()
 
-#     # Exemplo: imprimir resultados no terminal.
-#     for nome, tabela in resultados.items():
-#         print(f"\n===== {nome.upper()} =====")
-#         print(tabela.to_string(index=False))
+    # Exemplo: imprimir resultados no terminal.
+    for nome, tabela in resultados.items():
+        print(f"\n===== {nome.upper()} =====")
+        print(tabela.to_string(index=False))
 
-#     # Os DataFrames podem ser usados diretamente pela parte dos gráficos:
-#     grafico_porte = resultados["porte"]
-#     grafico_origem = resultados["origem"]
-#     grafico_origem_porte = resultados["origem_por_porte"]
-#     grafico_municipio = resultados["municipio"]
-#     grafico_mensal = resultados["mensal"]
-#     grafico_anual = resultados["anual"]
-#     grafico_mpe = resultados["mpe_anual"]
-#     grafico_natureza = resultados["natureza"]
-#     diagnostico = resultados["diagnostico"]
+    # Os DataFrames podem ser usados diretamente pela parte dos gráficos:
+    grafico_porte = resultados["porte"]
+    grafico_origem = resultados["origem"]
+    grafico_origem_porte = resultados["origem_por_porte"]
+    grafico_municipio = resultados["municipio"]
+    grafico_mensal = resultados["mensal"]
+    grafico_anual = resultados["anual"]
+    grafico_mpe = resultados["mpe_anual"]
+    grafico_natureza = resultados["natureza"]
+    diagnostico = resultados["diagnostico"]
 
-dados = get_db() 
-print(dados)
