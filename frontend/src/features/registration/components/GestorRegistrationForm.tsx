@@ -1,140 +1,135 @@
 "use client";
-import { useActionState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { submitGestorRegistration } from "../gestor-api";
+import { gestorRegistrationSchema } from "../schemas/gestor-schema";
 import { env } from "@/shared/config/env";
 import { Button } from "@/shared/ui/button";
-
+type Fields = z.infer<typeof gestorRegistrationSchema>;
+const fields = [
+  { name: "responsavelNome", label: "Nome completo", autoComplete: "name" },
+  { name: "email", label: "E-mail", type: "email", autoComplete: "email" },
+  {
+    name: "orgao",
+    label: "Órgão ou instituição",
+    autoComplete: "organization",
+  },
+  {
+    name: "senha",
+    label: "Senha",
+    type: "password",
+    autoComplete: "new-password",
+  },
+  {
+    name: "confirmarSenha",
+    label: "Confirmar senha",
+    type: "password",
+    autoComplete: "new-password",
+  },
+] as const;
 export function GestorRegistrationForm() {
-  const [state, action, pending] = useActionState(submitGestorRegistration, {});
+  const router = useRouter();
   const client = useQueryClient();
-  if (state.success)
-    return (
-      <div role="status" className="signup-success">
-        <ShieldCheck size={36} className="text-blue-600" />
-        <p className="eyebrow mt-7">GESTOR PÚBLICO</p>
-        <h2>Seu acesso de teste está pronto.</h2>
-        <p className="my-6 text-sm leading-7 text-slate-500">
-          Você usará a conta temporária de Gestor Público. Os dados preenchidos
-          não criam uma conta real e não são armazenados.
-        </p>
-        <Link className="btn-primary" href="/gestor/dashboard">
-          Explorar meu território
-          <ArrowRight size={17} />
-        </Link>
-      </div>
-    );
+  const [complete, setComplete] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<Fields>({
+    resolver: zodResolver(gestorRegistrationSchema),
+    mode: "onBlur",
+  });
+  const submit = handleSubmit(async (values) => {
+    const form = new FormData();
+    Object.entries(values).forEach(([k, v]) => form.set(k, v));
+    try {
+      const result = await submitGestorRegistration({}, form);
+      if (result.fieldErrors)
+        Object.entries(result.fieldErrors).forEach(([key, message]) =>
+          setError(key as keyof Fields, { message }),
+        );
+      if (result.error) setError("root", { message: result.error });
+      if (result.success) {
+        setComplete(true);
+        client.clear();
+        router.replace("/gestor/dashboard");
+        router.refresh();
+      }
+    } catch {
+      setError("root", {
+        message: "Não foi possível concluir o cadastro. Tente novamente.",
+      });
+    }
+  });
   return (
-    <>
-      <p className="editorial-label">CADASTRO / GESTOR PÚBLICO</p>
-      <h2 className="mt-4 mb-3 text-3xl font-medium tracking-tight">
-        Uma nova visão para a sua gestão.
-      </h2>
-      <p className="mb-6 text-sm leading-7 text-slate-500">
-        Apresente-se e conte de onde você acompanha as decisões públicas.
+    <div className="mx-auto max-w-lg">
+      <h1 className="text-3xl font-medium tracking-tight">
+        Criar conta de Gestor Público
+      </h1>
+      <p className="mt-3 mb-7 text-sm leading-6 text-slate-500">
+        Cadastre seus dados para acessar as ferramentas de análise do Atlas.
       </p>
-      {env.USE_MOCK_REGISTRATION && (
-        <p className="mb-6 border-l-2 border-blue-400 bg-blue-50 p-4 text-xs leading-6 text-blue-700">
-          Cadastro de teste. Ao concluir, você acessará uma conta temporária;
-          nenhuma conta real será criada.
-        </p>
-      )}
-      <form
-        action={action}
-        onSubmit={() => client.clear()}
-        className="grid gap-5 sm:grid-cols-2"
-      >
-        <label className="field sm:col-span-2">
-          Nome completo
-          <input
-            name="responsavelNome"
-            autoComplete="name"
-            required
-            minLength={3}
-          />
-        </label>
-        <label className="field sm:col-span-2">
-          E-mail institucional
-          <input name="email" type="email" autoComplete="email" required />
-        </label>
-        <label className="field">
-          Órgão ou instituição
-          <input
-            name="orgao"
-            autoComplete="organization"
-            required
-            minLength={3}
-          />
-        </label>
-        <label className="field">
-          Cargo
-          <input
-            name="cargo"
-            autoComplete="organization-title"
-            required
-            minLength={2}
-          />
-        </label>
-        <label className="field">
-          Município
-          <input
-            name="municipio"
-            autoComplete="address-level2"
-            required
-            minLength={2}
-          />
-        </label>
-        <label className="field">
-          Estado (UF)
-          <input
-            name="uf"
-            autoComplete="address-level1"
-            required
-            minLength={2}
-            maxLength={2}
-            placeholder="Ex.: CE"
-          />
-        </label>
-        <label className="field">
-          Senha
-          <input
-            name="senha"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-          />
-        </label>
-        <label className="field">
-          Confirmar senha
-          <input
-            name="confirmarSenha"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={8}
-          />
-        </label>
-        <p className="text-xs leading-6 text-slate-400 sm:col-span-2">
-          Use pelo menos 8 caracteres, com maiúscula, minúscula, número e
-          símbolo.
-        </p>
-        {state.error && (
-          <p className="field-error sm:col-span-2" role="alert">
-            {state.error}
+      <form noValidate onSubmit={submit} className="grid gap-5">
+        {fields.map((field) => (
+          <div key={field.name} className="field">
+            <label htmlFor={`gestor-${field.name}`}>{field.label}</label>
+            <input
+              {...register(field.name)}
+              id={`gestor-${field.name}`}
+              type={"type" in field ? field.type : "text"}
+              autoComplete={field.autoComplete}
+              aria-invalid={!!errors[field.name]}
+              aria-describedby={`gestor-${field.name}-help`}
+              disabled={isSubmitting || complete}
+            />
+            <span id={`gestor-${field.name}-help`}>
+              {errors[field.name] ? (
+                <span className="field-error" role="alert">
+                  {errors[field.name]?.message}
+                </span>
+              ) : field.name === "senha" ? (
+                <span className="text-xs font-normal text-slate-500">
+                  Use 8 ou mais caracteres, com maiúscula, minúscula, número e
+                  símbolo.
+                </span>
+              ) : null}
+            </span>
+          </div>
+        ))}
+        {errors.root && (
+          <p role="alert" className="field-error">
+            {errors.root.message}
+          </p>
+        )}
+        {env.USE_MOCK_REGISTRATION && (
+          <p className="text-xs leading-5 text-slate-500">
+            Acesso temporário de teste. Os dados não criam uma conta real.
           </p>
         )}
         <Button
-          className="h-12 w-full justify-between sm:col-span-2"
           type="submit"
-          disabled={pending}
+          className="h-12 w-full rounded-sm"
+          disabled={isSubmitting || complete}
         >
-          {pending ? "Validando..." : "Concluir cadastro de teste"}
-          <ArrowRight size={17} />
+          {complete
+            ? "Acessando Gestor Público..."
+            : isSubmitting
+              ? "Criando acesso..."
+              : "Criar conta"}
         </Button>
+        <Link
+          href="/login?perfil=gestor"
+          className="text-center text-sm font-medium text-blue-700"
+        >
+          Já tenho uma conta
+        </Link>
       </form>
-    </>
+    </div>
   );
 }

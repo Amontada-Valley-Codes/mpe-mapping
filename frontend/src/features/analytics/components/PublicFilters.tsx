@@ -1,4 +1,5 @@
 "use client";
+import { MunicipalitySelect } from "./MunicipalitySelect";
 import { useState } from "react";
 import { Search, RotateCcw } from "lucide-react";
 import { Button } from "@/shared/ui/button";
@@ -19,6 +20,7 @@ export function PublicFiltersForm({
   const [municipality, setMunicipality] = useState("");
   const [year, setYear] = useState("2025");
   const [validation, setValidation] = useState("");
+  const [searchReset, setSearchReset] = useState(0);
   return (
     <form
       aria-label="Recorte da análise"
@@ -39,21 +41,13 @@ export function PublicFiltersForm({
       }}
     >
       <div className="grid items-end gap-4 md:grid-cols-[minmax(180px,1.5fr)_minmax(110px,1fr)_auto]">
-        <label className="field">
-          Município
-          <select
-            value={municipality}
-            disabled={loading}
-            onChange={(e) => setMunicipality(e.target.value)}
-          >
-            <option value="">Todos os municípios</option>
-            {municipalities.map((m) => (
-              <option key={m.codigo_municipio} value={m.codigo_municipio}>
-                {m.nome_municipio}
-              </option>
-            ))}
-          </select>
-        </label>
+        <MunicipalitySelect
+          key={searchReset}
+          municipalities={municipalities}
+          value={municipality}
+          onChange={setMunicipality}
+          disabled={loading}
+        />
         <label className="field">
           Ano
           <select
@@ -83,6 +77,7 @@ export function PublicFiltersForm({
             variant="outline"
             className="h-10"
             onClick={() => {
+              setSearchReset((value) => value + 1);
               setMunicipality("");
               setYear("2025");
               setValidation("");

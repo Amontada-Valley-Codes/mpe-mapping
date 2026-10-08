@@ -1,4 +1,5 @@
 "use client";
+import { MunicipalitySelect } from "./MunicipalitySelect";
 import { useState } from "react";
 import { Button } from "@/shared/ui/button";
 import { Search, RotateCcw, X } from "lucide-react";
@@ -41,6 +42,7 @@ export function PremiumFilters({
     initialFilters ? String(initialFilters.endYear ?? "") : "2025",
   );
   const [validation, setValidation] = useState("");
+  const [searchReset, setSearchReset] = useState(0);
   const names = new Map(
     municipalities.map((m) => [m.codigo_municipio, m.nome_municipio]),
   );
@@ -107,55 +109,31 @@ export function PremiumFilters({
         </fieldset>
       )}
       <div className="grid items-end gap-3 lg:grid-cols-[minmax(180px,1.7fr)_minmax(100px,1fr)_minmax(100px,1fr)] xl:grid-cols-[minmax(220px,1.7fr)_minmax(100px,1fr)_minmax(100px,1fr)_auto]">
-        {mode === "individual" ? (
-          <label className="field">
-            Município
-            <select
-              disabled={loading}
-              value={municipality}
-              onChange={(e) => setMunicipality(e.target.value)}
-            >
-              <option value="">Todos os municípios (visão consolidada)</option>
-              {municipalities.map((m) => (
-                <option key={m.codigo_municipio} value={m.codigo_municipio}>
-                  {m.nome_municipio}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <label className="field">
-            Municípios para comparar
-            <select
-              aria-label="Adicionar município à comparação"
-              disabled={loading || selected.length >= 4}
-              value=""
-              onChange={(e) => {
-                if (
-                  e.target.value &&
-                  selected.length < 4 &&
-                  !selected.includes(e.target.value)
-                )
-                  setSelected([...selected, e.target.value]);
-              }}
-            >
-              <option value="">
-                {selected.length >= 4
-                  ? "Limite de 4 municípios"
-                  : "Adicionar município"}
-              </option>
-              {municipalities.map((m) => (
-                <option
-                  key={m.codigo_municipio}
-                  value={m.codigo_municipio}
-                  disabled={selected.includes(m.codigo_municipio)}
-                >
-                  {m.nome_municipio}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
+        <MunicipalitySelect
+          searchDisabled={loading}
+          key={searchReset}
+          municipalities={municipalities}
+          value={mode === "individual" ? municipality : ""}
+          disabled={loading || (mode === "comparison" && selected.length >= 4)}
+          label={
+            mode === "individual"
+              ? "Município"
+              : "Adicionar município à comparação"
+          }
+          placeholder={
+            mode === "individual"
+              ? "Todos os municípios (visão consolidada)"
+              : selected.length >= 4
+                ? "Limite de 4 municípios"
+                : "Adicionar município"
+          }
+          excluded={mode === "comparison" ? selected : []}
+          onChange={(value) => {
+            if (mode === "individual") setMunicipality(value);
+            else if (value && selected.length < 4 && !selected.includes(value))
+              setSelected([...selected, value]);
+          }}
+        />
         <label className="field">
           Ano inicial
           <input
@@ -185,6 +163,7 @@ export function PremiumFilters({
             type="button"
             variant="outline"
             onClick={() => {
+              setSearchReset((value) => value + 1);
               setMunicipality("");
               setStart("");
               setEnd("");
