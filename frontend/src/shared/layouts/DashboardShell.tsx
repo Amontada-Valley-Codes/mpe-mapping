@@ -17,7 +17,8 @@ export function DashboardShell({
       style={{ "--sidebar-width": "248px" } as React.CSSProperties}
     >
       <AppSidebar user={user} />
-      <SidebarInset className="min-w-0 bg-[#f7f9fc]">
+      <SidebarInset className="min-w-0 h-svh overflow-y-auto bg-[#f7f9fc] pt-[68px]">
+        {" "}
         <SiteHeader user={user} onLogout={onLogout} />
         {env.USE_MOCK_AUTH && (
           <div

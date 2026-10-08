@@ -2,7 +2,7 @@ import { z } from "zod";
 import {
   publicFiltersSchema,
   type PublicFilters,
-  sizeTotals,
+  selectSizeValue,
   type SizeRecord,
 } from "./public-contracts";
 export const comparisonSections = [
@@ -48,43 +48,20 @@ export type ComparisonMetric = {
 };
 export const comparisonMetrics: Record<ComparisonSection, ComparisonMetric[]> =
   {
-    overview: [
+    overview: ["ME", "EPP", "Outros", "DEMAIS"].flatMap((porte) => [
       {
-        key: "total",
-        label: "Valor empenhado",
-        unit: "BRL",
-        description:
-          "Valor total empenhado no município e período selecionados.",
+        key: porte + ".value",
+        label: "Valor empenhado · " + porte,
+        unit: "BRL" as const,
+        description: "Valor do porte retornado pela API, sem somas.",
       },
       {
-        key: "mpeValue",
-        label: "Valor para ME + EPP",
-        unit: "BRL",
-        description:
-          "Soma dos valores de ME e EPP, sem incluir portes não informados.",
+        key: porte + ".companies",
+        label: "Empresas · " + porte,
+        unit: "empresas" as const,
+        description: "Quantidade do porte retornada pela API, sem agregações.",
       },
-      {
-        key: "financialShare",
-        label: "Participação financeira ME + EPP",
-        unit: "%",
-        description:
-          "Valor de ME + EPP dividido pelo valor total empenhado de cada município.",
-      },
-      {
-        key: "companies",
-        label: "Empresas vencedoras",
-        unit: "empresas",
-        description:
-          "Quantidade de empresas no recorte de cada município. Uma empresa pode aparecer em mais de um município.",
-      },
-      {
-        key: "companyShare",
-        label: "Participação de empresas ME + EPP",
-        unit: "%",
-        description:
-          "Quantidade de ME + EPP dividida pelo total de empresas vencedoras de cada município.",
-      },
-    ],
+    ]),
     evolution: [
       {
         key: "monthlyValue",
@@ -144,21 +121,19 @@ export function overviewPoints(
   values: SizeRecord[],
   companies: SizeRecord[],
 ): ComparisonPoint[] {
-  const v = values.length ? sizeTotals(values) : null;
-  const c = companies.length ? sizeTotals(companies) : null;
   return [
     {
       category: "Indicadores",
-      values: {
-        total: v?.total ?? null,
-        mpeValue: v?.mpe ?? null,
-        financialShare: v?.percent ?? null,
-        companies: c?.total ?? null,
-        companyShare: c?.percent ?? null,
-      },
+      values: Object.fromEntries(
+        ["ME", "EPP", "Outros", "DEMAIS"].flatMap((porte) => [
+          [porte + ".value", selectSizeValue(values, porte)],
+          [porte + ".companies", selectSizeValue(companies, porte)],
+        ]),
+      ),
     },
   ];
 }
+
 export function comparisonRows(
   results: ComparisonResult[],
   key: string,
@@ -180,33 +155,6 @@ export function comparisonRows(
       ),
     ),
   ];
-  if (section === "evolution" && categories.length > 1) {
-    const sorted = [...categories].sort();
-    if (key === "monthlyValue") {
-      const [firstYear, firstMonth] = sorted[0].split("-").map(Number);
-      const [lastYear, lastMonth] = sorted[sorted.length - 1]
-        .split("-")
-        .map(Number);
-      for (
-        let month = firstYear * 12 + firstMonth - 1;
-        month <= lastYear * 12 + lastMonth - 1;
-        month++
-      ) {
-        const category =
-          String(Math.floor(month / 12)) +
-          "-" +
-          String((month % 12) + 1).padStart(2, "0");
-        if (!categories.includes(category)) categories.push(category);
-      }
-    } else {
-      for (
-        let year = Number(sorted[0]);
-        year <= Number(sorted[sorted.length - 1]);
-        year++
-      )
-        if (!categories.includes(String(year))) categories.push(String(year));
-    }
-  }
   return categories
     .sort()
     .map((category) =>

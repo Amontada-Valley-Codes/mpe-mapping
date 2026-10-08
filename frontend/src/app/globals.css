@@ -3820,7 +3820,7 @@ summary:focus-visible {
 
 }
 
-.signup-copy h1 {
+.signup-copy h2 {
 
   font-size: clamp(36px, 4.1vw, 64px);
 
@@ -3832,7 +3832,7 @@ summary:focus-visible {
 
 }
 
-.signup-copy h1 em {
+.signup-copy h2 em {
 
   color: #91b9e7;
 
@@ -4096,13 +4096,13 @@ summary:focus-visible {
 
   }
 
-  .signup-copy h1 {
+  .signup-copy h2 {
 
     font-size: 38px;
 
   }
 
-  .signup-copy h1 br:nth-of-type(2) {
+  .signup-copy h2 br:nth-of-type(2) {
 
     display: none;
 
@@ -4329,3 +4329,8 @@ summary:focus-visible {
   max-width: 400px;
 
 }
+
+/* Existing split registration: compact support area on mobile. */
+.signup-brand-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:90px;margin-top:44px;border-bottom:1px solid #54708b;background:repeating-linear-gradient(0deg,transparent,transparent 29px,#ffffff0b 30px)}
+.signup-brand-grid span{background:#91b9e72e;border-top:1px solid #91b9e7;height:35%}.signup-brand-grid span:nth-child(2){height:65%}.signup-brand-grid span:nth-child(3){height:45%}.signup-brand-grid span:nth-child(4){height:90%}.signup-brand-grid span:nth-child(5){height:60%}.signup-brand-grid span:nth-child(6){height:80%}
+@media(max-width:767px){.signup-intro-content{padding:18px 0 0}.signup-copy-stack,.signup-brand-grid,.signup-switch-hint{display:none}.signup-selector{margin-top:14px}.signup-intro .eyebrow{font-size:9px}.signup-form-nav{margin-bottom:24px}.signup-form-body{max-width:560px}}

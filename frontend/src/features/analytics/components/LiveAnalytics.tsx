@@ -1,4 +1,5 @@
 "use client";
+import { MunicipalitySelect } from "./MunicipalitySelect";
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useLiveAnalytics } from "../hooks/useLiveAnalytics";
@@ -97,21 +98,14 @@ function LiveWorkspace({
             className="max-w-28"
           />
         </label>
-        <label className="field flex-1">
-          Município
-          <select
+        <div className="min-w-0 flex-1">
+          <MunicipalitySelect
+            municipalities={queries.municipalities.data?.data.elements ?? []}
             value={filters.municipality}
-            onChange={(e) => selectMunicipality(e.target.value)}
+            onChange={selectMunicipality}
             disabled={!queries.municipalities.data}
-          >
-            <option value="">Todos os municípios da base</option>
-            {queries.municipalities.data?.data.elements.map((m) => (
-              <option key={m.codigo_municipio} value={m.codigo_municipio}>
-                {m.nome_municipio}
-              </option>
-            ))}
-          </select>
-        </label>
+          />
+        </div>
         <Button type="submit" className="self-end">
           Aplicar ano
         </Button>
@@ -184,19 +178,6 @@ function LiveWorkspace({
                             {names.get(row.codigo_municipio) ??
                               "Município " + row.codigo_municipio}
                           </strong>
-                          <span className="mt-2 block h-1 bg-slate-100">
-                            <span
-                              className="block h-full bg-blue-400"
-                              style={{
-                                width:
-                                  rows[0].valor_total > 0
-                                    ? (row.valor_total / rows[0].valor_total) *
-                                        100 +
-                                      "%"
-                                    : "0%",
-                              }}
-                            />
-                          </span>
                         </span>
                         <span className="text-right text-xs">
                           {currency(row.valor_total)}

@@ -81,30 +81,22 @@ describe("Comparação municipal", () => {
       "/dashboard/analise/origem?municipio_codigo=014&ano_inicio=2024&ano_fim=2025",
     ]);
   });
-  it("calcula participações com denominadores diferentes para dinheiro e empresas", () => {
+  it("preserva valores por porte e não deriva MPE, totais ou percentuais", () => {
     const points = overviewPoints(
       [
         { label: "ME", value: 10 },
-        { label: "EPP", value: 10 },
+        { label: "EPP", value: 20 },
         { label: "DEMAIS", value: 80 },
       ],
-      [
-        { label: "ME", value: 2 },
-        { label: "EPP", value: 1 },
-        { label: "DEMAIS", value: 1 },
-      ],
+      [{ label: "ME", value: 2 }],
     );
-    expect(points[0].values).toEqual({
-      total: 100,
-      mpeValue: 20,
-      financialShare: 20,
-      companies: 4,
-      companyShare: 75,
-    });
-    expect(overviewPoints([], [])[0].values.total).toBeNull();
-    expect(
-      overviewPoints([{ label: "ME", value: 0 }], [])[0].values.financialShare,
-    ).toBeNull();
+    expect(points[0].values["ME.value"]).toBe(10);
+    expect(points[0].values["EPP.value"]).toBe(20);
+    expect(points[0].values["ME.companies"]).toBe(2);
+    expect(points[0].values["EPP.companies"]).toBeNull();
+    expect(points[0].values["Outros.value"]).toBeNull();
+    expect(points[0].values).not.toHaveProperty("mpeValue");
+    expect(points[0].values).not.toHaveProperty("financialShare");
   });
   it("preserva o vínculo município / resposta mesmo com falha parcial", async () => {
     mocks.http.mockImplementation(async (path: string) => {
@@ -208,7 +200,21 @@ describe("Comparação municipal", () => {
   });
 });
 
-it("mostra lacuna quando nenhum município informa um mês intermediário", () => {
- const data:ComparisonResult[]=[{ok:true,municipality:"013",points:[{category:"2024-01",values:{monthlyValue:1}},{category:"2024-03",values:{monthlyValue:3}}]},{ok:true,municipality:"014",points:[]}];
- expect(comparisonRows(data,"monthlyValue","evolution")[1]).toEqual({category:"2024-02","013":null,"014":null});
+it("não cria meses ausentes nas respostas", () => {
+  const data: ComparisonResult[] = [
+    {
+      ok: true,
+      municipality: "013",
+      points: [
+        { category: "2024-01", values: { monthlyValue: 1 } },
+        { category: "2024-03", values: { monthlyValue: 3 } },
+      ],
+    },
+    { ok: true, municipality: "014", points: [] },
+  ];
+  expect(
+    comparisonRows(data, "monthlyValue", "evolution").map(
+      (row) => row.category,
+    ),
+  ).toEqual(["2024-01", "2024-03"]);
 });

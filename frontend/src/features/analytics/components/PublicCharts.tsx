@@ -25,11 +25,18 @@ const color = (label: string) => colors[label] ?? "#64748b";
 export function PublicChart({
   query,
   kind,
+  porte,
 }: {
   query: UseQueryResult<SizeRecord[], Error>;
   kind: "value" | "companies";
+  porte?: string;
 }) {
-  const title = kind === "value" ? "Valor por porte" : "Empresas por porte";
+  const data = (query.data ?? []).filter(
+    (row) => porte === undefined || row.label === porte,
+  );
+  const title =
+    (kind === "value" ? "Valor empenhado" : "Empresas") +
+    (porte ? " · " + porte : " por porte");
   return (
     <section className="panel min-w-0 p-5" aria-label={title}>
       <h2 className="text-[15px] font-medium">{title}</h2>
@@ -51,7 +58,7 @@ export function PublicChart({
           description={query.error.message}
           retry={() => void query.refetch()}
         />
-      ) : !query.data.length || query.data.every((r) => r.value === 0) ? (
+      ) : !data.length ? (
         <Feedback
           title="Nenhum dado encontrado para este recorte"
           description="Ajuste o município ou o período nos filtros acima."
@@ -60,9 +67,9 @@ export function PublicChart({
         <>
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              {kind === "value" ? (
+              {kind === "value" || porte ? (
                 <BarChart
-                  data={query.data}
+                  data={data}
                   margin={{ left: 0, right: 8, bottom: 0, top: 12 }}
                 >
                   <CartesianGrid vertical={false} stroke="#e2e8f0" />
@@ -86,17 +93,21 @@ export function PublicChart({
                     }
                   />
                   <Tooltip
-                    formatter={(v) => currency(Number(v))}
+                    formatter={(v) =>
+                      kind === "value"
+                        ? currency(Number(v))
+                        : Number(v).toLocaleString("pt-BR") + " empresas"
+                    }
                     labelStyle={{ color: "#334155" }}
                     contentStyle={{ borderRadius: 2, fontSize: 12 }}
                   />
                   <Bar
                     dataKey="value"
-                    name="Valor empenhado"
+                    name={kind === "value" ? "Valor empenhado" : "Empresas"}
                     maxBarSize={62}
                     isAnimationActive={false}
                   >
-                    {query.data.map((r) => (
+                    {data.map((r) => (
                       <Cell key={r.label} fill={color(r.label)} />
                     ))}
                   </Bar>
@@ -104,7 +115,7 @@ export function PublicChart({
               ) : (
                 <PieChart>
                   <Pie
-                    data={query.data}
+                    data={data}
                     dataKey="value"
                     nameKey="label"
                     innerRadius={62}
@@ -112,7 +123,7 @@ export function PublicChart({
                     paddingAngle={2}
                     isAnimationActive={false}
                   >
-                    {query.data.map((r) => (
+                    {data.map((r) => (
                       <Cell key={r.label} fill={color(r.label)} />
                     ))}
                   </Pie>
@@ -130,7 +141,7 @@ export function PublicChart({
             className="mt-4 grid gap-2 text-xs"
             aria-label={"Dados de " + title.toLowerCase()}
           >
-            {query.data.map((r) => (
+            {data.map((r) => (
               <li
                 key={r.label}
                 className="flex items-center justify-between gap-3"

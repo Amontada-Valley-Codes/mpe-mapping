@@ -33,18 +33,15 @@ describe("Cadastro de gestor", () => {
     senha: "AtlasDemo1!",
     confirmarSenha: "AtlasDemo1!",
     orgao: "Secretaria de Desenvolvimento",
-    cargo: "Analista",
-    municipio: "Fortaleza",
-    uf: "ce",
   };
-  it("valida dados institucionais e normaliza UF", () => {
-    expect(gestorRegistrationSchema.parse(valid).uf).toBe("CE");
+  it("aceita somente os cinco campos do cadastro de gestor", () => {
+    expect(gestorRegistrationSchema.parse(valid)).toEqual(valid);
   });
   it.each([
     { orgao: "" },
-    { cargo: "" },
-    { municipio: "" },
-    { uf: "C" },
+    { responsavelNome: "" },
+    { email: "invalido" },
+    { senha: "curta" },
     { confirmarSenha: "Diferente1!" },
   ])("rejeita dados incompletos ou senha divergente %j", (invalid) => {
     expect(
@@ -57,8 +54,8 @@ describe("Planos", () => {
     expect(
       PLANS.map(({ role, monthlyPrice }) => ({ role, monthlyPrice })),
     ).toEqual([
-      { role: "gestor", monthlyPrice: 50 },
-      { role: "empresa", monthlyPrice: 30 },
+      { role: "gestor", monthlyPrice: 49.99 },
+      { role: "empresa", monthlyPrice: 29.99 },
     ]);
   });
 });

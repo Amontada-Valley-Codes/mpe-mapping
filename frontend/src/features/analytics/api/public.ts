@@ -1,6 +1,8 @@
 "use server";
+import { selectAnnualExpense } from "../expense-contracts";
 import { http } from "@/shared/lib/http";
 import {
+  publicFiltersSchema,
   companyChartSchema,
   valueChartSchema,
   publicQuery,
@@ -46,6 +48,29 @@ export async function getPublicSizeCompanies(
       ok: false,
       message:
         "Não foi possível carregar as empresas por porte. Tente novamente.",
+    };
+  }
+}
+
+export async function getPublicAnnualExpense(
+  filters: PublicFilters,
+): Promise<ApiResult<number | null>> {
+  try {
+    const input = publicFiltersSchema.parse(filters);
+    if (input.startYear === undefined || input.startYear !== input.endYear)
+      return { ok: true, data: null };
+    return {
+      ok: true,
+      data: selectAnnualExpense(
+        await http("/dashboard/analise/anual?" + publicQuery(input)),
+        input.startYear,
+      ),
+    };
+  } catch {
+    return {
+      ok: false,
+      message:
+        "Não foi possível carregar o valor empenhado anual. Tente novamente.",
     };
   }
 }

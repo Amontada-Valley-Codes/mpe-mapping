@@ -34,21 +34,7 @@ export function ComparisonChart({
   const allRows = comparisonRows(results, metric.key, section);
   const rows =
     section === "origin" || section === "nature"
-      ? [...allRows]
-          .sort(
-            (a, b) =>
-              Math.max(
-                ...results.map((r) =>
-                  Number(b[r.municipality as keyof typeof b] ?? 0),
-                ),
-              ) -
-              Math.max(
-                ...results.map((r) =>
-                  Number(a[r.municipality as keyof typeof a] ?? 0),
-                ),
-              ),
-          )
-          .slice(0, 8)
+      ? allRows.slice(0, 8)
       : allRows;
   const truncate = (s: string) => (s.length > 22 ? s.slice(0, 20) + "…" : s);
   const axes = (
@@ -119,8 +105,8 @@ export function ComparisonChart({
       </div>
       {allRows.length > rows.length && (
         <p className="mt-2 text-xs text-slate-500">
-          Gráfico com as 8 categorias de maior valor observado para o indicador.
-          Todas as categorias estão na tabela e na exportação.
+          Gráfico com as primeiras 8 categorias. Todas as categorias estão na
+          tabela e na exportação.
         </p>
       )}
     </div>

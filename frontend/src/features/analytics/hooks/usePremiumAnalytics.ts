@@ -19,7 +19,11 @@ export function usePremiumAnalytics(
   section = "overview",
   enabled = true,
 ) {
-  const basic = usePublicAnalytics(filters, enabled && section === "overview");
+  const basic = usePublicAnalytics(
+  filters,
+  enabled && section === "overview",
+  true,
+);
   const monthly = useQuery({
     ...options,
     enabled: enabled && section === "evolution",

@@ -5,7 +5,7 @@ import {
   publicFiltersSchema,
   valueChartSchema,
   companyChartSchema,
-  sizeTotals,
+  selectSizeValue,
 } from "@/features/analytics/public-contracts";
 import { hasGestorPremium } from "@/features/billing/gestor-access";
 import { analyticsCsv } from "@/features/analytics/export-csv";
@@ -49,19 +49,32 @@ describe("Contratos públicos confirmados", () => {
       { label: "ME", value: 52 },
       { label: "NÃO INFORMADO", value: 1 },
     ]);
-    expect(sizeTotals(companies).mpe).toBe(82);
-    expect(sizeTotals(companies).total).toBe(118);
-    expect(sizeTotals(values).total).toBeCloseTo(307481122.91, 2);
+    expect(selectSizeValue(companies, "ME")).toBe(52);
+    expect(selectSizeValue(values, "ME")).toBe(
+      values.find((row) => row.label === "ME")?.value,
+    );
   });
-  it("inclui não informado no denominador e não inventa percentuais sem empresas", () => {
+  it("não soma portes nem transforma ausência em zero", () => {
+    const rows = [
+      { label: "ME", value: 2 },
+      { label: "EPP", value: 3 },
+      { label: "DEMAIS", value: 5 },
+    ];
+    expect(selectSizeValue(rows, "ME")).toBe(2);
+    expect(selectSizeValue(rows, "EPP")).toBe(3);
+    expect(selectSizeValue(rows, "MPE")).toBeNull();
+    expect(selectSizeValue(rows, "Outros")).toBeNull();
+    expect(selectSizeValue([], "ME")).toBeNull();
+    expect(selectSizeValue([{ label: "ME", value: 0 }], "ME")).toBe(0);
     expect(
-      sizeTotals([
-        { label: "ME", value: 2 },
-        { label: "EPP", value: 3 },
-        { label: "NÃO INFORMADO", value: 5 },
-      ]),
-    ).toEqual({ total: 10, mpe: 5, percent: 50 });
-    expect(sizeTotals([]).percent).toBeNull();
+      selectSizeValue(
+        [
+          { label: "ME", value: 1 },
+          { label: "ME", value: 2 },
+        ],
+        "ME",
+      ),
+    ).toBeNull();
   });
   it("rejeita vetores corrompidos e contagens fracionárias", () => {
     expect(
@@ -131,7 +144,10 @@ describe("Assinatura distinta do perfil", () => {
     mocks.access.mockResolvedValue({ premium: true, simulated: false });
     mocks.values.mockResolvedValue({
       ok: true,
-      data: [{ label: "ME", value: 500 }],
+      data: [
+        { label: "ME", value: 500 },
+        { label: "EPP", value: 900 },
+      ],
     });
     mocks.companies.mockResolvedValue({
       ok: true,
@@ -141,7 +157,10 @@ describe("Assinatura distinta do perfil", () => {
     const result = await exportPublicAnalytics(filters);
     expect(mocks.values).toHaveBeenCalledWith(filters);
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.csv).toContain('"2024 a 2025"');
+    if (result.ok) {
+      expect(result.csv).toContain('"2024 a 2025"');
+      expect(result.csv).toContain('"EPP"');
+    }
   });
   it("não cria arquivo parcial quando a fonte falha", async () => {
     mocks.access.mockResolvedValue({ premium: true, simulated: false });
@@ -159,4 +178,23 @@ describe("Assinatura distinta do perfil", () => {
     );
     expect(csv).toContain('"\'=SUM(1;2)"');
   });
+});
+
+it("preserva outros portes na exportação dos gráficos mesmo quando ME está ausente", async () => {
+  mocks.access.mockResolvedValue({ premium: true });
+  mocks.values.mockResolvedValue({
+    ok: true,
+    data: [{ label: "EPP", value: 100 }],
+  });
+  mocks.companies.mockResolvedValue({
+    ok: true,
+    data: [{ label: "DEMAIS", value: 3 }],
+  });
+  expect(
+    await exportPublicAnalytics({
+      municipality: "013",
+      startYear: 2025,
+      endYear: 2025,
+    }),
+  ).toMatchObject({ ok: true });
 });
