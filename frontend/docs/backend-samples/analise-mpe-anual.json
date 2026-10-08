@@ -1,0 +1,15 @@
+{
+  "data": [
+    {
+      "ano": 2025,
+      "valor_total": 2016978604.57,
+      "itens_total": 46163,
+      "valor_mpe": 872766574.85,
+      "itens_mpe": 30635,
+      "percentual_financeiro_mpe": 43.2709882431,
+      "percentual_itens_mpe": 66.3626714035,
+      "variacao_pp_financeiro": null,
+      "variacao_pp_itens": null
+    }
+  ]
+}

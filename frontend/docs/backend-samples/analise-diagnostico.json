@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "indicador": "itens na tabela original",
+      "valor": 137480
+    },
+    {
+      "indicador": "itens após filtros",
+      "valor": 46163
+    },
+    {
+      "indicador": "itens sem valor_vencedor",
+      "valor": 0
+    },
+    {
+      "indicador": "itens sem data_licitacao",
+      "valor": 0
+    },
+    {
+      "indicador": "itens sem classificação de empresa",
+      "valor": 1697
+    },
+    {
+      "indicador": "dotações na tabela original",
+      "valor": 30289
+    }
+  ]
+}
