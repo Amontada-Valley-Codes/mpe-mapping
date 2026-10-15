@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
-
 import { ConsultarMpeMappingService } from '../../../application/auth/services/consultar-mpe-mapping.service';
-
 import { MpeMappingClient } from './mpe-mapping.client';
 import { MpeMappingController } from './mpe-mapping.controller';
 
