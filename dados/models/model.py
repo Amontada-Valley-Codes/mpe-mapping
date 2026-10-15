@@ -1,6 +1,6 @@
 # models.py
 from sqlalchemy import Column, String, Float, Integer, Boolean, Date, ForeignKey
-from database.db import Base
+from dados.database.db import Base
 
 class Empresa(Base):
     __tablename__ = "empresas"
@@ -17,7 +17,7 @@ class Empresa(Base):
 
 class ItemLicitacao(Base):
     __tablename__ = "itens_licitacao"
-    id_item = Column(String, primary_key=True)
+    id_item = Column(Integer, primary_key=True, autoincrement=True)
     codigo_municipio = Column(String)
     numero_licitacao = Column(String)
     numero_sequencial_item = Column(Integer)

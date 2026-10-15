@@ -1,6 +1,6 @@
 import pandas as pd
-from database.db import SessionLocal, engine
-from models.model import Empresa, ItemLicitacao, Dotacao
+from dados.database.db import SessionLocal, engine
+from dados.models.model import Empresa, ItemLicitacao, Dotacao
 
 
 def get_empresas() -> pd.DataFrame:
