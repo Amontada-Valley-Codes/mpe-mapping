@@ -1,79 +1,46 @@
-
-"use client";
-
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Brand } from "@/shared/components/Brand";
 
+const links = [
+  { label: "O que mostra", href: "/#retrato" },
+  { label: "Para quem", href: "/#para-quem" },
+  { label: "Planos", href: "/#planos" },
+  { label: "Dúvidas", href: "/#duvidas" },
+];
+
 export function Header() {
-  const [scrolled, setScrolled] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 30);
-    };
-
-    handleScroll();
-
-    window.addEventListener("scroll", handleScroll, {
-      passive: true,
-    });
-
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
   return (
-    <header
-      className={`fixed inset-x-0 top-0 z-50 text-white transition-all duration-300 ${
-        scrolled
-          ? "border-b border-white/10 bg-[#082638]/95 shadow-md backdrop-blur-md"
-          : "bg-transparent"
-      }`}
-    >
-      <div className="mx-auto flex min-h-20 w-[calc(100%-40px)] max-w-[1360px] items-center justify-between gap-6 md:w-[calc(100%-56px)] xl:w-[calc(100%-96px)] lg:min-h-26">
-        <Brand dark />
-
+    <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur">
+      <div className="ds-wrap flex min-h-[68px] items-center justify-between gap-4">
+        <Brand className="h-[30px]" />
         <nav
           aria-label="Navegação principal"
-          className="hidden items-center gap-8 text-sm text-slate-200 md:flex"
+          className="hidden items-center gap-7 text-base font-semibold text-ink md:flex"
         >
-          <a
-            className="transition-colors hover:text-white"
-            href="#sobre"
-          >
-            Sobre o Atlas
-          </a>
-
-          <a
-            className="transition-colors hover:text-white"
-            href="#publicos"
-          >
-            Para quem é
-          </a>
-
-          <a
-            className="transition-colors hover:text-white"
-            href="#funcionalidades"
-          >
-            Funcionalidades
-          </a>
-
-          <a
-            className="transition-colors hover:text-white"
-            href="#planos"
-          >
-            Planos
-          </a>
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              className="py-2 hover:text-[#0b4fb3]"
+            >
+              {link.label}
+            </Link>
+          ))}
         </nav>
-
-        <Link
-          className="text-sm font-medium transition-colors hover:text-blue-200"
-          href="/login"
-        >
-          Entrar
-        </Link>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center px-3 text-base font-bold text-ink hover:text-[#0b4fb3]"
+          >
+            Entrar
+          </Link>
+          <Link
+            href="/cadastro"
+            className="inline-flex min-h-11 items-center rounded-[10px] bg-ink px-4 text-base font-bold whitespace-nowrap text-white hover:bg-[#123a52]"
+          >
+            Criar conta
+          </Link>
+        </div>
       </div>
     </header>
   );

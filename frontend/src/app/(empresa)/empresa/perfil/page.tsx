@@ -1,4 +1,4 @@
-import { Account } from "@/features/empresa/components/Account";
+import { EmpresaProfile } from "@/features/empresa/components/EmpresaProfile";
 export default function Page() {
-  return <Account mode="profile" />;
+  return <EmpresaProfile />;
 }

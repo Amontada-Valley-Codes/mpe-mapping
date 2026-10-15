@@ -1,10 +1,21 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Public_Sans,
+  Bricolage_Grotesque,
+  Geist_Mono,
+} from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/shared/components/Providers";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Texto: Public Sans, desenhada para serviços públicos; números limpos em tabelas.
+const publicSans = Public_Sans({
+  variable: "--font-text",
+  subsets: ["latin"],
+});
+
+// Títulos e números em destaque.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
 });
 
@@ -28,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="pt-BR"
       data-scroll-behavior="smooth"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${publicSans.variable} ${bricolage.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>

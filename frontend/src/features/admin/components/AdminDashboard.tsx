@@ -335,7 +335,7 @@ function DemoAdminDashboard({
                     <tr key={c.id}>
                       <td>
                         <strong className="text-slate-800">{c.name}</strong>
-                        <small className="mt-1 block font-mono text-[10px]">
+                        <small className="mt-1 block font-mono text-sm">
                           {c.cnpj}
                         </small>
                       </td>

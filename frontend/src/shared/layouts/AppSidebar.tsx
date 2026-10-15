@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Search,
@@ -10,19 +11,21 @@ import {
   ClipboardCheck,
   Users,
   CreditCard,
-  ArrowUpRight,
-  CircleHelp,
+  Layers,
+  Scale,
 } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
   SidebarHeader,
 } from "@/shared/ui/sidebar";
-import { NAV, ROLE_LABEL } from "@/shared/config/navigation";
+import { NAV, NAV_FOOTER, ROLE_LABEL } from "@/shared/config/navigation";
 import { Brand } from "@/shared/components/Brand";
 import { NavMain } from "./nav-main";
+import { useDemoStore } from "@/features/empresa/store";
+import { useAdminData } from "@/features/admin/store";
+import { env } from "@/shared/config/env";
 import type { SessionUser } from "@/shared/types/auth";
 const icons = {
   home: LayoutDashboard,
@@ -34,66 +37,69 @@ const icons = {
   review: ClipboardCheck,
   users: Users,
   credit: CreditCard,
+  layers: Layers,
+  compare: Scale,
 };
+// Menu lateral: só o que é aba. Perfil, assinatura e saída ficam no menu do
+// perfil, no canto superior direito.
 export function AppSidebar({ user }: { user: SessionUser }) {
+  const footer = NAV_FOOTER[user.role] ?? [];
+  const pathname = usePathname();
+  // Quantas oportunidades a empresa acompanha (no teste, ficam no navegador).
+  const followed = useDemoStore((s) => s.saved.length);
+  // Cadastros esperando revisão (no teste, também ficam no navegador).
+  const reviews = useAdminData().fila.length;
   return (
-    <Sidebar className="atlas-sidebar">
-      <SidebarHeader className="gap-7 px-6 py-7">
-        <Brand dark />
-        <div className="border-t border-white/10 pt-5">
-          <p className="text-[10px] tracking-[.16em] text-slate-400">
-            SEU AMBIENTE
-          </p>
-          <p className="mt-2 text-sm font-medium text-white">
-            {ROLE_LABEL[user.role]}
-          </p>
+    <Sidebar>
+      <SidebarHeader className="px-4 pt-6 pb-2">
+        <div className="px-3">
+          <Brand dark className="h-8" />
         </div>
       </SidebarHeader>
-      <SidebarContent>
-        <SidebarGroup className="px-3">
-          <p className="mb-3 px-3 text-[10px] tracking-widest text-slate-400">
-            PRINCIPAL
-          </p>
+      <SidebarContent className="gap-0 px-4 py-4">
+        <nav aria-label={`Menu do ${ROLE_LABEL[user.role]}`}>
           <NavMain
             items={NAV[user.role].map((item) => {
               const Icon = icons[item.icon];
               return {
                 title: item.label,
                 url: item.href,
-                icon: <Icon size={18} />,
+                icon: <Icon />,
+                badge: !env.USE_MOCK_AUTH
+                  ? undefined
+                  : item.href === "/empresa/acompanhadas"
+                    ? followed
+                    : item.href === "/admin/revisoes"
+                      ? reviews
+                      : undefined,
+                badgeLabel:
+                  item.href === "/admin/revisoes"
+                    ? (["cadastro para revisar", "cadastros para revisar"] as [
+                        string,
+                        string,
+                      ])
+                    : undefined,
               };
             })}
           />
-        </SidebarGroup>
+        </nav>
       </SidebarContent>
-      <SidebarFooter className="p-5">
-        {user.role === "empresa" && (
-          <div className="mb-4 border border-white/10 bg-white/5 p-4">
-            <span className="text-[10px] tracking-widest text-blue-300">
-              EXPLORE NOVOS CAMINHOS
-            </span>
-            <p className="my-3 text-sm leading-6 text-slate-300">
-              Seu próximo contrato pode estar aqui.
-            </p>
-            <Link
-              className="flex items-center justify-between text-xs text-white"
-              href="/empresa/oportunidades"
-            >
-              Ver oportunidades
-              <ArrowUpRight size={15} />
-            </Link>
-          </div>
-        )}
-        <Link
-          href={`/${user.role}/configuracoes`}
-          className="flex gap-2 py-2 text-xs text-slate-400"
-        >
-          <CircleHelp size={16} />
-          Preferências e conta
-        </Link>
-        <span className="border-t border-white/10 pt-4 text-[10px] text-slate-500">
-          ATLAS · INTELIGÊNCIA PARA IR ALÉM
-        </span>
+      <SidebarFooter className="gap-1 px-4 pt-2 pb-6">
+        {footer.map((item) => (
+          <Link
+            key={item.href}
+            href={item.href}
+            aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+            className="flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-[#cfdae4] hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/[0.12] aria-[current=page]:text-white"
+          >
+            {item.label}
+          </Link>
+        ))}
+        <p className="px-3 text-sm text-[#8fa3b6]">
+          {user.role === "empresa"
+            ? "Licitações do PNCP e do TCE-CE"
+            : "Fonte: TCE-CE e PNCP"}
+        </p>
       </SidebarFooter>
     </Sidebar>
   );

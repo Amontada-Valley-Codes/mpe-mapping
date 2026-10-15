@@ -53,8 +53,8 @@ export function AnalysisData({ value }: { value: DataValue }) {
     (typeof value === "object" && Object.keys(value).length === 0)
   )
     return (
-      <p className="py-6 text-sm text-slate-500">
-        Nenhum dado disponível para este recorte.
+      <p className="rounded-xl bg-canvas p-5 text-[15px]">
+        Nenhum dado disponível para este município e período.
       </p>
     );
   if (Array.isArray(value)) {
@@ -67,15 +67,15 @@ export function AnalysisData({ value }: { value: DataValue }) {
       const keys = [...new Set(value.flatMap((row) => Object.keys(row)))];
       return (
         <div
-          className="max-h-[460px] overflow-auto"
+          className="max-h-[460px] overflow-auto rounded-xl border border-line"
           tabIndex={0}
           aria-label="Tabela de dados"
         >
-          <table className="w-full text-left text-xs">
-            <thead className="sticky top-0 bg-slate-50">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-canvas">
               <tr>
                 {keys.map((k) => (
-                  <th key={k} className="whitespace-nowrap p-3 font-medium">
+                  <th key={k} className="px-4 py-3 font-semibold whitespace-nowrap">
                     {fieldLabel(k)}
                   </th>
                 ))}
@@ -83,9 +83,9 @@ export function AnalysisData({ value }: { value: DataValue }) {
             </thead>
             <tbody>
               {value.map((row, i) => (
-                <tr key={i} className="border-t border-slate-100">
+                <tr key={i} className="border-t border-line">
                   {keys.map((k) => (
-                    <td key={k} className="min-w-28 p-3">
+                    <td key={k} className="min-w-28 px-4 py-3 tabular-nums">
                       {displayValue(row[k], k)}
                     </td>
                   ))}
@@ -119,10 +119,10 @@ export function AnalysisData({ value }: { value: DataValue }) {
             {simple.map(([key, v]) => (
               <div
                 key={key}
-                className="border border-slate-200 bg-slate-50/50 p-4"
+                className="rounded-xl bg-canvas p-4"
               >
-                <dt className="text-xs text-slate-500">{fieldLabel(key)}</dt>
-                <dd className="mt-2 break-words text-lg font-medium tabular-nums">
+                <dt className="text-sm text-muted-foreground">{fieldLabel(key)}</dt>
+                <dd className="ds-display mt-1 text-xl font-semibold break-words tabular-nums">
                   {displayValue(v, key)}
                 </dd>
               </div>
@@ -130,8 +130,8 @@ export function AnalysisData({ value }: { value: DataValue }) {
           </dl>
         )}
         {nested.map(([key, v]) => (
-          <section key={key} className="min-w-0 border-t border-slate-200 pt-3">
-            <h3 className="text-sm font-medium text-slate-700">
+          <section key={key} className="min-w-0 border-t border-line pt-4">
+            <h3 className="font-sans text-[15px] font-semibold tracking-normal">
               {fieldLabel(key)}
             </h3>
             <div className="mt-4">
@@ -142,5 +142,5 @@ export function AnalysisData({ value }: { value: DataValue }) {
       </div>
     );
   }
-  return <p className="text-sm">{displayValue(value)}</p>;
+  return <p className="text-[15px]">{displayValue(value)}</p>;
 }

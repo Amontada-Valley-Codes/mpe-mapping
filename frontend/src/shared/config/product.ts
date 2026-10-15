@@ -1,12 +1,12 @@
 export const PLAN = {
   name: "Atlas Essencial",
-  monthlyPrice: 29.99,
+  monthlyPrice: 29.9,
   benefits: [
     "Oportunidades reunidas em um só lugar",
     "Compatibilidade com o perfil da empresa",
     "Acompanhamento de processos",
     "Filtros por categoria e localidade",
-    "Gestão de perfil e documentos",
+    "Perfil da empresa com CNAEs e porte",
   ],
 };
 export const currency = (value: number) =>
@@ -20,12 +20,12 @@ export const PLANS = [
   {
     role: "gestor",
     label: "Gestor Público",
-    monthlyPrice: 49.99,
+    monthlyPrice: 49.9,
     description:
       "Uma visão do território para orientar decisões e ampliar a participação empresarial.",
     benefits: [
       "Indicadores de contratações públicas",
-      "Análise da participação das MPEs",
+      "Participação de ME e de EPP, sempre separadas",
       "Comparação entre municípios",
       "Evolução mensal e anual das compras",
       "Filtros por município e período",

@@ -1,5 +1,5 @@
-import { AdminDashboard } from "@/features/admin/components/AdminDashboard";
+import { AdminOverview } from "@/features/admin/components/AdminOverview";
 
 export default function Page() {
-  return <AdminDashboard />;
+  return <AdminOverview />;
 }

@@ -19,6 +19,7 @@ import {
   type ComparisonMetric,
   type ComparisonSection,
 } from "../comparison-contracts";
+import { GRID, axisTick, monthLabel, tooltipStyle } from "../chart-theme";
 
 export function ComparisonChart({
   results,
@@ -39,27 +40,40 @@ export function ComparisonChart({
   const truncate = (s: string) => (s.length > 22 ? s.slice(0, 20) + "…" : s);
   const axes = (
     <>
-      <CartesianGrid vertical={false} stroke="#e2e8f0" />
+      <CartesianGrid vertical={false} stroke={GRID} />
       <XAxis
         dataKey="category"
-        tick={{ fontSize: 10 }}
-        tickFormatter={(v) => truncate(names.get(String(v)) ?? String(v))}
+        tick={axisTick}
+        tickLine={false}
+        axisLine={{ stroke: GRID }}
+        tickFormatter={(v) =>
+          truncate(monthLabel(names.get(String(v)) ?? String(v)))
+        }
       />
       <YAxis
-        width={65}
-        tick={{ fontSize: 10 }}
+        width={62}
+        tick={axisTick}
+        tickLine={false}
+        axisLine={false}
         tickFormatter={(v) =>
           Intl.NumberFormat("pt-BR", { notation: "compact" }).format(v) +
           (metric.unit === "%" ? "%" : "")
         }
       />
       <Tooltip
-        labelFormatter={(v) => names.get(String(v)) ?? v}
+        labelFormatter={(v) => monthLabel(names.get(String(v)) ?? String(v))}
+        contentStyle={tooltipStyle}
+        cursor={{ fill: "#f4f7fa" }}
         formatter={(v) =>
           formatComparison(typeof v === "number" ? v : null, metric.unit)
         }
       />
-      <Legend wrapperStyle={{ fontSize: 11, paddingTop: 12 }} />
+      <Legend
+        iconType="circle"
+        iconSize={10}
+        wrapperStyle={{ fontSize: 14, paddingTop: 12, color: "#001e2d" }}
+        formatter={(value) => <span style={{ color: "#001e2d" }}>{value}</span>}
+      />
     </>
   );
   return (
@@ -79,6 +93,8 @@ export function ComparisonChart({
                   name={names.get(r.municipality) ?? r.municipality}
                   stroke={comparisonColors[i]}
                   strokeWidth={2}
+                  dot={{ r: 4, strokeWidth: 0, fill: comparisonColors[i] }}
+                  isAnimationActive={false}
                   type="linear"
                   connectNulls={false}
                 />
@@ -96,7 +112,9 @@ export function ComparisonChart({
                   dataKey={r.municipality}
                   name={names.get(r.municipality) ?? r.municipality}
                   fill={comparisonColors[i]}
-                  maxBarSize={44}
+                  maxBarSize={36}
+                  radius={[4, 4, 0, 0]}
+                  isAnimationActive={false}
                 />
               ))}
             </BarChart>
@@ -104,9 +122,9 @@ export function ComparisonChart({
         </ResponsiveContainer>
       </div>
       {allRows.length > rows.length && (
-        <p className="mt-2 text-xs text-slate-500">
-          Gráfico com as primeiras 8 categorias. Todas as categorias estão na
-          tabela e na exportação.
+        <p className="mt-2 text-sm text-muted-foreground">
+          O gráfico mostra as 8 primeiras categorias. Todas estão na tabela e
+          na planilha.
         </p>
       )}
     </div>

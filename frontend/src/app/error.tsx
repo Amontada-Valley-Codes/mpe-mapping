@@ -1,5 +1,11 @@
 "use client";
-import { Feedback } from "@/shared/components/Feedback";
+import Link from "next/link";
+import {
+  StatePage,
+  stateBtn,
+  stateBtnOutline,
+} from "@/shared/components/StatePage";
+
 export default function ErrorPage({
   reset,
 }: {
@@ -7,13 +13,17 @@ export default function ErrorPage({
   reset: () => void;
 }) {
   return (
-    <main className="mx-auto w-full max-w-3xl p-8">
-      <Feedback
-        error
-        title="Não foi possível carregar esta página"
-        description="Tente novamente em instantes."
-        retry={reset}
-      />
-    </main>
+    <StatePage
+      kicker="ALGO DEU ERRADO"
+      title="Não foi possível abrir esta página."
+      text="Tente de novo em alguns segundos. Se continuar, a fonte de dados pode estar iniciando ou fora do ar por um momento."
+    >
+      <button type="button" onClick={reset} className={stateBtn}>
+        Tentar de novo
+      </button>
+      <Link href="/" className={stateBtnOutline}>
+        Voltar ao início
+      </Link>
+    </StatePage>
   );
 }

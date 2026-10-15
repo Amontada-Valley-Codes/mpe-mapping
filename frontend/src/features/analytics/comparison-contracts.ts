@@ -188,4 +188,5 @@ export function formatComparison(
   );
 }
 
-export const comparisonColors = ["#2563eb", "#0e7490", "#7c3aed", "#b45309"];
+// Mesma ordem fixa de cores dos demais gráficos do Atlas.
+export const comparisonColors = ["#1677ff", "#0c9aa3", "#c47f0a", "#5b6fd6"];

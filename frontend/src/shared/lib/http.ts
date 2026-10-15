@@ -29,7 +29,8 @@ export async function request<T>(
     ...rest,
     cache: "no-store",
     redirect: "error",
-    signal: rest.signal ?? AbortSignal.timeout(35_000),
+    // O Render gratuito pode levar quase um minuto para acordar o backend e a API de dados.
+    signal: rest.signal ?? AbortSignal.timeout(75_000),
     headers: requestHeaders,
     body: multipart
       ? body

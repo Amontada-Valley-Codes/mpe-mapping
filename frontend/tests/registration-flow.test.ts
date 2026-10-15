@@ -61,24 +61,33 @@ afterEach(cleanup);
 describe("Cadastro Gestor Público", () => {
   it("mostra erros por campo sem enviar dados inválidos", async () => {
     mount(GestorRegistrationForm);
-    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continuar para o pagamento" }),
+    );
     await screen.findByText("Informe o órgão ou instituição.");
     expect(screen.getAllByRole("alert").length).toBeGreaterThanOrEqual(4);
     expect(mocks.gestor).not.toHaveBeenCalled();
     expect(screen.queryByLabelText("CNPJ")).toBeNull();
     expect(screen.queryByLabelText("Cargo")).toBeNull();
   });
-  it("cria acesso com cinco campos e redireciona exclusivamente para Gestor", async () => {
+  it("cria o acesso só depois do pagamento e leva ao painel do Gestor", async () => {
     mount(GestorRegistrationForm);
     fill("Nome completo", "Gestora Teste");
-    fill("E-mail", "gestora@example.com");
+    fill("E-mail institucional", "gestora@example.com");
     fill("Órgão ou instituição", "Secretaria Municipal");
     fill("Senha", "AtlasTeste1!");
     fill("Confirmar senha", "AtlasTeste1!");
-    fireEvent.click(screen.getByRole("button", { name: "Criar conta" }));
-    await waitFor(() =>
-      expect(mocks.replace).toHaveBeenCalledWith("/gestor/dashboard"),
+    fireEvent.click(
+      screen.getByRole("button", { name: "Continuar para o pagamento" }),
     );
+    await screen.findByText("Plano e pagamento");
+    expect(mocks.gestor).not.toHaveBeenCalled();
+    const pay = screen.getByRole("button", { name: /Gerar Pix de/ });
+    expect((pay as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("checkbox"));
+    fireEvent.click(pay);
+    const link = await screen.findByRole("link", { name: "Abrir o painel" });
+    expect(link.getAttribute("href")).toBe("/gestor/dashboard");
     expect([...mocks.gestor.mock.calls[0][1].keys()]).toHaveLength(5);
   });
 });
@@ -105,40 +114,42 @@ describe("Cadastro Empresa", () => {
     await screen.findByText("Dados da empresa");
     fill("CNPJ", "11.222.333/0001-81");
     fill("Razão social", "Empresa Teste");
-    fill("Telefone", "85999999999");
+    fill("Telefone com DDD", "85999999999");
     await next();
     await screen.findByText("Perfil da empresa");
     fill("Área de atuação", "Tecnologia");
-    fill("Atividades da empresa", "Desenvolvimento de software");
+    fill("O que a empresa faz", "Desenvolvimento de software");
     fill("CNAEs", "6201501");
     fill("Município", "Fortaleza");
-    fill("Estado (UF)", "CE");
     await next();
     await screen.findByText("Documento da empresa");
-    await next();
-    await screen.findByText("Selecione o documento da empresa.");
-    fireEvent.change(
-      screen.getByLabelText("Selecionar ou substituir arquivo"),
-      {
-        target: {
-          files: [new File(["test"], "teste.pdf", { type: "application/pdf" })],
-        },
-      },
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enviar para verificação" }),
     );
-    await next();
+    await screen.findByText("Selecione o documento da empresa.");
+    fireEvent.change(screen.getByLabelText("Escolher arquivo"), {
+      target: {
+        files: [new File(["test"], "teste.pdf", { type: "application/pdf" })],
+      },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Enviar para verificação" }),
+    );
     await screen.findByText(
-      "Validação concluída. Continue para o plano e pagamento.",
+      "Está tudo certo. Agora é só escolher a forma de pagamento.",
     );
     expect(mocks.payment).not.toHaveBeenCalled();
-    await next();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Ir para o pagamento" }),
+    );
     await screen.findByText("Plano e pagamento");
-    expect(screen.queryByText("Ir para o Atlas")).toBeNull();
+    expect(screen.queryByText("Ver minhas oportunidades")).toBeNull();
     fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(screen.getByRole("button", { name: "Concluir pagamento" }));
-    await screen.findByText("Sua empresa está pronta para utilizar o Atlas.");
+    fireEvent.click(screen.getByRole("button", { name: /Gerar Pix de/ }));
+    await screen.findByText("Sua empresa está pronta para usar o Atlas");
     expect(
       screen
-        .getByRole("link", { name: "Ir para o Atlas" })
+        .getByRole("link", { name: "Ver minhas oportunidades" })
         .getAttribute("href"),
     ).toBe("/empresa/dashboard");
     expect(mocks.payment).toHaveBeenCalledWith("pix");

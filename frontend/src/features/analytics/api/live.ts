@@ -32,9 +32,53 @@ async function read<T>(
     };
   }
 }
+const withDataSchema = z.object({
+  data: z.array(
+    z.object({
+      codigo_municipio: z.union([z.string(), z.number()]),
+      valor_total: z.coerce.number().nullable().optional(),
+    }),
+  ),
+});
 // Estes endpoints são públicos no backend; a área do Gestor continua protegida pelo layout.
-export async function getMunicipalities() {
-  return read("/dashboard/municipios", municipalitiesSchema);
+export type MunicipalityOption = {
+  codigo_municipio: string;
+  nome_municipio: string;
+  /** false = está na lista, mas a base ainda não tem compras dele. */
+  com_dados?: boolean;
+};
+
+export async function getMunicipalities(): Promise<
+  ApiResult<{ data: { elements: MunicipalityOption[] } }>
+> {
+  const list = await read("/dashboard/municipios", municipalitiesSchema);
+  if (!list.ok) return list;
+  // "T.C.M." vem na lista da fonte, mas é o tribunal, não um município.
+  const elements: MunicipalityOption[] = list.data.data.elements.filter(
+    (m) =>
+      /\p{L}{3,}/u.test(m.nome_municipio) &&
+      !/^T\.?C\.?M\.?$/i.test(m.nome_municipio.trim()),
+  );
+  // A lista tem todos os municípios, mas a base só tem compras de alguns.
+  // Cada um vem marcado, para a tela avisar quais têm dados completos.
+  const withData = await read("/dashboard/analise/municipio", withDataSchema);
+  if (!withData.ok) return { ok: true, data: { data: { elements } } };
+  const codes = new Set(
+    withData.data.data
+      .filter((r) => (r.valor_total ?? 0) > 0)
+      .map((r) => String(r.codigo_municipio)),
+  );
+  return {
+    ok: true,
+    data: {
+      data: {
+        elements: elements.map((m) => ({
+          ...m,
+          com_dados: codes.has(m.codigo_municipio),
+        })),
+      },
+    },
+  };
 }
 export async function getMonthly(filters: LiveFilters) {
   if (!(await getGestorAccess()).premium)

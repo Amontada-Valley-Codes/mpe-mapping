@@ -18,4 +18,6 @@ export type Opportunity = {
   items: { name: string; quantity: number; unit: string }[];
   documents: { name: string; url?: string }[];
   sourceUrl?: string;
+  /** Portal de onde veio o registro. */
+  source?: "PNCP" | "TCE-CE";
 };

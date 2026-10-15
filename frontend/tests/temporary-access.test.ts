@@ -54,8 +54,8 @@ describe("Planos", () => {
     expect(
       PLANS.map(({ role, monthlyPrice }) => ({ role, monthlyPrice })),
     ).toEqual([
-      { role: "gestor", monthlyPrice: 49.99 },
-      { role: "empresa", monthlyPrice: 29.99 },
+      { role: "gestor", monthlyPrice: 49.9 },
+      { role: "empresa", monthlyPrice: 29.9 },
     ]);
   });
 });

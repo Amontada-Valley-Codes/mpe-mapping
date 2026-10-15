@@ -27,17 +27,17 @@ export function MunicipalComparison({
   const query = useMunicipalComparison(section, input);
   return (
     <section
-      className="panel min-w-0 p-4 sm:p-5"
+      className="min-w-0 rounded-2xl border border-line bg-white p-6"
       aria-label="Resultados da comparação"
     >
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-base font-medium">Comparação entre municípios</h2>
-          <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
+          <h2 className="text-xl font-semibold">Comparação entre municípios</h2>
+          <p className="mt-1 max-w-2xl text-[15px] text-muted-foreground">
             {metric.description}
           </p>
         </div>
-        <label className="field sm:max-w-72">
+        <label className="field no-print sm:w-72">
           Indicador comparado
           <select
             value={metric.key}
@@ -61,11 +61,11 @@ export function MunicipalComparison({
             ),
           );
           return (
-            <div className="space-y-4">
+            <div className="grid gap-6">
               {failed.length > 0 && (
                 <div
                   role="alert"
-                  className="border-l-2 border-amber-500 bg-amber-50 p-3 text-xs text-amber-900"
+                  className="rounded-xl bg-amber-tint p-4 text-[15px] text-amber-ink"
                 >
                   Comparação incompleta:{" "}
                   {failed
@@ -73,7 +73,7 @@ export function MunicipalComparison({
                     .join(", ")}{" "}
                   sem resposta. Os demais municípios continuam visíveis.{" "}
                   <button
-                    className="font-medium underline"
+                    className="font-semibold underline"
                     onClick={() => void query.refetch()}
                   >
                     Tentar novamente
@@ -85,16 +85,16 @@ export function MunicipalComparison({
                   {results.map((r, i) => (
                     <article
                       key={r.municipality}
-                      className="border border-slate-200 p-3"
+                      className="rounded-xl bg-canvas p-4"
                     >
-                      <h3 className="flex items-center gap-2 text-xs font-medium">
+                      <h3 className="flex items-center gap-2 font-sans text-[15px] font-semibold tracking-normal">
                         <span
-                          className="h-2 w-2 shrink-0"
+                          className="size-2.5 shrink-0 rounded-full"
                           style={{ background: comparisonColors[i] }}
                         />
                         {names.get(r.municipality) ?? r.municipality}
                       </h3>
-                      <p className="mt-3 break-words text-xl font-semibold tabular-nums">
+                      <p className="ds-display mt-2 text-2xl font-semibold break-words tabular-nums">
                         {r.ok
                           ? formatComparison(
                               r.points[0]?.values[metric.key],
@@ -102,7 +102,7 @@ export function MunicipalComparison({
                             )
                           : "Indisponível"}
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-500">
+                      <p className="mt-1 text-sm text-muted-foreground">
                         {metric.label}
                       </p>
                     </article>
@@ -117,30 +117,30 @@ export function MunicipalComparison({
                   names={names}
                 />
               ) : (
-                <p className="py-8 text-center text-sm text-slate-500">
+                <p className="rounded-xl bg-canvas p-6 text-center text-[15px]">
                   {failed.length === results.length
                     ? "Não foi possível comparar os municípios neste momento."
                     : "Sem dados para este indicador no período selecionado."}
                 </p>
               )}
-              <h3 className="border-t border-slate-100 pt-4 text-sm font-medium">
+              <h3 className="font-sans text-[15px] font-semibold tracking-normal">
                 Valores por município
               </h3>
               <div
-                className="max-h-96 overflow-auto"
+                className="-mt-3 max-h-96 overflow-auto rounded-xl border border-line"
                 tabIndex={0}
                 aria-label="Tabela comparativa"
               >
-                <table className="w-full text-left text-xs">
-                  <thead className="sticky top-0 bg-slate-50">
+                <table className="w-full text-left text-sm">
+                  <thead className="sticky top-0 bg-canvas">
                     <tr>
-                      <th className="p-3">
+                      <th className="px-4 py-3 font-semibold">
                         {section === "overview"
                           ? "Indicador"
                           : "Categoria / período"}
                       </th>
                       {results.map((r) => (
-                        <th key={r.municipality} className="min-w-36 p-3">
+                        <th key={r.municipality} className="min-w-36 px-4 py-3 font-semibold">
                           {names.get(r.municipality) ?? r.municipality}
                         </th>
                       ))}
@@ -149,14 +149,14 @@ export function MunicipalComparison({
                   <tbody>
                     {section === "overview"
                       ? comparisonMetrics.overview.map((m) => (
-                          <tr key={m.key} className="border-t border-slate-100">
+                          <tr key={m.key} className="border-t border-line">
                             <th
                               scope="row"
-                              className="min-w-52 p-3 font-normal"
+                              className="min-w-52 px-4 py-3 font-normal"
                             >
                               {m.label}{" "}
                               {m.unit === "%" && (
-                                <p className="mt-1 text-[10px] text-slate-500">
+                                <p className="mt-1 text-sm text-muted-foreground">
                                   {m.description}
                                 </p>
                               )}
@@ -164,7 +164,7 @@ export function MunicipalComparison({
                             {results.map((r) => (
                               <td
                                 key={r.municipality}
-                                className="p-3 tabular-nums"
+                                className="px-4 py-3 tabular-nums"
                               >
                                 {r.ok
                                   ? formatComparison(
@@ -179,18 +179,18 @@ export function MunicipalComparison({
                       : rows.map((row) => (
                           <tr
                             key={row.category}
-                            className="border-t border-slate-100"
+                            className="border-t border-line"
                           >
                             <th
                               scope="row"
-                              className="min-w-44 p-3 font-normal"
+                              className="min-w-44 px-4 py-3 font-normal"
                             >
                               {row.category}
                             </th>
                             {results.map((r) => (
                               <td
                                 key={r.municipality}
-                                className="p-3 tabular-nums"
+                                className="px-4 py-3 tabular-nums"
                               >
                                 {!r.ok
                                   ? "Indisponível"
@@ -211,8 +211,8 @@ export function MunicipalComparison({
                   </tbody>
                 </table>
               </div>
-              <p className="text-[11px] text-slate-500">
-                Sem dados indica ausência na fonte, nunca valor zero. Os
+              <p className="text-sm text-muted-foreground">
+                “Sem dados” indica ausência na fonte, nunca valor zero. Os
                 percentuais usam o total de cada município, não a soma dos
                 municípios comparados.
               </p>

@@ -91,7 +91,7 @@ export function Territories() {
               <Brand dark />
             </div>
 
-            <p className="text-center text-[10px] font-medium tracking-[0.18em] text-[#93b4cb]">
+            <p className="text-center text-sm font-medium tracking-[0.18em] text-[#93b4cb]">
               CONEXÕES SEM FRONTEIRAS
             </p>
           </div>

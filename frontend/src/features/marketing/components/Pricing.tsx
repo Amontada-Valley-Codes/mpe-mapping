@@ -1,60 +1,65 @@
 import Link from "next/link";
-import { ArrowUpRight, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { PLANS, currency } from "@/shared/config/product";
 
 export function Pricing() {
   return (
-    <section id="planos" className="section-block section-tint">
-      <div className="wrap">
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">SEU PRÓXIMO PASSO, COM CLAREZA</p>
-            <h2>
-              Um plano para cada
-              <br />
-              perspectiva.
-            </h2>
-          </div>
-          <p>
-            Escolha o acesso que acompanha seus objetivos.
-            <br />
-            Gestão pública e empresas, conectadas pelo Atlas.
+    <section id="planos" className="scroll-mt-20 bg-white py-16 lg:py-24">
+      <div className="ds-wrap">
+        <div className="max-w-[640px]">
+          <h2 className="text-[clamp(28px,3vw,38px)] leading-[1.12] font-semibold">
+            Planos
+          </h2>
+          <p className="mt-4 text-muted-foreground">
+            Um plano para quem analisa as compras públicas e outro para quem
+            quer vender para o governo.
           </p>
         </div>
-        <div className="atlas-pricing-grid">
+        <div className="mt-10 grid gap-5 md:grid-cols-2">
           {PLANS.map((plan) => (
-            <article className="atlas-plan" key={plan.role}>
-              <p className="editorial-label">
-                ATLAS / {plan.role === "gestor" ? "01" : "02"}
+            <article
+              key={plan.role}
+              className="flex flex-col rounded-2xl border border-line p-6 sm:p-8"
+            >
+              <span
+                className={`ds-tag self-start ${plan.role === "gestor" ? "ds-tag-blue" : "ds-tag-amber"}`}
+              >
+                {plan.role === "gestor" ? "Para a gestão pública" : "Para empresas"}
+              </span>
+              <h3 className="mt-4 text-2xl font-semibold">{plan.label}</h3>
+              <p className="mt-2 text-muted-foreground">{plan.description}</p>
+              <p className="mt-6 flex items-baseline gap-2">
+                <span className="ds-display text-[40px] leading-none font-semibold tabular-nums">
+                  {currency(plan.monthlyPrice)}
+                </span>
+                <span className="text-muted-foreground">por mês</span>
               </p>
-              <h3>{plan.label}</h3>
-              <p className="atlas-plan-description">{plan.description}</p>
-              <div className="atlas-plan-price">
-                <strong>{currency(plan.monthlyPrice)}</strong>
-                <span>/ mês</span>
-              </div>
-              <ul>
+              <ul className="mt-6 grid gap-2.5 text-[15px]">
                 {plan.benefits.map((benefit) => (
-                  <li key={benefit}>
-                    <Check size={17} aria-hidden="true" />
+                  <li key={benefit} className="flex gap-2.5">
+                    <Check
+                      size={18}
+                      className="mt-0.5 shrink-0 text-teal"
+                      aria-hidden
+                    />
                     {benefit}
                   </li>
                 ))}
               </ul>
               <Link
-                className="btn-primary"
+                className="ds-btn ds-btn-primary mt-8 self-start"
                 href={`/cadastro?perfil=${plan.role}`}
               >
-                Cadastrar{" "}
-                {plan.role === "gestor" ? "Gestor Público" : "Empresa"}
-                <ArrowUpRight size={17} />
+                {plan.role === "gestor"
+                  ? "Criar conta de gestor"
+                  : "Cadastrar empresa"}
               </Link>
             </article>
           ))}
         </div>
-        <p className="mt-6 text-xs leading-6 text-slate-500">
-          A plataforma está em validação. Os cadastros e pagamentos disponíveis
-          nesta fase são demonstrativos, sem cobrança.
+        <p className="mt-6 text-sm text-muted-foreground">
+          A plataforma está em validação. Os cadastros e pagamentos desta fase
+          são demonstrativos, sem cobrança.
         </p>
       </div>
     </section>

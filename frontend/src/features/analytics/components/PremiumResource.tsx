@@ -33,16 +33,16 @@ export function PremiumResource({
   return (
     <section
       ref={target}
-      className="panel min-w-0 p-4 sm:p-5"
+      className="min-w-0 rounded-2xl border border-line bg-white p-6"
       aria-label={resources[id].title}
     >
-      <h2 className="text-base font-medium">{resources[id].title}</h2>
-      <div className="mt-3">
+      <h2 className="text-xl font-semibold">{resources[id].title}</h2>
+      <div className="mt-5">
         {visible ? (
           <ResourceContent id={id} filters={filters} />
         ) : (
           <div
-            className="h-24 bg-slate-50"
+            className="h-24 rounded-xl bg-canvas"
             aria-label="Análise carregada ao entrar em exibição"
           />
         )}

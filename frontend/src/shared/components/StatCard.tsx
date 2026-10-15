@@ -1,11 +1,3 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/shared/ui/card";
-
 interface StatCardProps {
   label: string;
   value: string | number;
@@ -14,16 +6,12 @@ interface StatCardProps {
 
 export function StatCard({ label, value, hint }: StatCardProps) {
   return (
-    <Card>
-      <CardHeader>
-        <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-3xl tabular-nums">{value}</CardTitle>
-      </CardHeader>
-      {hint && (
-        <CardContent className="text-sm text-muted-foreground">
-          {hint}
-        </CardContent>
-      )}
-    </Card>
+    <div className="flex flex-col gap-1 rounded-2xl border border-line bg-white p-6">
+      <p className="text-[15px] font-semibold text-muted-foreground">{label}</p>
+      <p className="ds-display text-[32px] leading-tight font-semibold text-foreground tabular-nums">
+        {value}
+      </p>
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
+    </div>
   );
 }

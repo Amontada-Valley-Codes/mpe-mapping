@@ -16,7 +16,7 @@ export function OpportunityRow({
     <article className="opportunity-row">
       <div className="opportunity-signal" data-compatible={!!o.compatibility} />
       <div className="min-w-0 flex-1">
-        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[10px]">
+        <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
           <span className="font-mono text-slate-400">{o.number}</span>
           <span className="text-slate-400">/</span>
           <span className="uppercase tracking-wider text-slate-500">

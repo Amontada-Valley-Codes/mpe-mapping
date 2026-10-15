@@ -10,6 +10,8 @@ import { usePremiumResource } from "../hooks/usePremiumResource";
 import { ChartAreaInteractive } from "./chart-area-interactive";
 import { Feedback } from "@/shared/components/Feedback";
 import { currency } from "@/shared/config/product";
+import { compactCurrency } from "../sizes";
+import { monthLabel } from "../chart-theme";
 
 const colors = ["#1677ff", "#3ba5a4", "#9cadc1"];
 
@@ -121,81 +123,79 @@ export function MonthlyAnalysis({
   const ordered = [...rows].sort((a, b) =>
     a.mes.localeCompare(b.mes),
   );
+  const peak = ordered.reduce((top, row) =>
+    row.valor_total > top.valor_total ? row : top,
+  );
 
   return (
-    <section className="analytics-overview">
-      <div className="analytics-total">
-        <p className="editorial-label">
-          01 / DIMENSÃO DO MERCADO
+    <section className="grid min-w-0 gap-6 rounded-2xl border border-line bg-white p-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.4fr)] lg:gap-10">
+      <div>
+        <h2 className="text-xl font-semibold">Quanto foi empenhado</h2>
+        <p className="mt-1 text-[15px] text-muted-foreground">
+          {period ?? year}
         </p>
-
-        <h2 className="mt-6 text-xl font-medium text-[#082638]">
-          Quanto foi contratado?
-        </h2>
 
         {loadingAnnual ? (
           <div
             role="status"
-            aria-label="Carregando valor contratado"
-            className="mt-5 h-12 w-56 animate-pulse bg-slate-100"
+            aria-label="Carregando valor empenhado"
+            className="mt-5 h-12 w-56 animate-pulse rounded-lg bg-canvas"
           />
-        ) : (
-          <p className="mt-5 break-words text-[clamp(32px,3.5vw,52px)] font-medium tracking-tight tabular-nums text-[#082638]">
-            {totalValue == null
-              ? "Não informado"
-              : currency(totalValue)}
+        ) : totalValue == null ? (
+          <p className="mt-5 text-[15px]">
+            O total do período aparece quando o filtro cobre um único ano.
           </p>
+        ) : (
+          <>
+            <p className="ds-display mt-5 text-[40px] leading-none font-semibold tabular-nums">
+              {compactCurrency(totalValue)}
+            </p>
+            <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+              {currency(totalValue)}
+            </p>
+          </>
         )}
 
-        <p className="mt-3 text-xs leading-6 text-slate-500">
-          Valor informado pela API · {period ?? year}
-        </p>
-
-        <div className="mt-9 flex flex-wrap gap-12">
-          <div>
-            <p className="text-2xl font-medium tabular-nums text-[#082638]">
+        <dl className="mt-7 grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-line">
+          <div className="bg-canvas p-4">
+            <dt className="text-sm text-muted-foreground">Meses com dados</dt>
+            <dd className="ds-display mt-1 text-2xl font-semibold tabular-nums">
               {ordered.length.toLocaleString("pt-BR")}
-            </p>
-
-            <p className="mt-2 text-xs text-slate-500">
-              meses com dados
-            </p>
+            </dd>
           </div>
-
-          <div>
-            {loadingAnnual ? (
-              <div className="h-8 w-20 animate-pulse bg-slate-100" />
-            ) : (
-              <p className="text-2xl font-medium tabular-nums text-[#082638]">
-                {totalItems == null
-                  ? "Não informado"
+          <div className="bg-canvas p-4">
+            <dt className="text-sm text-muted-foreground">Itens</dt>
+            <dd className="ds-display mt-1 text-2xl font-semibold tabular-nums">
+              {loadingAnnual
+                ? "…"
+                : totalItems == null
+                  ? "—"
                   : totalItems.toLocaleString("pt-BR")}
-              </p>
-            )}
-
-            <p className="mt-2 text-xs text-slate-500">
-              itens informados
-            </p>
+            </dd>
           </div>
-        </div>
+        </dl>
+        <p className="mt-4 text-[15px]">
+          O mês de maior valor foi{" "}
+          <strong className="font-semibold">{monthLabel(peak.mes)}</strong>,
+          com {compactCurrency(peak.valor_total)}.
+        </p>
       </div>
 
-      <div className="analytics-evolution">
-        <p className="editorial-label">
-          DISTRIBUIÇÃO MENSAL · R$
-        </p>
-
-        <ChartAreaInteractive
-          chartId="liveMonthly"
-          data={ordered.map((row) => ({
-            month: row.mes,
-            value: row.valor_total,
-          }))}
-        />
-
-        <p className="text-xs leading-6 text-slate-500">
-          São exibidos somente os meses retornados pela fonte.
-          Períodos ausentes não são tratados como valor zero.
+      <div className="min-w-0">
+        <h3 className="font-sans text-[15px] font-semibold tracking-normal">
+          Valor empenhado mês a mês
+        </h3>
+        <div className="mt-3">
+          <ChartAreaInteractive
+            data={ordered.map((row) => ({
+              month: row.mes,
+              value: row.valor_total,
+            }))}
+          />
+        </div>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Aparecem só os meses que a fonte informou. Mês sem registro não é
+          tratado como zero.
         </p>
       </div>
     </section>
