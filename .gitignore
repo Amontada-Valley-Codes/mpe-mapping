@@ -1,0 +1,8 @@
+# Banco de dados local
+teste.db
+
+# Arquivos de log
+logs.txt
+
+# Ambiente
+.env
