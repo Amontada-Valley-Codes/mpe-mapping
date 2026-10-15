@@ -1,9 +1,22 @@
-# models.py
-from sqlalchemy import Column, String, Float, Integer, Boolean, Date, ForeignKey
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Column,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from database.db import Base
+
 
 class Empresa(Base):
     __tablename__ = "empresas"
+
     cnpj = Column(String, primary_key=True)
     razao_social = Column(String)
     nome_fantasia = Column(String, nullable=True)
@@ -15,8 +28,10 @@ class Empresa(Base):
     porte_empresa = Column(String)
     classificacao_mpe = Column(String)
 
+
 class ItemLicitacao(Base):
     __tablename__ = "itens_licitacao"
+
     id_item = Column(String, primary_key=True)
     codigo_municipio = Column(String)
     numero_licitacao = Column(String)
@@ -31,8 +46,10 @@ class ItemLicitacao(Base):
     tem_dotacao_vinculada = Column(Boolean)
     tem_empresa_vinculada = Column(Boolean)
 
+
 class Dotacao(Base):
     __tablename__ = "dotacoes"
+
     id_dotacao = Column(String, primary_key=True)
     codigo_municipio = Column(String)
     numero_licitacao = Column(String)
@@ -41,3 +58,35 @@ class Dotacao(Base):
     elemento_despesa = Column(String)
     categoria_despesa = Column(String)
     valor_dotacao = Column(Float)
+
+
+class ControleIngestao(Base):
+    __tablename__ = "controle_ingestao"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    codigo_municipio = Column(String(3), nullable=False)
+    ano = Column(Integer, nullable=False)
+    mes = Column(Integer, nullable=False)
+    data_inicio = Column(Date, nullable=False)
+    data_fim = Column(Date, nullable=False)
+    status = Column(String(20), nullable=False, default="em_andamento")
+    quantidade_empresas = Column(Integer, nullable=False, default=0)
+    quantidade_itens = Column(Integer, nullable=False, default=0)
+    quantidade_dotacoes = Column(Integer, nullable=False, default=0)
+    tentativas = Column(Integer, nullable=False, default=0)
+    iniciado_em = Column(DateTime(timezone=True))
+    finalizado_em = Column(DateTime(timezone=True))
+    erro = Column(Text)
+
+    __table_args__ = (
+        UniqueConstraint(
+            "codigo_municipio", "ano", "mes",
+            name="uq_controle_ingestao_municipio_ano_mes",
+        ),
+        CheckConstraint("mes BETWEEN 1 AND 12", name="ck_controle_ingestao_mes"),
+        CheckConstraint("data_inicio <= data_fim", name="ck_controle_ingestao_datas"),
+        CheckConstraint(
+            "status IN ('em_andamento', 'concluido', 'sem_dados', 'parcial', 'falhou')",
+            name="ck_controle_ingestao_status",
+        ),
+    )
