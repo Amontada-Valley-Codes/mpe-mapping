@@ -1,0 +1,36 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "bar",
+        "name": "",
+        "orientation": "v",
+        "x": [
+          "Demais empresas",
+          "MPE",
+          "Não informado"
+        ],
+        "y": {
+          "dtype": "f8",
+          "bdata": "/fbBPaXH50ESgyAsXXTjQQrXoyrProtB"
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Valor contratado: MPEs x demais empresas"
+      },
+      "barmode": "relative",
+      "xaxis": {
+        "title": {
+          "text": "Grupo"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Valor contratado (R$)"
+        }
+      }
+    }
+  }
+}

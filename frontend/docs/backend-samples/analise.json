@@ -1,0 +1,732 @@
+{
+  "data": {
+    "porte": [
+      {
+        "tipo_empresa": "OUTROS",
+        "valor_total": 3191679470.0614,
+        "quantidade_itens": 47626,
+        "quantidade_licitacoes": 2288,
+        "percentual_financeiro": 54.4573451536,
+        "percentual_itens": 34.3840244889
+      },
+      {
+        "tipo_empresa": "MPE",
+        "valor_total": 2611145057.016,
+        "quantidade_itens": 87254,
+        "quantidade_licitacoes": 5214,
+        "percentual_financeiro": 44.5521014719,
+        "percentual_itens": 62.99382003
+      },
+      {
+        "tipo_empresa": "NÃO INFORMADO",
+        "valor_total": 58055141.33,
+        "quantidade_itens": 3632,
+        "quantidade_licitacoes": 864,
+        "percentual_financeiro": 0.9905533745,
+        "percentual_itens": 2.6221554811
+      }
+    ],
+    "origem": [
+      {
+        "municipio": "FORTALEZA",
+        "uf": "CE",
+        "valor_total": 2300489947.57,
+        "quantidade_itens": 39777,
+        "quantidade_empresas": 788,
+        "percentual_financeiro": 39.2516154183
+      },
+      {
+        "municipio": "SOBRAL",
+        "uf": "CE",
+        "valor_total": 272484760.32,
+        "quantidade_itens": 5640,
+        "quantidade_empresas": 112,
+        "percentual_financeiro": 4.6492126735
+      },
+      {
+        "municipio": "RECIFE",
+        "uf": "PE",
+        "valor_total": 263393411.47,
+        "quantidade_itens": 295,
+        "quantidade_empresas": 31,
+        "percentual_financeiro": 4.4940934872
+      },
+      {
+        "municipio": "EUSEBIO",
+        "uf": "CE",
+        "valor_total": 222511118.726,
+        "quantidade_itens": 4482,
+        "quantidade_empresas": 104,
+        "percentual_financeiro": 3.7965481517
+      },
+      {
+        "municipio": "CAUCAIA",
+        "uf": "CE",
+        "valor_total": 186138240.79,
+        "quantidade_itens": 3433,
+        "quantidade_empresas": 54,
+        "percentual_financeiro": 3.1759437375
+      },
+      {
+        "municipio": "JUAZEIRO DO NORTE",
+        "uf": "CE",
+        "valor_total": 153247178.59,
+        "quantidade_itens": 8557,
+        "quantidade_empresas": 146,
+        "percentual_financeiro": 2.6147470561
+      },
+      {
+        "municipio": "ACARAU",
+        "uf": "CE",
+        "valor_total": 134248446.56,
+        "quantidade_itens": 4400,
+        "quantidade_empresas": 63,
+        "percentual_financeiro": 2.2905852731
+      },
+      {
+        "municipio": "MARACANAU",
+        "uf": "CE",
+        "valor_total": 126770254.17999999,
+        "quantidade_itens": 1292,
+        "quantidade_empresas": 40,
+        "percentual_financeiro": 2.1629902225
+      },
+      {
+        "municipio": "IGUATU",
+        "uf": "CE",
+        "valor_total": 99064076.95,
+        "quantidade_itens": 6752,
+        "quantidade_empresas": 74,
+        "percentual_financeiro": 1.6902595268
+      },
+      {
+        "municipio": "CRATEUS",
+        "uf": "CE",
+        "valor_total": 70543439.83,
+        "quantidade_itens": 318,
+        "quantidade_empresas": 16,
+        "percentual_financeiro": 1.2036322843
+      },
+      {
+        "municipio": "AMONTADA",
+        "uf": "CE",
+        "valor_total": 70120178.58,
+        "quantidade_itens": 960,
+        "quantidade_empresas": 39,
+        "percentual_financeiro": 1.1964104801
+      },
+      {
+        "municipio": "ITAPIPOCA",
+        "uf": "CE",
+        "valor_total": 65272667.7,
+        "quantidade_itens": 1259,
+        "quantidade_empresas": 33,
+        "percentual_financeiro": 1.1137008673
+      },
+      {
+        "municipio": null,
+        "uf": null,
+        "valor_total": 58055141.33,
+        "quantidade_itens": 3632,
+        "quantidade_empresas": 0,
+        "percentual_financeiro": 0.9905533745
+      },
+      {
+        "municipio": "LIMOEIRO DO NORTE",
+        "uf": "CE",
+        "valor_total": 54401508.65,
+        "quantidade_itens": 3242,
+        "quantidade_empresas": 23,
+        "percentual_financeiro": 0.9282140519
+      },
+      {
+        "municipio": "AQUIRAZ",
+        "uf": "CE",
+        "valor_total": 48929385.01,
+        "quantidade_itens": 229,
+        "quantidade_empresas": 28,
+        "percentual_financeiro": 0.8348471182
+      }
+    ],
+    "origem_por_porte": [
+      {
+        "municipio": "ABAIARA",
+        "uf": "CE",
+        "tipo_empresa": "MPE",
+        "valor_total": 10034125.92,
+        "quantidade_itens": 153,
+        "quantidade_empresas": 22,
+        "total_origem": 17635809.740000002,
+        "percentual_dentro_origem": 56.8963153262
+      },
+      {
+        "municipio": "ABAIARA",
+        "uf": "CE",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 7601683.82,
+        "quantidade_itens": 81,
+        "quantidade_empresas": 2,
+        "total_origem": 17635809.740000002,
+        "percentual_dentro_origem": 43.1036846738
+      },
+      {
+        "municipio": "ACARAPE",
+        "uf": "CE",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 10398390.75,
+        "quantidade_itens": 24,
+        "quantidade_empresas": 1,
+        "total_origem": 13936970.82,
+        "percentual_dentro_origem": 74.6101206948
+      },
+      {
+        "municipio": "ACARAPE",
+        "uf": "CE",
+        "tipo_empresa": "MPE",
+        "valor_total": 3538580.07,
+        "quantidade_itens": 255,
+        "quantidade_empresas": 16,
+        "total_origem": 13936970.82,
+        "percentual_dentro_origem": 25.3898793052
+      },
+      {
+        "municipio": "ACARAU",
+        "uf": "CE",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 83228893.91,
+        "quantidade_itens": 568,
+        "quantidade_empresas": 12,
+        "total_origem": 134248446.56,
+        "percentual_dentro_origem": 61.9961690751
+      },
+      {
+        "municipio": "ACARAU",
+        "uf": "CE",
+        "tipo_empresa": "MPE",
+        "valor_total": 51019552.65,
+        "quantidade_itens": 3832,
+        "quantidade_empresas": 51,
+        "total_origem": 134248446.56,
+        "percentual_dentro_origem": 38.0038309249
+      },
+      {
+        "municipio": "ACOPIARA",
+        "uf": "CE",
+        "tipo_empresa": "MPE",
+        "valor_total": 31225767.84,
+        "quantidade_itens": 1960,
+        "quantidade_empresas": 40,
+        "total_origem": 44089553.89,
+        "percentual_dentro_origem": 70.8235059894
+      },
+      {
+        "municipio": "ACOPIARA",
+        "uf": "CE",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 12863786.05,
+        "quantidade_itens": 22,
+        "quantidade_empresas": 7,
+        "total_origem": 44089553.89,
+        "percentual_dentro_origem": 29.1764940106
+      },
+      {
+        "municipio": "AFOGADOS DA INGAZEIRA",
+        "uf": "PE",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 1635994.55,
+        "quantidade_itens": 207,
+        "quantidade_empresas": 4,
+        "total_origem": 1635994.55,
+        "percentual_dentro_origem": 100
+      },
+      {
+        "municipio": "AGRONOMICA",
+        "uf": "SC",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 209100,
+        "quantidade_itens": 3,
+        "quantidade_empresas": 1,
+        "total_origem": 209100,
+        "percentual_dentro_origem": 100
+      },
+      {
+        "municipio": "AIUABA",
+        "uf": "CE",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 15928157.45,
+        "quantidade_itens": 52,
+        "quantidade_empresas": 5,
+        "total_origem": 20573264.119999997,
+        "percentual_dentro_origem": 77.4216349778
+      },
+      {
+        "municipio": "AIUABA",
+        "uf": "CE",
+        "tipo_empresa": "MPE",
+        "valor_total": 4645106.67,
+        "quantidade_itens": 1171,
+        "quantidade_empresas": 21,
+        "total_origem": 20573264.119999997,
+        "percentual_dentro_origem": 22.5783650222
+      },
+      {
+        "municipio": "ALCANTARAS",
+        "uf": "CE",
+        "tipo_empresa": "MPE",
+        "valor_total": 24775142.32,
+        "quantidade_itens": 1590,
+        "quantidade_empresas": 30,
+        "total_origem": 28270108.27,
+        "percentual_dentro_origem": 87.6372388934
+      },
+      {
+        "municipio": "ALCANTARAS",
+        "uf": "CE",
+        "tipo_empresa": "OUTROS",
+        "valor_total": 3494965.95,
+        "quantidade_itens": 170,
+        "quantidade_empresas": 3,
+        "total_origem": 28270108.27,
+        "percentual_dentro_origem": 12.3627611066
+      },
+      {
+        "municipio": "ALFENAS",
+        "uf": "MG",
+        "tipo_empresa": "MPE",
+        "valor_total": 8970.6,
+        "quantidade_itens": 2,
+        "quantidade_empresas": 1,
+        "total_origem": 8970.6,
+        "percentual_dentro_origem": 100
+      }
+    ],
+    "municipio": [
+      {
+        "codigo_municipio": "004",
+        "valor_total": 938058792.66,
+        "quantidade_itens": 16368,
+        "quantidade_licitacoes": 1098,
+        "percentual_financeiro": 16.0054265867
+      },
+      {
+        "codigo_municipio": "010",
+        "valor_total": 803052284.77,
+        "quantidade_itens": 15599,
+        "quantidade_licitacoes": 1024,
+        "percentual_financeiro": 13.701907055
+      },
+      {
+        "codigo_municipio": "043",
+        "valor_total": 771948330.63,
+        "quantidade_itens": 4551,
+        "quantidade_licitacoes": 202,
+        "percentual_financeiro": 13.1712025209
+      },
+      {
+        "codigo_municipio": "013",
+        "valor_total": 656318170.87,
+        "quantidade_itens": 3887,
+        "quantidade_licitacoes": 331,
+        "percentual_financeiro": 11.1982877657
+      },
+      {
+        "codigo_municipio": "005",
+        "valor_total": 640977325.43,
+        "quantidade_itens": 15189,
+        "quantidade_licitacoes": 762,
+        "percentual_financeiro": 10.9365378867
+      },
+      {
+        "codigo_municipio": "014",
+        "valor_total": 361355529.766,
+        "quantidade_itens": 4308,
+        "quantidade_licitacoes": 325,
+        "percentual_financeiro": 6.1655510812
+      },
+      {
+        "codigo_municipio": "009",
+        "valor_total": 326811804.07,
+        "quantidade_itens": 14215,
+        "quantidade_licitacoes": 594,
+        "percentual_financeiro": 5.5761561841
+      },
+      {
+        "codigo_municipio": "003",
+        "valor_total": 255225912.51,
+        "quantidade_itens": 8438,
+        "quantidade_licitacoes": 597,
+        "percentual_financeiro": 4.3547372912
+      },
+      {
+        "codigo_municipio": "006",
+        "valor_total": 208935589.18,
+        "quantidade_itens": 13400,
+        "quantidade_licitacoes": 582,
+        "percentual_financeiro": 3.5649185959
+      },
+      {
+        "codigo_municipio": "007",
+        "valor_total": 195960460.08,
+        "quantidade_itens": 8615,
+        "quantidade_licitacoes": 769,
+        "percentual_financeiro": 3.3435332436
+      },
+      {
+        "codigo_municipio": "008",
+        "valor_total": 191343380.72,
+        "quantidade_itens": 12952,
+        "quantidade_licitacoes": 500,
+        "percentual_financeiro": 3.2647553191
+      },
+      {
+        "codigo_municipio": "012",
+        "valor_total": 123482039.93,
+        "quantidade_itens": 3379,
+        "quantidade_licitacoes": 192,
+        "percentual_financeiro": 2.1068857734
+      },
+      {
+        "codigo_municipio": "015",
+        "valor_total": 100205822.6114,
+        "quantidade_itens": 1985,
+        "quantidade_licitacoes": 133,
+        "percentual_financeiro": 1.7097403168
+      },
+      {
+        "codigo_municipio": "011",
+        "valor_total": 99291375.27,
+        "quantidade_itens": 5859,
+        "quantidade_licitacoes": 217,
+        "percentual_financeiro": 1.6941377556
+      },
+      {
+        "codigo_municipio": "002",
+        "valor_total": 88648570.34,
+        "quantidade_itens": 8058,
+        "quantidade_licitacoes": 492,
+        "percentual_financeiro": 1.5125471833
+      }
+    ],
+    "mensal": [
+      {
+        "mes": "2020-01",
+        "valor_total": 37179757.01,
+        "quantidade_itens": 2392,
+        "quantidade_licitacoes": 126,
+        "percentual_financeiro": 0.6343716151
+      },
+      {
+        "mes": "2020-02",
+        "valor_total": 42286677.59,
+        "quantidade_itens": 1302,
+        "quantidade_licitacoes": 79,
+        "percentual_financeiro": 0.7215073501
+      },
+      {
+        "mes": "2020-03",
+        "valor_total": 30445663.82,
+        "quantidade_itens": 3872,
+        "quantidade_licitacoes": 47,
+        "percentual_financeiro": 0.519472597
+      },
+      {
+        "mes": "2020-04",
+        "valor_total": 9630588.03,
+        "quantidade_itens": 1781,
+        "quantidade_licitacoes": 42,
+        "percentual_financeiro": 0.1643198389
+      },
+      {
+        "mes": "2020-05",
+        "valor_total": 13305294.46,
+        "quantidade_itens": 1787,
+        "quantidade_licitacoes": 66,
+        "percentual_financeiro": 0.2270187278
+      },
+      {
+        "mes": "2020-06",
+        "valor_total": 15091025.61,
+        "quantidade_itens": 2116,
+        "quantidade_licitacoes": 55,
+        "percentual_financeiro": 0.2574873818
+      },
+      {
+        "mes": "2020-07",
+        "valor_total": 35425630.839999996,
+        "quantidade_itens": 730,
+        "quantidade_licitacoes": 55,
+        "percentual_financeiro": 0.6044422142
+      },
+      {
+        "mes": "2020-08",
+        "valor_total": 6612816.62,
+        "quantidade_itens": 380,
+        "quantidade_licitacoes": 22,
+        "percentual_financeiro": 0.1128297627
+      },
+      {
+        "mes": "2020-09",
+        "valor_total": 5359025.76,
+        "quantidade_itens": 1167,
+        "quantidade_licitacoes": 20,
+        "percentual_financeiro": 0.0914372255
+      },
+      {
+        "mes": "2020-10",
+        "valor_total": 5536930.33,
+        "quantidade_itens": 404,
+        "quantidade_licitacoes": 22,
+        "percentual_financeiro": 0.094472684
+      },
+      {
+        "mes": "2020-11",
+        "valor_total": 5577794.87,
+        "quantidade_itens": 34,
+        "quantidade_licitacoes": 7,
+        "percentual_financeiro": 0.0951699265
+      },
+      {
+        "mes": "2020-12",
+        "valor_total": 11962718.16,
+        "quantidade_itens": 147,
+        "quantidade_licitacoes": 19,
+        "percentual_financeiro": 0.2041113081
+      },
+      {
+        "mes": "2021-01",
+        "valor_total": 36293445.44,
+        "quantidade_itens": 1922,
+        "quantidade_licitacoes": 127,
+        "percentual_financeiro": 0.6192491144
+      },
+      {
+        "mes": "2021-02",
+        "valor_total": 72905432.62,
+        "quantidade_itens": 2773,
+        "quantidade_licitacoes": 96,
+        "percentual_financeiro": 1.2439332787
+      },
+      {
+        "mes": "2021-03",
+        "valor_total": 75466743.69,
+        "quantidade_itens": 4343,
+        "quantidade_licitacoes": 142,
+        "percentual_financeiro": 1.2876350985
+      }
+    ],
+    "anual": [
+      {
+        "ano": 2020,
+        "valor_total": 218413923.1,
+        "quantidade_itens": 16112,
+        "quantidade_licitacoes": 558,
+        "percentual_financeiro": 3.7266406317
+      },
+      {
+        "ano": 2021,
+        "valor_total": 538676282.24,
+        "quantidade_itens": 23683,
+        "quantidade_licitacoes": 1020,
+        "percentual_financeiro": 9.191048319
+      },
+      {
+        "ano": 2022,
+        "valor_total": 679179035.4399999,
+        "quantidade_itens": 18713,
+        "quantidade_licitacoes": 1030,
+        "percentual_financeiro": 11.5883463553
+      },
+      {
+        "ano": 2023,
+        "valor_total": 575580121.31,
+        "quantidade_itens": 16801,
+        "quantidade_licitacoes": 1148,
+        "percentual_financeiro": 9.8207121435
+      },
+      {
+        "ano": 2024,
+        "valor_total": 631421118.61,
+        "quantidade_itens": 16479,
+        "quantidade_licitacoes": 855,
+        "percentual_financeiro": 10.7734871612
+      },
+      {
+        "ano": 2025,
+        "valor_total": 2562505024.93,
+        "quantidade_itens": 35264,
+        "quantidade_licitacoes": 2200,
+        "percentual_financeiro": 43.7221913759
+      },
+      {
+        "ano": 2026,
+        "valor_total": 655104162.7774,
+        "quantidade_itens": 11460,
+        "quantidade_licitacoes": 971,
+        "percentual_financeiro": 11.1775740135
+      }
+    ],
+    "mpe_anual": [
+      {
+        "ano": 2020,
+        "valor_total": 218413923.1,
+        "itens_total": 16112,
+        "valor_mpe": 108602894.03,
+        "itens_mpe": 9634,
+        "percentual_financeiro_mpe": 49.7234299392,
+        "percentual_itens_mpe": 59.7939424032,
+        "variacao_pp_financeiro": null,
+        "variacao_pp_itens": null
+      },
+      {
+        "ano": 2021,
+        "valor_total": 538676282.24,
+        "itens_total": 23683,
+        "valor_mpe": 279508520.06,
+        "itens_mpe": 14786,
+        "percentual_financeiro_mpe": 51.8880316946,
+        "percentual_itens_mpe": 62.4329687962,
+        "variacao_pp_financeiro": 2.1646017554,
+        "variacao_pp_itens": 2.639026393
+      },
+      {
+        "ano": 2022,
+        "valor_total": 679179035.4399999,
+        "itens_total": 18713,
+        "valor_mpe": 252107661.92,
+        "itens_mpe": 11669,
+        "percentual_financeiro_mpe": 37.119470532,
+        "percentual_itens_mpe": 62.3577192326,
+        "variacao_pp_financeiro": -14.7685611626,
+        "variacao_pp_itens": -0.0752495636
+      },
+      {
+        "ano": 2023,
+        "valor_total": 575580121.31,
+        "itens_total": 16801,
+        "valor_mpe": 271882742.07,
+        "itens_mpe": 10709,
+        "percentual_financeiro_mpe": 47.2362981284,
+        "percentual_itens_mpe": 63.7402535563,
+        "variacao_pp_financeiro": 10.1168275964,
+        "variacao_pp_itens": 1.3825343237
+      },
+      {
+        "ano": 2024,
+        "valor_total": 631421118.61,
+        "itens_total": 16479,
+        "valor_mpe": 267138813.9,
+        "itens_mpe": 9980,
+        "percentual_financeiro_mpe": 42.3075513356,
+        "percentual_itens_mpe": 60.5619273014,
+        "variacao_pp_financeiro": -4.9287467928,
+        "variacao_pp_itens": -3.1783262549
+      },
+      {
+        "ano": 2025,
+        "valor_total": 2562505024.93,
+        "itens_total": 35264,
+        "valor_mpe": 1094831359.47,
+        "itens_mpe": 22306,
+        "percentual_financeiro_mpe": 42.7250424416,
+        "percentual_itens_mpe": 63.2543103448,
+        "variacao_pp_financeiro": 0.417491106,
+        "variacao_pp_itens": 2.6923830434
+      },
+      {
+        "ano": 2026,
+        "valor_total": 655104162.7774,
+        "itens_total": 11460,
+        "valor_mpe": 337073065.566,
+        "itens_mpe": 8170,
+        "percentual_financeiro_mpe": 51.4533542478,
+        "percentual_itens_mpe": 71.2914485166,
+        "variacao_pp_financeiro": 8.7283118062,
+        "variacao_pp_itens": 8.0371381718
+      }
+    ],
+    "natureza": [
+      {
+        "codigo_natureza": "39",
+        "descricao_natureza": "Outros serviços de terceiros - pessoa jurídica",
+        "valor_total": 1840701266.3,
+        "quantidade_dotacoes": 6532,
+        "quantidade_licitacoes": 3578,
+        "percentual_total": 39.3653914677
+      },
+      {
+        "codigo_natureza": "30",
+        "descricao_natureza": "Material de consumo",
+        "valor_total": 1548537361.15,
+        "quantidade_dotacoes": 6221,
+        "quantidade_licitacoes": 1447,
+        "percentual_total": 33.117149719
+      },
+      {
+        "codigo_natureza": "51",
+        "descricao_natureza": "Obras e instalações",
+        "valor_total": 842657456.64,
+        "quantidade_dotacoes": 730,
+        "quantidade_licitacoes": 652,
+        "percentual_total": 18.021142953
+      },
+      {
+        "codigo_natureza": "52",
+        "descricao_natureza": "Equipamentos e material permanente",
+        "valor_total": 255883893.85,
+        "quantidade_dotacoes": 1243,
+        "quantidade_licitacoes": 697,
+        "percentual_total": 5.472354388
+      },
+      {
+        "codigo_natureza": "35",
+        "descricao_natureza": "Serviços de consultoria",
+        "valor_total": 97737462.21000001,
+        "quantidade_dotacoes": 308,
+        "quantidade_licitacoes": 140,
+        "percentual_total": 2.0902215538
+      },
+      {
+        "codigo_natureza": "32",
+        "descricao_natureza": "Material, bem ou serviço para distribuição gratuita",
+        "valor_total": 61019227.19,
+        "quantidade_dotacoes": 217,
+        "quantidade_licitacoes": 193,
+        "percentual_total": 1.304962304
+      },
+      {
+        "codigo_natureza": "40",
+        "descricao_natureza": "Serviços de tecnologia da informação e comunicação",
+        "valor_total": 29401250.89,
+        "quantidade_dotacoes": 291,
+        "quantidade_licitacoes": 155,
+        "percentual_total": 0.6287776143
+      }
+    ],
+    "diagnostico": [
+      {
+        "indicador": "itens na tabela original",
+        "valor": 138512
+      },
+      {
+        "indicador": "itens após filtros",
+        "valor": 138512
+      },
+      {
+        "indicador": "itens sem valor_vencedor",
+        "valor": 0
+      },
+      {
+        "indicador": "itens sem data_licitacao",
+        "valor": 0
+      },
+      {
+        "indicador": "itens sem classificação de empresa",
+        "valor": 3632
+      },
+      {
+        "indicador": "dotações na tabela original",
+        "valor": 16922
+      }
+    ]
+  }
+}

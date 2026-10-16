@@ -44,12 +44,12 @@ describe("Contratos públicos confirmados", () => {
       ),
     );
     expect(companies).toEqual([
-      { label: "DEMAIS", value: 35 },
-      { label: "EPP", value: 30 },
-      { label: "ME", value: 52 },
+      { label: "DEMAIS", value: 819 },
+      { label: "EPP", value: 724 },
+      { label: "ME", value: 1901 },
       { label: "NÃO INFORMADO", value: 1 },
     ]);
-    expect(selectSizeValue(companies, "ME")).toBe(52);
+    expect(selectSizeValue(companies, "ME")).toBe(1901);
     expect(selectSizeValue(values, "ME")).toBe(
       values.find((row) => row.label === "ME")?.value,
     );

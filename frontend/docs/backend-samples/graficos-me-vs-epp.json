@@ -1,0 +1,35 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "bar",
+        "name": "",
+        "orientation": "v",
+        "x": [
+          "EPP",
+          "ME"
+        ],
+        "y": {
+          "dtype": "i2",
+          "bdata": "1AJtBw=="
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Microempresas x Empresas de Pequeno Porte"
+      },
+      "barmode": "relative",
+      "xaxis": {
+        "title": {
+          "text": "Porte"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Quantidade de empresas"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "data": [
+    {
+      "municipio": "FORTALEZA",
+      "uf": "CE",
+      "valor_total": 2300489947.57,
+      "quantidade_itens": 39777,
+      "quantidade_empresas": 788,
+      "percentual_financeiro": 39.2516154183
+    },
+    {
+      "municipio": "SOBRAL",
+      "uf": "CE",
+      "valor_total": 272484760.32,
+      "quantidade_itens": 5640,
+      "quantidade_empresas": 112,
+      "percentual_financeiro": 4.6492126735
+    },
+    {
+      "municipio": "RECIFE",
+      "uf": "PE",
+      "valor_total": 263393411.47,
+      "quantidade_itens": 295,
+      "quantidade_empresas": 31,
+      "percentual_financeiro": 4.4940934872
+    },
+    {
+      "municipio": "EUSEBIO",
+      "uf": "CE",
+      "valor_total": 222511118.726,
+      "quantidade_itens": 4482,
+      "quantidade_empresas": 104,
+      "percentual_financeiro": 3.7965481517
+    },
+    {
+      "municipio": "CAUCAIA",
+      "uf": "CE",
+      "valor_total": 186138240.79,
+      "quantidade_itens": 3433,
+      "quantidade_empresas": 54,
+      "percentual_financeiro": 3.1759437375
+    },
+    {
+      "municipio": "JUAZEIRO DO NORTE",
+      "uf": "CE",
+      "valor_total": 153247178.59,
+      "quantidade_itens": 8557,
+      "quantidade_empresas": 146,
+      "percentual_financeiro": 2.6147470561
+    },
+    {
+      "municipio": "ACARAU",
+      "uf": "CE",
+      "valor_total": 134248446.56,
+      "quantidade_itens": 4400,
+      "quantidade_empresas": 63,
+      "percentual_financeiro": 2.2905852731
+    },
+    {
+      "municipio": "MARACANAU",
+      "uf": "CE",
+      "valor_total": 126770254.17999999,
+      "quantidade_itens": 1292,
+      "quantidade_empresas": 40,
+      "percentual_financeiro": 2.1629902225
+    },
+    {
+      "municipio": "IGUATU",
+      "uf": "CE",
+      "valor_total": 99064076.95,
+      "quantidade_itens": 6752,
+      "quantidade_empresas": 74,
+      "percentual_financeiro": 1.6902595268
+    },
+    {
+      "municipio": "CRATEUS",
+      "uf": "CE",
+      "valor_total": 70543439.83,
+      "quantidade_itens": 318,
+      "quantidade_empresas": 16,
+      "percentual_financeiro": 1.2036322843
+    },
+    {
+      "municipio": "AMONTADA",
+      "uf": "CE",
+      "valor_total": 70120178.58,
+      "quantidade_itens": 960,
+      "quantidade_empresas": 39,
+      "percentual_financeiro": 1.1964104801
+    },
+    {
+      "municipio": "ITAPIPOCA",
+      "uf": "CE",
+      "valor_total": 65272667.7,
+      "quantidade_itens": 1259,
+      "quantidade_empresas": 33,
+      "percentual_financeiro": 1.1137008673
+    },
+    {
+      "municipio": null,
+      "uf": null,
+      "valor_total": 58055141.33,
+      "quantidade_itens": 3632,
+      "quantidade_empresas": 0,
+      "percentual_financeiro": 0.9905533745
+    },
+    {
+      "municipio": "LIMOEIRO DO NORTE",
+      "uf": "CE",
+      "valor_total": 54401508.65,
+      "quantidade_itens": 3242,
+      "quantidade_empresas": 23,
+      "percentual_financeiro": 0.9282140519
+    },
+    {
+      "municipio": "AQUIRAZ",
+      "uf": "CE",
+      "valor_total": 48929385.01,
+      "quantidade_itens": 229,
+      "quantidade_empresas": 28,
+      "percentual_financeiro": 0.8348471182
+    }
+  ]
+}

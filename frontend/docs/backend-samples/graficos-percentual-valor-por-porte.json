@@ -1,0 +1,24 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "pie",
+        "name": "",
+        "labels": [
+          "DEMAIS",
+          "EPP",
+          "ME"
+        ],
+        "values": {
+          "dtype": "f8",
+          "bdata": "/fbBPaXH50EzM/PXGQjQQfLSTYCg4NZB"
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Distribuição do valor contratado por porte empresarial"
+      }
+    }
+  }
+}
