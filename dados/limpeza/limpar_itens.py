@@ -15,124 +15,89 @@ from datetime import datetime
 
 
 def padronizar_numero_licitacao(numero):
-    """
-    Remove espaços e ponto(s) sobrando (ex: no início/fim), e garante
-    que o número da licitação seja string.
-    """
+    """Remove espaços e pontos nas pontas do número da licitação."""
     if numero is None:
         return None
-
-    numero = str(numero).strip()
-    numero = numero.strip(".")  # remove ponto final (ou pontos nas pontas)
-
+    numero = str(numero).strip().strip(".")
     return numero if numero else None
 
 
 def tratar_descricao(descricao):
-    """
-    Remove espaços extras e normaliza a descrição do item.
-    Mantém o texto original em maiúsculas (como já vem do TCE),
-    só limpa espaços duplicados e nas pontas.
-    """
+    """Normaliza espaços na descrição do item."""
     if not descricao:
         return None
-
-    descricao = descricao.strip()
-    # troca múltiplos espaços seguidos por um único espaço
-    descricao = re.sub(r"\s+", " ", descricao)
-
+    descricao = re.sub(r"\s+", " ", descricao.strip())
     return descricao if descricao else None
 
 
 def tratar_valor(valor):
-    """
-    Garante que o valor seja float e descarta valores negativos
-    (valor de licitação nunca deveria ser negativo).
-    """
+    """Converte valores não negativos em float."""
     if valor is None:
         return None
-
     try:
         valor = float(valor)
     except (TypeError, ValueError):
         return None
-
     if valor < 0:
         return None
-
     return valor
 
 
 def tratar_quantidade(quantidade):
-    """Garante que a quantidade seja float e maior que zero."""
+    """Converte quantidades positivas em float."""
     if quantidade is None:
         return None
-
     try:
         quantidade = float(quantidade)
     except (TypeError, ValueError):
         return None
-
     if quantidade <= 0:
         return None
-
     return quantidade
 
 
 def tratar_data(data_str):
-    """
-    Converte a data (formato ISO vindo do TCE, ex: '2026-01-08T00:00:00')
-    para um objeto date do Python.
-    """
+    """Converte uma data ISO para date."""
     if not data_str:
         return None
-
     try:
-        # o TCE manda com hora fixa em 00:00:00, então pegamos só a parte da data
         return datetime.fromisoformat(str(data_str)).date()
     except ValueError:
         return None
 
 
 def validar_cnpj(cnpj):
+    """Valida CNPJ numérico tradicional e retorna 14 dígitos ou None.
+
+    Aceita somente 14 dígitos ou o formato 00.000.000/0000-00.
+    Não interpreta documentos codificados nem CNPJs alfanuméricos.
     """
-    Valida um CNPJ pelo algoritmo oficial de dígito verificador.
-    Retorna o CNPJ limpo (só números) se for válido, ou None se inválido.
-    """
-    if not cnpj:
+    if cnpj is None:
         return None
 
-    cnpj = re.sub(r"\D", "", str(cnpj))  # remove qualquer caractere não numérico
-
-    if len(cnpj) != 14:
+    cnpj = str(cnpj).strip()
+    if not re.fullmatch(r"(?:[0-9]{14}|[0-9]{2}\.[0-9]{3}\.[0-9]{3}/[0-9]{4}-[0-9]{2})", cnpj):
         return None
 
-    # CNPJs com todos os dígitos iguais são inválidos (ex: 00000000000000)
+    cnpj = re.sub(r"\D", "", cnpj)
     if cnpj == cnpj[0] * 14:
         return None
 
-    def calcular_digito(cnpj_parcial):
-        pesos = list(range(len(cnpj_parcial) + 1, 1, -1))
-        # o peso "gira" entre 2 e 9 no CNPJ
-        pesos = [((p - 2) % 8) + 2 for p in pesos]
-        soma = sum(int(d) * p for d, p in zip(cnpj_parcial, pesos))
+    def calcular_digito(digitos, pesos):
+        soma = sum(int(digito) * peso for digito, peso in zip(digitos, pesos))
         resto = soma % 11
         return "0" if resto < 2 else str(11 - resto)
 
-    digito_1 = calcular_digito(cnpj[:12])
-    digito_2 = calcular_digito(cnpj[:12] + digito_1)
+    pesos_primeiro = [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    pesos_segundo = [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    primeiro = calcular_digito(cnpj[:12], pesos_primeiro)
+    segundo = calcular_digito(cnpj[:12] + primeiro, pesos_segundo)
 
-    if cnpj[-2:] == digito_1 + digito_2:
-        return cnpj
-
-    return None
+    return cnpj if cnpj[-2:] == primeiro + segundo else None
 
 
 def limpar_item(item):
-    """
-    Aplica toda a limpeza em um único item (dict vindo da ingestão).
-    Retorna o item limpo, ou None se o item for inválido e deve ser descartado.
-    """
+    """Limpa um item e retorna None se faltarem campos obrigatórios."""
     numero_licitacao = padronizar_numero_licitacao(item.get("numero_licitacao"))
     descricao = tratar_descricao(item.get("descricao_item_licitacao"))
     quantidade = tratar_quantidade(item.get("numero_quantidade_item_licitacao"))
@@ -141,14 +106,7 @@ def limpar_item(item):
     data_licitacao = tratar_data(item.get("data_realizacao_licitacao"))
     cnpj_vencedor = validar_cnpj(item.get("numero_documento_negociante"))
 
-    # campos considerados obrigatórios: sem eles, o registro não tem valor analítico
-    campos_obrigatorios = [
-        numero_licitacao,
-        descricao,
-        valor_vencedor,
-        data_licitacao,
-    ]
-
+    campos_obrigatorios = [numero_licitacao, descricao, valor_vencedor, data_licitacao]
     if any(campo is None for campo in campos_obrigatorios):
         return None
 
@@ -169,34 +127,22 @@ def limpar_item(item):
 
 
 def limpar_itens(itens):
-    """
-    Limpa uma lista de itens vindos da ingestão.
-    Remove inválidos e duplicados.
-    Retorna a lista de itens limpos.
-    """
+    """Remove itens inválidos e duplicatas pela licitação e número do item."""
     itens_limpos = []
     chaves_vistas = set()
-
     for item in itens:
         item_limpo = limpar_item(item)
-
         if item_limpo is None:
             continue
-
-        # chave única de um item: licitação + número sequencial do item
         chave = (item_limpo["numero_licitacao"], item_limpo["numero_sequencial_item"])
-
         if chave in chaves_vistas:
             continue
-
         chaves_vistas.add(chave)
         itens_limpos.append(item_limpo)
-
     return itens_limpos
 
 
 if __name__ == "__main__":
-    # teste rápido e isolado, sem precisar rodar a ingestão inteira
     itens_exemplo = [
         {
             "codigo_municipio": "010",
@@ -212,7 +158,6 @@ if __name__ == "__main__":
             "valor_unitario_item_licitacao": 95000.0,
             "data_referencia_doc": 202601,
         },
-        # duplicado proposital, deve ser removido
         {
             "codigo_municipio": "010",
             "data_realizacao_licitacao": "2026-01-08T00:00:00",
@@ -227,7 +172,6 @@ if __name__ == "__main__":
             "valor_unitario_item_licitacao": 95000.0,
             "data_referencia_doc": 202601,
         },
-        # inválido, CNPJ com dígito verificador errado
         {
             "codigo_municipio": "010",
             "data_realizacao_licitacao": "2026-01-09T00:00:00",
@@ -243,9 +187,7 @@ if __name__ == "__main__":
             "data_referencia_doc": 202601,
         },
     ]
-
     resultado = limpar_itens(itens_exemplo)
-
     print(f"Itens recebidos: {len(itens_exemplo)}")
     print(f"Itens limpos: {len(resultado)}")
     print()
