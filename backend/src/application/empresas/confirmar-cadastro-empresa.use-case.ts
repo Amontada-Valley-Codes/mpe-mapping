@@ -38,10 +38,6 @@ export class ConfirmarCadastroEmpresaUseCase {
       );
     }
 
-    if (!razaoSocial) {
-      throw new Error('A razão social é obrigatória.');
-    }
-
     const empresaExistente = await this.empresaRepository.buscarPorCnpj(cnpj);
 
     if (empresaExistente) {

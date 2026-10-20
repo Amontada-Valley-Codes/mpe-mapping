@@ -10,11 +10,12 @@ import { DatabaseModule } from './infrastructure/database/database.module';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './presentation/auth/auth.module';
 import { MpeMappingModule } from './infrastructure/external/mpe-mapping/mpe-mapping.module';
-
+import { PrismaModule } from './infrastructure/database/prisma/prisma.module';
 import { PingController } from './health/ping.controller';
 
 @Module({
   imports: [
+    PrismaModule,
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
