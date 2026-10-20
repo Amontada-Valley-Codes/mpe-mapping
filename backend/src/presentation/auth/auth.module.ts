@@ -26,6 +26,8 @@ import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-thro
 @Module({
   controllers: [AuthController],
 
+  exports: [UNIT_OF_WORK, ACCESS_TOKEN_VERIFIER],
+
   providers: [
     LoginService,
     LogoutService,

@@ -1,17 +1,22 @@
 import { Module } from '@nestjs/common';
+import { AuthModule } from '../auth/auth.module';
 import { EmpresasController } from './empresas.controller';
 import { loadEnv } from '../../config/env';
 import { OpenCnpjApiProvider } from '../../infrastructure/providers/open-cnpj-api.provider';
 import { FetchHttpClient } from '../../infrastructure/providers/fetch-http.client';
 import { RegisterCompanyUseCase } from '../../application/empresas/register-empresa.use-case';
+import { ConfirmarCadastroEmpresaUseCase } from '../../application/empresas/confirmar-cadastro-empresa.use-case';
 import { PrismaService } from '../../infrastructure/database/prisma/prisma.service';
 import { PrismaEmpresaRepository } from '../../infrastructure/database/prisma/repositories/prisma-empresa.repository';
+import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 
 export const OPEN_CNPJ_PROVIDER = 'OPEN_CNPJ_PROVIDER';
 
 @Module({
+  imports: [AuthModule],
   controllers: [EmpresasController],
   providers: [
+    AuthGuard,
     FetchHttpClient,
     {
       provide: OpenCnpjApiProvider,
@@ -44,7 +49,18 @@ export const OPEN_CNPJ_PROVIDER = 'OPEN_CNPJ_PROVIDER';
       ) => new RegisterCompanyUseCase(empresaRepository, openCnpjProvider),
       inject: [PrismaEmpresaRepository, OPEN_CNPJ_PROVIDER],
     },
+    {
+      provide: ConfirmarCadastroEmpresaUseCase,
+      useFactory: (empresaRepository: PrismaEmpresaRepository) =>
+        new ConfirmarCadastroEmpresaUseCase(empresaRepository),
+      inject: [PrismaEmpresaRepository],
+    },
   ],
-  exports: [OpenCnpjApiProvider, OPEN_CNPJ_PROVIDER, RegisterCompanyUseCase],
+  exports: [
+    OpenCnpjApiProvider,
+    OPEN_CNPJ_PROVIDER,
+    RegisterCompanyUseCase,
+    ConfirmarCadastroEmpresaUseCase,
+  ],
 })
 export class EmpresasModule {}

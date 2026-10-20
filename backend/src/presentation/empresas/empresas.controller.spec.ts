@@ -1,5 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { RegisterCompanyUseCase } from '../../application/empresas/register-empresa.use-case';
+import { ConfirmarCadastroEmpresaUseCase } from '../../application/empresas/confirmar-cadastro-empresa.use-case';
 import { EmpresasController } from './empresas.controller';
 
 describe('EmpresasController', () => {
@@ -18,7 +19,14 @@ describe('EmpresasController', () => {
         .mockResolvedValue(dadosEmpresa),
     } as unknown as RegisterCompanyUseCase;
 
-    const controller = new EmpresasController(registerCompanyUseCase);
+    const confirmarCadastroEmpresaUseCase = {
+      execute: jest.fn(),
+    } as unknown as ConfirmarCadastroEmpresaUseCase;
+
+    const controller = new EmpresasController(
+      registerCompanyUseCase,
+      confirmarCadastroEmpresaUseCase,
+    );
 
     await expect(
       controller.consultarCnpj({
@@ -29,5 +37,7 @@ describe('EmpresasController', () => {
     expect(registerCompanyUseCase.execute).toHaveBeenCalledWith(
       '12345678000195',
     );
+
+    expect(confirmarCadastroEmpresaUseCase.execute).not.toHaveBeenCalled();
   });
 });
