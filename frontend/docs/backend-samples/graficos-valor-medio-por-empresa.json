@@ -1,0 +1,36 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "bar",
+        "name": "",
+        "orientation": "v",
+        "x": [
+          "DEMAIS",
+          "EPP",
+          "ME"
+        ],
+        "y": {
+          "dtype": "f8",
+          "bdata": "J7LWQ2q7TUHOvRn9saw2QWIzQq+BpShB"
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Valor médio contratado por empresa"
+      },
+      "barmode": "relative",
+      "xaxis": {
+        "title": {
+          "text": "Porte da empresa"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Valor médio contratado (R$)"
+        }
+      }
+    }
+  }
+}

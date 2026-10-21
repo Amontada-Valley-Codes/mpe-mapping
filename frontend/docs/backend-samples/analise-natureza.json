@@ -1,0 +1,60 @@
+{
+  "data": [
+    {
+      "codigo_natureza": "39",
+      "descricao_natureza": "Outros serviços de terceiros - pessoa jurídica",
+      "valor_total": 1840701266.3,
+      "quantidade_dotacoes": 6532,
+      "quantidade_licitacoes": 3578,
+      "percentual_total": 39.3653914677
+    },
+    {
+      "codigo_natureza": "30",
+      "descricao_natureza": "Material de consumo",
+      "valor_total": 1548537361.15,
+      "quantidade_dotacoes": 6221,
+      "quantidade_licitacoes": 1447,
+      "percentual_total": 33.117149719
+    },
+    {
+      "codigo_natureza": "51",
+      "descricao_natureza": "Obras e instalações",
+      "valor_total": 842657456.64,
+      "quantidade_dotacoes": 730,
+      "quantidade_licitacoes": 652,
+      "percentual_total": 18.021142953
+    },
+    {
+      "codigo_natureza": "52",
+      "descricao_natureza": "Equipamentos e material permanente",
+      "valor_total": 255883893.85,
+      "quantidade_dotacoes": 1243,
+      "quantidade_licitacoes": 697,
+      "percentual_total": 5.472354388
+    },
+    {
+      "codigo_natureza": "35",
+      "descricao_natureza": "Serviços de consultoria",
+      "valor_total": 97737462.21000001,
+      "quantidade_dotacoes": 308,
+      "quantidade_licitacoes": 140,
+      "percentual_total": 2.0902215538
+    },
+    {
+      "codigo_natureza": "32",
+      "descricao_natureza": "Material, bem ou serviço para distribuição gratuita",
+      "valor_total": 61019227.19,
+      "quantidade_dotacoes": 217,
+      "quantidade_licitacoes": 193,
+      "percentual_total": 1.304962304
+    },
+    {
+      "codigo_natureza": "40",
+      "descricao_natureza": "Serviços de tecnologia da informação e comunicação",
+      "valor_total": 29401250.89,
+      "quantidade_dotacoes": 291,
+      "quantidade_licitacoes": 155,
+      "percentual_total": 0.6287776143
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+name: CI
+
+# Roda em todo Pull Request para a main e também é reaproveitado pelo deploy (workflow_call).
+# Node 24 e Python 3.12 são as mesmas versões instaladas nos containers das squads.
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+
+jobs:
+  web:
+    name: web (Next)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: frontend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/bun.lock
+      - run: npm i -g bun
+      - run: bun i
+      - run: bun build
+
+  api:
+    name: api (Nest)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: backend } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  data:
+    name: data (FastAPI)
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: dados } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: dados/requirements.txt
+      - run: pip install -r requirements.txt
+      # - run: pytest -q

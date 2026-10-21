@@ -1,0 +1,29 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "pie",
+        "name": "",
+        "labels": [
+          "Equipamentos e Material Permanente",
+          "Material de Consumo",
+          "Material/Bem/Serviço para Distribuição Gratuita",
+          "OUTRA",
+          "Obras e Instalações",
+          "Outros Serviços de Terceiros - PJ",
+          "Serviços de Consultoria",
+          "Serviços de TIC - PJ"
+        ],
+        "values": {
+          "dtype": "f8",
+          "bdata": "pHC9GC4ar0GamdlEulnXQVK4HtOiGY1B61G4sCuSoUHNzOzQk4/JQcP12IBNudtBPgrXeDd9l0GkcD2uuBx8QQ=="
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Distribuição das dotações por natureza da despesa"
+      }
+    }
+  }
+}

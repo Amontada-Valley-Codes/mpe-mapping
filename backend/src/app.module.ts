@@ -11,7 +11,7 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './presentation/auth/auth.module';
-import { MpeMappingModule } from './infrastructure/external/mpe-mapping/mpe-mapping.module';
+import { DashboardModule } from './presentation/dashboard/dashboard.module';
 
 import { PingController } from './health/ping.controller';
 
@@ -19,7 +19,10 @@ import { PingController } from './health/ping.controller';
   imports: [
     LoggerModule.forRoot({
       pinoHttp: {
-        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+        level:
+          process.env.NODE_ENV === 'production'
+            ? 'info'
+            : 'debug',
       },
     }),
 
@@ -33,7 +36,7 @@ import { PingController } from './health/ping.controller';
     DatabaseModule,
     HealthModule,
     AuthModule,
-    MpeMappingModule,
+    DashboardModule,
   ],
 
   controllers: [

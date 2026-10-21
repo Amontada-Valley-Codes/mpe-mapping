@@ -67,6 +67,16 @@ export const envSchema = z.object({
     .string()
     .min(1)
     .optional(),
+
+  MPE_MAPPING_API_URL: z
+    .string()
+    .url(),
+
+  MPE_MAPPING_API_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(15000),
 });
 
 export type Env = z.infer<typeof envSchema>;
