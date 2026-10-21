@@ -126,7 +126,7 @@ function DemoOpportunities() {
             value={sort}
             onChange={setSort}
             options={[
-              { value: "opening", label: "Abertura mais próxima" },
+              { value: "opening", label: "Prazo mais próximo" },
               { value: "value", label: "Maior valor" },
               { value: "recent", label: "Mais recentes" },
             ]}

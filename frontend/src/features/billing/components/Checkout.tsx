@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, Check } from "lucide-react";
+import { Check } from "lucide-react";
 import { Brand } from "@/shared/components/Brand";
 import { PLAN, currency } from "@/shared/config/product";
 import { env } from "@/shared/config/env";
@@ -20,15 +20,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-[#f3f6f9]">
       <header className="border-b border-line bg-white">
-        <div className="mx-auto flex max-w-[1120px] items-center justify-between gap-3 px-4 py-3.5 sm:px-8">
+        <div className="mx-auto flex max-w-[1120px] items-center gap-3 px-4 py-3.5 sm:px-8">
           <Brand className="h-[30px]" />
-          <Link
-            href="/empresa/assinatura"
-            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold hover:text-[#0b4fb3]"
-          >
-            <ArrowLeft size={16} aria-hidden />
-            Voltar à minha conta
-          </Link>
         </div>
       </header>
       <main className="mx-auto flex max-w-[760px] flex-col gap-6 px-4 pt-9 pb-16 sm:px-8">
@@ -75,14 +68,22 @@ function DemoCheckout() {
               : "Não conseguimos ler o documento automaticamente. Nossa equipe vai conferir e avisar você por e-mail; depois disso, o pagamento é liberado."
           }
         >
-          {validation === "pendencia" && (
+          <div className="flex flex-wrap justify-between gap-3 border-t border-[#eef2f6] pt-4">
             <Link
-              href="/cadastro?perfil=empresa"
-              className="inline-flex min-h-[52px] items-center self-start rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-[#123a52]"
+              href="/empresa/assinatura"
+              className="inline-flex min-h-12 items-center rounded-xl border-[1.5px] border-[#c9d5e0] bg-white px-5 text-base font-bold text-ink hover:border-ink"
             >
-              Enviar outro documento
+              Voltar à minha conta
             </Link>
-          )}
+            {validation === "pendencia" && (
+              <Link
+                href="/cadastro?perfil=empresa"
+                className="inline-flex min-h-12 items-center rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-[#123a52]"
+              >
+                Enviar outro documento
+              </Link>
+            )}
+          </div>
         </StepCard>
       </Shell>
     );

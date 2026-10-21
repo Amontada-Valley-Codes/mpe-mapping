@@ -120,7 +120,7 @@ export function GestorFilterBar({
           }
         />
       </div>
-      {showMunicipality && <DataCoverageNote municipalities={list} />}
+      {showMunicipality && <DataCoverageNote municipalities={list} dismissible />}
       {municipalities.isError && (
         <p role="alert" className="text-[15px] text-[#b42318]">
           Não foi possível carregar a lista de municípios.{" "}

@@ -108,7 +108,7 @@ export function Followed() {
           <Bookmark size={28} aria-hidden className="text-muted-foreground" />
           <h2 className="text-lg font-bold">Você não acompanha nenhuma oportunidade</h2>
           <p className="max-w-xl text-[15px] text-muted-foreground">
-            Toque em “Acompanhar” numa oportunidade para ver os prazos dela aqui, em ordem.
+            Use o botão “Acompanhar” numa oportunidade para ver os prazos dela aqui, em ordem.
           </p>
           <Link href="/empresa/oportunidades" className="ds-btn ds-btn-primary">
             Ver oportunidades

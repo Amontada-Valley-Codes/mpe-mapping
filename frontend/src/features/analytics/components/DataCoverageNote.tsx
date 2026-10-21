@@ -1,4 +1,23 @@
-import { Info } from "lucide-react";
+"use client";
+import { useState, useSyncExternalStore } from "react";
+import { Info, X } from "lucide-react";
+
+const DISMISS_KEY = "atlas-coverage-note-closed";
+const DISMISS_EVENT = "atlas-coverage-note-closed";
+
+// O "fechado" fica no sessionStorage; lido com useSyncExternalStore para
+// valer em todas as páginas sem setState dentro de efeito.
+function subscribe(onChange: () => void) {
+  window.addEventListener(DISMISS_EVENT, onChange);
+  return () => window.removeEventListener(DISMISS_EVENT, onChange);
+}
+function readClosed() {
+  try {
+    return sessionStorage.getItem(DISMISS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 type Item = {
   codigo_municipio: string;
@@ -25,19 +44,26 @@ function join(names: string[]) {
 export function DataCoverageNote({
   municipalities,
   className = "",
+  dismissible = false,
 }: {
   municipalities: Item[];
   className?: string;
+  /** Mostra "Entendi"; fechado, some em todas as páginas até o fim da sessão. */
+  dismissible?: boolean;
 }) {
   const c = coverage(municipalities);
-  if (!c.partial) return null;
+  const stored = useSyncExternalStore(subscribe, readClosed, () => false);
+  // Se o navegador não deixar gravar, fecha só nesta página.
+  const [closedHere, setClosedHere] = useState(false);
+  const closed = dismissible && (stored || closedHere);
+  if (!c.partial || closed) return null;
   return (
     <p
       role="note"
       className={`flex gap-2.5 rounded-xl bg-[#fff8e6] px-4 py-3 text-[15px] text-[#5c4300] ${className}`}
     >
       <Info size={18} aria-hidden className="mt-0.5 shrink-0" />
-      <span>
+      <span className="min-w-0 flex-1">
         {c.names.length === 0 ? (
           "A base ainda está sendo carregada: por enquanto nenhum município tem dados completos."
         ) : c.names.length <= 12 ? (
@@ -60,6 +86,24 @@ export function DataCoverageNote({
           </>
         )}
       </span>
+      {dismissible && (
+        <button
+          type="button"
+          aria-label="Fechar aviso"
+          className="-my-1 -mr-2 inline-flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-[#fdecc0]"
+          onClick={() => {
+            setClosedHere(true);
+            try {
+              sessionStorage.setItem(DISMISS_KEY, "1");
+              window.dispatchEvent(new Event(DISMISS_EVENT));
+            } catch {
+              /* sem armazenamento: fecha só nesta página */
+            }
+          }}
+        >
+          <X size={18} aria-hidden />
+        </button>
+      )}
     </p>
   );
 }

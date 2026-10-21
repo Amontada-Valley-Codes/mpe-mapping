@@ -161,7 +161,7 @@ function Companies() {
                           className="size-2.5 rounded-[3px]"
                           style={{ background: PORTE[e.porte].color }}
                         />
-                        {e.porte}
+                        {e.porte === "Outros" ? "Demais" : e.porte}
                       </span>
                     </td>
                     <td className={td}>
@@ -183,7 +183,7 @@ function Companies() {
                 >
                   <p className="font-bold">{e.nome}</p>
                   <p className="text-[15px] text-[#3d5466] tabular-nums">
-                    CNPJ {e.cnpj} · {e.local} · {e.porte} · desde{" "}
+                    CNPJ {e.cnpj} · {e.local} · {e.porte === "Outros" ? "Demais" : e.porte} · desde{" "}
                     {dataBR(e.desde)}
                   </p>
                   <div className="flex flex-wrap gap-2">

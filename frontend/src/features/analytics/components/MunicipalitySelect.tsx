@@ -40,7 +40,9 @@ export function MunicipalitySelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(false);
+  // Desabilitado, a lista nunca fica aberta (derivado, sem efeito).
+  const open = openState && !disabled && !searchDisabled;
   const [search, setSearch] = useState("");
 
   const selected = municipalities.find(
@@ -77,11 +79,6 @@ export function MunicipalitySelect({
     };
   }, [open]);
 
-  useEffect(() => {
-    if (disabled || searchDisabled) {
-      setOpen(false);
-    }
-  }, [disabled, searchDisabled]);
 
   const toggleDropdown = () => {
     if (disabled) return;

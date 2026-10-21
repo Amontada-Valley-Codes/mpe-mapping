@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { GestorAccess } from "@/features/billing/gestor-access";
@@ -66,10 +67,22 @@ export function PremiumAnalytics({
     .filter((r) => (r.valor_total ?? 0) > 0)
     .map((r) => r.ano);
 
+  // Evolução com um ano só não mostra evolução: ao abrir a página, amplia
+  // para todos os anos com dados. Uma vez só, para respeitar a escolha depois.
+  const widened = useRef(false);
+  useEffect(() => {
+    if (section !== "evolution" || widened.current || span.length < 2) return;
+    widened.current = true;
+    if (filters.startYear === filters.endYear)
+      setFilters({
+        ...filters,
+        startYear: span[0],
+        endYear: span[span.length - 1],
+      });
+  }, [section, span, filters, setFilters]);
+
   return (
     <div className="grid gap-6">
-      <GestorFilterBar filters={filters} onChange={setFilters} />
-
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] md:text-[30px]">
@@ -90,8 +103,10 @@ export function PremiumAnalytics({
         />
       </header>
 
+      <GestorFilterBar filters={filters} onChange={setFilters} />
+
       {empty && notYet ? (
-        <NoDataYet name={scopeName} municipalities={munList} noteAbove />
+        <NoDataYet name={scopeName} municipalities={munList} />
       ) : (
         empty && (
           <div

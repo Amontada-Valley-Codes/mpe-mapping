@@ -245,7 +245,14 @@ function addMonths(d: Date, n: number) {
   return x;
 }
 
-function Subscription({ plan: PLAN }: { plan: Plan }) {
+function Subscription({
+  plan: PLAN,
+  showDemoNote = true,
+}: {
+  plan: Plan;
+  /** A Empresa já tem a faixa de ambiente de teste no topo da página. */
+  showDemoNote?: boolean;
+}) {
   const [today] = useState(() => new Date());
   const day = 20;
   const next = new Date(today.getFullYear(), today.getMonth() + (today.getDate() >= day ? 1 : 0), day);
@@ -265,7 +272,7 @@ function Subscription({ plan: PLAN }: { plan: Plan }) {
             : `Sua assinatura está ativa. A próxima cobrança é em ${fmt(next)}.`
         }
       />
-      {demoNote}
+      {showDemoNote && demoNote}
 
       <section
         aria-labelledby="t-plano"
@@ -371,8 +378,8 @@ function Subscription({ plan: PLAN }: { plan: Plan }) {
           {confirming ? (
             <div role="alert" className="flex flex-col gap-4 rounded-xl border border-[#f2c4bf] bg-[#fdf3f2] p-5">
               <p className="text-[15px]">
-                Tem certeza? Depois de {fmt(paidUntil)} você perde o acesso às
-                análises do Gestor Público.
+                Tem certeza? Depois de {fmt(paidUntil)} você perde o acesso ao
+                plano {PLAN.name}.
               </p>
               <div className="flex flex-wrap gap-3">
                 <button
@@ -420,7 +427,7 @@ export function GestorSubscription() {
 
 export function EmpresaSubscription() {
   if (!env.USE_MOCK_AUTH) return <UnavailableFeature title="Assinatura" />;
-  return <Subscription plan={EMPRESA_PLAN} />;
+  return <Subscription plan={EMPRESA_PLAN} showDemoNote={false} />;
 }
 
 // Peças de formulário reaproveitadas no perfil da Empresa.

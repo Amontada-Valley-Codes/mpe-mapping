@@ -66,7 +66,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
   const isSaved = saved.includes(o.id);
   const facts: [string, string][] = [
     ["Valor estimado", brl(o.value)],
-    ["Abertura das propostas", fullDate(o.opening)],
+    ["Prazo para propostas", fullDate(o.opening)],
     ["Publicação", fullDate(o.published)],
     ["Modalidade", o.modality],
     ["Categoria", o.category],

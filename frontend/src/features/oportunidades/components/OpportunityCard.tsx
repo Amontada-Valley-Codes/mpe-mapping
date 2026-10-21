@@ -44,7 +44,7 @@ export function FollowButton({
   );
 }
 
-/** Prazo de abertura (âmbar quando faltam até 3 dias). */
+/** Prazo para propostas (âmbar quando faltam até 3 dias). */
 export function Deadline({ o }: { o: Opportunity }) {
   const d = deadline(o);
   return (
@@ -71,8 +71,8 @@ export function OpportunityCard({
   showReason?: boolean;
 }) {
   return (
-    <article className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:flex-row md:items-start md:justify-between md:gap-8 md:p-6">
-      <div className="flex min-w-0 flex-col gap-2">
+    <article className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:p-6 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <CompatBadge o={o} />
           <span className="text-sm text-muted-foreground">
@@ -96,13 +96,13 @@ export function OpportunityCard({
           </p>
         )}
       </div>
-      <div className="flex shrink-0 flex-col gap-3 md:items-end md:text-right">
+      <div className="flex shrink-0 flex-col gap-3 lg:items-end lg:text-right">
         <div>
           <p className="text-sm text-muted-foreground">Valor estimado</p>
           <p className="text-xl font-extrabold tabular-nums">{brl(o.value)}</p>
         </div>
         <Deadline o={o} />
-        <div className="flex flex-wrap gap-2 md:justify-end">
+        <div className="flex flex-wrap gap-2 lg:justify-end">
           <FollowButton saved={saved} onToggle={onToggle} pending={pending} title={o.title} />
           <Link
             href={`/empresa/oportunidades/${o.id}`}

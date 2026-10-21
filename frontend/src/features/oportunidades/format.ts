@@ -19,16 +19,16 @@ export const fullDate = (iso: string) =>
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 export const monthShort = (iso: string) => MONTHS[Number(iso.slice(5, 7)) - 1];
 
-/** Prazo de abertura, com destaque quando faltam até 3 dias. */
+/** Prazo para envio de propostas (data de abertura da sessão), com destaque quando faltam até 3 dias. */
 export function deadline(o: Opportunity, today = new Date()) {
   const days = daysUntil(o.opening, today);
   if (o.status === "Encerrada" || days < 0)
     return { text: `Encerrada em ${fullDate(o.opening)}`, urgent: false, closed: true, days };
-  if (days === 0) return { text: `Abre hoje · ${shortDate(o.opening)}`, urgent: true, closed: false, days };
-  if (days === 1) return { text: `Abre amanhã · ${shortDate(o.opening)}`, urgent: true, closed: false, days };
+  if (days === 0) return { text: `Propostas até hoje · ${shortDate(o.opening)}`, urgent: true, closed: false, days };
+  if (days === 1) return { text: `Propostas até amanhã · ${shortDate(o.opening)}`, urgent: true, closed: false, days };
   if (days <= 3)
-    return { text: `Abre em ${days} dias · ${shortDate(o.opening)}`, urgent: true, closed: false, days };
-  return { text: `Abre em ${shortDate(o.opening)} (${days} dias)`, urgent: false, closed: false, days };
+    return { text: `Propostas até ${shortDate(o.opening)} · faltam ${days} dias`, urgent: true, closed: false, days };
+  return { text: `Propostas até ${shortDate(o.opening)} (${days} dias)`, urgent: false, closed: false, days };
 }
 
 export const brl = (v: number) =>

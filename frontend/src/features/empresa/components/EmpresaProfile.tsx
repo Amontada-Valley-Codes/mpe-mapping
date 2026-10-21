@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { env } from "@/shared/config/env";
 import { UnavailableFeature } from "@/shared/components/UnavailableFeature";
 import { OptionSelect } from "@/shared/components/OptionSelect";
@@ -11,16 +11,16 @@ import {
   AccountField as Field,
   AccountHeader as Header,
   EmpresaSubscription,
-  accountDemoNote as demoNote,
   accountInput as input,
 } from "@/features/billing/components/GestorAccount";
+import { PLAN, currency } from "@/shared/config/product";
 import { useDemoStore, type Profile } from "../store";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 const PORTES: { k: Profile["size"]; name: string; note: string }[] = [
   { k: "ME", name: "Microempresa (ME)", note: "Faturamento até R$ 360 mil por ano" },
   { k: "EPP", name: "Pequeno porte (EPP)", note: "Até R$ 4,8 milhões por ano" },
-  { k: "Outros", name: "Outros", note: "Acima de R$ 4,8 milhões" },
+  { k: "Outros", name: "Demais empresas", note: "Acima de R$ 4,8 milhões" },
 ];
 const MAX_CNAES = 10;
 
@@ -63,7 +63,6 @@ function DemoProfile() {
         title="Perfil e preferências"
         description="Os CNAEs e o porte definem quais oportunidades aparecem como compatíveis para você."
       />
-      {demoNote}
 
       <form
         noValidate
@@ -87,11 +86,13 @@ function DemoProfile() {
               <input id={id} aria-describedby={d} aria-invalid={!!errors.name} className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} autoComplete="organization" />
             )}
           </Field>
-          <Field label="CNPJ" hint="O CNPJ não pode ser alterado.">
-            {(id, d) => (
-              <input id={id} aria-describedby={d} readOnly className={`${input} bg-canvas text-muted-foreground`} value={form.cnpj} />
-            )}
-          </Field>
+          <div className="flex flex-col gap-1">
+            <p className="text-[15px] font-semibold">CNPJ</p>
+            <p className="text-base font-bold tabular-nums">{form.cnpj}</p>
+            <p className="text-sm text-muted-foreground">
+              O CNPJ vem do cadastro e não pode ser alterado.
+            </p>
+          </div>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="E-mail" error={errors.email}>
               {(id, d) => (
@@ -275,16 +276,42 @@ export function EmpresaAssinatura() {
           title="Assinatura"
           description="Sua assinatura ainda não foi paga. Conclua o pagamento para manter o acesso às oportunidades."
         />
-        {demoNote}
-        <div className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-white p-6">
-          <span className="rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-bold text-[#6b4e00]">Pendente</span>
-          <p className="text-[15px] text-muted-foreground">
-            O plano Atlas Essencial custa R$ 29,90 por mês.
-          </p>
-          <Link href="/checkout" className="ds-btn ds-btn-primary">
-            Continuar para pagamento
-          </Link>
-        </div>
+        <section
+          aria-labelledby="t-plano"
+          className="grid gap-6 rounded-2xl border border-line bg-white p-5 md:grid-cols-2 md:p-7"
+        >
+          <div className="flex flex-col items-start gap-4">
+            <span className="rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-bold text-[#6b4e00]">
+              Pagamento pendente
+            </span>
+            <div>
+              <h2 id="t-plano" className="text-xl font-bold">
+                {PLAN.name}
+              </h2>
+              <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em] tabular-nums">
+                {currency(PLAN.monthlyPrice)}
+                <span className="ml-2 text-base font-normal text-muted-foreground">por mês</span>
+              </p>
+            </div>
+            <p className="text-[15px] text-muted-foreground">
+              Pague por Pix ou cartão de crédito. A renovação é mensal e você pode cancelar quando quiser.
+            </p>
+            <Link href="/checkout" className="ds-btn ds-btn-primary mt-auto">
+              Continuar para pagamento
+            </Link>
+          </div>
+          <div className="flex flex-col gap-3 rounded-xl bg-[#f6f9fb] p-5">
+            <h3 className="text-[17px] font-bold">O que o plano inclui</h3>
+            <ul className="flex flex-col gap-2.5">
+              {PLAN.benefits.map((b) => (
+                <li key={b} className="flex gap-2.5 text-[15px]">
+                  <Check size={18} aria-hidden className="mt-0.5 shrink-0 text-[#0c9aa3]" />
+                  {b}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
       </div>
     );
   return <EmpresaSubscription />;

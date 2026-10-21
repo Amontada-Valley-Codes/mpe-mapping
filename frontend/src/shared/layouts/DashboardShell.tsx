@@ -1,6 +1,7 @@
 import { SidebarInset, SidebarProvider } from "@/shared/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
 import { AppTopBar } from "./AppTopBar";
+import { ScrollReset } from "./ScrollReset";
 import { env } from "@/shared/config/env";
 import type { SessionUser } from "@/shared/types/auth";
 export function DashboardShell({
@@ -18,6 +19,7 @@ export function DashboardShell({
     >
       <AppSidebar user={user} />
       <SidebarInset className="h-svh min-w-0 overflow-y-auto bg-canvas">
+        <ScrollReset />
         <AppTopBar user={user} onLogout={onLogout} />
         {env.USE_MOCK_AUTH && (
           <div className="no-print border-b border-line bg-tint px-4 py-2 text-sm text-ink md:px-10">

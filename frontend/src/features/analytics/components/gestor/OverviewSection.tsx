@@ -458,18 +458,19 @@ export function OverviewSection({
           <KpiSkeleton label="valor médio por empresa" />
         ) : (
           <Kpi
-            label="Valor médio por empresa"
+            label="Valor médio por microempresa"
             value={(() => {
               const me = average.data?.find((r) => r.label === "ME");
-              return me ? `ME: ${money(me.value)}` : "—";
+              return me ? money(me.value) : "—";
             })()}
             note={
               average.data
-                ? sortSizes(average.data)
+                ? "Por empresa: " +
+                  sortSizes(average.data)
                     .filter((r) => r.label !== "ME")
                     .map(
                       (r) =>
-                        `${r.label === "DEMAIS" ? "Demais" : r.label}: ${money(r.value)}`,
+                        `${r.label === "DEMAIS" ? "demais" : r.label} ${money(r.value)}`,
                     )
                     .join(" · ")
                 : "Não foi possível carregar."

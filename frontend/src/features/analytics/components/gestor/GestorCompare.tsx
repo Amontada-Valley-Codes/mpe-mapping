@@ -170,12 +170,6 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
 
   return (
     <div className="grid gap-6">
-      <GestorFilterBar
-        filters={filters}
-        onChange={setFilters}
-        showMunicipality={false}
-      />
-
       <header className="flex flex-wrap items-start justify-between gap-4">
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] md:text-[30px]">
           Comparar municípios
@@ -209,6 +203,12 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
           </div>
         )}
       </header>
+
+      <GestorFilterBar
+        filters={filters}
+        onChange={setFilters}
+        showMunicipality={false}
+      />
 
       {ready && top && bottom && top.code !== bottom.code ? (
         <Lead>

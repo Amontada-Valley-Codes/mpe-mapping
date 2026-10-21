@@ -28,7 +28,7 @@ export const STATUS: Record<
 export const PORTE: Record<Porte, { label: string; color: string }> = {
   ME: { label: "Microempresa (ME)", color: "#1677ff" },
   EPP: { label: "Pequeno porte (EPP)", color: "#0c9aa3" },
-  Outros: { label: "Outros", color: "#c47f0a" },
+  Outros: { label: "Demais empresas", color: "#c47f0a" },
 };
 
 export const PERFIL: Record<Perfil, string> = {
@@ -95,7 +95,7 @@ export function buildAdminDemo(today = new Date()) {
       id: "e01",
       nome: "Horizonte Soluções Ltda.",
       cnpj: "41.882.305/0001-19",
-      local: "Belo Horizonte/MG",
+      local: "Fortaleza/CE",
       porte: "ME",
       cadastro: "validado",
       assinatura: "ativa",
@@ -180,7 +180,7 @@ export function buildAdminDemo(today = new Date()) {
       id: "e09",
       nome: "Clima Serviços Técnicos Ltda.",
       cnpj: "28.771.904/0001-95",
-      local: "Recife/PE",
+      local: "Caucaia/CE",
       porte: "EPP",
       cadastro: "validado",
       assinatura: "cancelada",
@@ -191,7 +191,7 @@ export function buildAdminDemo(today = new Date()) {
       id: "e10",
       nome: "TecnoServ Informática Ltda.",
       cnpj: "31.207.554/0001-80",
-      local: "Belo Horizonte/MG",
+      local: "Sobral/CE",
       porte: "EPP",
       cadastro: "revisao",
       assinatura: "semplano",

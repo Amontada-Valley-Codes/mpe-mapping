@@ -191,8 +191,12 @@ function Demo() {
   const validadasAtivas = validadas.filter(
     (e) => e.assinatura === "ativa",
   ).length;
-  const gestores = d.usuarios.filter(
+  const gestoresAtivos = d.usuarios.filter(
     (u) => u.perfil === "gestor" && u.ativo,
+  );
+  const gestores = gestoresAtivos.length;
+  const gestoresPagantes = gestoresAtivos.filter(
+    (u) => u.assinatura === "ativa",
   ).length;
   const recusados = d.cobrancas.filter((c) => c.situacao === "recusado").length;
   const pix = d.cobrancas.filter((c) => c.situacao === "pix").length;
@@ -224,7 +228,7 @@ function Demo() {
     {
       label: "Gestores ativos",
       valor: gestores,
-      nota: "Plano Gestor Público",
+      nota: `${gestoresPagantes} com assinatura ativa`,
       href: "/admin/usuarios",
       cor: "#001e2d",
     },

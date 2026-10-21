@@ -5,15 +5,15 @@ import type { Opportunity } from "./types";
 // As datas são relativas a hoje, para o exemplo não ficar velho.
 const examples = [
   // id, objeto, órgão, cidade, UF, categoria, valor, dias até a abertura, compatibilidade, motivo, fonte
-  ["001", "Aquisição de equipamentos de informática", "Secretaria Municipal de Educação", "Belo Horizonte", "MG", "Tecnologia", 284500, 2, "Alta", "Objeto de tecnologia, mesma área do seu CNAE principal.", "PNCP"],
-  ["005", "Fornecimento de produtos de limpeza", "Secretaria de Administração", "Salvador", "BA", "Suprimentos", 72400, 6, "Compatível", "Atividade secundária cadastrada em suprimentos.", "PNCP"],
-  ["002", "Fornecimento de materiais de escritório", "Prefeitura Municipal de Curitiba", "Curitiba", "PR", "Suprimentos", 96700, 7, "Alta", "Atividade secundária e cota exclusiva para ME/EPP.", "PNCP"],
-  ["003", "Serviços de suporte e manutenção de sistemas", "Instituto Municipal de Administração", "Recife", "PE", "Tecnologia", 420000, 8, "Compatível", "Serviço de tecnologia; valor acima da sua faixa habitual.", "PNCP"],
+  ["001", "Aquisição de equipamentos de informática", "Secretaria Municipal de Educação", "Sobral", "CE", "Tecnologia", 284500, 2, "Alta", "Objeto de tecnologia, mesma área do seu CNAE principal.", "PNCP"],
+  ["005", "Fornecimento de produtos de limpeza", "Secretaria de Administração", "Juazeiro do Norte", "CE", "Suprimentos", 72400, 6, "Compatível", "Atividade secundária cadastrada em suprimentos.", "PNCP"],
+  ["002", "Fornecimento de materiais de escritório", "Prefeitura Municipal do Crato", "Crato", "CE", "Suprimentos", 96700, 7, "Alta", "Atividade secundária e cota exclusiva para ME/EPP.", "PNCP"],
+  ["003", "Serviços de suporte e manutenção de sistemas", "Instituto Municipal de Administração", "Caucaia", "CE", "Tecnologia", 420000, 8, "Compatível", "Serviço de tecnologia; valor acima da sua faixa habitual.", "PNCP"],
   ["004", "Aquisição de mobiliário para unidades de saúde", "Secretaria Municipal de Saúde", "Fortaleza", "CE", "Mobiliário", 178900, 9, "", "", "TCE-CE"],
   ["006", "Serviços de infraestrutura de rede", "Fundação Municipal de Cultura", "Aquiraz", "CE", "Tecnologia", 156000, 12, "Alta", "Objeto de tecnologia, mesma área do seu CNAE.", "TCE-CE"],
-  ["007", "Aquisição de alimentos para unidades públicas", "Secretaria Municipal de Assistência", "Goiânia", "GO", "Alimentação", 312000, 16, "", "", "PNCP"],
+  ["007", "Aquisição de alimentos para unidades públicas", "Secretaria Municipal de Assistência", "Iguatu", "CE", "Alimentação", 312000, 16, "", "", "PNCP"],
   ["008", "Licenciamento de software de gestão", "Câmara Municipal", "Aracati", "CE", "Tecnologia", 189000, 22, "Alta", "Objeto de software, atividade principal da empresa.", "TCE-CE"],
-  ["009", "Serviços de conservação predial", "Secretaria de Infraestrutura", "Porto Alegre", "RS", "Serviços", 238000, -17, "", "", "PNCP"],
+  ["009", "Serviços de conservação predial", "Secretaria de Infraestrutura", "Maracanaú", "CE", "Serviços", 238000, -17, "", "", "PNCP"],
 ] as const;
 
 const iso = (d: Date) => d.toISOString().slice(0, 10);

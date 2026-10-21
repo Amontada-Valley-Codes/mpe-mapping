@@ -347,7 +347,7 @@ export function CompanyRegistrationForm() {
                       },
                       {
                         k: "Outros",
-                        label: "Outros",
+                        label: "Demais empresas",
                         note: "Acima de R$ 4,8 milhões",
                       },
                     ]}

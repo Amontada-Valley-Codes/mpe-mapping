@@ -18,11 +18,14 @@ function StatusCard({
   title,
   note,
   href,
+  action,
 }: {
   ok: boolean;
   title: string;
   note: string;
   href: string;
+  /** Texto do próximo passo, quando há algo a fazer (ex.: "Pagar agora"). */
+  action?: string;
 }) {
   return (
     <Link
@@ -38,6 +41,12 @@ function StatusCard({
       <span className="min-w-0">
         <span className="block text-[15px] font-bold">{title}</span>
         <span className="block text-sm text-muted-foreground">{note}</span>
+        {action && (
+          <span className="mt-1.5 inline-flex items-center gap-1 text-sm font-bold text-ink">
+            {action}
+            <ArrowRight size={16} aria-hidden />
+          </span>
+        )}
       </span>
     </Link>
   );
@@ -77,7 +86,7 @@ function DemoEmpresaDashboard() {
             {compatible.length === 1 ? "combina" : "combinam"} com sua empresa.
             {followedOpen[0] && nextDays !== null && (
               <>
-                {" "}Uma das que você acompanha abre{" "}
+                {" "}O prazo de propostas de uma das que você acompanha termina{" "}
                 <strong className="text-ink">
                   {nextDays === 0 ? "hoje" : nextDays === 1 ? "amanhã" : `em ${nextDays} dias`}
                 </strong>
@@ -120,7 +129,7 @@ function DemoEmpresaDashboard() {
 
           <section aria-labelledby="t-prazo" className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6 md:p-8">
             <h2 id="t-prazo" className="text-[17px] font-bold text-muted-foreground">
-              {followedOpen[0] ? "Próximo prazo das que você acompanha" : "Próxima a abrir"}
+              {followedOpen[0] ? "Próximo prazo das que você acompanha" : "Próximo prazo de propostas"}
             </h2>
             {next ? (
               <>
@@ -168,6 +177,7 @@ function DemoEmpresaDashboard() {
             title={paid ? "Assinatura ativa" : "Assinatura pendente"}
             note={paid ? "Plano Atlas Essencial" : "Conclua o pagamento para manter o acesso"}
             href={paid ? "/empresa/assinatura" : "/checkout"}
+            action={paid ? undefined : "Pagar agora"}
           />
           <StatusCard
             ok={digest}
