@@ -37,7 +37,7 @@ jobs:
         run: |
           npm i -g bun
           bun i
-          bun build
+          bun run build
           cp -r .next/static .next/standalone/.next/static
           cp -r public .next/standalone/public
 
@@ -45,6 +45,7 @@ jobs:
         working-directory: backend
         run: |
           npm ci
+          npx prisma generate
           npm run build
 
       - name: Montar o pacote de release
