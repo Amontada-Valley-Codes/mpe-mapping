@@ -100,12 +100,12 @@ export const companyChartSchema = z
       ? trace.labels.map((label, i) => ({ label, value: trace.values[i] }))
       : [];
   });
-export function sizeTotals(rows: SizeRecord[]) {
-  const total = rows.reduce((sum, row) => sum + row.value, 0);
-  const mpe = rows
-    .filter((row) => ["ME", "EPP"].includes(row.label.trim().toUpperCase()))
-    .reduce((sum, row) => sum + row.value, 0);
-  return { total, mpe, percent: total > 0 ? (mpe / total) * 100 : null };
+export function selectSizeValue(
+  rows: SizeRecord[],
+  label: string,
+): number | null {
+  const matches = rows.filter((row) => row.label === label);
+  return matches.length === 1 ? matches[0].value : null;
 }
 export function periodLabel(filters: PublicFilters) {
   return filters.startYear === undefined

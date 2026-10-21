@@ -1,4 +1,10 @@
-import { AdminDashboard } from "@/features/admin/components/AdminDashboard";
+import { Suspense } from "react";
+import { AdminSubscriptions } from "@/features/admin/components/AdminSubscriptions";
+
 export default function Page() {
-  return <AdminDashboard mode="subscriptions" />;
+  return (
+    <Suspense>
+      <AdminSubscriptions />
+    </Suspense>
+  );
 }

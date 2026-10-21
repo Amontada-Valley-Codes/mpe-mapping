@@ -42,8 +42,8 @@ export function Registration({
                 Um novo <em>horizonte.</em>
               </h2>
               <p>
-                Organize o perfil da sua empresa e prepare seus próximos passos
-                no mercado público.
+                Organize o perfil da sua empresa e encontre as licitações certas
+                para o seu negócio.
               </p>
             </div>
           </div>
@@ -93,7 +93,7 @@ export function Registration({
             aria-label={`Navegação do cadastro ${profile}`}
           >
             <Link href="/">
-              <ArrowLeft size={14} />
+              <ArrowLeft size={16} aria-hidden />
               Início
             </Link>
             <span>
@@ -102,10 +102,10 @@ export function Registration({
           </nav>
           <div className="signup-form-body">
             {!enabled && (
-              <p className="mb-6 text-sm text-slate-500">
+              <p className="mb-6 rounded-xl bg-[#fef3c7] px-4 py-3 text-[15px] text-[#6b4e00]">
                 O cadastro estará disponível quando a integração for concluída.{" "}
-                <Link href="/login" className="underline">
-                  Entrar com uma conta existente.
+                <Link href="/login" className="font-bold underline">
+                  Entrar com uma conta existente
                 </Link>
               </p>
             )}

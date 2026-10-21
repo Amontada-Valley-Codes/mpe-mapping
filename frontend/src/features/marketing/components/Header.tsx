@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   motion,
   useMotionValueEvent,
@@ -21,46 +22,86 @@ import {
 } from "@/shared/ui/sheet";
 import { cn } from "@/shared/lib/utils";
 
+// Um item para cada seção do page.tsx.
 const links = [
-  { label: "Sobre o Atlas", id: "sobre" },
-  { label: "Para quem é", id: "publicos" },
-  { label: "Funcionalidades", id: "funcionalidades" },
-  { label: "Territórios", id: "territorios" },
+  { label: "O que mostra", id: "retrato" },
+  { label: "Para quem", id: "para-quem" },
   { label: "Planos", id: "planos" },
+  { label: "Dúvidas", id: "duvidas" },
 ];
 
-// Quantos px de scroll levam o header do tamanho total ao compacto
+// Quantos pixels de scroll levam o header do tamanho total ao compacto.
 const SCROLL_RANGE = 120;
+// A partir daqui o header já está na versão compacta (metade da transição).
+const COMPACT_AT = SCROLL_RANGE / 2;
+
+// Linha que cresce da esquerda para a direita no hover (só transform, barato).
+const underline =
+  "pointer-events-none absolute inset-x-4 bottom-1 z-10 h-px origin-left scale-x-0 bg-[#8fbfff] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100";
 
 export function Header() {
+  const pathname = usePathname();
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
+
+  // Enquanto uma rolagem iniciada por clique está em andamento, o scroll-spy
+  // não pode mexer no destaque (senão a bolinha pula por todas as seções do caminho).
+  const lock = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const armLock = (ms: number) => {
+    if (lock.current) clearTimeout(lock.current);
+    lock.current = setTimeout(() => {
+      lock.current = null;
+      if (window.scrollY < 200) setActive("");
+    }, ms);
+  };
 
   const { scrollY } = useScroll();
 
-  // 0 → 1 conforme rola, suavizado por uma spring (sem overshoot)
+  // 0 → 1 conforme rola, suavizado por uma spring sem overshoot.
   const raw = useTransform(scrollY, [0, SCROLL_RANGE], [0, 1], {
     clamp: true,
   });
-  const progress = useSpring(raw, { stiffness: 140, damping: 30, mass: 0.5 });
 
-  // Tamanho: só o contêiner anima
+  const progress = useSpring(raw, {
+    stiffness: 140,
+    damping: 30,
+    mass: 0.5,
+  });
+
+  // Tamanho: somente o contêiner é animado.
   const maxWidth = useTransform(progress, [0, 1], [1360, 1040]);
   const marginTop = useTransform(progress, [0, 1], [0, 12]);
   const paddingInline = useTransform(progress, [0, 1], [0, 24]);
   const paddingBlock = useTransform(progress, [0, 1], [20, 10]);
 
-  // Fundo de vidro: blur fixo, só a opacidade anima
+  // Fundo de vidro: blur fixo, somente a opacidade muda.
   const glassVisibility = useTransform(progress, (v) =>
     v > 0.01 ? "visible" : "hidden",
   );
 
-  // Scroll-spy sem ler layout a cada scroll
+  useMotionValueEvent(scrollY, "change", (y) => {
+    // O React ignora setState com o mesmo valor, então só renderiza ao cruzar o limite.
+    setCompact(y > COMPACT_AT);
+
+    if (lock.current) {
+      // Ainda rolando por causa de um clique: renova o bloqueio até a rolagem parar.
+      armLock(150);
+    } else if (y < 200) {
+      setActive("");
+    }
+  });
+
+  // Scroll-spy sem ler o layout a cada evento de scroll.
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => {
+        if (lock.current) return;
         for (const entry of entries) {
-          if (entry.isIntersecting) setActive(entry.target.id);
+          if (entry.isIntersecting) {
+            setActive(entry.target.id);
+          }
         }
       },
       { rootMargin: "-45% 0px -50% 0px" },
@@ -71,25 +112,47 @@ export function Header() {
       if (el) observer.observe(el);
     });
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (lock.current) clearTimeout(lock.current);
+    };
   }, []);
 
-  // Ao voltar para o topo, limpa o destaque
-  useMotionValueEvent(scrollY, "change", (y) => {
-    if (y < 200) setActive("");
-  });
+  // Clique: a bolinha vai direto para o item e a página rola suavemente até a seção.
+  const goTo = (e: React.MouseEvent, id: string) => {
+    setActive(id);
+    setOpen(false);
+    armLock(400);
+
+    if (pathname === "/") {
+      const el = document.getElementById(id);
+      if (el) {
+        e.preventDefault();
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        window.history.replaceState(null, "", `/#${id}`);
+      }
+    }
+  };
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-5 text-white md:px-7 xl:px-12">
       <motion.div
-        style={{ maxWidth, marginTop, paddingInline, paddingBlock }}
+        style={{
+          maxWidth,
+          marginTop,
+          paddingInline,
+          paddingBlock,
+        }}
         className="relative isolate mx-auto flex w-full items-center justify-between gap-4"
       >
-        {/* Camada de vidro: blur fixo, só a opacidade muda */}
+        {/* Camada de vidro: blur fixo, somente a opacidade muda. */}
         <motion.div
           aria-hidden="true"
-          style={{ opacity: progress, visibility: glassVisibility }}
-          className="pointer-events-none absolute inset-0 -z-10 rounded-full border border-white/10 bg-[#082638]/80 shadow-[0_8px_32px_rgba(0,0,0,0.28)] backdrop-blur-md will-change-[opacity]"
+          style={{
+            opacity: progress,
+            visibility: glassVisibility,
+          }}
+          className="pointer-events-none absolute inset-0 -z-10 rounded-full border border-white/15 bg-ink/85 shadow-[0_8px_32px_rgba(0,0,0,0.35)] backdrop-blur-md will-change-[opacity]"
         />
 
         <Brand dark />
@@ -101,23 +164,34 @@ export function Header() {
         >
           {links.map((link) => {
             const isActive = active === link.id;
+
             return (
               <Link
                 key={link.id}
                 href={`/#${link.id}`}
+                onClick={(e) => goTo(e, link.id)}
                 className={cn(
-                  "relative rounded-full px-4 py-2 text-sm transition-colors duration-300",
-                  isActive ? "text-white" : "text-slate-300 hover:text-white",
+                  "group relative rounded-full px-4 py-2 text-sm transition-colors duration-300 focus-visible:outline-[#8fbfff]",
+                  isActive ? "text-white" : "text-[#c9dbe8] hover:text-white",
                 )}
               >
-                {isActive && (
+                {/* Bolinha: só na versão compacta, desliza até o item clicado */}
+                {isActive && compact && (
                   <motion.span
                     layoutId="nav-active-pill"
                     className="absolute inset-0 rounded-full bg-white/10 ring-1 ring-white/10"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 380,
+                      damping: 32,
+                    }}
                   />
                 )}
+
                 <span className="relative z-10">{link.label}</span>
+
+                {/* Sublinhado: só na versão grande */}
+                {!compact && <span aria-hidden="true" className={underline} />}
               </Link>
             );
           })}
@@ -129,15 +203,19 @@ export function Header() {
             variant="ghost"
             nativeButton={false}
             render={<Link href="/login" />}
-            className="rounded-full px-5 text-sm text-slate-200 hover:bg-white/10 hover:text-white"
+            className={cn(
+              "group relative rounded-full px-5 text-sm text-[#c9dbe8] hover:text-white focus-visible:outline-[#8fbfff]",
+              compact ? "hover:bg-white/10" : "hover:bg-transparent",
+            )}
           >
             Entrar
+            {!compact && <span aria-hidden="true" className={underline} />}
           </Button>
 
           <Button
             nativeButton={false}
             render={<Link href="/cadastro" />}
-            className="group rounded-full bg-[#1677ff] px-5 text-sm font-medium text-white transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-[#0868e9] hover:shadow-[0_8px_24px_-6px_rgba(22,119,255,0.7)]"
+            className="group rounded-full bg-[#1677ff] px-5 text-sm font-medium text-white transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-[#0868e9] hover:shadow-[0_8px_24px_-6px_rgba(22,119,255,0.7)] focus-visible:outline-[#8fbfff]"
           >
             Criar conta
             <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
@@ -152,7 +230,7 @@ export function Header() {
                 variant="ghost"
                 size="icon"
                 aria-label="Abrir menu"
-                className="rounded-full text-white hover:bg-white/10 hover:text-white lg:hidden"
+                className="rounded-full text-white hover:bg-white/10 hover:text-white focus-visible:outline-[#8fbfff] lg:hidden"
               />
             }
           >
@@ -161,7 +239,7 @@ export function Header() {
 
           <SheetContent
             side="right"
-            className="w-[min(86vw,360px)] border-white/10 bg-[#062637] p-0 text-white"
+            className="w-[min(86vw,360px)] border-white/10 bg-ink p-0 text-white"
           >
             <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
 
@@ -178,12 +256,12 @@ export function Header() {
                   <Link
                     key={link.id}
                     href={`/#${link.id}`}
-                    onClick={() => setOpen(false)}
+                    onClick={(e) => goTo(e, link.id)}
                     className={cn(
-                      "rounded-2xl px-4 py-3.5 text-base transition-colors",
+                      "rounded-2xl px-4 py-3.5 text-base transition-colors focus-visible:outline-[#8fbfff]",
                       active === link.id
                         ? "bg-white/10 text-white"
-                        : "text-slate-300 hover:bg-white/5 hover:text-white",
+                        : "text-[#c9dbe8] hover:bg-white/5 hover:text-white",
                     )}
                   >
                     {link.label}
@@ -195,8 +273,10 @@ export function Header() {
                 <Button
                   variant="outline"
                   nativeButton={false}
-                  render={<Link href="/login" onClick={() => setOpen(false)} />}
-                  className="h-12 rounded-full border-white/20 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                  render={
+                    <Link href="/login" onClick={() => setOpen(false)} />
+                  }
+                  className="h-12 rounded-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
                 >
                   Entrar
                 </Button>
@@ -208,7 +288,8 @@ export function Header() {
                   }
                   className="h-12 rounded-full bg-[#1677ff] text-white hover:bg-[#0868e9]"
                 >
-                  Criar conta <ArrowUpRight className="size-4" />
+                  Criar conta
+                  <ArrowUpRight className="size-4" />
                 </Button>
               </div>
             </div>

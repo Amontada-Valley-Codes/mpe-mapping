@@ -10,6 +10,8 @@ type Profile = {
   city: string;
   state: string;
   size: "ME" | "EPP" | "Outros";
+  /** CNAEs da empresa (o primeiro é o principal). Até 10. */
+  cnaes?: { cod: string; desc: string }[];
 };
 type DemoDocument = {
   name: string;
@@ -47,6 +49,11 @@ export const useDemoStore = create<DemoState>()(
         city: "Belo Horizonte",
         state: "MG",
         size: "ME",
+        cnaes: [
+          { cod: "6201-5/01", desc: "Desenvolvimento de programas de computador sob encomenda" },
+          { cod: "4751-2/01", desc: "Comércio varejista de equipamentos de informática" },
+          { cod: "4761-0/03", desc: "Comércio varejista de artigos de papelaria" },
+        ],
       },
       documents: [],
       paid: false,

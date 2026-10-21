@@ -1,11 +1,53 @@
 {
   "data": [
     {
+      "ano": 2020,
+      "valor_total": 218413923.1,
+      "quantidade_itens": 16112,
+      "quantidade_licitacoes": 558,
+      "percentual_financeiro": 3.7266406317
+    },
+    {
+      "ano": 2021,
+      "valor_total": 538676282.24,
+      "quantidade_itens": 23683,
+      "quantidade_licitacoes": 1020,
+      "percentual_financeiro": 9.191048319
+    },
+    {
+      "ano": 2022,
+      "valor_total": 679179035.4399999,
+      "quantidade_itens": 18713,
+      "quantidade_licitacoes": 1030,
+      "percentual_financeiro": 11.5883463553
+    },
+    {
+      "ano": 2023,
+      "valor_total": 575580121.31,
+      "quantidade_itens": 16801,
+      "quantidade_licitacoes": 1148,
+      "percentual_financeiro": 9.8207121435
+    },
+    {
+      "ano": 2024,
+      "valor_total": 631421118.61,
+      "quantidade_itens": 16479,
+      "quantidade_licitacoes": 855,
+      "percentual_financeiro": 10.7734871612
+    },
+    {
       "ano": 2025,
-      "valor_total": 2016978604.57,
-      "quantidade_itens": 46163,
-      "quantidade_licitacoes": 3227,
-      "percentual_financeiro": 100
+      "valor_total": 2562505024.93,
+      "quantidade_itens": 35264,
+      "quantidade_licitacoes": 2200,
+      "percentual_financeiro": 43.7221913759
+    },
+    {
+      "ano": 2026,
+      "valor_total": 655104162.7774,
+      "quantidade_itens": 11460,
+      "quantidade_licitacoes": 971,
+      "percentual_financeiro": 11.1775740135
     }
   ]
 }

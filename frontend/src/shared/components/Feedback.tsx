@@ -1,6 +1,5 @@
 "use client";
-import { SearchX, TriangleAlert, ArrowRight } from "lucide-react";
-import { Button } from "@/shared/ui/button";
+import { SearchX, TriangleAlert } from "lucide-react";
 export function Feedback({
   error,
   title,
@@ -16,29 +15,36 @@ export function Feedback({
   return (
     <div
       role={error ? "alert" : "status"}
-      className="panel flex min-h-64 flex-col items-center justify-center px-5 py-12 text-center"
+      className="flex min-h-56 flex-col items-center justify-center rounded-2xl bg-canvas px-5 py-10 text-center"
     >
-      <Icon className={error ? "text-amber-600" : "text-slate-300"} size={30} />
-      <h2 className="mt-5 text-base font-medium">{title}</h2>
-      <p className="mt-2 max-w-md text-sm leading-6 text-slate-500">
+      <span
+        className={`flex size-11 items-center justify-center rounded-full ${error ? "bg-amber-tint text-[#a86a00]" : "bg-white text-muted-foreground"}`}
+      >
+        <Icon size={22} aria-hidden />
+      </span>
+      <h2 className="mt-4 text-lg font-semibold">{title}</h2>
+      <p className="mt-1.5 max-w-md text-[15px] text-muted-foreground">
         {description}
       </p>
       {retry && (
-        <Button className="mt-5" variant="outline" onClick={retry}>
+        <button
+          type="button"
+          className="ds-btn ds-btn-outline mt-5"
+          onClick={retry}
+        >
           {error ? "Tentar novamente" : "Limpar filtros"}
-          <ArrowRight size={14} />
-        </Button>
+        </button>
       )}
     </div>
   );
 }
 export function PageSkeleton() {
   return (
-    <div className="space-y-5" role="status" aria-label="Carregando conteúdo">
-      <div className="h-8 w-60 animate-pulse rounded bg-slate-200" />
-      <div className="h-4 w-80 max-w-full animate-pulse bg-slate-100" />
+    <div className="grid gap-4" role="status" aria-label="Carregando conteúdo">
+      <div className="h-7 w-60 animate-pulse rounded-lg bg-line" />
+      <div className="h-4 w-80 max-w-full animate-pulse rounded bg-canvas" />
       {[1, 2, 3].map((i) => (
-        <div key={i} className="h-28 animate-pulse rounded border bg-white" />
+        <div key={i} className="h-24 animate-pulse rounded-2xl bg-canvas" />
       ))}
     </div>
   );

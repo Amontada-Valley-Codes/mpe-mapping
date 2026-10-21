@@ -1,9 +1,14 @@
 "use client";
 import { MunicipalitySelect } from "./MunicipalitySelect";
 import { useState } from "react";
-import { Search, RotateCcw } from "lucide-react";
-import { Button } from "@/shared/ui/button";
 import { publicFiltersSchema, type PublicFilters } from "../public-contracts";
+
+const CURRENT_YEAR = new Date().getFullYear();
+const YEARS = Array.from(
+  { length: CURRENT_YEAR - 1990 + 1 },
+  (_, i) => CURRENT_YEAR - i,
+);
+
 export function PublicFiltersForm({
   municipalities,
   loading,
@@ -24,7 +29,7 @@ export function PublicFiltersForm({
   return (
     <form
       aria-label="Recorte da análise"
-      className="panel p-5"
+      className="no-print"
       onSubmit={(e) => {
         e.preventDefault();
         const parsed = publicFiltersSchema.safeParse({
@@ -40,7 +45,7 @@ export function PublicFiltersForm({
         onApply(parsed.data);
       }}
     >
-      <div className="grid items-end gap-4 md:grid-cols-[minmax(180px,1.5fr)_minmax(110px,1fr)_auto]">
+      <div className="grid items-end gap-3 sm:grid-cols-[minmax(200px,1.6fr)_minmax(110px,0.6fr)_auto]">
         <MunicipalitySelect
           key={searchReset}
           municipalities={municipalities}
@@ -57,25 +62,20 @@ export function PublicFiltersForm({
               setYear(e.target.value);
             }}
           >
-            {Array.from(
-              { length: new Date().getFullYear() - 1990 + 1 },
-              (_, i) => new Date().getFullYear() - i,
-            ).map((year) => (
-              <option key={year} value={year}>
-                {year}
+            {YEARS.map((option) => (
+              <option key={option} value={option}>
+                {option}
               </option>
             ))}
           </select>
         </label>
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" className="h-10">
-            <Search size={15} />
+          <button type="submit" className="ds-btn ds-btn-primary">
             Aplicar filtros
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            variant="outline"
-            className="h-10"
+            className="ds-btn ds-btn-outline"
             onClick={() => {
               setSearchReset((value) => value + 1);
               setMunicipality("");
@@ -84,9 +84,8 @@ export function PublicFiltersForm({
               onApply({ municipality: "", startYear: 2025, endYear: 2025 });
             }}
           >
-            <RotateCcw size={15} />
             Limpar
-          </Button>
+          </button>
         </div>
       </div>
       {validation && (
@@ -95,7 +94,7 @@ export function PublicFiltersForm({
         </p>
       )}
       {error && (
-        <div role="alert" className="mt-3 text-xs text-red-700">
+        <div role="alert" className="field-error mt-3">
           {error}{" "}
           <button type="button" onClick={onRetry} className="underline">
             Tentar carregar municípios novamente

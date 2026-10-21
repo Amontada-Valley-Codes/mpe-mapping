@@ -1,11 +1,22 @@
 
 import type { Metadata } from "next";
-import { IBM_Plex_Sans, Geist_Mono } from "next/font/google";
+import {
+  Public_Sans,
+  Bricolage_Grotesque,
+  Geist_Mono,
+} from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/shared/components/Providers";
 
-const ibmPlexSans = IBM_Plex_Sans({
-  variable: "--font-ibm-plex-sans",
+// Texto: Public Sans, desenhada para serviços públicos; números limpos em tabelas.
+const publicSans = Public_Sans({
+  variable: "--font-text",
+  subsets: ["latin"],
+});
+
+// Títulos e números em destaque.
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
 });
@@ -34,7 +45,7 @@ export default function RootLayout({
     <html
       lang="pt-BR"
       data-scroll-behavior="smooth"
-      className={`${ibmPlexSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${publicSans.variable} ${bricolage.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col font-sans">
         <Providers>{children}</Providers>

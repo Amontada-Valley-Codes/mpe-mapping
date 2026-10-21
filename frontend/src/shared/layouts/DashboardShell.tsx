@@ -1,6 +1,6 @@
 import { SidebarInset, SidebarProvider } from "@/shared/ui/sidebar";
 import { AppSidebar } from "./AppSidebar";
-import { SiteHeader } from "./site-header";
+import { AppTopBar } from "./AppTopBar";
 import { env } from "@/shared/config/env";
 import type { SessionUser } from "@/shared/types/auth";
 export function DashboardShell({
@@ -14,31 +14,23 @@ export function DashboardShell({
 }) {
   return (
     <SidebarProvider
-      style={{ "--sidebar-width": "248px" } as React.CSSProperties}
+      style={{ "--sidebar-width": "288px" } as React.CSSProperties}
     >
       <AppSidebar user={user} />
-      <SidebarInset className="min-w-0 bg-[#f7f9fc]">
-        <SiteHeader user={user} onLogout={onLogout} />
+      <SidebarInset className="h-svh min-w-0 overflow-y-auto bg-canvas">
+        <AppTopBar user={user} onLogout={onLogout} />
         {env.USE_MOCK_AUTH && (
-          <div
-            className={
-              user.role === "gestor"
-                ? "border-b border-slate-100 px-4 py-1 text-[10px] text-slate-400 md:px-8"
-                : "border-b border-blue-100 bg-blue-50/60 px-4 py-2 text-[11px] text-blue-700 md:px-8"
-            }
-          >
+          <div className="no-print border-b border-line bg-tint px-4 py-2 text-sm text-ink md:px-10">
             {user.role === "gestor"
               ? "Ambiente de teste · Dados analíticos reais"
-              : "Acesso temporário de teste · Análises usam dados públicos reais. Os demais fluxos são demonstrativos e ficam neste navegador."}
+              : user.role === "admin"
+                ? "Ambiente de teste · Cadastros e cobranças de exemplo. Serviços e base de dados são reais."
+                : "Ambiente de teste · Dados de exemplo, salvos só neste navegador"}
           </div>
         )}
         <main
           id="conteudo"
-          className={
-            user.role === "gestor"
-              ? "mx-auto w-full max-w-[1500px] p-4 py-5 md:px-8 md:py-5"
-              : "mx-auto w-full max-w-[1500px] p-4 py-7 md:p-8"
-          }
+          className="w-full max-w-[1600px] px-4 py-6 md:px-10 md:py-8"
         >
           {children}
         </main>

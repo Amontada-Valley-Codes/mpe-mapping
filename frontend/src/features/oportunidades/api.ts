@@ -2,11 +2,11 @@
 import { requireRole } from "@/features/auth/server/session";
 import { env } from "@/shared/config/env";
 import { unavailable } from "@/shared/config/backend";
-import { opportunityFixtures } from "./fixtures";
+import { buildOpportunityFixtures } from "./fixtures";
 import type { Opportunity } from "./types";
 export async function getOpportunities(): Promise<Opportunity[]> {
   await requireRole(["empresa"]);
-  if (env.USE_MOCK_AUTH) return opportunityFixtures;
+  if (env.USE_MOCK_AUTH) return buildOpportunityFixtures();
   return unavailable("Oportunidades");
 }
 export async function setOpportunitySaved(id: string, saved: boolean) {

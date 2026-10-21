@@ -1,7 +1,11 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
 import { getMunicipalities, type ApiResult } from "../api/live";
-import { getPublicSizeValues, getPublicSizeCompanies } from "../api/public";
+import {
+  getPublicAnnualExpense,
+  getPublicSizeValues,
+  getPublicSizeCompanies,
+} from "../api/public";
 import type { PublicFilters } from "../public-contracts";
 async function unwrap<T>(result: Promise<ApiResult<T>>) {
   const value = await result;
@@ -13,7 +17,11 @@ const options = {
   retry: false,
   refetchOnWindowFocus: false,
 } as const;
-export function usePublicAnalytics(filters: PublicFilters, enabled = true) {
+export function usePublicAnalytics(
+  filters: PublicFilters,
+  enabled = true,
+  includeExpense = false,
+) {
   const municipalities = useQuery({
     ...options,
     queryKey: ["atlas-live", "municipalities"],
@@ -32,5 +40,11 @@ export function usePublicAnalytics(filters: PublicFilters, enabled = true) {
     queryKey: ["atlas-public", "companies", filters],
     queryFn: () => unwrap(getPublicSizeCompanies(filters)),
   });
-  return { municipalities, values, companies };
+  const expense = useQuery({
+    ...options,
+    enabled: enabled && includeExpense,
+    queryKey: ["atlas-public", "annual-expense", filters],
+    queryFn: () => unwrap(getPublicAnnualExpense(filters)),
+  });
+  return { municipalities, values, companies, expense };
 }

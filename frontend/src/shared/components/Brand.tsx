@@ -1,6 +1,13 @@
 import Image from "next/image";
 import Link from "next/link";
-export function Brand({ dark = false }: { dark?: boolean }) {
+import { cn } from "@/shared/lib/utils";
+export function Brand({
+  dark = false,
+  className,
+}: {
+  dark?: boolean;
+  className?: string;
+}) {
   return (
     <Link href="/" aria-label="Atlas — início" className="inline-flex shrink-0">
       <Image
@@ -9,7 +16,7 @@ export function Brand({ dark = false }: { dark?: boolean }) {
         width={108}
         height={33}
         priority
-        className="h-8 w-auto"
+        className={cn("h-8 w-auto", className)}
       />
     </Link>
   );

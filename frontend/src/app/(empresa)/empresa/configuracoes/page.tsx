@@ -1,4 +1,5 @@
-import { Settings } from "@/features/empresa/components/Account";
+import { redirect } from "next/navigation";
+// Perfil e preferências ficam numa tela só.
 export default function Page() {
-  return <Settings />;
+  redirect("/empresa/perfil");
 }

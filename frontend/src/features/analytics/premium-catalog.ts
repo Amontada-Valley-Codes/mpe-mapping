@@ -9,31 +9,31 @@ export const sections = {
     title: "Evolução",
     href: "/gestor/evolucao",
     description:
-      "Acompanhe os valores ao longo do tempo e a participação das MPE.",
+      "Acompanhe mês a mês quanto foi empenhado e quanto ficou com ME, EPP e demais empresas.",
   },
   origin: {
-    title: "Origem",
+    title: "Origem dos fornecedores",
     href: "/gestor/origem",
     description:
-      "Explore a origem dos fornecedores e sua relação com o porte das empresas.",
+      "Veja se o dinheiro fica com fornecedores do próprio município, de outras cidades do Ceará ou de fora do estado.",
   },
   nature: {
     title: "Natureza das despesas",
     href: "/gestor/natureza",
     description:
-      "Entenda a composição das despesas e a participação das MPE em cada natureza.",
+      "Entenda em que o município gasta: obras, serviços, materiais e outras naturezas de despesa.",
   },
   territory: {
-    title: "Territorial",
+    title: "Distribuição territorial",
     href: "/gestor/territorio",
     description:
       "Compare a distribuição dos recursos entre os municípios da base.",
   },
   diagnostics: {
-    title: "Diagnóstico",
+    title: "Qualidade dos dados",
     href: "/gestor/diagnostico",
     description:
-      "Consulte as informações de qualidade e cobertura disponibilizadas pela fonte.",
+      "Saiba quanto dos registros tem porte e origem identificados e quais períodos estão cobertos.",
   },
 } as const;
 export type AnalyticsSection = keyof typeof sections;
@@ -42,6 +42,8 @@ type Resource = {
   title: string;
   section: AnalyticsSection;
   kind: "analysis" | "chart";
+  /** Fora das telas: soma ME + EPP em "MPE". No Atlas, ME e EPP aparecem sempre separados. */
+  hidden?: true;
 };
 export const resources = {
   general: {
@@ -55,6 +57,7 @@ export const resources = {
     title: "Análise por porte",
     section: "overview",
     kind: "analysis",
+    hidden: true,
   },
   origin: {
     path: "analise/origem",
@@ -67,6 +70,7 @@ export const resources = {
     title: "Origem por porte",
     section: "origin",
     kind: "analysis",
+    hidden: true,
   },
   annual: {
     path: "analise/anual",
@@ -79,6 +83,7 @@ export const resources = {
     title: "MPE por ano",
     section: "evolution",
     kind: "analysis",
+    hidden: true,
   },
   nature: {
     path: "analise/natureza",
@@ -103,6 +108,7 @@ export const resources = {
     title: "MPE e demais empresas",
     section: "overview",
     kind: "chart",
+    hidden: true,
   },
   companyShare: {
     path: "graficos/percentual-empresas-por-porte",
@@ -127,24 +133,28 @@ export const resources = {
     title: "Valor MPE por ano",
     section: "evolution",
     kind: "chart",
+    hidden: true,
   },
   mpeShare: {
     path: "graficos/evolucao-share-mpe",
     title: "Evolução da participação financeira MPE",
     section: "evolution",
     kind: "chart",
+    hidden: true,
   },
   mpeCompanies: {
     path: "graficos/evolucao-participacao-empresas-mpe",
     title: "Evolução da participação de empresas MPE",
     section: "evolution",
     kind: "chart",
+    hidden: true,
   },
   mpeGrowth: {
     path: "graficos/crescimento-mpe",
     title: "Crescimento MPE",
     section: "evolution",
     kind: "chart",
+    hidden: true,
   },
   originValue: {
     path: "graficos/valor-por-origem",
@@ -175,11 +185,14 @@ export const resources = {
     title: "Valor MPE por natureza",
     section: "nature",
     kind: "chart",
+    hidden: true,
   },
 } as const satisfies Record<string, Resource>;
 export type ResourceId = keyof typeof resources;
 export function sectionResources(section: AnalyticsSection) {
   return (Object.keys(resources) as ResourceId[]).filter(
-    (id) => resources[id].section === section,
+    (id) =>
+      resources[id].section === section &&
+      !("hidden" in resources[id] && resources[id].hidden),
   );
 }

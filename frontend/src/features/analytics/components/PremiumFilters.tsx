@@ -1,8 +1,7 @@
 "use client";
 import { MunicipalitySelect } from "./MunicipalitySelect";
 import { useState } from "react";
-import { Button } from "@/shared/ui/button";
-import { Search, RotateCcw, X } from "lucide-react";
+import { X } from "lucide-react";
 import { publicFiltersSchema, type PublicFilters } from "../public-contracts";
 import {
   comparisonInputSchema,
@@ -48,7 +47,7 @@ export function PremiumFilters({
   );
   return (
     <form
-      className="panel p-4"
+      className="panel no-print p-5"
       aria-label="Filtros do Gestor Público"
       onSubmit={(event) => {
         event.preventDefault();
@@ -77,19 +76,19 @@ export function PremiumFilters({
       }}
     >
       {allowComparison && (
-        <fieldset className="mb-3 flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-100 pb-3">
+        <fieldset className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
           <legend className="sr-only">Modo de análise</legend>
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[#a9b8c6] px-4 text-[15px] font-semibold has-checked:border-primary has-checked:bg-tint has-checked:text-[#084aa8]">
             <input
               type="radio"
               name="analysis-mode"
               checked={mode === "individual"}
               onChange={() => setMode("individual")}
-              className="accent-blue-600"
+              className="size-4 accent-[#0b5fd6]"
             />
             Análise individual
           </label>
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[#a9b8c6] px-4 text-[15px] font-semibold has-checked:border-primary has-checked:bg-tint has-checked:text-[#084aa8]">
             <input
               type="radio"
               name="analysis-mode"
@@ -99,12 +98,14 @@ export function PremiumFilters({
                 if (!selected.length && municipality)
                   setSelected([municipality]);
               }}
-              className="accent-blue-600"
+              className="size-4 accent-[#0b5fd6]"
             />
             Comparação entre municípios
           </label>
           {mode === "comparison" && (
-            <span className="text-xs text-slate-500">2 a 4 municípios</span>
+            <span className="text-sm text-muted-foreground">
+              Escolha de 2 a 4 municípios
+            </span>
           )}
         </fieldset>
       )}
@@ -155,13 +156,12 @@ export function PremiumFilters({
           />
         </label>
         <div className="flex gap-2">
-          <Button type="submit">
-            <Search size={14} />
+          <button type="submit" className="ds-btn ds-btn-primary">
             Aplicar filtros
-          </Button>
-          <Button
+          </button>
+          <button
             type="button"
-            variant="outline"
+            className="ds-btn ds-btn-outline"
             onClick={() => {
               setSearchReset((value) => value + 1);
               setMunicipality("");
@@ -173,9 +173,8 @@ export function PremiumFilters({
               onApply({ municipality: "" }, initialSelection);
             }}
           >
-            <RotateCcw size={14} />
             Limpar
-          </Button>
+          </button>
         </div>
       </div>
       {mode === "comparison" && (
@@ -184,30 +183,31 @@ export function PremiumFilters({
           aria-label="Municípios selecionados"
         >
           {selected.length === 0 && (
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-muted-foreground">
               Adicione pelo menos dois municípios para comparar.
             </p>
           )}
           {selected.map((code) => (
             <span
               key={code}
-              className="inline-flex items-center gap-2 border border-blue-100 bg-blue-50 px-2 py-1 text-xs text-blue-800"
+              className="ds-tag ds-tag-blue pr-1"
             >
               {names.get(code) ?? code}
               <button
                 type="button"
                 aria-label={"Remover " + (names.get(code) ?? code)}
+                className="flex size-6 items-center justify-center rounded-full hover:bg-white"
                 onClick={() => setSelected(selected.filter((c) => c !== code))}
               >
-                <X size={13} />
+                <X size={14} />
               </button>
             </span>
           ))}
         </div>
       )}
-      <p className="mt-2 text-[11px] text-slate-500">
-        {!allowComparison ? "Consulta individual nesta seção. " : ""}Anos vazios
-        consultam todo o período disponível.
+      <p className="mt-3 text-sm text-muted-foreground">
+        {!allowComparison ? "Nesta tela a consulta é de um município por vez. " : ""}
+        Deixe os dois anos vazios para ver todo o período disponível.
       </p>
       {validation && (
         <p role="alert" className="field-error mt-2">
