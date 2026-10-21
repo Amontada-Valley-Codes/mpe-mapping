@@ -1,6 +1,13 @@
-export class CnpjNotFoundError extends Error {
+import { AppError } from '../../../common/errors/app-error';
+
+export class CnpjNotFoundError extends AppError {
   constructor() {
-    super("CNPJ was not found.");
-    this.name = "CnpjNotFoundError";
+    super(
+      'CNPJ_NAO_ENCONTRADO',
+      404,
+      'O CNPJ não foi encontrado na consulta externa.',
+    );
+
+    this.name = 'CnpjNotFoundError';
   }
 }

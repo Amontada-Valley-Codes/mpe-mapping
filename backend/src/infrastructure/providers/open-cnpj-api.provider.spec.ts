@@ -1,6 +1,10 @@
 import { jest } from '@jest/globals';
 import { CnpjNotFoundError } from '../../application/empresas/errors/cnpj-not-found.error';
-import { HttpClient, HttpClientError } from './http-client';
+import {
+  HttpClient,
+  HttpClientError,
+  HttpClientInvalidResponseError,
+} from './http-client';
 import { OpenCnpjApiProvider } from './open-cnpj-api.provider';
 
 describe('OpenCnpjApiProvider', () => {
@@ -326,7 +330,7 @@ describe('OpenCnpjApiProvider', () => {
     );
 
     await expect(provider.findByCnpj('11222333000181')).rejects.toThrow(
-      'A API OpenCNPJ retornou dados ausentes ou inválidos.',
+      HttpClientInvalidResponseError,
     );
   });
 });

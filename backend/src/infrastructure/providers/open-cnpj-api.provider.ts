@@ -1,7 +1,11 @@
 import { CnpjNotFoundError } from '../../application/empresas/errors/cnpj-not-found.error';
 import { DadosCnpjRFB } from '../../domain/empresas/dados-cnpj-rfb';
 import { OpenCnpjProvider } from '../../domain/empresas/open-cnpj.provider';
-import { HttpClient, HttpClientError } from './http-client';
+import {
+  HttpClient,
+  HttpClientError,
+  HttpClientInvalidResponseError,
+} from './http-client';
 import { OpenCnpjApiResponse } from './open-cnpj-api.response';
 
 export class OpenCnpjApiProvider implements OpenCnpjProvider {
@@ -19,6 +23,8 @@ export class OpenCnpjApiProvider implements OpenCnpjProvider {
       const dados = response.data;
 
       if (
+        !dados ||
+        typeof dados !== 'object' ||
         typeof dados.cnpj !== 'string' ||
         !dados.cnpj.trim() ||
         typeof dados.razao_social !== 'string' ||
@@ -26,16 +32,11 @@ export class OpenCnpjApiProvider implements OpenCnpjProvider {
         typeof dados.porte !== 'string' ||
         !dados.porte.trim() ||
         typeof dados.municipio !== 'string' ||
-        !dados.municipio.trim()
-      ) {
-        throw new Error('A API OpenCNPJ retornou dados ausentes ou inválidos.');
-      }
-
-      if (
+        !dados.municipio.trim() ||
         typeof dados.cnae_fiscal !== 'number' ||
         !Number.isFinite(dados.cnae_fiscal)
       ) {
-        throw new Error('A API OpenCNPJ retornou dados ausentes ou inválidos.');
+        throw new HttpClientInvalidResponseError();
       }
 
       return {

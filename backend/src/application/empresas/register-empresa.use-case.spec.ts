@@ -150,4 +150,22 @@ describe('RegisterCompanyUseCase', () => {
       cnaePrincipal: '6201501',
     });
   });
+
+  it('deve propagar erro quando a OpenCNPJ não encontra o CNPJ', async () => {
+    const empresaRepository = criarEmpresaRepository();
+    const openCnpjProvider = criarOpenCnpjProvider();
+
+    openCnpjProvider.findByCnpj.mockRejectedValue(
+      new Error('Erro de consulta'),
+    );
+
+    const useCase = new RegisterCompanyUseCase(
+      empresaRepository,
+      openCnpjProvider,
+    );
+
+    await expect(useCase.execute('12345678000195')).rejects.toThrow(
+      'Erro de consulta',
+    );
+  });
 });
