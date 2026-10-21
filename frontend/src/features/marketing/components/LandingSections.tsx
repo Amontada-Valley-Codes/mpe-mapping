@@ -120,26 +120,8 @@ export function Planos() {
                   )}
 
                   <div className="relative flex flex-1 flex-col">
-                    {/* Identificação (altura fixa para o selo não alterar o layout) */}
-                    <div className="flex h-8 items-center justify-between gap-3">
-                      <p
-                        className={cn(
-                          "font-mono text-[11px] tracking-wider",
-                          featured ? "text-blue-200" : "text-[#3c768e]",
-                        )}
-                      >
-                        ATLAS / {plan.role === "gestor" ? "01" : "02"}
-                      </p>
-
-                      {featured && (
-                        <span className="rounded-full bg-[#1677ff]/20 px-3 py-1 text-xs font-medium text-blue-200">
-                          Mais procurado
-                        </span>
-                      )}
-                    </div>
-
                     {/* Nome e descrição */}
-                    <h3 className="mt-6 text-2xl font-semibold tracking-tight">
+                    <h3 className="text-2xl font-semibold tracking-tight">
                       {plan.label}
                     </h3>
 
@@ -227,6 +209,37 @@ export function Planos() {
             );
           })}
         </div>
+
+        {/* Consulta gratuita: a página pública continua aberta, sem cadastro */}
+        <motion.div
+          variants={item}
+          className="mt-6 flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-[0_8px_24px_-12px_rgba(8,38,56,0.12)] sm:flex-row sm:items-center sm:justify-between md:px-10"
+        >
+          <div>
+            <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
+              Consulta pública
+            </h3>
+            <p className="mt-1.5 text-[15px] leading-6 text-slate-600">
+              Indicadores gerais por município e ano, com o valor por porte
+              (ME, EPP e demais). Sem cadastro.
+            </p>
+          </div>
+          <Link
+            href="/poder-publico"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-white px-6 text-sm font-medium text-[#082638] transition-colors hover:border-[#082638]"
+          >
+            Ver dados públicos
+            <ArrowUpRight size={16} aria-hidden />
+          </Link>
+        </motion.div>
+
+        <motion.p
+          variants={item}
+          className="mt-6 text-center text-sm text-slate-600"
+        >
+          A plataforma está em validação: os cadastros e pagamentos desta fase
+          são demonstrativos, sem cobrança.
+        </motion.p>
       </motion.div>
     </section>
   );
@@ -271,7 +284,7 @@ export function Duvidas() {
           id="t-duvidas"
           className="text-[clamp(30px,3.2vw,44px)] leading-[1.1] font-extrabold tracking-[-0.025em]"
         >
-          Dúvidas comuns
+          Perguntas frequentes
         </h2>
 
         <div className="flex flex-col gap-2.5">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   motion,
+  useMotionValue,
   useMotionValueEvent,
   useScroll,
   useSpring,
@@ -39,11 +40,16 @@ const COMPACT_AT = SCROLL_RANGE / 2;
 const underline =
   "pointer-events-none absolute inset-x-4 bottom-1 z-10 h-px origin-left scale-x-0 bg-[#8fbfff] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100";
 
-export function Header() {
+/**
+ * `solid`: para páginas de fundo claro (como a página pública). O header já
+ * começa na versão compacta, com o fundo escuro, para o texto branco aparecer.
+ */
+export function Header({ solid = false }: { solid?: boolean } = {}) {
   const pathname = usePathname();
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
-  const [compact, setCompact] = useState(false);
+  const [scrolledCompact, setCompact] = useState(false);
+  const compact = solid || scrolledCompact;
 
   // Enquanto uma rolagem iniciada por clique está em andamento, o scroll-spy
   // não pode mexer no destaque (senão a bolinha pula por todas as seções do caminho).
@@ -64,11 +70,13 @@ export function Header() {
     clamp: true,
   });
 
-  const progress = useSpring(raw, {
+  const animated = useSpring(raw, {
     stiffness: 140,
     damping: 30,
     mass: 0.5,
   });
+  const fixed = useMotionValue(1);
+  const progress = solid ? fixed : animated;
 
   // Tamanho: somente o contêiner é animado.
   const maxWidth = useTransform(progress, [0, 1], [1360, 1040]);

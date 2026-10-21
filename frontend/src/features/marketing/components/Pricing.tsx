@@ -103,23 +103,7 @@ export function Pricing() {
                   )}
 
                   <div className="relative flex flex-1 flex-col">
-                    <div className="flex items-center justify-between">
-                      <p
-                        className={cn(
-                          "font-mono text-[11px] tracking-wider",
-                          featured ? "text-blue-200" : "text-[#3c768e]",
-                        )}
-                      >
-                        ATLAS / {plan.role === "gestor" ? "01" : "02"}
-                      </p>
-                      {featured && (
-                        <span className="rounded-full bg-[#1677ff] px-3 py-1 text-[11px] font-semibold text-white">
-                          Mais procurado
-                        </span>
-                      )}
-                    </div>
-
-                    <h3 className="mt-6 text-2xl font-semibold tracking-tight md:text-[28px]">
+                    <h3 className="text-2xl font-semibold tracking-tight md:text-[28px]">
                       {plan.label}
                     </h3>
                     <p
@@ -196,8 +180,39 @@ export function Pricing() {
           })}
         </div>
 
+        {/* Consulta gratuita: a página pública continua aberta, sem cadastro */}
+        <motion.div
+          variants={item}
+          className="mt-6 flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-[0_8px_24px_-12px_rgba(8,38,56,0.12)] sm:flex-row sm:items-center sm:justify-between md:px-10"
+        >
+          <div>
+            <h3 className="text-lg font-semibold">
+              Consulta pública{" "}
+              <span className="ml-1 rounded-full bg-[#e7f5ee] px-2.5 py-0.5 align-middle text-sm font-semibold text-[#17603f]">
+                Grátis
+              </span>
+            </h3>
+            <p className="mt-1.5 text-[15px] leading-6 text-slate-600">
+              Indicadores gerais por município e ano, com o valor por porte (ME,
+              EPP e demais). Sem cadastro.
+            </p>
+          </div>
+          <Link
+            href="/poder-publico"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-white px-6 text-sm font-medium text-[#082638] transition-colors hover:border-[#082638]"
+          >
+            Ver dados públicos
+            <ArrowUpRight className="size-[17px]" aria-hidden />
+          </Link>
+        </motion.div>
 
-        
+        <motion.p
+          variants={item}
+          className="mt-6 text-center text-sm text-slate-600"
+        >
+          A plataforma está em validação: os cadastros e pagamentos desta fase
+          são demonstrativos, sem cobrança.
+        </motion.p>
       </motion.div>
     </section>
   );

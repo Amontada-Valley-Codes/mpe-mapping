@@ -248,9 +248,6 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
   return (
     <div className="grid gap-6">
       <header className="flex flex-col gap-2">
-        <span className="self-start rounded-full bg-[#e6f4f4] px-3 py-1 text-sm font-semibold text-[#07616a]">
-          Página aberta, sem cadastro
-        </span>
         <h1 className="text-[clamp(28px,3vw,36px)] leading-tight font-extrabold tracking-[-0.02em]">
           Compras públicas municipais
         </h1>

@@ -155,10 +155,11 @@ export function LandingMunicipio() {
       <section
         id="busca"
         aria-labelledby="t-hero"
-        className="scroll-mt-20 overflow-hidden bg-ink pt-28 pb-10 text-white sm:pt-32 sm:pb-16 lg:pt-36 lg:pb-20"
+        className="scroll-mt-20 overflow-x-clip bg-ink pt-28 pb-16 text-white sm:pt-32 sm:pb-20 lg:flex lg:min-h-[100svh] lg:items-center lg:pt-28 lg:pb-24"
       >
-        <div className="ds-wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="flex min-w-0 flex-col gap-5">
+        {/* Mesma largura do menu (até 1360px), para alinhar com o logo e respirar mais */}
+        <div className="mx-auto grid w-[min(1360px,calc(100%-40px))] items-center gap-12 md:w-[min(1360px,calc(100%-64px))] lg:grid-cols-[1.05fr_1fr] lg:gap-20 xl:w-[min(1360px,calc(100%-96px))]">
+          <div className="flex min-w-0 flex-col gap-6 lg:gap-7">
             <h1
               id="t-hero"
               className="text-[clamp(40px,5.4vw,72px)] leading-[1.02] font-extrabold tracking-[-0.04em]"
@@ -364,7 +365,7 @@ export function LandingMunicipio() {
                     c: "text-[#8fbfff]",
                   },
                   {
-                    k: "Pequeno porte",
+                    k: "Empresa de pequeno porte",
                     v: epp != null ? pct(epp) : values.isLoading ? "…" : "—",
                     c: "text-[#6fd6dc]",
                   },

@@ -4,7 +4,6 @@ import { LandingMunicipio } from "@/features/marketing/components/LandingMunicip
 import { ParaQuem } from "@/features/marketing/components/ParaQuem";
 import {
   Duvidas,
-  Fechamento,
   Planos,
 } from "@/features/marketing/components/LandingSections";
 
@@ -17,9 +16,9 @@ export default function Home() {
         <ParaQuem />
         <Planos />
         <Duvidas />
-        <Fechamento />
       </main>
-      <Footer />
+      {/* A chamada final ("Comece pelo seu município") agora fica no rodapé */}
+      <Footer cta />
     </>
   );
 }
