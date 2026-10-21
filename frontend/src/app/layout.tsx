@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import {
   Public_Sans,
@@ -17,6 +18,7 @@ const publicSans = Public_Sans({
 const bricolage = Bricolage_Grotesque({
   variable: "--font-bricolage",
   subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 const geistMono = Geist_Mono({
@@ -25,7 +27,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  icons: { icon: "/brand/atlas-icon.svg" },
+  icons: {
+    icon: "/brand/atlas-icon.svg",
+  },
   title: {
     default: "Atlas · Inteligência para novas oportunidades",
     template: "%s | Atlas",
@@ -34,14 +38,16 @@ export const metadata: Metadata = {
     "Encontre oportunidades públicas compatíveis com sua empresa. Transforme dados de contratações públicas em inteligência para decisão.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: LayoutProps<"/">) {
   return (
     <html
       lang="pt-BR"
       data-scroll-behavior="smooth"
       className={`${publicSans.variable} ${bricolage.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="min-h-full flex flex-col font-sans">
         <Providers>{children}</Providers>
       </body>
     </html>

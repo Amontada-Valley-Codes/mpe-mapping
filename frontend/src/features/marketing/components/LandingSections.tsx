@@ -1,128 +1,240 @@
+"use client";
+
 import Link from "next/link";
-import { Check, Plus } from "lucide-react";
-import { PLAN, PLANS, currency } from "@/shared/config/product";
+import { motion } from "motion/react";
+import { Check, Plus, ArrowUpRight } from "lucide-react";
 
-const gestor = PLANS.find((p) => p.role === "gestor")!;
+import { PLANS, currency } from "@/shared/config/product";
+import { Button } from "@/shared/ui/button";
+import { cn } from "@/shared/lib/utils";
 
-const PLANOS = [
-  {
-    nome: "Consulta pública",
-    para: "Para qualquer pessoa",
-    preco: "Grátis",
-    periodo: "sem cadastro",
-    itens: [
-      "Indicadores gerais por município e ano",
-      "Valor por porte: ME, EPP e demais",
-      "Prévia dos gráficos de compras",
-    ],
-    cta: "Ver dados públicos",
-    href: "/poder-publico",
-    escuro: false,
+const EASE = [0.22, 1, 0.36, 1] as const;
+
+const container = {
+  hidden: {},
+  show: {
+    transition: {
+      staggerChildren: 0.12,
+    },
   },
-  {
-    nome: "Empresa",
-    para: PLAN.name,
-    preco: currency(PLAN.monthlyPrice),
-    periodo: "/mês",
-    itens: [
-      "Oportunidades compatíveis com o seu perfil",
-      "Lista de oportunidades acompanhadas",
-      "Busca e filtros de licitações",
-    ],
-    cta: "Cadastrar minha empresa",
-    href: "/cadastro?perfil=empresa",
-    escuro: false,
+};
+
+const item = {
+  hidden: {
+    opacity: 0,
+    y: 24,
   },
-  {
-    nome: "Gestor Público",
-    para: "Para prefeituras e órgãos",
-    preco: currency(gestor.monthlyPrice),
-    periodo: "/mês",
-    itens: [
-      "Todas as análises do painel",
-      "Comparação entre municípios",
-      "Download dos dados e relatórios",
-    ],
-    cta: "Criar conta de gestor",
-    href: "/cadastro?perfil=gestor",
-    escuro: true,
+  show: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.7,
+      ease: EASE,
+    },
   },
-];
+};
 
 export function Planos() {
   return (
     <section
       id="planos"
-      aria-labelledby="t-planos"
-      className="scroll-mt-20 py-14 sm:py-20 lg:py-24"
+      className="relative scroll-mt-24 overflow-hidden bg-gradient-to-b from-white via-[#f4f8fd] to-[#e9f1fa] py-20 text-[#082638] lg:py-28"
     >
-      <div className="ds-wrap flex flex-col gap-8">
-        <div className="max-w-[680px]">
-          <h2
-            id="t-planos"
-            className="text-[clamp(30px,3.2vw,44px)] leading-[1.1] font-extrabold tracking-[-0.025em]"
-          >
-            Planos simples, um preço por mês
-          </h2>
-          <p className="mt-3 text-lg text-[#22394a]">
-            A consulta por município continua gratuita. Assine quando precisar
-            de mais.
-          </p>
-        </div>
-        <div className="grid gap-5 md:grid-cols-3">
-          {PLANOS.map((c) => (
-            <article
-              key={c.nome}
-              className={`flex flex-col gap-[18px] rounded-[20px] border p-7 sm:p-8 ${c.escuro ? "border-ink bg-ink text-white" : "border-line bg-white"}`}
-            >
-              <div>
-                <h3 className="text-[22px] font-extrabold">{c.nome}</h3>
-                <p
-                  className={`mt-1 text-base ${c.escuro ? "text-[#a9c1d3]" : "text-[#3d5466]"}`}
-                >
-                  {c.para}
-                </p>
-              </div>
-              <p>
-                <strong className="text-[36px] tracking-[-0.03em] tabular-nums">
-                  {c.preco}
-                </strong>{" "}
-                <span
-                  className={`text-base ${c.escuro ? "text-[#a9c1d3]" : "text-[#3d5466]"}`}
-                >
-                  {c.periodo}
-                </span>
-              </p>
-              <ul className="flex flex-col gap-2.5">
-                {c.itens.map((i) => (
-                  <li key={i} className="flex items-start gap-2.5 text-base">
-                    <Check
-                      size={20}
-                      strokeWidth={2.6}
-                      className={`mt-0.5 flex-none ${c.escuro ? "text-[#7fe0a8]" : "text-[#17603f]"}`}
-                      aria-hidden
-                    />
-                    {i}
-                  </li>
-                ))}
-              </ul>
-              <Link
-                href={c.href}
-                className={`mt-auto inline-flex min-h-[54px] items-center justify-center rounded-xl border-[1.5px] px-5 text-[17px] font-extrabold ${c.escuro ? "border-white bg-white text-ink hover:bg-[#eef4fb]" : "border-ink bg-white text-ink hover:bg-[#eef4fb]"}`}
+      {/* Fundo estático */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.5] [background-image:radial-gradient(#b9cfe6_1px,transparent_1px)] [background-size:28px_28px]"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white via-transparent to-[#e9f1fa]"
+      />
+
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 size-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,rgba(22,119,255,0.10),transparent_65%)]"
+      />
+
+      <motion.div
+        variants={container}
+        initial="hidden"
+        whileInView="show"
+        viewport={{ once: true, amount: 0.15 }}
+        className="relative mx-auto w-[calc(100%-40px)] max-w-[1040px] md:w-[calc(100%-80px)]"
+      >
+        {/* Cabeçalho */}
+        <motion.p
+          variants={item}
+          className="mb-6 text-xs font-semibold tracking-[0.14em] text-[#1677ff]"
+        >
+          SEU PRÓXIMO PASSO, COM CLAREZA
+        </motion.p>
+
+        <motion.h2
+          variants={item}
+          className="text-[clamp(36px,3.6vw,56px)] leading-[1.1] font-semibold tracking-[-0.045em]"
+        >
+          Um plano para cada perspectiva.
+        </motion.h2>
+
+        <motion.p
+          variants={item}
+          className="mt-6 text-base leading-8 text-slate-600 md:text-lg"
+        >
+          Escolha o acesso que acompanha seus objetivos. Gestão pública e
+          empresas, conectadas pelo Atlas.
+        </motion.p>
+
+        {/* Planos disponíveis */}
+        <div className="mt-14 grid grid-cols-1 items-stretch gap-6 md:grid-cols-2">
+          {PLANS.map((plan) => {
+            const featured = plan.role === "empresa";
+
+            const roleLabel =
+              plan.role === "gestor" ? "Gestor Público" : "Empresa";
+
+            return (
+              <motion.div
+                key={plan.role}
+                variants={item}
+                className="h-full"
               >
-                {c.cta}
-              </Link>
-            </article>
-          ))}
+                <article
+                  className={cn(
+                    "group relative flex h-full flex-col overflow-hidden rounded-3xl border p-8 md:p-10",
+                    "transform-gpu transition-[transform,box-shadow,border-color] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]",
+                    "hover:-translate-y-2 hover:scale-[1.01]",
+                    featured
+                      ? "border-[#1677ff]/40 bg-[linear-gradient(160deg,#08304a_0%,#0b3d60_100%)] text-white shadow-[0_28px_60px_-24px_rgba(8,38,56,0.7)] hover:shadow-[0_40px_80px_-28px_rgba(22,119,255,0.6)]"
+                      : "border-slate-200 bg-white text-[#082638] shadow-[0_8px_24px_-12px_rgba(8,38,56,0.18)] hover:border-[#1677ff]/40 hover:shadow-[0_32px_64px_-28px_rgba(22,119,255,0.4)]",
+                    "motion-reduce:transform-none motion-reduce:transition-none",
+                  )}
+                >
+                  {/* Brilho do plano em destaque */}
+                  {featured && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -top-24 -right-24 size-[320px] rounded-full bg-[radial-gradient(circle,rgba(86,158,255,0.35),transparent_65%)]"
+                    />
+                  )}
+
+                  <div className="relative flex flex-1 flex-col">
+                    {/* Identificação (altura fixa para o selo não alterar o layout) */}
+                    <div className="flex h-8 items-center justify-between gap-3">
+                      <p
+                        className={cn(
+                          "font-mono text-[11px] tracking-wider",
+                          featured ? "text-blue-200" : "text-[#3c768e]",
+                        )}
+                      >
+                        ATLAS / {plan.role === "gestor" ? "01" : "02"}
+                      </p>
+
+                      {featured && (
+                        <span className="rounded-full bg-[#1677ff]/20 px-3 py-1 text-xs font-medium text-blue-200">
+                          Mais procurado
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Nome e descrição */}
+                    <h3 className="mt-6 text-2xl font-semibold tracking-tight">
+                      {plan.label}
+                    </h3>
+
+                    <p
+                      className={cn(
+                        "mt-3 text-[15px] leading-7",
+                        featured ? "text-[#b0c4d3]" : "text-slate-600",
+                      )}
+                    >
+                      {plan.description}
+                    </p>
+
+                    {/* Preço */}
+                    <div className="mt-8 flex items-baseline gap-1">
+                      <span className="text-4xl font-semibold tracking-tight">
+                        {currency(plan.monthlyPrice)}
+                      </span>
+
+                      <span
+                        className={cn(
+                          "text-sm",
+                          featured ? "text-[#9bb6c8]" : "text-slate-500",
+                        )}
+                      >
+                        / mês
+                      </span>
+                    </div>
+
+                    <div
+                      className={cn(
+                        "my-8 h-px w-full",
+                        featured ? "bg-white/15" : "bg-slate-200",
+                      )}
+                    />
+
+                    {/* Benefícios */}
+                    <ul className="mb-10 space-y-4">
+                      {plan.benefits.map((benefit) => (
+                        <li
+                          key={benefit}
+                          className={cn(
+                            "flex items-start gap-3 text-[15px] leading-6",
+                            featured ? "text-[#d3e1ec]" : "text-slate-700",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+                              featured
+                                ? "bg-[#1677ff] text-white"
+                                : "bg-[#1677ff]/10 text-[#1677ff]",
+                            )}
+                          >
+                            <Check size={13} strokeWidth={2.5} />
+                          </span>
+
+                          <span>{benefit}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Cadastro (ancorado no fundo do card) */}
+                    <Button
+                      nativeButton={false}
+                      render={
+                        <Link href={`/cadastro?perfil=${plan.role}`} />
+                      }
+                      className={cn(
+                        "group/btn mt-auto h-12 w-full rounded-full text-sm font-medium transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5",
+                        featured
+                          ? "bg-white text-[#082638] hover:bg-[#e9f1fa] hover:shadow-[0_12px_28px_-8px_rgba(255,255,255,0.35)]"
+                          : "bg-[#1677ff] text-white hover:bg-[#0868e9] hover:shadow-[0_12px_28px_-8px_rgba(22,119,255,0.75)]",
+                      )}
+                    >
+                      Cadastrar {roleLabel}
+
+                      <ArrowUpRight
+                        size={16}
+                        className="ml-2 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5"
+                      />
+                    </Button>
+                  </div>
+                </article>
+              </motion.div>
+            );
+          })}
         </div>
-        <p className="text-sm text-[#3d5466]">
-          A plataforma está em validação. Os cadastros e pagamentos desta fase
-          são demonstrativos, sem cobrança.
-        </p>
-      </div>
+      </motion.div>
     </section>
   );
 }
+
+/* =========================================
+   PERGUNTAS FREQUENTES
+========================================= */
 
 const FAQ = [
   {
@@ -161,6 +273,7 @@ export function Duvidas() {
         >
           Dúvidas comuns
         </h2>
+
         <div className="flex flex-col gap-2.5">
           {FAQ.map((f) => (
             <details
@@ -169,13 +282,15 @@ export function Duvidas() {
             >
               <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-[14px] px-5 py-3 text-lg font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#91b9e7] sm:px-6 [&::-webkit-details-marker]:hidden">
                 {f.p}
+
                 <Plus
                   size={22}
                   strokeWidth={2.2}
-                  aria-hidden
+                  aria-hidden="true"
                   className="flex-none transition-transform duration-200 group-open:rotate-45"
                 />
               </summary>
+
               <p className="px-5 pb-5 text-[17px] leading-relaxed text-[#22394a] sm:px-6 sm:pb-6">
                 {f.r}
               </p>
@@ -186,6 +301,10 @@ export function Duvidas() {
     </section>
   );
 }
+
+/* =========================================
+   CHAMADA FINAL
+========================================= */
 
 export function Fechamento() {
   return (
@@ -201,10 +320,12 @@ export function Fechamento() {
           >
             Comece pelo seu município.
           </h2>
+
           <p className="mt-3 text-lg text-[#c9dbe8]">
             Leva menos de um minuto e não precisa de cadastro.
           </p>
         </div>
+
         <div className="flex flex-wrap gap-3">
           <Link
             href="/#busca"
@@ -212,6 +333,7 @@ export function Fechamento() {
           >
             Buscar meu município
           </Link>
+
           <Link
             href="/cadastro"
             className="inline-flex min-h-14 items-center rounded-xl border-[1.5px] border-[#54708b] px-6 text-[17px] font-bold text-white hover:border-white"
