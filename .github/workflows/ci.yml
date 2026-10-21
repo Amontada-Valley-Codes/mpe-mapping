@@ -21,7 +21,7 @@ jobs:
           cache-dependency-path: frontend/bun.lock
       - run: npm i -g bun
       - run: bun i
-      - run: bun build
+      - run: bun run build
 
   api:
     name: api (Nest)
@@ -35,6 +35,7 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
+      - run: npx prisma generate
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
