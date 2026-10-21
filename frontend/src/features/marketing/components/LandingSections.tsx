@@ -120,8 +120,8 @@ export function Planos() {
                   )}
 
                   <div className="relative flex flex-1 flex-col">
-                    {/* Identificação */}
-                    <div className="flex items-center justify-between gap-3">
+                    {/* Identificação (altura fixa para o selo não alterar o layout) */}
+                    <div className="flex h-8 items-center justify-between gap-3">
                       <p
                         className={cn(
                           "font-mono text-[11px] tracking-wider",
@@ -176,7 +176,7 @@ export function Planos() {
                     />
 
                     {/* Benefícios */}
-                    <ul className="space-y-4">
+                    <ul className="mb-10 space-y-4">
                       {plan.benefits.map((benefit) => (
                         <li
                           key={benefit}
@@ -201,14 +201,14 @@ export function Planos() {
                       ))}
                     </ul>
 
-                    {/* Cadastro */}
+                    {/* Cadastro (ancorado no fundo do card) */}
                     <Button
                       nativeButton={false}
                       render={
                         <Link href={`/cadastro?perfil=${plan.role}`} />
                       }
                       className={cn(
-                        "group/btn mt-10 h-12 w-full rounded-full text-sm font-medium transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5",
+                        "group/btn mt-auto h-12 w-full rounded-full text-sm font-medium transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5",
                         featured
                           ? "bg-white text-[#082638] hover:bg-[#e9f1fa] hover:shadow-[0_12px_28px_-8px_rgba(255,255,255,0.35)]"
                           : "bg-[#1677ff] text-white hover:bg-[#0868e9] hover:shadow-[0_12px_28px_-8px_rgba(22,119,255,0.75)]",

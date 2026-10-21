@@ -151,7 +151,8 @@ export function LandingMunicipio() {
 
   return (
     <>
-            <section
+      {/* ------------------------------------------------ Hero (design novo, escuro) */}
+      <section
         id="busca"
         aria-labelledby="t-hero"
         className="scroll-mt-20 overflow-hidden bg-ink pt-28 pb-10 text-white sm:pt-32 sm:pb-16 lg:pt-36 lg:pb-20"
@@ -387,6 +388,217 @@ export function LandingMunicipio() {
               </dl>
             </section>
           </div>
+        </div>
+      </section>
+
+      {/* ------------------------------------------------ Faixa de fontes (restaurada) */}
+      <div className="border-y border-line bg-[#f8fafc]">
+        <div className="ds-wrap flex flex-wrap items-center gap-x-7 gap-y-2.5 py-[18px] text-base text-[#22394a]">
+          <strong className="text-sm tracking-[0.12em] text-[#3d5466]">
+            FONTES OFICIAIS
+          </strong>
+          <span>
+            <strong className="text-ink">TCE-CE</strong> · despesas empenhadas
+            dos municípios
+          </span>
+          <span>
+            <strong className="text-ink">PNCP</strong> · Portal Nacional de
+            Contratações Públicas
+          </span>
+        </div>
+      </div>
+
+      {/* ------------------------------------------------ Três perguntas (restaurada) */}
+      <section
+        id="retrato"
+        aria-labelledby="t-retrato"
+        className="scroll-mt-20 py-14 sm:py-20 lg:py-24"
+      >
+        <div className="ds-wrap flex flex-col gap-10">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-[720px]">
+              <p className="mb-2.5 text-sm font-bold tracking-[0.14em] text-[#3d5466]">
+                O QUE O ATLAS MOSTRA
+              </p>
+              <h2
+                id="t-retrato"
+                className="text-[clamp(30px,3.2vw,44px)] leading-[1.1] font-extrabold tracking-[-0.025em]"
+              >
+                Três perguntas sobre {name}
+              </h2>
+            </div>
+            <Link
+              href={
+                mun
+                  ? `/poder-publico?municipio=${mun.code}${refYear ? `&ano=${refYear}` : ""}`
+                  : "/poder-publico"
+              }
+              className="inline-flex min-h-[52px] items-center gap-2.5 rounded-xl bg-ink px-5 text-[17px] font-bold text-white hover:bg-[#123a52]"
+            >
+              Ver todos os gráficos de {name}
+              <ArrowRight size={18} aria-hidden />
+            </Link>
+          </div>
+
+          {failed ? (
+            <p
+              role="alert"
+              className="rounded-2xl border border-line bg-white p-6 text-[17px]"
+            >
+              Não foi possível carregar os dados agora.{" "}
+              <button
+                type="button"
+                className="font-semibold underline"
+                onClick={() =>
+                  void (munQuery.isError ? munQuery.refetch() : years.refetch())
+                }
+              >
+                Tentar novamente
+              </button>
+            </p>
+          ) : noData ? (
+            <NoDataYet
+              name={name}
+              municipalities={list.map((m) => ({
+                codigo_municipio: m.code,
+                nome_municipio: m.name,
+                com_dados: m.dados,
+              }))}
+            />
+          ) : (
+            <ol className="flex flex-col border-t border-line">
+              <Fato
+                n="01"
+                titulo="Quanto a prefeitura compra?"
+                texto={
+                  ref ? (
+                    <>
+                      Em {refYear}, foram{" "}
+                      <strong className="text-ink">
+                        {money(ref.valor_total ?? 0)}
+                      </strong>{" "}
+                      em despesas empenhadas
+                      {ref.quantidade_licitacoes
+                        ? `, em ${ref.quantidade_licitacoes.toLocaleString("pt-BR")} licitações`
+                        : ""}
+                      .
+                    </>
+                  ) : (
+                    "Carregando…"
+                  )
+                }
+              >
+                <div
+                  aria-hidden
+                  className="grid h-[120px] grid-cols-[repeat(2,minmax(0,160px))] items-end gap-6"
+                >
+                  {lastTwo.map((r) => (
+                    <div
+                      key={r.ano}
+                      className="flex h-full flex-col justify-end gap-1.5"
+                    >
+                      <span className="text-center text-[15px] font-bold tabular-nums">
+                        {money(r.valor_total ?? 0)}
+                      </span>
+                      <div
+                        className="rounded-t"
+                        style={{
+                          height: `${Math.max(4, Math.round(((r.valor_total ?? 0) / max) * 64))}px`,
+                          background: r.ano === refYear ? "#001e2d" : "#b9c7d4",
+                        }}
+                      />
+                      <span className="text-center text-sm text-[#3d5466]">
+                        {yearLabel(r.ano)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </Fato>
+
+              <Fato
+                n="02"
+                titulo="De quem ela compra?"
+                texto={
+                  me != null && epp != null ? (
+                    <>
+                      <strong className="text-[#0b4fb3]">{pct(me)}</strong> do
+                      valor foi para microempresas e{" "}
+                      <strong className="text-[#077078]">{pct(epp)}</strong>{" "}
+                      para empresas de pequeno porte.
+                    </>
+                  ) : values.isError ? (
+                    "Não foi possível carregar a divisão por porte."
+                  ) : (
+                    "Carregando…"
+                  )
+                }
+              >
+                <div className="flex flex-col gap-2.5">
+                  <div
+                    aria-hidden
+                    className="flex h-9 gap-0.5 overflow-hidden rounded-lg bg-[#e6ecf2]"
+                  >
+                    {shares.map((s) => (
+                      <div
+                        key={s.label}
+                        style={{
+                          width: `${s.share}%`,
+                          background: sizeMeta(s.label).color,
+                        }}
+                      />
+                    ))}
+                  </div>
+                  <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-[#22394a]">
+                    {shares.map((s) => (
+                      <li key={s.label} className="flex items-center gap-1.5">
+                        <span
+                          aria-hidden
+                          className="size-2.5 rounded-sm"
+                          style={{ background: sizeMeta(s.label).color }}
+                        />
+                        {legend(s.label)}{" "}
+                        <span className="tabular-nums">{pct(s.share)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </Fato>
+
+              <Fato
+                n="03"
+                titulo="Quanto fica na cidade?"
+                texto={
+                  local.data != null ? (
+                    <>
+                      <strong className="text-ink">{pct(local.data)}</strong>{" "}
+                      foi pago a fornecedores do próprio município.
+                    </>
+                  ) : local.isError ? (
+                    "Não foi possível carregar a origem dos fornecedores."
+                  ) : local.isSuccess ? (
+                    "Não há dados de origem dos fornecedores para este ano."
+                  ) : (
+                    "Carregando…"
+                  )
+                }
+              >
+                <div className="flex flex-col gap-2.5">
+                  <div
+                    aria-hidden
+                    className="h-9 overflow-hidden rounded-lg bg-[#e6ecf2]"
+                  >
+                    <div
+                      className="h-full bg-ink"
+                      style={{ width: `${local.data ?? 0}%` }}
+                    />
+                  </div>
+                  <span className="text-[15px] text-[#3d5466]">
+                    O restante foi para empresas de outras cidades e estados.
+                  </span>
+                </div>
+              </Fato>
+            </ol>
+          )}
         </div>
       </section>
     </>
