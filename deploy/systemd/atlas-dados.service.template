@@ -8,10 +8,11 @@ After=network.target
 [Service]
 Type=simple
 User=__APP_USER__
-WorkingDirectory=__APP_DIR__/dados
+# O código abre "municipios.json" por caminho relativo (fica em dados/app), por isso o cwd é dados/app.
+WorkingDirectory=__APP_DIR__/dados/app
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-__APP_DIR__/.env
-ExecStart=__APP_DIR__/dados/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+ExecStart=__APP_DIR__/dados/.venv/bin/uvicorn app.main:app --app-dir __APP_DIR__/dados --host 127.0.0.1 --port 8000
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s
