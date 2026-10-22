@@ -4,6 +4,8 @@ teste.db
 # Arquivos de log
 logs.txt
 
-# Ambiente
+# Ambiente (cada serviço tem o seu .env; só os *.example vão para o git)
 .env
+.env.*
+!.env.example
 .claude
