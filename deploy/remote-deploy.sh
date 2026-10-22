@@ -18,10 +18,16 @@ echo "==> dados: virtualenv e dependências (sem sudo, sem --break-system-packag
 [ -d dados/.venv ] || python3 -m venv dados/.venv
 dados/.venv/bin/python -m pip install --quiet -r dados/requirements.txt
 
-echo "==> .env: configuração só do servidor (fora do git)"
-if [ ! -f .env ]; then
-  (umask 077; cat > .env <<ENV
-# Gerado pelo primeiro deploy. Preencha DATABASE_URL e rode o deploy de novo.
+echo "==> variáveis de ambiente: um arquivo por serviço (só no servidor, fora do git)"
+# .env.backend -> Nest (JWT, cookies, CORS, banco...)   .env.dados -> FastAPI (só o banco e o cache)
+# Antes existia um único $DIR/.env lido pelos dois serviços; ele é migrado uma vez e não é mais usado.
+if [ ! -f .env.backend ] && [ -f .env ]; then
+  cp -p .env .env.backend
+  echo "migrado .env -> .env.backend (o .env antigo fica de backup e não é mais lido)"
+fi
+if [ ! -f .env.backend ]; then
+  (umask 077; cat > .env.backend <<ENV
+# Gerado pelo primeiro deploy. Preencha DATABASE_URL (e DIRECT_URL, se usar migrations) e rode o deploy de novo.
 FRONTEND_ORIGINS=https://$DOMINIO
 COOKIE_SAME_SITE=lax
 JWT_ISSUER=atlas
@@ -31,16 +37,32 @@ COOKIE_SECRET=$(openssl rand -hex 32)
 # DATABASE_URL=postgresql://usuario:senha@host:5432/banco
 ENV
   )
-  echo "criado $DIR/.env com segredos novos"
+  echo "criado $DIR/.env.backend com segredos novos"
 fi
-if ! grep -q '^DATABASE_URL=.\+' .env; then
-  echo "ERRO: falta DATABASE_URL em $DIR/.env (o backend e o serviço de dados precisam dele)." >&2
-  exit 1
+if ! grep -q '^DATABASE_URL=.\+' .env.dados 2>/dev/null; then
+  # O dados tem banco PRÓPRIO, diferente do backend. Na migração do .env único antigo (em que os dois
+  # usavam a mesma URL) o arquivo começa com a URL do backend só para não parar o serviço; troque pela certa.
+  (umask 077; grep -E '^DATABASE_URL=' .env.backend > .env.dados || true)
+  echo "AVISO: $DIR/.env.dados começou com a DATABASE_URL do BACKEND." >&2
+  echo "       O serviço de dados usa outro banco: edite esse arquivo com a URL certa e rode" >&2
+  echo "       'sudo systemctl restart atlas-dados' (o deploy seguinte cria os índices nesse banco)." >&2
 fi
+chmod 600 .env.backend .env.dados
+# As portas ficam fixas nas units (backend 3001, dados 8000, frontend 3000). Um PORT ou um
+# MPE_MAPPING_API_URL perdido no arquivo faria o backend falar consigo mesmo, então saem daqui.
+if grep -qE '^(PORT|MPE_MAPPING_API_URL)=' .env.backend; then
+  sed -i -E '/^(PORT|MPE_MAPPING_API_URL)=/d' .env.backend
+  echo "removidos PORT/MPE_MAPPING_API_URL de .env.backend (definidos na unit do systemd)"
+fi
+for f in .env.backend .env.dados; do
+  if ! grep -q '^DATABASE_URL=.\+' "$f"; then
+    echo "ERRO: falta DATABASE_URL em $DIR/$f." >&2
+    exit 1
+  fi
+done
 
 echo "==> banco: índices de consulta (CREATE INDEX IF NOT EXISTS, pode rodar sempre)"
-# O db.py acha o .env subindo as pastas a partir de dados/app/database até $DIR/.env.
-(cd dados && .venv/bin/python -m app.database.indices) \
+(cd dados && DADOS_ENV_FILE="$DIR/.env.dados" .venv/bin/python -m app.database.indices) \
   || echo "AVISO: não foi possível criar os índices agora; o deploy segue sem eles"
 
 echo "==> systemd: instalando as units"

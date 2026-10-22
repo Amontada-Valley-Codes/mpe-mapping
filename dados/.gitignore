@@ -2,6 +2,8 @@
 teste.py
 cache_pncp
 .env
+.env.*
+!.env.example
 .idea/
 
 

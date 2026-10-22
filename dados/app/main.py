@@ -9,7 +9,8 @@ import app.models.model   # garante que sejam registrados no Base.metadata
 Base.metadata.create_all(bind=engine)
 
 
-# uvicorn app.main:app --reload --port 8001
+# Rodar (a partir de dados/): uvicorn app.main:app --reload --port 8000
+# Porta 8000 = a que o backend usa em MPE_MAPPING_API_URL. O backend fica na 3001 e o frontend na 3000.
 
 app = FastAPI(
     title="Projeto MPE Mapping",
