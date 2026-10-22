@@ -32,6 +32,12 @@ jobs:
     name: api (Nest)
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: backend } }
+    # O backend/.env não vai para o git. Estes valores são só de CI: o prisma.config.ts exige
+    # DIRECT_URL até para `prisma generate`, e o app/testes exigem MPE_MAPPING_API_URL.
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
+      DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+      MPE_MAPPING_API_URL: http://localhost:8000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

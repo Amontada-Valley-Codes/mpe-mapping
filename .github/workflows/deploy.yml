@@ -48,6 +48,10 @@ jobs:
 
       - name: Build da backend (Nest)
         working-directory: backend
+        # prisma.config.ts exige DIRECT_URL até para `prisma generate`; o valor real fica só no servidor.
+        env:
+          DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
         run: |
           npm ci
           npx prisma generate
