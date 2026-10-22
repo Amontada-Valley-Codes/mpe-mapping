@@ -1,10 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from routes.route_dashboard import dashboard_router
+from app.routes.apresentacao import dashboard_router
+from app.routes.ingestao_router import ingestao_router
+from app.database.db import Base, engine
+import app.models.model   # garante que sejam registrados no Base.metadata
+
+Base.metadata.create_all(bind=engine)
 
 
-# uvicorn main:app --reload
+# uvicorn app.main:app --reload --port 8001
 
 app = FastAPI(
     title="Projeto MPE Mapping",
@@ -36,9 +41,6 @@ app.add_middleware(
 # ROTAS
 # ==============================
 
-@app.get("/")
-def home():
-    return {"mensagem": "Olá, FastAPI!"}
-
-
 app.include_router(dashboard_router)
+app.include_router(ingestao_router)
+

@@ -218,6 +218,9 @@ export function Planos() {
           <div>
             <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
               Consulta pública
+              <span className="rounded-full bg-[#e7f5ee] px-2.5 py-0.5 text-sm font-semibold text-[#17603f]">
+                Grátis
+              </span>
             </h3>
             <p className="mt-1.5 text-[15px] leading-6 text-slate-600">
               Indicadores gerais por município e ano, com o valor por porte

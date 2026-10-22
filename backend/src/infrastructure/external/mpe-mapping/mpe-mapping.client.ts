@@ -58,7 +58,8 @@ export class MpeMappingClient {
   private readonly cacheTtlMs: number;
   private readonly maxConcurrency: number;
 
-  // O serviço de dados (FastAPI no Render) cai com muitas consultas juntas.
+  // O serviço de dados (FastAPI) sofre com muitas consultas juntas, seja no Render,
+  // seja no servidor da Amontada Valley, onde divide a máquina com o resto do Atlas.
   // Por isso o cliente: guarda respostas por um tempo (cache), junta pedidos
   // iguais que estão em andamento e limita quantas consultas saem ao mesmo tempo.
   private readonly cache = new Map<string, CacheEntry>();
