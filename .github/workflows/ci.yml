@@ -12,6 +12,11 @@ jobs:
     name: web (Next)
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: frontend } }
+    # O build valida estas variáveis (src/shared/config/env.ts); o .env.local não vai para o git.
+    env:
+      NEXT_PUBLIC_API_URL: https://atlas.amontadavalley.com.br/api/v1
+      NEXT_PUBLIC_USE_MOCK_AUTH: 'true'
+      NEXT_PUBLIC_USE_MOCK_REGISTRATION: 'true'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

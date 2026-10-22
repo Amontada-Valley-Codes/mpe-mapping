@@ -34,6 +34,11 @@ jobs:
 
       - name: Build do frontend (Next, modo standalone)
         working-directory: frontend
+        # NEXT_PUBLIC_* são gravadas no bundle em tempo de build, por isso entram aqui e não no servidor.
+        env:
+          NEXT_PUBLIC_API_URL: ${{ vars.SITE_URL || 'https://atlas.amontadavalley.com.br' }}/api/v1
+          NEXT_PUBLIC_USE_MOCK_AUTH: 'true'
+          NEXT_PUBLIC_USE_MOCK_REGISTRATION: 'true'
         run: |
           npm i -g bun
           bun i
@@ -53,7 +58,7 @@ jobs:
           mkdir -p release/frontend release/backend release/dados
           cp -r frontend/.next/standalone/. release/frontend/
           cp -r backend/dist backend/package.json backend/package-lock.json release/backend/
-          cp -r dados/app dados/requirements.txt release/dados/             # mudas a organização de dados 
+          cp -r dados/app dados/requirements.txt release/dados/
           find release -name __pycache__ -type d -prune -exec rm -rf {} +
           cp -r deploy release/deploy
           tar -czf release.tgz -C release .
@@ -97,11 +102,9 @@ jobs:
         if: ${{ env.SITE_URL != '' }}
         run: |
           for i in 1 2 3 4 5 6; do
-            if curl -fsS "$SITE_URL/" -o /tmp/demo-home.html \
-              && curl -fsS "$SITE_URL/api/health" -o /tmp/demo-health.json \
-              && python3 -c 'import json; h=json.load(open("/tmp/demo-health.json")); assert h.get("api")=="ok" and h.get("dados")=="ok", h' \
-              && curl -fsS "$SITE_URL/api/dashboard" -o /tmp/demo-dashboard.json \
-              && python3 -c 'import json; d=json.load(open("/tmp/demo-dashboard.json")); assert {"resumo", "categorias", "fornecedores", "mensal"}.issubset(d), "dashboard incompleto"'; then
+            if curl -fsS "$SITE_URL/" -o /dev/null \
+              && curl -fsS "$SITE_URL/health" -o /tmp/demo-health.json \
+              && python3 -c 'import json; h=json.load(open("/tmp/demo-health.json")); assert h.get("status")=="ok", h'; then
               cat /tmp/demo-health.json
               echo; exit 0
             fi

@@ -18,7 +18,25 @@ echo "==> dados: virtualenv e dependências (sem sudo, sem --break-system-packag
 [ -d dados/.venv ] || python3 -m venv dados/.venv
 dados/.venv/bin/python -m pip install --quiet -r dados/requirements.txt
 
-[ -f .env ] || echo "AVISO: não existe $DIR/.env; o serviço de dados vai usar o CSV de exemplo"
+echo "==> .env: configuração só do servidor (fora do git)"
+if [ ! -f .env ]; then
+  (umask 077; cat > .env <<ENV
+# Gerado pelo primeiro deploy. Preencha DATABASE_URL e rode o deploy de novo.
+FRONTEND_ORIGINS=https://$DOMINIO
+COOKIE_SAME_SITE=lax
+JWT_ISSUER=atlas
+JWT_AUDIENCE=atlas-web
+JWT_SECRET=$(openssl rand -hex 32)
+COOKIE_SECRET=$(openssl rand -hex 32)
+# DATABASE_URL=postgresql://usuario:senha@host:5432/banco
+ENV
+  )
+  echo "criado $DIR/.env com segredos novos"
+fi
+if ! grep -q '^DATABASE_URL=.\+' .env; then
+  echo "ERRO: falta DATABASE_URL em $DIR/.env (o backend e o serviço de dados precisam dele)." >&2
+  exit 1
+fi
 
 echo "==> systemd: instalando as units"
 for s in frontend backend dados; do
@@ -60,10 +78,11 @@ else
 fi
 
 echo "==> conferindo se subiu"
-for i in 1 2 3 4 5 6; do
-  if curl -fsS http://127.0.0.1:3001/api/health >/dev/null; then break; fi
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  if curl -fsS http://127.0.0.1:3001/health >/dev/null; then break; fi
   echo "aguardando a api... ($i)"; sleep 3
 done
-echo -n "api direta:      "; curl -fsS http://127.0.0.1:3001/api/health; echo
-echo -n "via nginx local: "; curl -fsS -H "Host: $DOMINIO" http://127.0.0.1/api/health; echo
+echo -n "api direta:      "; curl -fsS http://127.0.0.1:3001/health; echo
+echo -n "via nginx local: "; curl -fsS -H "Host: $DOMINIO" http://127.0.0.1/health; echo
+echo -n "frontend:        "; curl -fsS -o /dev/null -w "%{http_code}\n" -H "Host: $DOMINIO" http://127.0.0.1/
 sudo systemctl is-active atlas-dados atlas-backend atlas-frontend

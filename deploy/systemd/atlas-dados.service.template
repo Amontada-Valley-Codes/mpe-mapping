@@ -8,16 +8,16 @@ After=network.target
 [Service]
 Type=simple
 User=__APP_USER__
-WorkingDirectory=__APP_DIR__/data
+WorkingDirectory=__APP_DIR__/dados
 Environment=PYTHONUNBUFFERED=1
 EnvironmentFile=-__APP_DIR__/.env
-ExecStart=__APP_DIR__/data/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+ExecStart=__APP_DIR__/dados/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
 Restart=on-failure
 RestartSec=5s
 TimeoutStopSec=30s
 StandardOutput=journal
 StandardError=journal
-SyslogIdentifier=atlas-data
+SyslogIdentifier=atlas-dados
 
 [Install]
 WantedBy=multi-user.target
