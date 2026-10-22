@@ -11,7 +11,9 @@ export interface NavItem {
     | "building"
     | "review"
     | "users"
-    | "credit";
+    | "credit"
+    | "layers"
+    | "compare";
 }
 export const ROLE_LABEL: Record<Role, string> = {
   empresa: "Empresa",
@@ -20,21 +22,20 @@ export const ROLE_LABEL: Record<Role, string> = {
 };
 export const NAV: Record<Role, NavItem[]> = {
   empresa: [
-    { label: "Visão geral", href: "/empresa/dashboard", icon: "home" },
+    { label: "Início", href: "/empresa/dashboard", icon: "home" },
     { label: "Oportunidades", href: "/empresa/oportunidades", icon: "search" },
     { label: "Acompanhadas", href: "/empresa/acompanhadas", icon: "bookmark" },
   ],
   gestor: [
     { label: "Visão geral", href: "/gestor/dashboard", icon: "home" },
     { label: "Evolução", href: "/gestor/evolucao", icon: "chart" },
-    { label: "Origem", href: "/gestor/origem", icon: "map" },
-    { label: "Natureza das despesas", href: "/gestor/natureza", icon: "chart" },
-    { label: "Diagnóstico", href: "/gestor/diagnostico", icon: "review" },
+    { label: "Origem dos fornecedores", href: "/gestor/origem", icon: "map" },
     {
-      label: "Distribuição territorial",
-      href: "/gestor/territorio",
-      icon: "map",
+      label: "Natureza das despesas",
+      href: "/gestor/natureza",
+      icon: "layers",
     },
+    { label: "Comparar municípios", href: "/gestor/comparar", icon: "compare" },
   ],
   admin: [
     { label: "Visão geral", href: "/admin/dashboard", icon: "home" },
@@ -44,3 +45,44 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Assinaturas", href: "/admin/assinaturas", icon: "credit" },
   ],
 };
+
+/** Links do rodapé do menu lateral: telas de apoio que não são uma aba. */
+export const NAV_FOOTER: Partial<Record<Role, NavItem[]>> = {
+  gestor: [
+    {
+      label: "Qualidade dos dados",
+      href: "/gestor/diagnostico",
+      icon: "review",
+    },
+  ],
+};
+
+/** Itens do menu do perfil, no canto superior direito. */
+export const ACCOUNT_MENU: Record<Role, { label: string; href: string }[]> = {
+  empresa: [
+    { label: "Perfil e preferências", href: "/empresa/perfil" },
+    { label: "Assinatura", href: "/empresa/assinatura" },
+  ],
+  gestor: [
+    { label: "Perfil e preferências", href: "/gestor/configuracoes" },
+    { label: "Assinatura", href: "/gestor/assinatura" },
+  ],
+  admin: [],
+};
+
+/** Nome de cada tela, usado no caminho "Perfil › Tela" da barra superior. */
+export function pageTitle(role: Role, pathname: string): string {
+  const all = [
+    ...NAV[role],
+    ...(NAV_FOOTER[role] ?? []),
+    ...ACCOUNT_MENU[role].map((i) => ({ ...i, icon: "home" as const })),
+  ];
+  const match = all
+    .filter((item) => pathname.startsWith(item.href))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  if (pathname.startsWith("/empresa/oportunidades/"))
+    return "Detalhe da oportunidade";
+  if (pathname.startsWith("/empresa/documentos")) return "Documentos";
+  if (pathname.endsWith("/configuracoes")) return "Perfil e preferências";
+  return match?.label ?? "";
+}

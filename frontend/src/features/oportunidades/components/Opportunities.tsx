@@ -1,239 +1,233 @@
 "use client";
+import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Search, SearchX, X } from "lucide-react";
 import { env } from "@/shared/config/env";
 import { UnavailableFeature } from "@/shared/components/UnavailableFeature";
-import { useState } from "react";
-import { Search, SlidersHorizontal, ArrowLeft, ArrowRight } from "lucide-react";
-import { PageHeader } from "@/shared/layouts/PageHeader";
-import { Input } from "@/shared/ui/input";
-import { Button } from "@/shared/ui/button";
-import { Feedback, PageSkeleton } from "@/shared/components/Feedback";
+import { OptionSelect } from "@/shared/components/OptionSelect";
+import { Lead } from "@/features/analytics/components/gestor/ui";
 import { useOpportunities, useSaved } from "../hooks";
-import { OpportunityRow } from "./OpportunityRow";
-function DemoOpportunities({ followed = false }: { followed?: boolean }) {
+import { deadline } from "../format";
+import { OpportunityCard } from "./OpportunityCard";
+import { Followed } from "./Followed";
+
+const PAGE = 10;
+
+const normalize = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+function DemoOpportunities() {
+  const params = useSearchParams();
   const query = useOpportunities();
-  const { saved } = useSaved();
+  const { saved, toggle, pending } = useSaved();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
   const [state, setState] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState("Aberta");
   const [sort, setSort] = useState("opening");
-  const [page, setPage] = useState(1);
-  const reset = () => {
-    setSearch("");
-    setCategory("");
-    setState("");
-    setStatus("");
-    setPage(1);
-  };
-  if (query.isPending) return <PageSkeleton />;
-  if (query.isError)
-    return (
-      <Feedback
-        error
-        title="Não foi possível carregar as oportunidades"
-        description="Verifique sua conexão e tente novamente."
-        retry={() => void query.refetch()}
-      />
-    );
-  const data = query.data;
-  const normalize = (s: string) =>
-    s
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase();
+  const [onlyCompatible, setOnlyCompatible] = useState(params.get("compativeis") === "1");
+  const [shown, setShown] = useState(PAGE);
+
+  const data = query.data ?? [];
+  const categories = [...new Set(data.map((o) => o.category))].sort();
+  const states = [...new Set(data.map((o) => o.state))].sort();
+  const isOpen = (o: (typeof data)[number]) => o.status === "Aberta" && deadline(o).days >= 0;
+  const term = normalize(search.trim());
+
   const filtered = data
     .filter(
       (o) =>
-        (!followed || saved.includes(o.id)) &&
         (!category || o.category === category) &&
         (!state || o.state === state) &&
-        (!status ||
-          (status === "compatibility"
-            ? !!o.compatibility
-            : o.status === status)) &&
-        normalize([o.title, o.agency, o.city, o.number].join(" ")).includes(
-          normalize(search),
-        ),
+        (status === "" ||
+          (status === "Aberta" ? isOpen(o) : status === "Encerrada" ? !isOpen(o) && o.status !== "Em análise" : o.status === status)) &&
+        (!onlyCompatible || !!o.compatibility) &&
+        (!term || normalize([o.title, o.agency, o.city, o.state, o.number].join(" ")).includes(term)),
     )
     .sort((a, b) =>
       sort === "value"
         ? b.value - a.value
-        : sort === "new"
+        : sort === "recent"
           ? b.published.localeCompare(a.published)
           : a.opening.localeCompare(b.opening),
     );
-  const pages = Math.max(1, Math.ceil(filtered.length / 5));
-  const current = Math.min(page, pages);
+
+  const changed =
+    !!search || !!category || !!state || status !== "Aberta" || onlyCompatible || sort !== "opening";
+  const reset = () => {
+    setSearch("");
+    setCategory("");
+    setState("");
+    setStatus("Aberta");
+    setSort("opening");
+    setOnlyCompatible(false);
+    setShown(PAGE);
+  };
+  const statusWord =
+    status === "Aberta" ? "aberta" : status === "Encerrada" ? "encerrada" : status === "Em análise" ? "em análise" : "";
+  const countText = `${filtered.length} ${filtered.length === 1 ? "oportunidade" : "oportunidades"}${statusWord ? " " + (filtered.length === 1 ? statusWord : statusWord + "s") : ""}${onlyCompatible ? " compatíveis com sua empresa" : ""}`;
+
   return (
-    <>
-      <PageHeader
-        title={followed ? "No seu horizonte" : "Explore oportunidades"}
-        description={
-          followed
-            ? "Um lugar para acompanhar os processos que merecem sua atenção."
-            : "Encontre o próximo caminho para sua empresa. Refine a busca e veja o que combina com você."
-        }
-      />
-      <div className="opportunity-workspace">
-        <aside className="filter-rail">
-          <div className="mb-7 flex items-center justify-between text-xs font-semibold">
-            <span className="flex items-center gap-2">
-              <SlidersHorizontal size={14} />
-              REFINAR EXPLORAÇÃO
-            </span>
-            <button
-              onClick={reset}
-              className="text-[11px] font-normal text-blue-600"
+    <div className="grid gap-6">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] md:text-[30px]">
+          Oportunidades
+        </h1>
+        <Lead>
+          Licitações reunidas do PNCP e do TCE-CE. A compatibilidade é calculada a
+          partir do CNAE e das atividades da sua empresa.
+        </Lead>
+      </header>
+
+      <section aria-label="Filtros" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-4 md:p-5">
+        <div className="relative">
+          <label htmlFor="busca" className="mb-1.5 block text-sm font-semibold text-ink">
+            Buscar
+          </label>
+          <Search size={18} aria-hidden className="pointer-events-none absolute bottom-3.5 left-3.5 text-muted-foreground" />
+          <input
+            id="busca"
+            type="search"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setShown(PAGE);
+            }}
+            placeholder="Objeto, órgão ou cidade"
+            className="h-12 w-full rounded-[10px] border border-[#a9b8c6] bg-white pr-3 pl-11 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <OptionSelect
+            label="Categoria"
+            value={category}
+            onChange={setCategory}
+            options={[{ value: "", label: "Todas" }, ...categories.map((c) => ({ value: c, label: c }))]}
+          />
+          <OptionSelect
+            label="Estado"
+            value={state}
+            onChange={setState}
+            options={[{ value: "", label: "Todos" }, ...states.map((s) => ({ value: s, label: s }))]}
+          />
+          <OptionSelect
+            label="Situação"
+            value={status}
+            onChange={setStatus}
+            options={[
+              { value: "Aberta", label: "Abertas" },
+              { value: "Em análise", label: "Em análise" },
+              { value: "Encerrada", label: "Encerradas" },
+              { value: "", label: "Todas" },
+            ]}
+          />
+          <OptionSelect
+            label="Ordenar por"
+            value={sort}
+            onChange={setSort}
+            options={[
+              { value: "opening", label: "Prazo mais próximo" },
+              { value: "value", label: "Maior valor" },
+              { value: "recent", label: "Mais recentes" },
+            ]}
+          />
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            aria-pressed={onlyCompatible}
+            onClick={() => {
+              setOnlyCompatible((v) => !v);
+              setShown(PAGE);
+            }}
+            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-[15px] font-semibold ${onlyCompatible ? "border-[#17603f] bg-[#e7f5ee] text-[#17603f]" : "border-[#c9d5e0] bg-white text-[#22394a] hover:border-ink"}`}
+          >
+            <span
+              aria-hidden
+              className={`grid size-5 place-items-center rounded-[5px] border-2 ${onlyCompatible ? "border-[#17603f] bg-[#17603f] text-white" : "border-[#9aa9b8]"}`}
             >
-              Limpar
+              {onlyCompatible && "✓"}
+            </span>
+            Só compatíveis com minha empresa
+          </button>
+          {changed && (
+            <button
+              type="button"
+              onClick={reset}
+              className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-ink underline underline-offset-4"
+            >
+              <X size={16} aria-hidden />
+              Limpar filtros
             </button>
-          </div>
-          <div className="space-y-6">
-            <label className="field">
-              Categoria
-              <select
-                value={category}
-                onChange={(e) => {
-                  setCategory(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Todas as categorias</option>
-                {[...new Set(data.map((o) => o.category))].map((c) => (
-                  <option key={c}>{c}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Estado
-              <select
-                value={state}
-                onChange={(e) => {
-                  setState(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Todos os estados</option>
-                {[...new Set(data.map((o) => o.state))].sort().map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              Situação
-              <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="">Todas as situações</option>
-                <option>Aberta</option>
-                <option>Em análise</option>
-                <option>Encerrada</option>
-                <option value="compatibility">
-                  Compatíveis com meu perfil
-                </option>
-              </select>
-            </label>
-            <div className="border-t pt-5 text-xs leading-6 text-slate-400">
-              A compatibilidade considera os dados fornecidos pela análise do
-              perfil empresarial.
-            </div>
-          </div>
-        </aside>
-        <div className="min-w-0">
-          <div className="relative mb-5">
-            <Search
-              size={17}
-              className="absolute top-3 left-3 text-slate-400"
-            />
-            <Input
-              className="h-11 bg-white pl-10"
-              aria-label="Buscar oportunidades"
-              placeholder="Busque por objeto, órgão, município ou número..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
-            />
-          </div>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">
-              <strong className="text-slate-800">{filtered.length}</strong>{" "}
-              oportunidades encontradas
-            </p>
-            <label className="flex items-center gap-2 text-xs text-slate-500">
-              Ordenar por
-              <select
-                className="rounded border bg-white px-2 py-2 text-xs"
-                value={sort}
-                onChange={(e) => {
-                  setSort(e.target.value);
-                  setPage(1);
-                }}
-              >
-                <option value="opening">Abertura mais próxima</option>
-                <option value="new">Mais recentes</option>
-                <option value="value">Maior valor</option>
-              </select>
-            </label>
-          </div>
-          {filtered.length ? (
-            <div className="panel overflow-hidden">
-              {filtered.slice((current - 1) * 5, current * 5).map((o) => (
-                <OpportunityRow key={o.id} opportunity={o} />
-              ))}
+          )}
+        </div>
+      </section>
+
+      {query.isPending ? (
+        <div className="grid gap-3" role="status" aria-label="Carregando oportunidades">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-36 animate-pulse rounded-2xl bg-white" />
+          ))}
+        </div>
+      ) : query.isError ? (
+        <div role="alert" className="rounded-2xl border border-line bg-white p-6 text-[15px]">
+          <p className="font-semibold">Não foi possível carregar as oportunidades.</p>
+          <p className="mt-1 text-muted-foreground">Verifique sua conexão e tente novamente.</p>
+          <button type="button" className="ds-btn ds-btn-outline mt-4" onClick={() => void query.refetch()}>
+            Tentar novamente
+          </button>
+        </div>
+      ) : (
+        <section aria-label="Resultados" className="flex flex-col gap-3">
+          <p aria-live="polite" className="text-[17px] font-bold">
+            {countText}
+          </p>
+          {filtered.length === 0 ? (
+            <div role="status" className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-white p-6">
+              <SearchX size={28} aria-hidden className="text-muted-foreground" />
+              <p className="text-lg font-bold">Nenhuma oportunidade encontrada</p>
+              <p className="text-[15px] text-muted-foreground">
+                Tente outra palavra, outro estado ou desligue o filtro de compatíveis.
+              </p>
+              <button type="button" className="ds-btn ds-btn-outline" onClick={reset}>
+                Limpar filtros
+              </button>
             </div>
           ) : (
-            <Feedback
-              title={
-                followed
-                  ? "Nenhuma oportunidade acompanhada neste filtro"
-                  : "Nenhuma oportunidade encontrada"
-              }
-              description={
-                followed
-                  ? "Use o marcador nas oportunidades para reunir aqui os processos de seu interesse."
-                  : "Tente outra palavra ou ajuste os filtros para ampliar sua busca."
-              }
-              retry={reset}
-            />
+            <>
+              {filtered.slice(0, shown).map((o) => (
+                <OpportunityCard
+                  key={o.id}
+                  o={o}
+                  saved={saved.includes(o.id)}
+                  onToggle={() => toggle(o.id)}
+                  pending={pending}
+                />
+              ))}
+              {filtered.length > shown && (
+                <button
+                  type="button"
+                  className="ds-btn ds-btn-outline self-center"
+                  onClick={() => setShown((n) => n + PAGE)}
+                >
+                  Mostrar mais {Math.min(PAGE, filtered.length - shown)}
+                </button>
+              )}
+            </>
           )}
-          <div className="mt-5 flex items-center justify-between text-xs text-slate-500">
-            <span>
-              Página {current} de {pages}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="outline"
-                disabled={current === 1}
-                onClick={() => setPage(current - 1)}
-              >
-                <ArrowLeft size={14} />
-                Anterior
-              </Button>
-              <Button
-                variant="outline"
-                disabled={current === pages}
-                onClick={() => setPage(current + 1)}
-              >
-                Próxima
-                <ArrowRight size={14} />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </>
+        </section>
+      )}
+    </div>
   );
 }
-export function Opportunities(
-  props: React.ComponentProps<typeof DemoOpportunities>,
-) {
+
+export function Opportunities({ followed = false }: { followed?: boolean }) {
   if (!env.USE_MOCK_AUTH)
-    return <UnavailableFeature title="Encontre seu próximo caminho." />;
-  return <DemoOpportunities {...props} />;
+    return (
+      <UnavailableFeature
+        title={followed ? "Acompanhadas" : "Oportunidades"}
+        description="As oportunidades aparecem aqui quando o serviço de licitações estiver disponível."
+      />
+    );
+  return followed ? <Followed /> : <DemoOpportunities />;
 }

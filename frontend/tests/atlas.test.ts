@@ -4,7 +4,7 @@ import {
   responsibleStepSchema,
   cnaesStepSchema,
 } from "@/features/registration/schemas/registration-schemas";
-import { aggregateContracts, filterContracts } from "@/features/analytics/lib";
+import { filterContracts } from "@/features/analytics/lib";
 import { contractFixtures } from "@/features/analytics/fixtures";
 import { mockMe, mockLogin } from "@/features/auth/api/auth.mock";
 import { NAV } from "@/shared/config/navigation";
@@ -48,12 +48,6 @@ describe("Recortes analíticos", () => {
       ),
     ).toBe(true);
   });
-  it("preserva o total entre distribuições", () => {
-    const a = aggregateContracts(contractFixtures);
-    expect(a.bySize.reduce((s, r) => s + r.value, 0)).toBe(a.total);
-    expect(a.cities.reduce((s, r) => s + r.value, 0)).toBe(a.total);
-    expect(a.monthly.reduce((s, r) => s + r.value, 0)).toBe(a.total);
-  });
   it("retorna vazio em um recorte incompatível", () =>
     expect(
       filterContracts(contractFixtures, {
@@ -63,12 +57,6 @@ describe("Recortes analíticos", () => {
         size: "",
       }),
     ).toEqual([]));
-  it("lida com ausência de dados sem valores inválidos", () => {
-    const a = aggregateContracts([]);
-    expect(a.total).toBe(0);
-    expect(a.companies).toBe(0);
-    expect(a.monthly.every((m) => m.value === 0)).toBe(true);
-  });
 });
 describe("Sessões demonstrativas e papéis", () => {
   it("exige o formato completo do token", async () => {

@@ -1,15 +1,81 @@
 {
   "data": [
     {
-      "ano": 2025,
-      "valor_total": 2016978604.57,
-      "itens_total": 46163,
-      "valor_mpe": 872766574.85,
-      "itens_mpe": 30635,
-      "percentual_financeiro_mpe": 43.2709882431,
-      "percentual_itens_mpe": 66.3626714035,
+      "ano": 2020,
+      "valor_total": 218413923.1,
+      "itens_total": 16112,
+      "valor_mpe": 108602894.03,
+      "itens_mpe": 9634,
+      "percentual_financeiro_mpe": 49.7234299392,
+      "percentual_itens_mpe": 59.7939424032,
       "variacao_pp_financeiro": null,
       "variacao_pp_itens": null
+    },
+    {
+      "ano": 2021,
+      "valor_total": 538676282.24,
+      "itens_total": 23683,
+      "valor_mpe": 279508520.06,
+      "itens_mpe": 14786,
+      "percentual_financeiro_mpe": 51.8880316946,
+      "percentual_itens_mpe": 62.4329687962,
+      "variacao_pp_financeiro": 2.1646017554,
+      "variacao_pp_itens": 2.639026393
+    },
+    {
+      "ano": 2022,
+      "valor_total": 679179035.4399999,
+      "itens_total": 18713,
+      "valor_mpe": 252107661.92,
+      "itens_mpe": 11669,
+      "percentual_financeiro_mpe": 37.119470532,
+      "percentual_itens_mpe": 62.3577192326,
+      "variacao_pp_financeiro": -14.7685611626,
+      "variacao_pp_itens": -0.0752495636
+    },
+    {
+      "ano": 2023,
+      "valor_total": 575580121.31,
+      "itens_total": 16801,
+      "valor_mpe": 271882742.07,
+      "itens_mpe": 10709,
+      "percentual_financeiro_mpe": 47.2362981284,
+      "percentual_itens_mpe": 63.7402535563,
+      "variacao_pp_financeiro": 10.1168275964,
+      "variacao_pp_itens": 1.3825343237
+    },
+    {
+      "ano": 2024,
+      "valor_total": 631421118.61,
+      "itens_total": 16479,
+      "valor_mpe": 267138813.9,
+      "itens_mpe": 9980,
+      "percentual_financeiro_mpe": 42.3075513356,
+      "percentual_itens_mpe": 60.5619273014,
+      "variacao_pp_financeiro": -4.9287467928,
+      "variacao_pp_itens": -3.1783262549
+    },
+    {
+      "ano": 2025,
+      "valor_total": 2562505024.93,
+      "itens_total": 35264,
+      "valor_mpe": 1094831359.47,
+      "itens_mpe": 22306,
+      "percentual_financeiro_mpe": 42.7250424416,
+      "percentual_itens_mpe": 63.2543103448,
+      "variacao_pp_financeiro": 0.417491106,
+      "variacao_pp_itens": 2.6923830434
+    },
+    {
+      "ano": 2026,
+      "valor_total": 655104162.7774,
+      "itens_total": 11460,
+      "valor_mpe": 337073065.566,
+      "itens_mpe": 8170,
+      "percentual_financeiro_mpe": 51.4533542478,
+      "percentual_itens_mpe": 71.2914485166,
+      "variacao_pp_financeiro": 8.7283118062,
+      "variacao_pp_itens": 8.0371381718
     }
   ]
 }

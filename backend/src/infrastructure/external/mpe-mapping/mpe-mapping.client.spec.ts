@@ -156,6 +156,140 @@ describe('MpeMappingClient', () => {
     ).toContain('/municipios');
   });
 
+  describe('cache, pedidos repetidos e limite de consultas', () => {
+    const json = (body: unknown) =>
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+    afterEach(() => {
+      delete process.env.MPE_MAPPING_CACHE_TTL_MS;
+      delete process.env.MPE_MAPPING_MAX_CONCURRENCY;
+    });
+
+    it('não consulta de novo o mesmo pedido dentro do prazo do cache', async () => {
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(json({ total: 1 })),
+        );
+
+      const client = new MpeMappingClient();
+      const query = { municipio_codigo: '057', ano_inicio: 2025, ano_fim: 2025 };
+
+      const first = await client.getAnaliseAnual(query);
+      const second = await client.getAnaliseAnual(query);
+
+      expect(second).toEqual(first);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('trata a mesma consulta com filtros em outra ordem como igual', async () => {
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(json({ total: 1 })),
+        );
+
+      const client = new MpeMappingClient();
+
+      await client.getAnaliseAnual({ ano_inicio: 2025, municipio_codigo: '057' });
+      await client.getAnaliseAnual({ municipio_codigo: '057', ano_inicio: 2025 });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('consulta de novo quando o cache está desligado', async () => {
+      process.env.MPE_MAPPING_CACHE_TTL_MS = '0';
+
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(json({ total: 1 })),
+        );
+
+      const client = new MpeMappingClient();
+
+      await client.getMunicipios();
+      await client.getMunicipios();
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('junta pedidos iguais feitos ao mesmo tempo numa consulta só', async () => {
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(json({ total: 1 })),
+        );
+
+      const client = new MpeMappingClient();
+
+      const [a, b, c] = await Promise.all([
+        client.getGraficoValorPorPorte({ ano_inicio: 2025 }),
+        client.getGraficoValorPorPorte({ ano_inicio: 2025 }),
+        client.getGraficoValorPorPorte({ ano_inicio: 2025 }),
+      ]);
+
+      expect(a).toEqual({ total: 1 });
+      expect(b).toEqual(a);
+      expect(c).toEqual(a);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('não guarda erro no cache', async () => {
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockResolvedValueOnce(new Response(null, { status: 500 }))
+        .mockResolvedValueOnce(json({ total: 2 }));
+
+      const client = new MpeMappingClient();
+
+      await expect(client.getAnaliseAnual({})).rejects.toThrow(
+        'Serviço de dados temporariamente indisponível.',
+      );
+
+      await expect(client.getAnaliseAnual({})).resolves.toEqual({
+        total: 2,
+      });
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('respeita o limite de consultas simultâneas', async () => {
+      process.env.MPE_MAPPING_MAX_CONCURRENCY = '1';
+
+      const release: Array<() => void> = [];
+
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(
+          () =>
+            new Promise<Response>((resolve) => {
+              release.push(() => resolve(json({ ok: true })));
+            }),
+        );
+
+      const client = new MpeMappingClient();
+
+      const first = client.getAnaliseAnual({ ano_inicio: 2024 });
+      const second = client.getAnaliseAnual({ ano_inicio: 2025 });
+
+      // Deixa o código assíncrono andar: só a primeira consulta pode ter saído.
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      release[0]();
+      await first;
+      await new Promise((resolve) => setTimeout(resolve, 10));
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+
+      release[1]();
+      await expect(second).resolves.toEqual({ ok: true });
+    });
+  });
+
   it('deve transformar erro HTTP externo em Bad Gateway', async () => {
     jest
       .spyOn(global, 'fetch')

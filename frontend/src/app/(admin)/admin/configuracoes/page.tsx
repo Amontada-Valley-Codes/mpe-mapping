@@ -1,4 +1,6 @@
-import { Settings } from "@/features/empresa/components/Account";
+import { redirect } from "next/navigation";
+
+// O administrador não tem tela de perfil; o menu do perfil só tem "Sair".
 export default function Page() {
-  return <Settings />;
+  redirect("/admin/dashboard");
 }

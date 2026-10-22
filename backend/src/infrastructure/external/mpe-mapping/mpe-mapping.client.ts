@@ -20,12 +20,52 @@ interface MpeMappingQuery {
   ano_fim?: QueryValue;
 }
 
+interface CacheEntry {
+  value: unknown;
+  expiresAt: number;
+}
+
+/** Padrão: guarda cada resposta por 10 minutos. 0 desliga o cache. */
+const DEFAULT_CACHE_TTL_MS = 10 * 60 * 1000;
+
+/** Padrão: no máximo 3 consultas ao serviço de dados ao mesmo tempo. */
+const DEFAULT_MAX_CONCURRENCY = 3;
+
+/** Limite de respostas guardadas, para o cache não crescer sem fim. */
+const MAX_CACHE_ENTRIES = 500;
+
+function readNumber(
+  value: string | undefined,
+  fallback: number,
+  min: number,
+): number {
+  const parsed = Number(value);
+
+  return value !== undefined &&
+    value.trim() !== '' &&
+    Number.isFinite(parsed) &&
+    parsed >= min
+    ? Math.floor(parsed)
+    : fallback;
+}
+
 @Injectable()
 export class MpeMappingClient {
   private readonly logger = new Logger(MpeMappingClient.name);
 
   private readonly baseUrl: string;
   private readonly timeoutMs: number;
+  private readonly cacheTtlMs: number;
+  private readonly maxConcurrency: number;
+
+  // O serviço de dados (FastAPI) sofre com muitas consultas juntas, seja no Render,
+  // seja no servidor da Amontada Valley, onde divide a máquina com o resto do Atlas.
+  // Por isso o cliente: guarda respostas por um tempo (cache), junta pedidos
+  // iguais que estão em andamento e limita quantas consultas saem ao mesmo tempo.
+  private readonly cache = new Map<string, CacheEntry>();
+  private readonly inFlight = new Map<string, Promise<unknown>>();
+  private readonly waiting: Array<() => void> = [];
+  private active = 0;
 
   constructor() {
     const baseUrl = process.env.MPE_MAPPING_API_URL;
@@ -42,6 +82,18 @@ export class MpeMappingClient {
     this.timeoutMs = timeout
       ? Number(timeout)
       : 15000;
+
+    this.cacheTtlMs = readNumber(
+      process.env.MPE_MAPPING_CACHE_TTL_MS,
+      DEFAULT_CACHE_TTL_MS,
+      0,
+    );
+
+    this.maxConcurrency = readNumber(
+      process.env.MPE_MAPPING_MAX_CONCURRENCY,
+      DEFAULT_MAX_CONCURRENCY,
+      1,
+    );
   }
 
   async getMunicipios(): Promise<MpeMappingMunicipiosResponse> {
@@ -307,6 +359,98 @@ export class MpeMappingClient {
       }
     }
 
+    // A URL completa (caminho + filtros) identifica a consulta.
+    url.searchParams.sort();
+    const key = url.toString();
+
+    const cached = this.cache.get(key);
+
+    if (cached) {
+      if (cached.expiresAt > Date.now()) {
+        return cached.value as T;
+      }
+
+      this.cache.delete(key);
+    }
+
+    // Mesmo pedido já a caminho: espera a mesma resposta em vez de repetir.
+    const pending = this.inFlight.get(key);
+
+    if (pending) {
+      return pending as Promise<T>;
+    }
+
+    const request = this.withSlot(() =>
+      this.request<T>(url, path),
+    )
+      .then((value) => {
+        this.remember(key, value);
+        return value;
+      })
+      .finally(() => {
+        this.inFlight.delete(key);
+      });
+
+    this.inFlight.set(key, request);
+
+    return request;
+  }
+
+  /** Guarda só respostas de sucesso; erros nunca entram no cache. */
+  private remember(key: string, value: unknown): void {
+    if (this.cacheTtlMs <= 0) {
+      return;
+    }
+
+    if (this.cache.size >= MAX_CACHE_ENTRIES) {
+      const oldest = this.cache.keys().next().value;
+
+      if (oldest !== undefined) {
+        this.cache.delete(oldest);
+      }
+    }
+
+    this.cache.set(key, {
+      value,
+      expiresAt: Date.now() + this.cacheTtlMs,
+    });
+  }
+
+  /** Roda a tarefa respeitando o limite de consultas simultâneas. */
+  private async withSlot<T>(
+    task: () => Promise<T>,
+  ): Promise<T> {
+    if (this.active < this.maxConcurrency) {
+      this.active += 1;
+    } else {
+      // A vaga é repassada por quem terminar (ver release()).
+      await new Promise<void>((resolve) => {
+        this.waiting.push(resolve);
+      });
+    }
+
+    try {
+      return await task();
+    } finally {
+      this.release();
+    }
+  }
+
+  private release(): void {
+    const next = this.waiting.shift();
+
+    if (next) {
+      next();
+    } else {
+      this.active -= 1;
+    }
+  }
+
+  private async request<T>(
+    url: URL,
+    path: string,
+  ): Promise<T> {
+    // O tempo limite só conta depois que a consulta sai da fila.
     const controller = new AbortController();
 
     const timeout = setTimeout(

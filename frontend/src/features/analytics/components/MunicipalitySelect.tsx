@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -7,6 +6,8 @@ import { Check, ChevronDown, Search } from "lucide-react";
 type Municipality = {
   codigo_municipio: string;
   nome_municipio: string;
+  /** false = ainda sem dados na base; a opção continua, com um aviso. */
+  com_dados?: boolean;
 };
 
 const normalize = (value: string) =>
@@ -39,7 +40,9 @@ export function MunicipalitySelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
-  const [open, setOpen] = useState(false);
+  const [openState, setOpen] = useState(false);
+  // Desabilitado, a lista nunca fica aberta (derivado, sem efeito).
+  const open = openState && !disabled && !searchDisabled;
   const [search, setSearch] = useState("");
 
   const selected = municipalities.find(
@@ -76,11 +79,6 @@ export function MunicipalitySelect({
     };
   }, [open]);
 
-  useEffect(() => {
-    if (disabled || searchDisabled) {
-      setOpen(false);
-    }
-  }, [disabled, searchDisabled]);
 
   const toggleDropdown = () => {
     if (disabled) return;
@@ -105,7 +103,7 @@ export function MunicipalitySelect({
     <div ref={containerRef} className="relative min-w-0">
       <label
         id={`${id}-label`}
-        className="mb-2 block text-xs font-medium"
+        className="mb-1.5 block text-sm font-semibold text-ink"
       >
         {label}
       </label>
@@ -118,7 +116,7 @@ export function MunicipalitySelect({
         aria-controls={`${id}-options`}
         aria-haspopup="listbox"
         onClick={toggleDropdown}
-        className="flex h-[42px] w-full items-center justify-between gap-3 border border-slate-300 bg-white px-4 text-left text-sm text-[#082638] transition-colors hover:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-11 w-full items-center justify-between gap-3 rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-left text-[15px] text-ink transition-colors hover:border-ink focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span className="truncate">
           {selected?.nome_municipio ?? placeholder}
@@ -135,7 +133,7 @@ export function MunicipalitySelect({
       {open && (
         <div
           id={`${id}-options`}
-          className="absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden border border-slate-200 bg-white shadow-lg"
+          className="absolute left-0 right-0 top-full z-50 mt-1.5 overflow-hidden rounded-xl border border-line bg-white shadow-[0_16px_40px_-12px_rgb(0_30_45/0.3)]"
         >
           <div className="border-b border-slate-100 p-2">
             <div className="relative">
@@ -167,7 +165,7 @@ export function MunicipalitySelect({
                     }
                   }
                 }}
-                className="h-9 w-full border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-blue-500"
+                className="h-10 w-full rounded-lg border border-[#a9b8c6] bg-white pl-9 pr-3 text-[15px] outline-none focus:border-primary"
               />
             </div>
           </div>
@@ -183,12 +181,10 @@ export function MunicipalitySelect({
                 role="option"
                 aria-selected={!value}
                 onClick={() => handleSelect("")}
-                className="flex w-full items-center justify-between px-4 py-2.5 text-left text-sm hover:bg-slate-50"
+                className="flex w-full items-center justify-between px-4 py-2.5 text-left text-[15px] hover:bg-canvas"
               >
                 <span>{placeholder}</span>
-                {!value && (
-                  <Check size={15} className="text-blue-600" />
-                )}
+                {!value && <Check size={15} className="text-blue-600" />}
               </button>
             )}
 
@@ -199,17 +195,17 @@ export function MunicipalitySelect({
                 role="option"
                 aria-selected={value === item.codigo_municipio}
                 onClick={() => handleSelect(item.codigo_municipio)}
-                className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-sm text-[#082638] hover:bg-slate-50"
+                className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-left text-[15px] text-ink hover:bg-canvas"
               >
-                <span className="truncate">
-                  {item.nome_municipio}
-                </span>
+                <span className="truncate">{item.nome_municipio}</span>
+                {item.com_dados === false && (
+                  <span className="ml-auto shrink-0 text-sm text-muted-foreground">
+                    sem dados ainda
+                  </span>
+                )}
 
                 {value === item.codigo_municipio && (
-                  <Check
-                    size={15}
-                    className="shrink-0 text-blue-600"
-                  />
+                  <Check size={15} className="shrink-0 text-blue-600" />
                 )}
               </button>
             ))}
@@ -217,7 +213,7 @@ export function MunicipalitySelect({
             {matches.length === 0 && (
               <p
                 role="status"
-                className="px-4 py-4 text-center text-xs text-slate-500"
+                className="px-4 py-4 text-center text-sm text-muted-foreground"
               >
                 Nenhum município encontrado.
               </p>

@@ -6,6 +6,12 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Público mais velho: o menor texto da interface é 14px. */
+@theme {
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+}
+
 @theme inline {
 
   --color-background: var(--background);
@@ -45,6 +51,32 @@
   --color-chart-2: var(--chart-2);
 
   --color-chart-1: var(--chart-1);
+
+  --color-brand: var(--brand);
+
+  --color-brand-navy: var(--brand-navy);
+
+  --color-ink: var(--ink);
+
+  --color-teal: var(--teal);
+
+  --color-ochre: var(--ochre);
+
+  --color-amber: var(--amber);
+
+  --color-amber-ink: var(--amber-ink);
+
+  --color-canvas: var(--canvas);
+
+  --color-line: var(--line);
+
+  --color-tint: var(--tint);
+
+  --color-teal-tint: var(--teal-tint);
+
+  --color-amber-tint: var(--amber-tint);
+
+  --font-display: var(--font-display);
 
   --color-ring: var(--ring);
 
@@ -256,59 +288,103 @@
 
 :root {
 
-  --font-sans: var(--font-geist-sans), Arial, sans-serif;
+  --font-sans: var(--font-text), Arial, sans-serif;
+
+  --font-display: var(--font-bricolage), var(--font-text), Arial, sans-serif;
+
+  /* Marca */
+
+  --ink: #001e2d;
+
+  --brand: #1677ff;
+
+  --brand-navy: #001e2d;
+
+  /* Cores de apoio (mesma família fria da marca + um quente para destaque) */
+
+  --teal: #0c9aa3;
+
+  --ochre: #c47f0a;
+
+  --amber: #f5a623;
+
+  --amber-ink: #6b4500;
+
+  /* Superfícies */
+
+  --canvas: #f4f7fa;
+
+  --line: #dce5ed;
+
+  --tint: #eaf2ff;
+
+  --teal-tint: #e1f4f5;
+
+  --amber-tint: #fff3d9;
+
+  /* Tokens shadcn */
 
   --background: #ffffff;
 
-  --foreground: #102d40;
+  --foreground: #001e2d;
 
   --card: #ffffff;
 
-  --card-foreground: #102d40;
+  --card-foreground: #001e2d;
 
-  --primary: #1677ff;
+  --popover-foreground: #001e2d;
+
+  --primary: #001e2d;
 
   --primary-foreground: #ffffff;
 
-  --secondary: #eef4fa;
+  --secondary: #eaf2ff;
 
-  --secondary-foreground: #16364b;
+  --secondary-foreground: #001e2d;
 
-  --muted: #f3f6fa;
+  --muted: #f4f7fa;
 
-  --muted-foreground: #65798a;
+  --muted-foreground: #4a6072;
 
-  --accent: #edf4ff;
+  --accent: #eaf2ff;
 
-  --accent-foreground: #175ebd;
+  --accent-foreground: #084aa8;
 
-  --border: #e2e8ef;
+  --border: #dce5ed;
 
-  --input: #d8e1e9;
+  --input: #a9b8c6;
 
-  --ring: #1677ff;
+  --ring: #0b5fd6;
 
-  --radius: 0.3rem;
+  --radius: 0.625rem;
 
-  --sidebar: #082638;
+  --sidebar: #001e2d;
 
-  --sidebar-foreground: #d4e1ed;
+  --sidebar-foreground: #ffffff;
 
-  --sidebar-border: #183b50;
+  --sidebar-border: #1d4258;
 
-  --sidebar-accent: #14384e;
+  --sidebar-accent: #ffffff;
 
-  --sidebar-accent-foreground: #ffffff;
+  --sidebar-accent-foreground: #001e2d;
+
+  --sidebar-primary: #1677ff;
+
+  --sidebar-primary-foreground: #ffffff;
+
+  --sidebar-ring: #8fbfff;
+
+  /* Gráficos: ordem fixa, validada para daltonismo */
 
   --chart-1: #1677ff;
 
-  --chart-2: #33b3ae;
+  --chart-2: #0c9aa3;
 
-  --chart-3: #8ca6c0;
+  --chart-3: #c47f0a;
 
-  --chart-4: #22548a;
+  --chart-4: #5b6fd6;
 
-  --chart-5: #b9d9ff;
+  --chart-5: #9aa9b8;
 
 }
 
@@ -322,7 +398,7 @@ html {
 
 body {
 
-  font-family: var(--font-geist-sans), Arial, sans-serif;
+  font-family: var(--font-text), Arial, sans-serif;
 
 }
 
@@ -360,9 +436,9 @@ button:focus-visible,
 
 summary:focus-visible {
 
-  outline: 2px solid #1677ff;
+  outline: 3px solid #0b5fd6;
 
-  outline-offset: 4px;
+  outline-offset: 3px;
 
 }
 
@@ -3824,7 +3900,7 @@ summary:focus-visible {
 
 }
 
-.signup-copy h1 {
+.signup-copy h2 {
 
   font-size: clamp(36px, 4.1vw, 64px);
 
@@ -3836,7 +3912,7 @@ summary:focus-visible {
 
 }
 
-.signup-copy h1 em {
+.signup-copy h2 em {
 
   color: #91b9e7;
 
@@ -4100,13 +4176,13 @@ summary:focus-visible {
 
   }
 
-  .signup-copy h1 {
+  .signup-copy h2 {
 
     font-size: 38px;
 
   }
 
-  .signup-copy h1 br:nth-of-type(2) {
+  .signup-copy h2 br:nth-of-type(2) {
 
     display: none;
 
@@ -4332,4 +4408,286 @@ summary:focus-visible {
 
   max-width: 400px;
 
+}
+
+/* Existing split registration: compact support area on mobile. */
+.signup-brand-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:90px;margin-top:44px;border-bottom:1px solid #54708b;background:repeating-linear-gradient(0deg,transparent,transparent 29px,#ffffff0b 30px)}
+.signup-brand-grid span{background:#91b9e72e;border-top:1px solid #91b9e7;height:35%}.signup-brand-grid span:nth-child(2){height:65%}.signup-brand-grid span:nth-child(3){height:45%}.signup-brand-grid span:nth-child(4){height:90%}.signup-brand-grid span:nth-child(5){height:60%}.signup-brand-grid span:nth-child(6){height:80%}
+@media(max-width:767px){.signup-intro-content{padding:18px 0 0}.signup-copy-stack,.signup-brand-grid,.signup-switch-hint{display:none}.signup-selector{margin-top:14px}.signup-intro .eyebrow{font-size:9px}.signup-form-nav{margin-bottom:24px}.signup-form-body{max-width:560px}}
+
+/* ============================================================
+   Atlas · sistema visual v2
+   Regras compartilhadas por todas as telas. Ficam no fim do
+   arquivo para valerem sobre as definições antigas.
+   ============================================================ */
+
+body {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.ds-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+}
+
+.ds-wrap {
+  width: min(1200px, calc(100% - 40px));
+  margin-inline: auto;
+}
+
+@media (min-width: 768px) {
+  .ds-wrap {
+    width: min(1200px, calc(100% - 64px));
+  }
+}
+
+/* Botões */
+.btn-primary,
+.btn-outline,
+.btn-secondary,
+.ds-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.btn-primary,
+.ds-btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+.btn-primary:hover,
+.ds-btn-primary:hover {
+  background: #123a52;
+  border-color: #123a52;
+  transform: none;
+}
+
+.btn-outline,
+.btn-secondary,
+.ds-btn-outline {
+  background: #fff;
+  border-color: #a9b8c6;
+  color: var(--ink);
+}
+
+.btn-outline:hover,
+.btn-secondary:hover,
+.ds-btn-outline:hover {
+  background: var(--canvas);
+  border-color: var(--ink);
+}
+
+.ds-btn-light {
+  background: #fff;
+  border-color: #fff;
+  color: var(--ink);
+}
+
+.ds-btn-light:hover {
+  background: var(--tint);
+  border-color: var(--tint);
+}
+
+.ds-btn-on-dark {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.4);
+  color: #fff;
+}
+
+.ds-btn-on-dark:hover {
+  background: rgb(255 255 255 / 0.1);
+  border-color: #fff;
+}
+
+.ds-btn-amber {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--ink);
+}
+
+.ds-btn-amber:hover {
+  background: #e39612;
+  border-color: #e39612;
+}
+
+.ds-btn[disabled],
+.btn-primary[disabled],
+.btn-outline[disabled] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Painéis e campos */
+.panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.field {
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.field input,
+.field select,
+.field textarea,
+.filter-select {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid #a9b8c6;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--ink);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.filter-select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgb(11 95 214 / 0.18);
+}
+
+.field-error {
+  font-size: 13px;
+  color: #b3261e;
+}
+
+/* Etiquetas */
+.ds-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.ds-tag-blue {
+  background: var(--tint);
+  color: #084aa8;
+}
+
+.ds-tag-teal {
+  background: var(--teal-tint);
+  color: #06626a;
+}
+
+.ds-tag-amber {
+  background: var(--amber-tint);
+  color: var(--amber-ink);
+}
+
+.ds-tag-neutral {
+  background: var(--canvas);
+  color: #33485a;
+}
+
+/* Impressão / "Baixar PDF": só o conteúdo da análise, em página inteira */
+@page {
+  margin: 14mm 12mm;
+}
+
+@media print {
+  .no-print,
+  [data-slot="sidebar"],
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  nextjs-portal {
+    display: none !important;
+  }
+
+  [data-slot="sidebar-wrapper"],
+  [data-slot="sidebar-inset"] {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #fff !important;
+  }
+
+  #conteudo {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+
+  section,
+  article,
+  tr {
+    break-inside: avoid;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
+
+/* ---------------------------------------------------------------- v2 · cadastro
+   Mesma estrutura (painel que desliza), com texto maior e mais contraste. */
+.signup-shell { background: #f3f6f9; font-family: inherit; }
+.signup-intro .eyebrow { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; }
+.signup-copy h2 { font-weight: 500; letter-spacing: -0.045em; line-height: 1.1; }
+.signup-copy p { font-size: 17px; line-height: 1.7; color: #c9d7e5; }
+.signup-selector { border-radius: 12px; }
+.signup-selector button { min-height: 48px; padding: 0 22px; border-radius: 9px; font-size: 16px; font-weight: 700; }
+.signup-switch-hint { font-size: 15px; color: #a9bed3; }
+.signup-intro-footer { font-size: 14px; color: #a9bed3; }
+.signup-form-panel { background: #f3f6f9; padding: 22px clamp(16px, 3vw, 40px) 56px; }
+.signup-form-nav { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; color: #3d5466; margin-bottom: 28px; }
+.signup-form-nav a { min-height: 44px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: #001e2d; }
+.signup-form-body { max-width: 640px; margin: 0 auto; }
+/* No computador, o cadastro cabe na tela: apresentação e formulário com a altura da janela. */
+@media (min-width: 768px) {
+  .signup-shell { height: 100svh; min-height: 640px; }
+  .signup-intro { padding: clamp(24px, 3.4vw, 56px); }
+  .signup-intro-content { padding: 24px 0; }
+  .signup-copy-stack { margin-top: 18px; }
+  .signup-selector { margin-top: 28px; }
+  .signup-brand-grid { height: 70px; margin-top: 32px; }
+  .signup-form-panel { padding: 14px clamp(16px, 3vw, 40px) 16px; overflow-y: auto; }
+  .signup-form-nav { margin-bottom: 14px; }
+  .signup-form-body { margin: auto; width: 100%; }
+}
+@media (min-width: 768px) and (max-height: 860px) {
+  .signup-brand-grid, .signup-switch-hint { display: none; }
+  .signup-copy h2 { font-size: clamp(32px, 3.4vw, 48px); }
+}
+@media (max-width: 767px) {
+  .signup-intro .eyebrow { font-size: 14px; letter-spacing: 0.1em; }
+  .signup-copy p { font-size: 16px; }
+  .signup-form-panel { padding: 20px 16px 40px; }
+  .signup-form-nav { margin-bottom: 20px; }
 }

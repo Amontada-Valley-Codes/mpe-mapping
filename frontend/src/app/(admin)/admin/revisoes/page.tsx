@@ -1,4 +1,6 @@
-import { AdminDashboard } from "@/features/admin/components/AdminDashboard";
+import { AdminReviews } from "@/features/admin/components/AdminReviews";
+export const metadata = { title: "Revisões" };
+
 export default function Page() {
-  return <AdminDashboard mode="reviews" />;
+  return <AdminReviews />;
 }

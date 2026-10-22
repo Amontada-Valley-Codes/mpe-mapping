@@ -77,6 +77,20 @@ export const envSchema = z.object({
     .int()
     .positive()
     .default(15000),
+
+  // Por quanto tempo guardar cada resposta do serviço de dados (0 desliga).
+  MPE_MAPPING_CACHE_TTL_MS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .default(600000),
+
+  // Quantas consultas ao serviço de dados podem sair ao mesmo tempo.
+  MPE_MAPPING_MAX_CONCURRENCY: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(3),
 });
 
 export type Env = z.infer<typeof envSchema>;

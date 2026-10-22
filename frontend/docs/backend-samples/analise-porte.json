@@ -2,27 +2,27 @@
   "data": [
     {
       "tipo_empresa": "OUTROS",
-      "valor_total": 1102348416.2,
-      "quantidade_itens": 13831,
-      "quantidade_licitacoes": 769,
-      "percentual_financeiro": 54.6534511423,
-      "percentual_itens": 29.9612243572
+      "valor_total": 3191679470.0614,
+      "quantidade_itens": 47626,
+      "quantidade_licitacoes": 2288,
+      "percentual_financeiro": 54.4573451536,
+      "percentual_itens": 34.3840244889
     },
     {
       "tipo_empresa": "MPE",
-      "valor_total": 872766574.85,
-      "quantidade_itens": 30635,
-      "quantidade_licitacoes": 2244,
-      "percentual_financeiro": 43.2709882431,
-      "percentual_itens": 66.3626714035
+      "valor_total": 2611145057.016,
+      "quantidade_itens": 87254,
+      "quantidade_licitacoes": 5214,
+      "percentual_financeiro": 44.5521014719,
+      "percentual_itens": 62.99382003
     },
     {
       "tipo_empresa": "NÃO INFORMADO",
-      "valor_total": 41863613.519999996,
-      "quantidade_itens": 1697,
-      "quantidade_licitacoes": 425,
-      "percentual_financeiro": 2.0755606145,
-      "percentual_itens": 3.6761042393
+      "valor_total": 58055141.33,
+      "quantidade_itens": 3632,
+      "quantidade_licitacoes": 864,
+      "percentual_financeiro": 0.9905533745,
+      "percentual_itens": 2.6221554811
     }
   ]
 }
