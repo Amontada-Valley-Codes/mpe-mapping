@@ -76,7 +76,7 @@ export const envSchema = z.object({
     .number()
     .int()
     .positive()
-    .default(15000),
+    .default(60000),
 
   // Por quanto tempo guardar cada resposta do serviço de dados (0 desliga).
   MPE_MAPPING_CACHE_TTL_MS: z.coerce

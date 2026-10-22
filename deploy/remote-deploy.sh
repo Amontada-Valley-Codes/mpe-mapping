@@ -38,6 +38,11 @@ if ! grep -q '^DATABASE_URL=.\+' .env; then
   exit 1
 fi
 
+echo "==> banco: índices de consulta (CREATE INDEX IF NOT EXISTS, pode rodar sempre)"
+# O db.py acha o .env subindo as pastas a partir de dados/app/database até $DIR/.env.
+(cd dados && .venv/bin/python -m app.database.indices) \
+  || echo "AVISO: não foi possível criar os índices agora; o deploy segue sem eles"
+
 echo "==> systemd: instalando as units"
 for s in frontend backend dados; do
   sed -e "s#__APP_DIR__#$DIR#g" -e "s#__APP_USER__#$APP_USER#g" "deploy/systemd/atlas-$s.service.template" \

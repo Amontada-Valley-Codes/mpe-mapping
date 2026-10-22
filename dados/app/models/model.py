@@ -6,6 +6,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -46,6 +47,14 @@ class ItemLicitacao(Base):
     tem_dotacao_vinculada = Column(Boolean)
     tem_empresa_vinculada = Column(Boolean)
 
+    # Filtros do dashboard (município + período), junção com empresas e com dotações.
+    __table_args__ = (
+        Index("ix_itens_municipio_data", "codigo_municipio", "data_licitacao"),
+        Index("ix_itens_data", "data_licitacao"),
+        Index("ix_itens_municipio_licitacao", "codigo_municipio", "numero_licitacao"),
+        Index("ix_itens_cnpj_vencedor", "cnpj_vencedor"),
+    )
+
 
 class Dotacao(Base):
     __tablename__ = "dotacoes"
@@ -58,6 +67,11 @@ class Dotacao(Base):
     elemento_despesa = Column(String)
     categoria_despesa = Column(String)
     valor_dotacao = Column(Float)
+
+    __table_args__ = (
+        Index("ix_dotacoes_municipio_exercicio", "codigo_municipio", "exercicio_orcamento"),
+        Index("ix_dotacoes_municipio_licitacao", "codigo_municipio", "numero_licitacao"),
+    )
 
 
 class ControleIngestao(Base):

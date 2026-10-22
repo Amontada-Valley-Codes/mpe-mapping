@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from app.database.get_db import get_dotacoes, get_empresas, get_itens_licitacao
+from app.utils.cache import CacheTTL, TTL_PADRAO_SEGUNDOS, ler_inteiro_env
 from app.analise.analise import (
     preparar_dados,
     aplicar_filtros,
@@ -91,56 +92,106 @@ class Filtros:
         self.ano_fim = int(self.data_fim[:4]) if self.data_fim else None
 
 
+# ---------------------------------------------------------------------------
+# Cache em memória
+#
+# Cada consulta baixava ~600 mil itens do Supabase e refazia o pandas do zero
+# (~27 s por requisição). As tabelas e os dados já preparados passam a ficar em
+# memória, por filtro, e pedidos iguais simultâneos compartilham um só cálculo.
+# DADOS_CACHE_TTL_SEGUNDOS=0 desliga; POST /recarregar limpa na hora.
+# ---------------------------------------------------------------------------
+_TTL = ler_inteiro_env("DADOS_CACHE_TTL_SEGUNDOS", TTL_PADRAO_SEGUNDOS)
+_cache_tabelas = CacheTTL(
+    _TTL, ler_inteiro_env("DADOS_CACHE_MAX_TABELAS", 8, minimo=1)
+)
+_cache_preparados = CacheTTL(
+    _TTL, ler_inteiro_env("DADOS_CACHE_MAX_PREPARADOS", 4, minimo=1)
+)
+
+# O que as análises e os gráficos realmente leem de itens_licitacao.
+COLUNAS_ITENS = [
+    "id_item",
+    "codigo_municipio",
+    "numero_licitacao",
+    "data_licitacao",
+    "valor_vencedor",
+    "cnpj_vencedor",
+]
+
+
+def _chave(f: Filtros) -> tuple:
+    return (f.municipio_codigo, f.data_inicio, f.data_fim)
+
+
 def _itens_filtrados(f: Filtros) -> pd.DataFrame:
-    itens = get_itens_licitacao(
-        municipio_codigo=f.municipio_codigo,
-        data_inicio=f.data_inicio,
-        data_fim=f.data_fim,
-    )
-    itens["codigo_municipio"] = normalizar_chave(itens["codigo_municipio"])
-    itens["cnpj_vencedor"] = normalizar_chave(itens["cnpj_vencedor"])
-    itens["data_licitacao"] = pd.to_datetime(
-        itens["data_licitacao"], errors="coerce"
-    )
-    return itens
+    def carregar() -> pd.DataFrame:
+        itens = get_itens_licitacao(
+            municipio_codigo=f.municipio_codigo,
+            data_inicio=f.data_inicio,
+            data_fim=f.data_fim,
+            colunas=COLUNAS_ITENS,
+        )
+        itens["codigo_municipio"] = normalizar_chave(itens["codigo_municipio"])
+        itens["cnpj_vencedor"] = normalizar_chave(itens["cnpj_vencedor"])
+        itens["data_licitacao"] = pd.to_datetime(
+            itens["data_licitacao"], errors="coerce"
+        )
+        return itens
+
+    return _cache_tabelas.obter(("itens", *_chave(f)), carregar)
 
 
-def _empresas_dos_itens(itens: pd.DataFrame) -> pd.DataFrame:
-    cnpjs = itens["cnpj_vencedor"].dropna().astype(str).unique().tolist()
-    empresas = get_empresas(cnpjs)
-    empresas["cnpj"] = normalizar_chave(empresas["cnpj"])
-    return empresas
+def _empresas_dos_itens(f: Filtros, itens: pd.DataFrame) -> pd.DataFrame:
+    def carregar() -> pd.DataFrame:
+        cnpjs = itens["cnpj_vencedor"].dropna().astype(str).unique().tolist()
+        empresas = get_empresas(cnpjs)
+        empresas["cnpj"] = normalizar_chave(empresas["cnpj"])
+        return empresas
+
+    return _cache_tabelas.obter(("empresas", *_chave(f)), carregar)
 
 
 def _dotacoes_filtradas(f: Filtros) -> pd.DataFrame:
-    dotacoes = get_dotacoes(
-        municipio_codigo=f.municipio_codigo,
-        data_inicio=f.data_inicio,
-        data_fim=f.data_fim,
-    )
-    dotacoes["codigo_municipio"] = normalizar_chave(dotacoes["codigo_municipio"])
-    dotacoes["exercicio_orcamento"] = pd.to_numeric(
-        dotacoes["exercicio_orcamento"], errors="coerce"
-    )
-    return dotacoes
+    def carregar() -> pd.DataFrame:
+        dotacoes = get_dotacoes(
+            municipio_codigo=f.municipio_codigo,
+            data_inicio=f.data_inicio,
+            data_fim=f.data_fim,
+        )
+        dotacoes["codigo_municipio"] = normalizar_chave(dotacoes["codigo_municipio"])
+        dotacoes["exercicio_orcamento"] = pd.to_numeric(
+            dotacoes["exercicio_orcamento"], errors="coerce"
+        )
+        return dotacoes
+
+    return _cache_tabelas.obter(("dotacoes", *_chave(f)), carregar)
 
 
 def _tabelas_brutas(f: Filtros):
     itens = _itens_filtrados(f)
-    empresas = _empresas_dos_itens(itens)
+    empresas = _empresas_dos_itens(f, itens)
     dotacoes = _dotacoes_filtradas(f)
     return itens, empresas, dotacoes
 
 
 def _dados_preparados(f: Filtros):
-    itens, empresas, dotacoes = _tabelas_brutas(f)
-    return preparar_dados(itens, dotacoes, empresas)
+    def preparar():
+        itens, empresas, dotacoes = _tabelas_brutas(f)
+        return preparar_dados(itens, dotacoes, empresas)
+
+    return _cache_preparados.obter(_chave(f), preparar)
+
+
+def _carregar_municipios() -> list[dict]:
+    """municipios.json é um envelope OData: {"name", "elements": [...], "links"}."""
+    with open("municipios.json", "r", encoding="utf-8") as arquivo:
+        conteudo = json.load(arquivo)
+    return conteudo["elements"] if isinstance(conteudo, dict) else conteudo
 
 
 @lru_cache(maxsize=1)
 def _municipios_df() -> pd.DataFrame:
-    with open("municipios.json", "r", encoding="utf-8") as arquivo:
-        df = pd.DataFrame(json.load(arquivo))
+    df = pd.DataFrame(_carregar_municipios())
     df["codigo_municipio"] = normalizar_chave(df["codigo_municipio"])
     return df
 
@@ -162,6 +213,16 @@ def _dados_analise_filtrados(
 
 def _df_para_json(df: pd.DataFrame):
     return json.loads(df.to_json(orient="records", force_ascii=False))
+
+
+@dashboard_router.post("/recarregar", tags=["Admin"])
+def recarregar_dados():
+    """Limpa o cache em memória (use depois de uma ingestão). Não é exposto pelo nginx."""
+    return {
+        "status": "cache limpo",
+        "tabelas": _cache_tabelas.limpar(),
+        "preparados": _cache_preparados.limpar(),
+    }
 
 
 @dashboard_router.get("/municipios")
@@ -277,7 +338,7 @@ def _gerar_figura(nome: str, f: Filtros):
     if itens.empty:
         raise HTTPException(404, "Sem itens para o filtro informado.")
 
-    empresas = _empresas_dos_itens(itens)
+    empresas = _empresas_dos_itens(f, itens)
 
     if tipo == "itens_empresas_municipios":
         return func(itens, empresas, _municipios_df())

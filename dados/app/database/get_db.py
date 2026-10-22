@@ -45,8 +45,18 @@ def get_itens_licitacao(
     municipio_codigo=None,
     data_inicio=None,
     data_fim=None,
+    colunas: list[str] | None = None,
 ) -> pd.DataFrame:
-    query = select(ItemLicitacao).where(
+    """
+    `colunas` limita o que vem do banco. A tabela tem ~600 mil linhas e textos
+    longos (descricao_item); as análises só usam as chaves, a data e o valor.
+    """
+    campos = (
+        [getattr(ItemLicitacao, nome) for nome in colunas]
+        if colunas
+        else [ItemLicitacao]
+    )
+    query = select(*campos).where(
         *_filtros_itens(municipio_codigo, data_inicio, data_fim)
     )
     return _consultar(query)
