@@ -9,7 +9,7 @@ import app.models.model   # garante que sejam registrados no Base.metadata
 Base.metadata.create_all(bind=engine)
 
 
-# uvicorn main:app --reload
+# uvicorn app.main:app --reload --port 8001
 
 app = FastAPI(
     title="Projeto MPE Mapping",
