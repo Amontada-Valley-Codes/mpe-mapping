@@ -8,9 +8,10 @@ export default async function Page() {
   const access = await getGestorAccess();
   return (
     <>
-      <Header />
+      <Header solid />
       <main className="min-h-screen bg-canvas text-ink">
-        <div className="ds-wrap py-10 lg:py-12">
+        {/* O header é fixo: o topo reserva a altura dele */}
+        <div className="ds-wrap pt-28 pb-10 lg:pt-32 lg:pb-12">
           <Suspense>
             <PublicAnalytics access={access} />
           </Suspense>

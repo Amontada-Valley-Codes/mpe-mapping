@@ -151,30 +151,32 @@ export function LandingMunicipio() {
 
   return (
     <>
+      {/* ------------------------------------------------ Hero (design novo, escuro) */}
       <section
         id="busca"
         aria-labelledby="t-hero"
-        className="scroll-mt-20 bg-[linear-gradient(180deg,#eef4fb_0%,#ffffff_100%)] py-10 sm:py-16 lg:py-20"
+        className="scroll-mt-20 overflow-x-clip bg-ink pt-28 pb-16 text-white sm:pt-32 sm:pb-20 lg:flex lg:min-h-[100svh] lg:items-center lg:pt-28 lg:pb-24"
       >
-        <div className="ds-wrap grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-          <div className="flex min-w-0 flex-col gap-5">
+        {/* Mesma largura do menu (até 1360px), para alinhar com o logo e respirar mais */}
+        <div className="mx-auto grid w-[min(1360px,calc(100%-40px))] items-center gap-12 md:w-[min(1360px,calc(100%-64px))] lg:grid-cols-[1.05fr_1fr] lg:gap-20 xl:w-[min(1360px,calc(100%-96px))]">
+          <div className="flex min-w-0 flex-col gap-6 lg:gap-7">
             <h1
               id="t-hero"
               className="text-[clamp(40px,5.4vw,72px)] leading-[1.02] font-extrabold tracking-[-0.04em]"
             >
               Como o seu município{" "}
-              <span className="text-[#1677ff]">compra?</span>
+              <span className="text-[#569eff]">compra?</span>
             </h1>
-            <p className="max-w-[520px] text-[clamp(18px,1.5vw,20px)] leading-relaxed text-[#22394a]">
+            <p className="max-w-[520px] text-[clamp(18px,1.5vw,20px)] leading-relaxed text-[#c9dbe8]">
               Veja quanto a prefeitura gasta, de quem ela compra e quanto fica
               com microempresas e empresas de pequeno porte da cidade.
             </p>
 
             <div className="relative w-full max-w-[560px]">
-              <div className="flex min-h-[66px] items-center gap-3 rounded-2xl border-2 border-ink bg-white py-2 pr-2 pl-4 sm:pl-5 shadow-[0_18px_40px_-22px_rgba(0,30,45,0.45)]">
+              <div className="flex min-h-[66px] items-center gap-3 rounded-2xl border-2 border-white/25 bg-white/5 py-2 pr-2 pl-4 transition-colors duration-300 focus-within:border-[#8fbfff] sm:pl-5">
                 <Search
                   size={22}
-                  className="shrink-0 text-[#3d5466]"
+                  className="shrink-0 text-[#9fb6c7]"
                   aria-hidden
                 />
                 <label htmlFor="busca-municipio" className="sr-only">
@@ -222,7 +224,7 @@ export function LandingMunicipio() {
                       }
                     } else if (e.key === "Escape") setOpen(false);
                   }}
-                  className="min-w-0 flex-1 bg-transparent text-[17px] text-ink outline-none sm:text-[19px] placeholder:text-[#5b7083]"
+                  className="min-w-0 flex-1 bg-transparent text-[17px] text-white outline-none sm:text-[19px] placeholder:text-[#9fb6c7]"
                 />
                 <button
                   type="button"
@@ -235,7 +237,7 @@ export function LandingMunicipio() {
                     else setOpen(false);
                     goToRetrato();
                   }}
-                  className="inline-flex min-h-12 shrink-0 items-center rounded-[11px] bg-ink px-4 text-base font-extrabold whitespace-nowrap text-white hover:bg-[#123a52] sm:px-5"
+                  className="inline-flex min-h-12 shrink-0 items-center rounded-[11px] bg-white px-4 text-base font-extrabold whitespace-nowrap text-ink transition-colors duration-300 hover:bg-[#dcebff] focus-visible:outline-[#8fbfff] sm:px-5"
                 >
                   Ver dados
                 </button>
@@ -245,7 +247,7 @@ export function LandingMunicipio() {
                   id={listId}
                   role="listbox"
                   aria-label="Municípios"
-                  className="absolute inset-x-0 top-[calc(100%+8px)] z-20 max-h-[360px] overflow-auto rounded-[14px] border border-line bg-white p-2 shadow-[0_20px_40px_-18px_rgba(0,30,45,0.35)]"
+                  className="absolute inset-x-0 top-[calc(100%+8px)] z-20 max-h-[360px] overflow-auto rounded-[14px] border border-white/15 bg-[#06293d] p-2 shadow-[0_20px_40px_-18px_rgba(0,0,0,0.6)]"
                 >
                   {matches.map((m, i) => (
                     <li
@@ -259,18 +261,18 @@ export function LandingMunicipio() {
                         goToRetrato();
                       }}
                       onMouseEnter={() => setActive(i)}
-                      className={`flex min-h-12 cursor-pointer items-center rounded-[10px] px-3.5 text-[17px] ${i === active ? "bg-[#eef4fb]" : ""} ${m.code === mun?.code ? "font-bold" : ""}`}
+                      className={`flex min-h-12 cursor-pointer items-center rounded-[10px] px-3.5 text-[17px] text-white ${i === active ? "bg-white/10" : ""} ${m.code === mun?.code ? "font-bold" : ""}`}
                     >
                       <span className="flex-1">{m.name}</span>
                       {m.dados === false && (
-                        <span className="text-sm font-normal text-[#3d5466]">
+                        <span className="text-sm font-normal text-[#a9c1d3]">
                           sem dados ainda
                         </span>
                       )}
                     </li>
                   ))}
                   {!matches.length && (
-                    <li className="px-3.5 py-3 text-base text-[#3d5466]">
+                    <li className="px-3.5 py-3 text-base text-[#a9c1d3]">
                       Nenhum município com esse nome.
                     </li>
                   )}
@@ -280,7 +282,7 @@ export function LandingMunicipio() {
 
             {atalhos.length > 0 && (
               <div className="flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-[15px] text-[#3d5466]">
+                <span className="mr-1 text-[15px] text-[#a9c1d3]">
                   Experimente:
                 </span>
                 {atalhos.map((m) => {
@@ -291,7 +293,7 @@ export function LandingMunicipio() {
                       type="button"
                       aria-pressed={on}
                       onClick={() => choose(m)}
-                      className={`min-h-11 rounded-full border-[1.5px] px-4 text-[15px] font-semibold ${on ? "border-ink bg-[#dcebff]" : "border-[#c9d5e0] bg-white hover:border-ink"}`}
+                      className={`min-h-11 rounded-full border-[1.5px] px-4 text-[15px] font-semibold text-white transition-colors duration-300 focus-visible:outline-[#8fbfff] ${on ? "border-[#8fbfff] bg-[#1677ff]/25" : "border-white/25 bg-transparent hover:border-white/60"}`}
                     >
                       {m.name}
                     </button>
@@ -309,11 +311,11 @@ export function LandingMunicipio() {
               className="max-w-[560px]"
             />
             {munQuery.isError && (
-              <p role="alert" className="text-[15px] text-[#b42318]">
+              <p role="alert" className="text-[15px] text-[#ffb4ab]">
                 Não foi possível carregar a lista de municípios.{" "}
                 <button
                   type="button"
-                  className="font-semibold underline"
+                  className="font-semibold underline focus-visible:outline-[#8fbfff]"
                   onClick={() => void munQuery.refetch()}
                 >
                   Tentar novamente
@@ -325,7 +327,7 @@ export function LandingMunicipio() {
           <div className="relative min-w-0 lg:pb-16">
             <div className="relative aspect-[5/4] overflow-hidden rounded-3xl">
               <Image
-                src="/images/atlas-generated/empreendedora-hero.png"
+                src="/images/atlas-generated/empreendedora.webp"
                 alt="Empresária em seu escritório, segurando um tablet"
                 fill
                 priority
@@ -336,44 +338,44 @@ export function LandingMunicipio() {
             <section
               aria-live="polite"
               aria-label={`Resultado de ${name}`}
-              className="relative mx-3 -mt-10 overflow-hidden rounded-[18px] bg-white shadow-[0_30px_60px_-28px_rgba(0,30,45,0.5)] lg:absolute lg:right-7 lg:bottom-0 lg:-left-8 lg:mx-0 lg:mt-0"
+              className="relative mx-3 -mt-10 overflow-hidden rounded-[18px] border border-white/15 bg-ink shadow-[0_30px_60px_-28px_rgba(0,0,0,0.7)] lg:absolute lg:right-7 lg:bottom-0 lg:-left-8 lg:mx-0 lg:mt-0"
             >
-              <div className="flex items-center justify-between gap-3 border-b border-[#eef2f6] px-5 py-3">
-                <p className="text-[17px] font-extrabold">
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
+                <p className="text-[17px] font-extrabold text-white">
                   {name}
                   {refYear && (
-                    <span className="font-medium text-[#3d5466]">
+                    <span className="font-medium text-[#a9c1d3]">
                       {" "}
                       · {refYear}
                     </span>
                   )}
                 </p>
-                <span className="text-sm text-[#3d5466]">Fonte: TCE-CE</span>
+                <span className="text-sm text-[#a9c1d3]">Fonte: TCE-CE</span>
               </div>
               <dl className="grid sm:grid-cols-3">
                 {[
                   {
                     k: "Compras no ano",
                     v: ref ? money(ref.valor_total ?? 0) : dash,
-                    c: "text-ink",
+                    c: "text-white",
                   },
                   {
                     k: "Microempresas",
                     v: me != null ? pct(me) : values.isLoading ? "…" : "—",
-                    c: "text-[#0b4fb3]",
+                    c: "text-[#8fbfff]",
                   },
                   {
-                    k: "Pequeno porte",
+                    k: "Empresa de pequeno porte",
                     v: epp != null ? pct(epp) : values.isLoading ? "…" : "—",
-                    c: "text-[#077078]",
+                    c: "text-[#6fd6dc]",
                   },
                 ].map((x, i) => (
                   <div
                     key={x.k}
-                    className={`flex items-baseline justify-between gap-3 px-5 py-3 sm:flex-col sm:items-start sm:gap-0.5 sm:py-4 ${i < 2 ? "border-b border-[#eef2f6] sm:border-r sm:border-b-0" : ""}`}
+                    className={`flex items-baseline justify-between gap-3 px-5 py-3 sm:flex-col sm:items-start sm:gap-0.5 sm:py-4 ${i < 2 ? "border-b border-white/10 sm:border-r sm:border-b-0" : ""}`}
                   >
                     <dt
-                      className={`text-sm font-semibold ${i === 0 ? "text-[#3d5466]" : x.c}`}
+                      className={`text-sm font-semibold ${i === 0 ? "text-[#a9c1d3]" : x.c}`}
                     >
                       {x.k}
                     </dt>
@@ -390,6 +392,7 @@ export function LandingMunicipio() {
         </div>
       </section>
 
+      {/* ------------------------------------------------ Faixa de fontes (restaurada) */}
       <div className="border-y border-line bg-[#f8fafc]">
         <div className="ds-wrap flex flex-wrap items-center gap-x-7 gap-y-2.5 py-[18px] text-base text-[#22394a]">
           <strong className="text-sm tracking-[0.12em] text-[#3d5466]">
@@ -406,6 +409,7 @@ export function LandingMunicipio() {
         </div>
       </div>
 
+      {/* ------------------------------------------------ Três perguntas (restaurada) */}
       <section
         id="retrato"
         aria-labelledby="t-retrato"
