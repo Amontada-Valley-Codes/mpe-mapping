@@ -1,0 +1,102 @@
+import { z } from "zod";
+
+export const envSchema = z.object({
+  NODE_ENV: z
+    .enum(["development", "test", "production"])
+    .default("development"),
+
+  PORT: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(3001),
+
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .optional(),
+
+  FRONTEND_ORIGINS: z
+    .string()
+    .default("http://localhost:3000")
+    .transform((value) =>
+      value
+        .split(",")
+        .map((origin) => new URL(origin.trim()).origin),
+    ),
+
+  JWT_SECRET: z
+    .string()
+    .min(32)
+    .default("dev-jwt-secret-change-this-123456789"),
+
+  COOKIE_SECRET: z
+    .string()
+    .min(32)
+    .default("dev-cookie-secret-change-this-123456789"),
+
+  COOKIE_SAME_SITE: z
+    .enum(["lax", "none"])
+    .default("lax"),
+
+  SUPABASE_URL: z
+    .string()
+    .url()
+    .optional(),
+
+  SUPABASE_SERVICE_ROLE_KEY: z
+    .string()
+    .min(1)
+    .optional(),
+
+  STORAGE_BUCKET_PRIVATE: z
+    .string()
+    .min(1)
+    .default("private"),
+
+  LOG_LEVEL: z
+    .enum(["fatal", "error", "warn", "info", "debug", "trace"])
+    .default("info"),
+
+  REDIS_URL: z
+    .string()
+    .url()
+    .optional(),
+
+  GOOGLE_MAPS_API_KEY: z
+    .string()
+    .min(1)
+    .optional(),
+
+  MPE_MAPPING_API_URL: z
+    .string()
+    .url(),
+
+  MPE_MAPPING_API_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(15000),
+});
+
+export type Env = z.infer<typeof envSchema>;
+
+export function loadEnv(
+  source: NodeJS.ProcessEnv = process.env,
+): Env {
+  const result = envSchema.safeParse(source);
+
+  if (!result.success) {
+    const errors = result.error.issues.map((issue) => {
+      const field = issue.path.join(".") || "desconhecido";
+
+      return `${field}: ${issue.message}`;
+    });
+
+    throw new Error(
+      `Variáveis de ambiente inválidas:\n- ${errors.join("\n- ")}`,
+    );
+  }
+
+  return Object.freeze(result.data);
+}

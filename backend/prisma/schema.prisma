@@ -1,0 +1,444 @@
+generator client {
+  provider               = "prisma-client"
+  output                 = "../src/generated/prisma"
+  runtime                = "nodejs"
+  moduleFormat           = "cjs"
+  generatedFileExtension = "ts"
+  importFileExtension    = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ======================================================
+// ENUMS
+// ======================================================
+
+enum Perfil {
+  ADMIN
+  GESTOR
+  MPE
+
+  @@map("perfil")
+}
+
+enum StatusUsuario {
+  PENDENTE
+  ATIVO
+  INATIVO
+  BLOQUEADO
+
+  @@map("status_usuario")
+}
+
+enum StatusCadastro {
+  RASCUNHO
+  DOCUMENTOS_PENDENTES
+  PROCESSANDO
+  EM_ANALISE
+  CORRECAO_NECESSARIA
+  APROVADO
+  REJEITADO
+  BLOQUEADO
+
+  @@map("status_cadastro")
+}
+
+enum EstadoAcesso {
+  PENDENTE
+  LIBERADO
+  SUSPENSO
+
+  @@map("estado_acesso")
+}
+
+enum TipoDocumento {
+  CARTAO_CNPJ
+  CONTRATO_SOCIAL
+  COMPROVANTE_ENDERECO
+  DOCUMENTO_SOCIO
+
+  @@map("tipo_documento")
+}
+
+enum StatusDocumento {
+  RECEBIDO
+  EM_QUARENTENA
+  VALIDADO
+  REJEITADO
+  AGUARDANDO_PROCESSAMENTO
+  EXTRAINDO_TEXTO
+  LIDO
+  ILEGIVEL
+  FALHOU
+
+  @@map("status_documento")
+}
+
+enum ResultadoConferencia {
+  COMPATIVEL
+  DIVERGENTE
+  NAO_ENCONTRADO
+  ILEGIVEL
+  PRECISA_REVISAO
+
+  @@map("resultado_conferencia")
+}
+
+enum TipoDecisaoCadastro {
+  APROVAR
+  REJEITAR
+  SOLICITAR_CORRECAO
+  BLOQUEAR
+  REATIVAR
+
+  @@map("tipo_decisao_cadastro")
+}
+
+// ======================================================
+// USUÁRIO
+// ======================================================
+
+model Usuario {
+  id String @id @default(cuid())
+
+  nome             String @db.VarChar(150)
+  email            String @db.VarChar(254)
+  emailNormalizado String @unique(map: "usuario_email_normalizado_uq") @db.VarChar(254)
+  senhaHash        String @db.VarChar(255)
+
+  perfil Perfil
+
+  status StatusUsuario @default(PENDENTE)
+
+  primeiroAcessoPendente Boolean @default(false)
+
+  // Relações
+  empresa                 Empresa?
+  sessoes                 Sessao[]
+  auditorias              Auditoria[]       @relation("AutorAuditoria")
+  decisoesAdministrativas DecisaoCadastro[] @relation("AutorDecisao")
+
+  // Controle temporal
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+  inativadoEm  DateTime? @db.Timestamptz(3)
+
+  @@index([perfil, status], map: "usuario_perfil_status_idx")
+}
+
+// ======================================================
+// EMPRESA
+// ======================================================
+
+model Empresa {
+  id String @id @default(cuid())
+
+  // Usuário associado à empresa.
+  usuarioId String  @unique(map: "empresa_usuario_uq")
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  // Identificação
+  cnpj String @unique(map: "empresa_cnpj_uq") @db.Char(14)
+
+  razaoSocial       String? @db.VarChar(255)
+  nomeFantasia      String? @db.VarChar(255)
+  situacaoCadastral String? @db.VarChar(80)
+
+  // Ramo de atividade selecionado pela empresa.
+  cnaeSelecionado String? @db.VarChar(20)
+
+  // Endereço
+  cep             String? @db.Char(8)
+  logradouro      String? @db.VarChar(255)
+  numero          String? @db.VarChar(30)
+  complemento     String? @db.VarChar(120)
+  bairro          String? @db.VarChar(120)
+  municipio       String? @db.VarChar(120)
+  codigoMunicipio String? @db.VarChar(10)
+  uf              String? @db.Char(2)
+
+  // Geolocalização
+  latitude  Decimal? @db.Decimal(9, 6)
+  longitude Decimal? @db.Decimal(10, 6)
+
+  // Estado atual do fluxo de cadastro.
+  statusCadastro StatusCadastro @default(DOCUMENTOS_PENDENTES)
+
+  // Estado de acesso da empresa ao Módulo de Oportunidades.
+  estadoAcesso EstadoAcesso @default(PENDENTE)
+
+  // Limite diário de mensagens no Módulo de Oportunidades.
+  limiteDiario Int @default(0)
+
+  // Relações
+  documentos    Documento[]
+  consultasCnpj ConsultaCnpj[]
+  conferencias  Conferencia[]
+  decisoes      DecisaoCadastro[]
+
+  // Controle temporal
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+  inativadoEm  DateTime? @db.Timestamptz(3)
+
+  @@index([statusCadastro, criadoEm], map: "empresa_status_criacao_idx")
+  @@index([uf, codigoMunicipio], map: "empresa_localizacao_idx")
+}
+
+// ======================================================
+// DOCUMENTO
+// ======================================================
+
+model Documento {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  // Tipo e versionamento
+  tipo   TipoDocumento
+  versao Int           @default(1)
+  atual  Boolean       @default(true)
+
+  // Dados do arquivo armazenado
+  storageKey   String @unique(map: "documento_storage_key_uq") @db.VarChar(512)
+  nomeOriginal String @db.VarChar(255)
+  mimeType     String @db.VarChar(100)
+  tamanhoBytes Int
+  sha256       String @db.Char(64)
+
+  // Situação do processamento do documento
+  status StatusDocumento @default(RECEBIDO)
+
+  // Relações
+  analise      AnaliseDocumento?
+  conferencias Conferencia[]
+
+  // Controle temporal
+  criadoEm      DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm  DateTime  @updatedAt @db.Timestamptz(3)
+  substituidoEm DateTime? @db.Timestamptz(3)
+
+  @@unique([empresaId, tipo, versao], map: "documento_empresa_tipo_versao_uq")
+  @@index([empresaId, tipo, atual], map: "documento_empresa_tipo_atual_idx")
+  @@index([status, criadoEm], map: "documento_status_criacao_idx")
+}
+
+// ======================================================
+// ANÁLISE DE DOCUMENTO / OCR
+// ======================================================
+
+model AnaliseDocumento {
+  id String @id @default(cuid())
+
+  documentoId String    @unique(map: "analise_documento_uq")
+  documento   Documento @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  // Serviço responsável pela extração.
+  provedor     String  @db.VarChar(80)
+  versaoModelo String? @db.VarChar(80)
+
+  // Campos identificados no documento.
+  camposExtraidos Json
+
+  confiancaGeral Float?
+
+  erroCodigo String? @db.VarChar(80)
+
+  // Controle temporal
+  processadoEm DateTime? @db.Timestamptz(3)
+  criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+// ======================================================
+// CONSULTA CNPJ
+// ======================================================
+
+model ConsultaCnpj {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  // Serviço externo utilizado.
+  provedor String @db.VarChar(80)
+
+  // Dados da empresa já normalizados.
+  dadosNormalizados Json?
+
+  // Hash da resposta externa para rastreabilidade.
+  respostaHash String? @db.Char(64)
+
+  sucesso Boolean
+
+  erroCodigo String? @db.VarChar(80)
+
+  consultadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([empresaId, consultadoEm], map: "consulta_cnpj_empresa_data_idx")
+}
+
+// ======================================================
+// CONFERÊNCIA DE DADOS
+// ======================================================
+
+model Conferencia {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  documentoId String?
+  documento   Documento? @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  // Campo sendo comparado.
+  campo String @db.VarChar(100)
+
+  // Fontes usadas na comparação.
+  fonteReferencia String @db.VarChar(80)
+  fonteDocumento  String @db.VarChar(80)
+
+  // Valores encontrados em cada fonte.
+  valorReferencia String?
+  valorExtraido   String?
+
+  resultado ResultadoConferencia
+
+  confianca Float?
+
+  // Informações adicionais sobre a comparação.
+  detalhes Json?
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([empresaId, resultado], map: "conferencia_empresa_resultado_idx")
+  @@index([documentoId], map: "conferencia_documento_idx")
+}
+
+// ======================================================
+// SESSÃO
+// ======================================================
+
+model Sessao {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  // Apenas o hash do refresh token é armazenado.
+  refreshTokenHash String @unique(map: "sessao_refresh_hash_uq") @db.VarChar(255)
+
+  expiraEm   DateTime  @db.Timestamptz(3)
+  revogadaEm DateTime? @db.Timestamptz(3)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([usuarioId, expiraEm], map: "sessao_usuario_expiracao_idx")
+}
+
+// ======================================================
+// DECISÃO ADMINISTRATIVA DE CADASTRO
+// ======================================================
+
+model DecisaoCadastro {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  // Administrador ou gestor responsável pela decisão.
+  autorId String
+  autor   Usuario @relation("AutorDecisao", fields: [autorId], references: [id], onDelete: Restrict)
+
+  // Decisão tomada.
+  tipo TipoDecisaoCadastro
+
+  // Permite reconstruir a mudança de estado.
+  statusAnterior StatusCadastro
+  statusNovo     StatusCadastro
+
+  // Justificativa administrativa.
+  motivo String? @db.VarChar(500)
+
+  // Identifica a requisição que originou a decisão.
+  requestId String @db.VarChar(100)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([empresaId, criadoEm], map: "decisao_empresa_data_idx")
+  @@index([autorId, criadoEm], map: "decisao_autor_data_idx")
+}
+
+// ======================================================
+// AUDITORIA
+// ======================================================
+
+model Auditoria {
+  id String @id @default(cuid())
+
+  // Usuário responsável pela ação.
+  //
+  // Pode ser null quando a ação tiver sido executada
+  // automaticamente pelo próprio sistema.
+  autorId String?
+  autor   Usuario? @relation("AutorAuditoria", fields: [autorId], references: [id], onDelete: Restrict)
+
+  // Ação realizada.
+  //
+  // Exemplos:
+  // EMPRESA_APROVADA
+  // EMPRESA_REJEITADA
+  // DOCUMENTO_ENVIADO
+  // DOCUMENTO_SUBSTITUIDO
+  acao String @db.VarChar(100)
+
+  // Entidade afetada pela operação.
+  //
+  // O nome no Prisma passa a ser "entidade",
+  // mas a coluna existente no PostgreSQL continua
+  // sendo "recurso".
+  entidade String @map("recurso") @db.VarChar(80)
+
+  // ID do registro afetado pela operação.
+  //
+  // A coluna física existente continua sendo "recursoId".
+  entidadeId String? @map("recursoId") @db.VarChar(40)
+
+  // Identificador único da requisição responsável
+  // pela operação.
+  //
+  // Permite relacionar múltiplos eventos gerados
+  // pela mesma requisição.
+  requestId String @db.VarChar(100)
+
+  // Motivo ou justificativa da operação.
+  motivo String? @db.VarChar(500)
+
+  // Estado da entidade antes da alteração.
+  //
+  // No PostgreSQL a coluna continua chamada "antes".
+  dadosAntes Json? @map("antes")
+
+  // Estado da entidade depois da alteração.
+  //
+  // No PostgreSQL a coluna continua chamada "depois".
+  dadosDepois Json? @map("depois")
+
+  // Informações adicionais da operação.
+  //
+  // Exemplos:
+  // IP
+  // user-agent
+  // origem da operação
+  // processamento automático
+  metadados Json?
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entidade, entidadeId, criadoEm], map: "auditoria_recurso_data_idx")
+  @@index([autorId, criadoEm], map: "auditoria_autor_data_idx")
+  @@index([requestId], map: "auditoria_request_id_idx")
+}

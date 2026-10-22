@@ -1,0 +1,41 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "bar",
+        "name": "",
+        "orientation": "v",
+        "x": [
+          "Outros Serviços de Terceiros - PJ",
+          "Material de Consumo",
+          "Obras e Instalações",
+          "Equipamentos e Material Permanente",
+          "OUTRA",
+          "Serviços de Consultoria",
+          "Material/Bem/Serviço para Distribuição Gratuita",
+          "Serviços de TIC - PJ"
+        ],
+        "y": {
+          "dtype": "f8",
+          "bdata": "w/XYgE2520GamdlEulnXQc3M7NCTj8lBpHC9GC4ar0HrUbiwK5KhQT4K13g3fZdBUrge06IZjUGkcD2uuBx8QQ=="
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Valor das dotações por natureza da despesa"
+      },
+      "barmode": "relative",
+      "xaxis": {
+        "title": {
+          "text": "Natureza da despesa"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Valor da dotação (R$)"
+        }
+      }
+    }
+  }
+}

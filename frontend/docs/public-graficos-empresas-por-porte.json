@@ -1,0 +1,25 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "pie",
+        "name": "",
+        "labels": [
+          "DEMAIS",
+          "EPP",
+          "ME",
+          "NÃO INFORMADO"
+        ],
+        "values": {
+          "dtype": "i2",
+          "bdata": "MwPUAm0HAQA="
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Empresas vencedoras por porte"
+      }
+    }
+  }
+}

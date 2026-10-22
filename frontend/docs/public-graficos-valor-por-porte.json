@@ -1,0 +1,37 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "bar",
+        "name": "",
+        "orientation": "v",
+        "x": [
+          "DEMAIS",
+          "EPP",
+          "ME",
+          "NÃO INFORMADO"
+        ],
+        "y": {
+          "dtype": "f8",
+          "bdata": "/fbBPaXH50EzM/PXGQjQQfLSTYCg4NZBCtejKs+ui0E="
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Valor das compras por porte empresarial"
+      },
+      "barmode": "relative",
+      "xaxis": {
+        "title": {
+          "text": "Porte da empresa"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Valor contratado (R$)"
+        }
+      }
+    }
+  }
+}

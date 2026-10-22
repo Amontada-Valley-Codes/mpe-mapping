@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "Empresa" ALTER COLUMN "statusCadastro" SET DEFAULT 'DOCUMENTOS_PENDENTES';
