@@ -40,9 +40,12 @@ ENV
   echo "criado $DIR/.env.backend com segredos novos"
 fi
 if ! grep -q '^DATABASE_URL=.\+' .env.dados 2>/dev/null; then
-  # Primeira vez: o serviço de dados começa com a mesma DATABASE_URL do backend. Edite à parte se precisar de outra.
+  # O dados tem banco PRÓPRIO, diferente do backend. Na migração do .env único antigo (em que os dois
+  # usavam a mesma URL) o arquivo começa com a URL do backend só para não parar o serviço; troque pela certa.
   (umask 077; grep -E '^DATABASE_URL=' .env.backend > .env.dados || true)
-  echo "preenchido $DIR/.env.dados (DATABASE_URL copiada de .env.backend)"
+  echo "AVISO: $DIR/.env.dados começou com a DATABASE_URL do BACKEND." >&2
+  echo "       O serviço de dados usa outro banco: edite esse arquivo com a URL certa e rode" >&2
+  echo "       'sudo systemctl restart atlas-dados' (o deploy seguinte cria os índices nesse banco)." >&2
 fi
 chmod 600 .env.backend .env.dados
 # As portas ficam fixas nas units (backend 3001, dados 8000, frontend 3000). Um PORT ou um

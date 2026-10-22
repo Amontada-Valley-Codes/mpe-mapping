@@ -23,14 +23,16 @@ navegador -> frontend (3000) -> backend (3001, /api/v1) -> dados (8000)
 
 ## Banco
 
+O backend e o serviço de dados usam **bancos diferentes** (projetos Supabase separados). Não copie a URL de um para o outro.
+
 - `backend`: `DATABASE_URL` (pooler, 6543, `?pgbouncer=true`) e `DIRECT_URL` (5432, migrations).
-- `dados`: `DATABASE_URL`. O `?pgbouncer=true` é ignorado pelo `db.py`.
+- `dados`: `DATABASE_URL` do banco do serviço de dados. O `?pgbouncer=true` é ignorado pelo `db.py`.
 - O `dados` só lê `dados/.env` (ou o arquivo de `DADOS_ENV_FILE`). Ele **não** procura `.env` em pastas acima.
-- Confira que `dados/.env` e `backend/.env` apontam para o banco que você quer: são arquivos separados e
-  podem estar em projetos Supabase diferentes. No servidor os dois começam com a mesma URL.
+- Os índices de consulta (`app.database.indices`) são criados no banco do `dados`, a cada deploy.
 
 ## Servidor
 
 O `deploy/remote-deploy.sh` migra o antigo `$DEPLOY_PATH/.env` (lido pelos dois serviços) para
-`.env.backend` e cria `.env.dados` com a `DATABASE_URL`. O `.env` antigo fica de backup e deixa de ser lido.
+`.env.backend` e cria `.env.dados`, que **começa com a URL do backend só para o serviço não parar**: o deploy
+avisa, e você deve trocar pela URL do banco do `dados`. O `.env` antigo fica de backup e deixa de ser lido.
 Para mudar uma variável: edite o arquivo do serviço e rode `sudo systemctl restart atlas-backend` (ou `atlas-dados`).
