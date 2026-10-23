@@ -7,8 +7,10 @@ import {
   HttpClientTimeoutError,
 } from './http-client';
 
+export const OPEN_CNPJ_TIMEOUT_MS = 8_000;
+
 export class FetchHttpClient implements HttpClient {
-  constructor(private readonly timeoutMs = 5000) {}
+  constructor(private readonly timeoutMs = OPEN_CNPJ_TIMEOUT_MS) {}
 
   async get<T>(url: string): Promise<HttpClientResponse<T>> {
     const controller = new AbortController();

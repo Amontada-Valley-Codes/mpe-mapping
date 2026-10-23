@@ -1,6 +1,6 @@
 import { EmpresaRepository } from '../../domain/repositories/empresa.repository';
 import { OpenCnpjProvider } from '../../domain/empresas/open-cnpj.provider';
-import { DadosCnpjRFB } from '../../domain/empresas/dados-cnpj-rfb';
+import { DadosCnpj } from '../../domain/empresas/dados-cnpj';
 import { CnpjAlreadyRegisteredError } from './errors/cnpj-already-registered.error';
 import { CnpjInvalidError } from './errors/cnpj-invalid.error';
 import { isValidCnpj } from '../../domain/empresas/cnpj';
@@ -11,7 +11,7 @@ export class RegisterCompanyUseCase {
     private readonly openCnpjProvider: OpenCnpjProvider,
   ) {}
 
-  async execute(cnpj: string): Promise<DadosCnpjRFB> {
+  async execute(cnpj: string): Promise<DadosCnpj> {
     const normalizedCnpj = cnpj.replace(/\D/g, '');
 
     if (!isValidCnpj(normalizedCnpj)) {

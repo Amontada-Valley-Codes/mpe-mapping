@@ -1,7 +1,10 @@
 import { jest } from '@jest/globals';
 import { Perfil, StatusUsuario } from '../../src/domain/enums';
 import { RefreshTokenService } from '../../src/application/auth/services/refresh-token.service';
-import type { RepositoriosTransacionais, UnitOfWork, } from '../../src/domain/repositories/unit-of-work';
+import type {
+  RepositoriosTransacionais,
+  UnitOfWork,
+} from '../../src/domain/repositories/unit-of-work';
 import type { RefreshTokenGenerator } from '../../src/application/auth/ports/refresh-token-generator';
 import type { AccessTokenService } from '../../src/application/auth/ports/access-token-service';
 import type { SessaoEntity } from '../../src/domain/entities/sessao.entity';
@@ -149,6 +152,10 @@ describe('RefreshTokenService - ATL-0306', () => {
         revogarTodasDoUsuario: jest
           .fn<(usuarioId: string) => Promise<void>>()
           .mockResolvedValue(undefined),
+      },
+
+      consultasCnpj: {
+        registrar: async () => undefined,
       },
     };
 

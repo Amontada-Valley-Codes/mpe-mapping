@@ -2,75 +2,227 @@ import { jest } from '@jest/globals';
 import { CnpjNotFoundError } from '../../application/empresas/errors/cnpj-not-found.error';
 import {
   HttpClient,
+  HttpClientConnectionError,
   HttpClientError,
   HttpClientInvalidResponseError,
+  HttpClientTimeoutError,
 } from './http-client';
 import { OpenCnpjApiProvider } from './open-cnpj-api.provider';
 
 describe('OpenCnpjApiProvider', () => {
+  const CNPJ = '11222333000181';
+  const AGORA = new Date('2026-01-01T12:00:00.000Z');
+
+  const respostaValida = () => ({
+    cnpj: CNPJ,
+    razao_social: 'Empresa Teste LTDA',
+    nome_fantasia: 'Empresa Teste',
+    situacao_cadastral: 'Ativa',
+    cep: '60000000',
+    logradouro: 'Rua Teste',
+    numero: '100',
+    bairro: 'Centro',
+    municipio: 'Fortaleza',
+    uf: 'CE',
+    QSA: [
+      {
+        nome_socio: 'Maria da Silva',
+        qualificacao_socio: 'Sócio-Administrador',
+        cnpj_cpf_socio: '***123456**',
+      },
+    ],
+    porte_empresa: 'ME',
+  });
+
   const createHttpClientMock = () => {
     const get = jest.fn() as jest.MockedFunction<HttpClient['get']>;
 
     return { get };
   };
 
-  it('deve consultar o CNPJ usando a URL base da API', async () => {
+  const criarProvider = (
+    resposta: unknown,
+    baseUrl = 'https://api.teste.com/',
+  ) => {
     const httpClient = createHttpClientMock();
+    httpClient.get.mockResolvedValue({ data: resposta } as never);
 
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
+    return {
       httpClient,
-      'https://api.teste.com/',
-    );
+      provider: new OpenCnpjApiProvider(httpClient, baseUrl, () => AGORA),
+    };
+  };
 
-    await provider.findByCnpj('11222333000181');
+  it('deve consultar o CNPJ usando a URL base da API', async () => {
+    const { httpClient, provider } = criarProvider(respostaValida());
+
+    await provider.findByCnpj(CNPJ);
 
     expect(httpClient.get).toHaveBeenCalledWith(
       'https://api.teste.com/11222333000181',
     );
   });
 
-  it('deve retornar os dados da empresa consultada', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com/',
+  it('deve montar a URL corretamente quando a URL base não termina com barra', async () => {
+    const { httpClient, provider } = criarProvider(
+      respostaValida(),
+      'https://api.teste.com',
     );
 
-    const result = await provider.findByCnpj('11222333000181');
+    await provider.findByCnpj(CNPJ);
 
-    expect(result).toEqual({
-      cnpj: '11222333000181',
+    expect(httpClient.get).toHaveBeenCalledWith(
+      'https://api.teste.com/11222333000181',
+    );
+  });
+
+  it('deve converter a resposta externa para o contrato interno', async () => {
+    const { provider } = criarProvider(respostaValida());
+
+    await expect(provider.findByCnpj(CNPJ)).resolves.toEqual({
+      cnpj: CNPJ,
       razaoSocial: 'Empresa Teste LTDA',
-      porte: 'ME',
-      municipio: 'Fortaleza',
-      cnaePrincipal: '6201501',
+      nomeFantasia: 'Empresa Teste',
+      situacaoCadastral: 'Ativa',
+      endereco: {
+        cep: '60000000',
+        logradouro: 'Rua Teste',
+        numero: '100',
+        bairro: 'Centro',
+        municipio: 'Fortaleza',
+        uf: 'CE',
+      },
+      socios: [
+        { nome: 'Maria da Silva', qualificacao: 'Sócio-Administrador' },
+      ],
+      consultadoEm: AGORA,
     });
+  });
+
+  it('não deve expor campos externos que não fazem parte do contrato', async () => {
+    const { provider } = criarProvider(respostaValida());
+
+    const resultado = await provider.findByCnpj(CNPJ);
+
+    expect(JSON.stringify(resultado)).not.toContain('cnpj_cpf_socio');
+    expect(resultado).not.toHaveProperty('porte_empresa');
+  });
+
+  it('deve aceitar uma resposta com apenas os campos obrigatórios', async () => {
+    const { provider } = criarProvider({
+      cnpj: CNPJ,
+      razao_social: 'Empresa Teste LTDA',
+    });
+
+    const resultado = await provider.findByCnpj(CNPJ);
+
+    expect(resultado).toEqual({
+      cnpj: CNPJ,
+      razaoSocial: 'Empresa Teste LTDA',
+      consultadoEm: AGORA,
+    });
+    expect(resultado).not.toHaveProperty('endereco');
+    expect(resultado).not.toHaveProperty('socios');
+  });
+
+  it('deve aceitar CNPJ formatado na resposta e devolvê-lo com 14 dígitos', async () => {
+    const { provider } = criarProvider({
+      ...respostaValida(),
+      cnpj: '11.222.333/0001-81',
+    });
+
+    const resultado = await provider.findByCnpj(CNPJ);
+
+    expect(resultado.cnpj).toBe(CNPJ);
+  });
+
+  it('deve usar o relógio padrão para registrar a data da consulta', async () => {
+    const httpClient = createHttpClientMock();
+    httpClient.get.mockResolvedValue({ data: respostaValida() } as never);
+    const provider = new OpenCnpjApiProvider(httpClient, 'https://api.teste.com');
+
+    const antes = Date.now();
+    const resultado = await provider.findByCnpj(CNPJ);
+
+    expect(resultado.consultadoEm).toBeInstanceOf(Date);
+    expect(resultado.consultadoEm.getTime()).toBeGreaterThanOrEqual(antes);
+  });
+
+  it('deve descartar CEP e UF malformados sem invalidar a consulta', async () => {
+    const { provider } = criarProvider({
+      ...respostaValida(),
+      cep: '123',
+      uf: 'CEARA',
+    });
+
+    const resultado = await provider.findByCnpj(CNPJ);
+
+    expect(resultado.endereco).not.toHaveProperty('cep');
+    expect(resultado.endereco).not.toHaveProperty('uf');
+    expect(resultado.endereco?.municipio).toBe('Fortaleza');
+  });
+
+  it('deve normalizar CEP formatado e UF em minúsculas', async () => {
+    const { provider } = criarProvider({
+      ...respostaValida(),
+      cep: '60.000-000',
+      uf: 'ce',
+    });
+
+    const resultado = await provider.findByCnpj(CNPJ);
+
+    expect(resultado.endereco?.cep).toBe('60000000');
+    expect(resultado.endereco?.uf).toBe('CE');
+  });
+
+  it('deve ignorar sócios sem nome e omitir a lista quando ficar vazia', async () => {
+    const { provider } = criarProvider({
+      ...respostaValida(),
+      QSA: [{ qualificacao_socio: 'Sócio' }, null, 'texto'],
+    });
+
+    const resultado = await provider.findByCnpj(CNPJ);
+
+    expect(resultado).not.toHaveProperty('socios');
+  });
+
+  it('deve rejeitar um QSA que não seja uma lista', async () => {
+    const { provider } = criarProvider({ ...respostaValida(), QSA: 'x' });
+
+    await expect(provider.findByCnpj(CNPJ)).rejects.toBeInstanceOf(
+      HttpClientInvalidResponseError,
+    );
+  });
+
+  it.each([
+    ['sem razão social', { razao_social: undefined }],
+    ['com razão social vazia', { razao_social: '   ' }],
+    ['com razão social que não é texto', { razao_social: 123 }],
+    ['sem CNPJ', { cnpj: undefined }],
+    ['com CNPJ vazio', { cnpj: '  ' }],
+    ['com CNPJ diferente do consultado', { cnpj: '12345678000195' }],
+  ])('deve rejeitar uma resposta %s', async (_descricao, alteracao) => {
+    const { provider } = criarProvider({ ...respostaValida(), ...alteracao });
+
+    await expect(provider.findByCnpj(CNPJ)).rejects.toBeInstanceOf(
+      HttpClientInvalidResponseError,
+    );
+  });
+
+  it.each([
+    ['nula', null],
+    ['texto', 'texto'],
+    ['lista', []],
+  ])('deve rejeitar uma resposta %s', async (_descricao, resposta) => {
+    const { provider } = criarProvider(resposta);
+
+    await expect(provider.findByCnpj(CNPJ)).rejects.toBeInstanceOf(
+      HttpClientInvalidResponseError,
+    );
   });
 
   it('deve rejeitar quando o CNPJ não for localizado', async () => {
     const httpClient = createHttpClientMock();
-
     httpClient.get.mockRejectedValue(new HttpClientError(404));
 
     const provider = new OpenCnpjApiProvider(
@@ -83,254 +235,19 @@ describe('OpenCnpjApiProvider', () => {
     );
   });
 
-  it('deve propagar erros diferentes de 404', async () => {
+  it.each([
+    ['status 500', new HttpClientError(500)],
+    ['timeout', new HttpClientTimeoutError()],
+    ['falha de conexão', new HttpClientConnectionError()],
+  ])('deve propagar o erro de %s sem alterá-lo', async (_descricao, erro) => {
     const httpClient = createHttpClientMock();
-
-    const error = {
-      response: {
-        status: 500,
-      },
-    };
-
-    httpClient.get.mockRejectedValue(error);
+    httpClient.get.mockRejectedValue(erro);
 
     const provider = new OpenCnpjApiProvider(
       httpClient,
       'https://api.teste.com/',
     );
 
-    await expect(provider.findByCnpj('11222333000181')).rejects.toBe(error);
-  });
-
-  it('deve montar a URL corretamente quando a URL base não termina com barra', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await provider.findByCnpj('11222333000181');
-
-    expect(httpClient.get).toHaveBeenCalledWith(
-      'https://api.teste.com/11222333000181',
-    );
-  });
-
-  it('deve rejeitar uma resposta sem razão social', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta sem município', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: 'ME',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta sem porte', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta sem CNAE principal', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta sem CNPJ', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        razao_social: 'Empresa Teste LTDA',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta com CNAE inválido', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 'não numérico',
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta com porte vazio', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: '   ',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta com razão social vazia', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: '   ',
-        porte: '03',
-        municipio: 'Fortaleza',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar uma resposta com município vazio', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: '03',
-        municipio: '   ',
-        cnae_fiscal: 6201501,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow();
-  });
-
-  it('deve rejeitar um CNAE que não seja um número finito', async () => {
-    const httpClient = createHttpClientMock();
-
-    httpClient.get.mockResolvedValue({
-      data: {
-        cnpj: '11222333000181',
-        razao_social: 'Empresa Teste LTDA',
-        porte: '03',
-        municipio: 'Fortaleza',
-        cnae_fiscal: Number.NaN,
-      },
-    });
-
-    const provider = new OpenCnpjApiProvider(
-      httpClient,
-      'https://api.teste.com',
-    );
-
-    await expect(provider.findByCnpj('11222333000181')).rejects.toThrow(
-      HttpClientInvalidResponseError,
-    );
+    await expect(provider.findByCnpj(CNPJ)).rejects.toBe(erro);
   });
 });

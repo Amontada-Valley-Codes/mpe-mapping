@@ -1,5 +1,5 @@
-import { DadosCnpjRFB } from './dados-cnpj-rfb';
+import { DadosCnpj } from './dados-cnpj';
 
 export interface OpenCnpjProvider {
-  findByCnpj(cnpj: string): Promise<DadosCnpjRFB>;
+  findByCnpj(cnpj: string): Promise<DadosCnpj>;
 }

@@ -1,9 +1,9 @@
 import { CnpjNotFoundError } from '../../application/empresas/errors/cnpj-not-found.error';
-import { DadosCnpjRFB } from '../../domain/empresas/dados-cnpj-rfb';
+import { DadosCnpj } from '../../domain/empresas/dados-cnpj';
 import { OpenCnpjProvider } from '../../domain/empresas/open-cnpj.provider';
 
 export class FakeOpenCnpjProvider implements OpenCnpjProvider {
-  async findByCnpj(cnpj: string): Promise<DadosCnpjRFB> {
+  async findByCnpj(cnpj: string): Promise<DadosCnpj> {
     if (cnpj === '12345678000195') {
       throw new CnpjNotFoundError();
     }
@@ -11,9 +11,18 @@ export class FakeOpenCnpjProvider implements OpenCnpjProvider {
     return {
       cnpj,
       razaoSocial: 'Empresa Teste LTDA',
-      porte: 'ME',
-      municipio: 'Fortaleza',
-      cnaePrincipal: '6201501',
+      nomeFantasia: 'Empresa Teste',
+      situacaoCadastral: 'Ativa',
+      endereco: {
+        cep: '60000000',
+        logradouro: 'Rua Teste',
+        numero: '100',
+        bairro: 'Centro',
+        municipio: 'Fortaleza',
+        uf: 'CE',
+      },
+      socios: [{ nome: 'Sócio Teste', qualificacao: 'Sócio-Administrador' }],
+      consultadoEm: new Date(),
     };
   }
 }
