@@ -1,6 +1,6 @@
 import { afterEach, jest } from '@jest/globals';
 
-import { FetchHttpClient } from './fetch-http.client';
+import { FetchHttpClient, OPEN_CNPJ_TIMEOUT_MS } from './fetch-http.client';
 import {
   HttpClientConnectionError,
   HttpClientError,
@@ -98,6 +98,32 @@ describe('FetchHttpClient', () => {
     await expect(
       client.get('https://api.teste.com/empresa'),
     ).rejects.toBeInstanceOf(HttpClientInvalidResponseError);
+  });
+
+  it('deve usar 8 segundos como timeout padrão', async () => {
+    jest.useFakeTimers();
+
+    jest.spyOn(globalThis, 'fetch').mockImplementation(
+      (_url, options) =>
+        new Promise<Response>((_resolve, reject) => {
+          options?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('Aborted', 'AbortError'));
+          });
+        }),
+    );
+
+    const client = new FetchHttpClient();
+
+    const assertion = expect(
+      client.get('https://api.teste.com/empresa'),
+    ).rejects.toBeInstanceOf(HttpClientTimeoutError);
+
+    await jest.advanceTimersByTimeAsync(7_999);
+    expect(OPEN_CNPJ_TIMEOUT_MS).toBe(8_000);
+
+    await jest.advanceTimersByTimeAsync(1);
+
+    await assertion;
   });
 
   it('deve identificar timeout', async () => {

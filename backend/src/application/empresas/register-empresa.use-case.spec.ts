@@ -3,26 +3,20 @@ import { CnpjInvalidError } from './errors/cnpj-invalid.error';
 import { RegisterCompanyUseCase } from './register-empresa.use-case';
 import { CnpjAlreadyRegisteredError } from './errors/cnpj-already-registered.error';
 import { EmpresaRepository } from '../../domain/repositories/empresa.repository';
+import type { DadosCnpj } from '../../domain/empresas/dados-cnpj';
 
 describe('RegisterCompanyUseCase', () => {
+  const dadosCnpj: DadosCnpj = {
+    cnpj: '12345678000195',
+    razaoSocial: 'Empresa Teste LTDA',
+    endereco: { municipio: 'Fortaleza' },
+    consultadoEm: new Date('2026-01-01T12:00:00.000Z'),
+  };
+
   const criarOpenCnpjProvider = () => ({
     findByCnpj: jest
-      .fn<
-        () => Promise<{
-          cnpj: string;
-          razaoSocial: string;
-          porte: string;
-          municipio: string;
-          cnaePrincipal: string;
-        }>
-      >()
-      .mockResolvedValue({
-        cnpj: '12345678000195',
-        razaoSocial: 'Empresa Teste LTDA',
-        porte: 'ME',
-        municipio: 'Fortaleza',
-        cnaePrincipal: '6201501',
-      }),
+      .fn<(cnpj: string) => Promise<DadosCnpj>>()
+      .mockResolvedValue(dadosCnpj),
   });
 
   const criarEmpresaRepository = (empresa: unknown | null = null) =>
@@ -142,13 +136,7 @@ describe('RegisterCompanyUseCase', () => {
 
     const resultado = await useCase.execute('12345678000195');
 
-    expect(resultado).toEqual({
-      cnpj: '12345678000195',
-      razaoSocial: 'Empresa Teste LTDA',
-      porte: 'ME',
-      municipio: 'Fortaleza',
-      cnaePrincipal: '6201501',
-    });
+    expect(resultado).toEqual(dadosCnpj);
   });
 
   it('deve propagar erro quando a OpenCNPJ não encontra o CNPJ', async () => {

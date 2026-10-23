@@ -9,9 +9,7 @@ describe('ATL-0502 — Consulta de CNPJ (E2E)', () => {
   const dadosEmpresa = {
     cnpj: '11222333000181',
     razaoSocial: 'Empresa de Teste LTDA',
-    porte: 'MICRO EMPRESA',
     municipio: 'Itapipoca',
-    cnaePrincipal: '6201501',
   };
 
   beforeAll(async () => {
@@ -24,9 +22,7 @@ describe('ATL-0502 — Consulta de CNPJ (E2E)', () => {
         JSON.stringify({
           cnpj: dadosEmpresa.cnpj,
           razao_social: dadosEmpresa.razaoSocial,
-          porte: dadosEmpresa.porte,
           municipio: dadosEmpresa.municipio,
-          cnae_fiscal: Number(dadosEmpresa.cnaePrincipal),
         }),
         {
           status: 200,
@@ -80,7 +76,12 @@ describe('ATL-0502 — Consulta de CNPJ (E2E)', () => {
     });
 
     expect(response.statusCode).toBe(201);
-    expect(response.json()).toEqual(dadosEmpresa);
+    expect(response.json()).toEqual({
+      cnpj: dadosEmpresa.cnpj,
+      razaoSocial: dadosEmpresa.razaoSocial,
+      endereco: { municipio: dadosEmpresa.municipio },
+      consultadoEm: expect.any(String),
+    });
     expect(global.fetch).toHaveBeenCalledTimes(1);
   });
 

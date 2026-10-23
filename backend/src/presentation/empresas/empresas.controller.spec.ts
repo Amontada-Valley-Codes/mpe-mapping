@@ -8,9 +8,8 @@ describe('EmpresasController', () => {
     const dadosEmpresa = {
       cnpj: '12345678000195',
       razaoSocial: 'Empresa Teste LTDA',
-      porte: 'ME',
-      municipio: 'Fortaleza',
-      cnaePrincipal: '6201501',
+      endereco: { municipio: 'Fortaleza' },
+      consultadoEm: new Date('2026-01-01T12:00:00.000Z'),
     };
 
     const registerCompanyUseCase = {

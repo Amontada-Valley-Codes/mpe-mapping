@@ -8,13 +8,13 @@ describe('FakeOpenCnpjProvider', () => {
 
     const result = await provider.findByCnpj('11222333000181');
 
-    expect(result).toEqual({
-      cnpj: '11222333000181',
-      razaoSocial: expect.any(String),
-      porte: expect.any(String),
-      municipio: expect.any(String),
-      cnaePrincipal: expect.any(String),
-    });
+    expect(result).toEqual(
+      expect.objectContaining({
+        cnpj: '11222333000181',
+        razaoSocial: expect.any(String),
+        consultadoEm: expect.any(Date),
+      }),
+    );
   });
 
   it('deve rejeitar quando o CNPJ não for localizado', async () => {
