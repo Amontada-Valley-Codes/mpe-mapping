@@ -1,5 +1,5 @@
-from ingestion.tce import buscar_documentos_tce
-from ingestion.opencnpj import BASE_URL_OPENCNPJ, buscar_empresa_opencnpj, normalizar_cnpj
+from app.ingestion.tce import buscar_documentos_tce
+from app.ingestion.opencnpj import BASE_URL_OPENCNPJ, buscar_empresa_opencnpj, normalizar_cnpj
 from datetime import datetime
 from concurrent.futures import CancelledError, ThreadPoolExecutor, as_completed
 from threading import Event
