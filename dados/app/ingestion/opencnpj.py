@@ -1,5 +1,7 @@
 import re
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 
 import requests
 
@@ -14,11 +16,11 @@ def normalizar_cnpj(cnpj):
     return re.sub(r"[.\/\-\s]", "", str(cnpj))
 
 
-def buscar_empresa_opencnpj(cnpj, detalhar=False):
+def buscar_empresa_opencnpj(cnpj, detalhar=False, *, sessao=None):
     """Mantém dict/None por padrão; detalhar=True inclui status e erro.
 
     Faz até três tentativas para falhas temporárias. Uma falha cadastral
-    não deve excluir uma vencedora identificada nos itens do TCE.
+    não deve excluir os documentos financeiros do credor identificado no TCE.
     """
     cnpj = normalizar_cnpj(cnpj)
     resultado = {"cnpj": cnpj, "status": "cnpj_invalido", "dados": None, "erro": None}
@@ -26,25 +28,52 @@ def buscar_empresa_opencnpj(cnpj, detalhar=False):
         resultado["erro"] = "CNPJ deve conter 14 dígitos; documento original precisa de revisão."
         return resultado if detalhar else None
 
-    for tentativa in range(3):
+    if sessao is None:
+        with requests.Session() as cliente:
+            resultado = _consultar(cnpj, cliente)
+    else:
+        resultado = _consultar(cnpj, sessao)
+    return resultado if detalhar else resultado['dados']
+
+
+def _espera_retry_after(valor):
+    if not valor:
+        return 0
+    try:
+        return max(0, float(valor))
+    except ValueError:
         try:
-            resposta = requests.get(
+            data = parsedate_to_datetime(valor)
+            if data.tzinfo is None:
+                data = data.replace(tzinfo=timezone.utc)
+            return max(0, (data - datetime.now(timezone.utc)).total_seconds())
+        except (ValueError, TypeError, OverflowError):
+            return 0
+
+
+def _consultar(cnpj, sessao):
+    resultado = {'cnpj': cnpj, 'status': 'erro_consulta', 'dados': None, 'erro': None}
+    for tentativa in range(3):
+        espera = 2 ** tentativa
+        try:
+            with sessao.get(
                 f"{BASE_URL_OPENCNPJ}/{cnpj}", timeout=TIMEOUT,
                 headers={"Accept": "application/json", "User-Agent": "ingestao-mpe/1.0"},
-            )
-            if resposta.status_code == 404:
-                resultado.update(status="nao_encontrado", erro="CNPJ não encontrado no OpenCNPJ")
-                break
-            if resposta.status_code in (429, 500, 502, 503, 504) and tentativa < 2:
-                time.sleep(2 ** tentativa)
-                continue
-            resposta.raise_for_status()
-            dados = resposta.json()
-            if not isinstance(dados, dict) or normalizar_cnpj(dados.get("cnpj")) != cnpj:
-                resultado.update(status="resposta_invalida", erro="Resposta sem o CNPJ solicitado")
-                break
-            resultado.update(status="sucesso", dados=dados, erro=None)
-            break
+            ) as resposta:
+                if resposta.status_code == 404:
+                    resultado.update(status="nao_encontrado", erro="CNPJ não encontrado no OpenCNPJ")
+                    break
+                if resposta.status_code in (429, 500, 502, 503, 504):
+                    resultado.update(status="erro_consulta", erro=f'HTTP {resposta.status_code} no OpenCNPJ')
+                    espera = max(espera, _espera_retry_after(resposta.headers.get('Retry-After')))
+                else:
+                    resposta.raise_for_status()
+                    dados = resposta.json()
+                    if not isinstance(dados, dict) or normalizar_cnpj(dados.get("cnpj")) != cnpj:
+                        resultado.update(status="resposta_invalida", erro="Resposta sem o CNPJ solicitado")
+                        break
+                    resultado.update(status="sucesso", dados=dados, erro=None)
+                    break
         except requests.exceptions.Timeout as erro:
             resultado.update(status="timeout", erro=str(erro))
         except requests.exceptions.JSONDecodeError as erro:
@@ -56,6 +85,8 @@ def buscar_empresa_opencnpj(cnpj, detalhar=False):
             if getattr(erro, "response", None) is not None:
                 break
         if tentativa < 2:
-            time.sleep(2 ** tentativa)
+            print(f'OpenCNPJ: nova tentativa {tentativa + 2}/3 | CNPJ {cnpj} | '
+                  f'{resultado["erro"]} | espera {espera:.1f}s', flush=True)
+            time.sleep(espera)
 
-    return resultado if detalhar else resultado["dados"]
+    return resultado
