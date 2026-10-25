@@ -24,6 +24,18 @@ _url = _url.difference_update_query(["pgbouncer", "connection_limit", "pool_time
 # engine: é o que sabe "falar" com o Postgres
 engine = create_engine(_url)
 
+# Leitura (análise, gráficos, KPIs). DATABASE_URL_LEITURA é opcional: aponta para um
+# usuário só de leitura (ver database/sql/permissoes.sql). Sem ela, usa o mesmo engine.
+_url_leitura = os.getenv("DATABASE_URL_LEITURA")
+if _url_leitura:
+    engine_leitura = create_engine(
+        make_url(_url_leitura.strip().strip('"').strip("'")).difference_update_query(
+            ["pgbouncer", "connection_limit", "pool_timeout", "schema"]
+        )
+    )
+else:
+    engine_leitura = engine
+
 # Session: cada vez que formos gravar/ler algo no banco, abrimos uma sessão
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
@@ -39,7 +51,9 @@ def get_db():
         db.close()
 
 
-# cria todas as tabelas definidas nos models
+# Aplica as migrações pendentes (Alembic). Substitui o antigo create_all,
+# que não alterava tabelas que já existiam.
 def init_db():
-    import app.models.model  # importa os modelos para registrar no Base
-    Base.metadata.create_all(bind=engine)
+    from app.database.migrar import atualizar_banco
+
+    atualizar_banco()

@@ -3,10 +3,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.routes.apresentacao import dashboard_router
 from app.routes.ingestao_router import ingestao_router
-from app.database.db import Base, engine
-import app.models.model   # garante que sejam registrados no Base.metadata
 
-Base.metadata.create_all(bind=engine)
+# As tabelas são criadas e alteradas pelas migrações, não aqui:
+#   cd dados && .venv/bin/python -m app.database.migrar
 
 
 # Rodar (a partir de dados/): uvicorn app.main:app --reload --port 8000

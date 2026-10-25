@@ -61,9 +61,9 @@ for f in .env.backend .env.dados; do
   fi
 done
 
-echo "==> banco: índices de consulta (CREATE INDEX IF NOT EXISTS, pode rodar sempre)"
-(cd dados && DADOS_ENV_FILE="$DIR/.env.dados" .venv/bin/python -m app.database.indices) \
-  || echo "AVISO: não foi possível criar os índices agora; o deploy segue sem eles"
+echo "==> banco: migrações (Alembic; tabelas, colunas, índices e views)"
+# Sem as migrações a API sobe sem as tabelas novas, então aqui o deploy para se falhar.
+(cd dados && DADOS_ENV_FILE="$DIR/.env.dados" .venv/bin/python -m app.database.migrar upgrade head)
 
 echo "==> systemd: instalando as units"
 for s in frontend backend dados; do

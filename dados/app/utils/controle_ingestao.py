@@ -1,8 +1,8 @@
 from datetime import date, datetime, timezone
 
-from sqlalchemy import select
+from sqlalchemy import inspect, select
 
-from app.database.db import Base, SessionLocal, engine
+from app.database.db import SessionLocal, engine
 from app.models.model import ControleIngestao
 
 
@@ -10,7 +10,12 @@ STATUS_FINALIZADOS = {"concluido", "sem_dados"}
 
 
 def criar_tabela_controle() -> None:
-    Base.metadata.create_all(bind=engine, tables=[ControleIngestao.__table__])
+    """A tabela vem das migrações; aqui só se confere que elas já rodaram."""
+    if not inspect(engine).has_table(ControleIngestao.__tablename__):
+        raise RuntimeError(
+            "Tabela controle_ingestao não existe. Rode as migrações: "
+            "cd dados && .venv/bin/python -m app.database.migrar"
+        )
 
 
 def obter_status(municipio: str, ano: int, mes: int) -> str | None:
@@ -59,6 +64,10 @@ def iniciar_controle(
         registro.quantidade_empresas = 0
         registro.quantidade_itens = 0
         registro.quantidade_dotacoes = 0
+        registro.quantidade_empenhos = 0
+        registro.quantidade_pagamentos = 0
+        registro.quantidade_estornos = 0
+        registro.valor_pago_liquido = 0
         registro.tentativas = (registro.tentativas or 0) + 1
         registro.iniciado_em = agora
         registro.finalizado_em = None
