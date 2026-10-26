@@ -129,10 +129,17 @@ por_natureza = resumir_despesa(["categoria_despesa", "classificacao_mpe"], filtr
 
 Filtros: datas valem para a **data do pagamento** (fim inclusivo); listas vazias não filtram.
 
-## Permissões (opcional)
+## Onde fica o banco e permissões
 
-`sql/permissoes.sql` cria `mpe_pipeline` (escrita, migrações) e `mpe_leitura` (só
-leitura). Com `DATABASE_URL_LEITURA` definida, `consultas.py` usa o usuário de leitura.
+O banco do serviço de dados roda em Docker no servidor, com backup automático diário:
+ver `deploy/banco-dados/README.md`. Lá os usuários `mpe_pipeline` (escrita, migrações) e
+`mpe_leitura` (só leitura) já são criados na primeira subida.
+
+Em outro Postgres (ex.: Supabase), `sql/permissoes.sql` cria os mesmos dois usuários.
+Com `DATABASE_URL_LEITURA` definida, `consultas.py` usa o usuário de leitura.
+
+Para testar local com o mesmo banco do servidor: `bash deploy/banco-dados/banco.sh preparar`
+e `subir` (cria `banco-dados/` na raiz do repositório, ignorada pelo git).
 
 ## Testes
 

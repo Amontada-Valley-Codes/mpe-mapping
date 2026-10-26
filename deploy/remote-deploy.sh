@@ -45,7 +45,7 @@ if ! grep -q '^DATABASE_URL=.\+' .env.dados 2>/dev/null; then
   (umask 077; grep -E '^DATABASE_URL=' .env.backend > .env.dados || true)
   echo "AVISO: $DIR/.env.dados começou com a DATABASE_URL do BACKEND." >&2
   echo "       O serviço de dados usa outro banco: edite esse arquivo com a URL certa e rode" >&2
-  echo "       'sudo systemctl restart atlas-dados' (o deploy seguinte cria os índices nesse banco)." >&2
+  echo "       'sudo systemctl restart atlas-dados' (o deploy seguinte roda as migrações nesse banco)." >&2
 fi
 chmod 600 .env.backend .env.dados
 # As portas ficam fixas nas units (backend 3001, dados 8000, frontend 3000). Um PORT ou um
@@ -60,6 +60,15 @@ for f in .env.backend .env.dados; do
     exit 1
   fi
 done
+
+echo "==> banco do dados em Docker (só se já foi preparado com deploy/banco-dados/banco.sh preparar)"
+# Sem a pasta banco-dados/segredos o dados continua no banco de fora (Supabase) e nada muda aqui.
+# "up -d" é idempotente: só recria o container se o compose.yaml mudou.
+if [ -f banco-dados/segredos/admin_senha ]; then
+  bash deploy/banco-dados/banco.sh subir
+else
+  echo "não preparado; usando o DATABASE_URL de .env.dados como está"
+fi
 
 echo "==> banco: migrações (Alembic; tabelas, colunas, índices e views)"
 # Sem as migrações a API sobe sem as tabelas novas, então aqui o deploy para se falhar.

@@ -4,7 +4,8 @@
 # o backend tem o seu próprio .env.backend. A porta (8000) fica fixa no ExecStart.
 [Unit]
 Description=atlas - dados (FastAPI)
-After=network.target
+# docker.service: no boot, espera o Docker (banco em deploy/banco-dados). Sem Docker, é ignorado.
+After=network.target docker.service
 
 [Service]
 Type=simple
