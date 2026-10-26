@@ -34,8 +34,8 @@ bash deploy/banco-dados/banco.sh subir      # cria o banco mpe_dados e os usuár
 Em `$DEPLOY_PATH/.env.dados`, troque a URL do Supabase pelas do Docker (senhas em `banco-dados/segredos/`):
 
 ```
-DATABASE_URL=postgresql://mpe_pipeline:<pipeline_senha>@127.0.0.1:5432/mpe_dados
-DATABASE_URL_LEITURA=postgresql://mpe_leitura:<leitura_senha>@127.0.0.1:5432/mpe_dados
+DADOS_DATABASE_URL=postgresql://mpe_pipeline:<pipeline_senha>@127.0.0.1:5432/mpe_dados
+DADOS_DATABASE_URL_LEITURA=postgresql://mpe_leitura:<leitura_senha>@127.0.0.1:5432/mpe_dados
 ```
 
 Depois rode o deploy de novo (ou as migrações e `sudo systemctl restart atlas-dados`). As migrações
@@ -50,8 +50,8 @@ usando o banco que estiver no `.env.dados`.
 | Usuário | Para quê | Onde |
 |---|---|---|
 | `mpe_admin` | superusuário: administração e backup | só no `banco.sh` e no container de backup |
-| `mpe_pipeline` | dono do `mpe_dados`: ingestão, limpeza, migrações | `DATABASE_URL` |
-| `mpe_leitura` | só leitura (`read_only`, timeout de 60 s): análise, gráficos, KPIs | `DATABASE_URL_LEITURA` |
+| `mpe_pipeline` | dono do `mpe_dados`: ingestão, limpeza, migrações | `DADOS_DATABASE_URL` |
+| `mpe_leitura` | só leitura (`read_only`, timeout de 60 s): análise, gráficos, KPIs | `DADOS_DATABASE_URL_LEITURA` |
 
 Eles são criados por `initdb/01-usuarios.sh` **só na primeira subida** (volume vazio). Para trocar uma senha:
 `banco.sh psql`, `ALTER ROLE mpe_pipeline PASSWORD '...';`, atualize o arquivo em `segredos/` e o `.env.dados`.

@@ -77,9 +77,9 @@ CONF
 
 Pronto. Próximos passos:
   1) $0 subir
-  2) No .env.dados do serviço (no servidor: \$DEPLOY_PATH/.env.dados):
-       DATABASE_URL=postgresql://mpe_pipeline:\$(cat $SEGREDOS/pipeline_senha)@127.0.0.1:$(porta)/mpe_dados
-       DATABASE_URL_LEITURA=postgresql://mpe_leitura:\$(cat $SEGREDOS/leitura_senha)@127.0.0.1:$(porta)/mpe_dados
+  2) No .env do dados (local: dados/.env; no servidor: \$DEPLOY_PATH/.env.dados):
+       DADOS_DATABASE_URL=postgresql://mpe_pipeline:\$(cat $SEGREDOS/pipeline_senha)@127.0.0.1:$(porta)/mpe_dados
+       DADOS_DATABASE_URL_LEITURA=postgresql://mpe_leitura:\$(cat $SEGREDOS/leitura_senha)@127.0.0.1:$(porta)/mpe_dados
      (troque o \$(cat ...) pelo conteúdo do arquivo)
   3) Migrações: cd dados && DADOS_ENV_FILE=\$DEPLOY_PATH/.env.dados .venv/bin/python -m app.database.migrar
   4) Copie a pasta $ESTADO/backups para fora do servidor (ver README.md).

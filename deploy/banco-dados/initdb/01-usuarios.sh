@@ -4,8 +4,8 @@
 # para trocar uma senha, use "banco.sh psql" e ALTER ROLE.
 #
 #   mpe_admin    superusuário; só para administração e backup (nunca na aplicação)
-#   mpe_pipeline dono do banco: ingestão, limpeza e migrações (DATABASE_URL)
-#   mpe_leitura  só leitura: análise, gráficos e KPIs (DATABASE_URL_LEITURA)
+#   mpe_pipeline dono do banco: ingestão, limpeza e migrações (DADOS_DATABASE_URL)
+#   mpe_leitura  só leitura: análise, gráficos e KPIs (DADOS_DATABASE_URL_LEITURA)
 set -euo pipefail
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \

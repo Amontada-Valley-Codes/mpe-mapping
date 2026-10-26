@@ -10,9 +10,9 @@ import pytest
 
 URL_TESTE = os.getenv("TEST_DATABASE_URL")
 if URL_TESTE:
-    # db.py lê DATABASE_URL na importação: aponta para o banco de teste antes de tudo.
-    os.environ["DATABASE_URL"] = URL_TESTE
-    os.environ.pop("DATABASE_URL_LEITURA", None)
+    # db.py lê DADOS_DATABASE_URL na importação: aponta para o banco de teste antes de tudo.
+    os.environ["DADOS_DATABASE_URL"] = URL_TESTE
+    os.environ.pop("DADOS_DATABASE_URL_LEITURA", None)
     os.environ["DADOS_ENV_FILE"] = os.devnull
 
 

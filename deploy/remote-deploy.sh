@@ -39,10 +39,16 @@ ENV
   )
   echo "criado $DIR/.env.backend com segredos novos"
 fi
-if ! grep -q '^DATABASE_URL=.\+' .env.dados 2>/dev/null; then
+# O dados lê DADOS_DATABASE_URL(_LEITURA), não DATABASE_URL (que é do backend). Um .env.dados antigo
+# tem a chave sem prefixo: ela é renomeada aqui uma vez, sem mexer na URL.
+if [ -f .env.dados ] && grep -qE '^DATABASE_URL(_LEITURA)?[[:space:]]*=' .env.dados; then
+  sed -i -E 's/^(DATABASE_URL(_LEITURA)?)[[:space:]]*=[[:space:]]*/DADOS_\1=/' .env.dados
+  echo "renomeado DATABASE_URL -> DADOS_DATABASE_URL em .env.dados"
+fi
+if ! grep -q '^DADOS_DATABASE_URL=.\+' .env.dados 2>/dev/null; then
   # O dados tem banco PRÓPRIO, diferente do backend. Na migração do .env único antigo (em que os dois
   # usavam a mesma URL) o arquivo começa com a URL do backend só para não parar o serviço; troque pela certa.
-  (umask 077; grep -E '^DATABASE_URL=' .env.backend > .env.dados || true)
+  (umask 077; grep -E '^DATABASE_URL=' .env.backend | sed 's/^/DADOS_/' > .env.dados || true)
   echo "AVISO: $DIR/.env.dados começou com a DATABASE_URL do BACKEND." >&2
   echo "       O serviço de dados usa outro banco: edite esse arquivo com a URL certa e rode" >&2
   echo "       'sudo systemctl restart atlas-dados' (o deploy seguinte roda as migrações nesse banco)." >&2
@@ -54,9 +60,10 @@ if grep -qE '^(PORT|MPE_MAPPING_API_URL)=' .env.backend; then
   sed -i -E '/^(PORT|MPE_MAPPING_API_URL)=/d' .env.backend
   echo "removidos PORT/MPE_MAPPING_API_URL de .env.backend (definidos na unit do systemd)"
 fi
-for f in .env.backend .env.dados; do
-  if ! grep -q '^DATABASE_URL=.\+' "$f"; then
-    echo "ERRO: falta DATABASE_URL em $DIR/$f." >&2
+for par in .env.backend:DATABASE_URL .env.dados:DADOS_DATABASE_URL; do
+  f="${par%%:*}"; chave="${par#*:}"
+  if ! grep -q "^$chave=.\+" "$f"; then
+    echo "ERRO: falta $chave em $DIR/$f." >&2
     exit 1
   fi
 done
@@ -67,7 +74,7 @@ echo "==> banco do dados em Docker (só se já foi preparado com deploy/banco-da
 if [ -f banco-dados/segredos/admin_senha ]; then
   bash deploy/banco-dados/banco.sh subir
 else
-  echo "não preparado; usando o DATABASE_URL de .env.dados como está"
+  echo "não preparado; usando o DADOS_DATABASE_URL de .env.dados como está"
 fi
 
 echo "==> banco: migrações (Alembic; tabelas, colunas, índices e views)"

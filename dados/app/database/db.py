@@ -11,12 +11,18 @@ from sqlalchemy.orm import sessionmaker, declarative_base
 # com outros bancos e segredos. Variáveis já definidas no ambiente (systemd) têm prioridade.
 _DADOS_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(os.getenv("DADOS_ENV_FILE") or _DADOS_DIR / ".env")
-DATABASE_URL = os.getenv("DATABASE_URL")
+
+# A chave tem o prefixo DADOS_ de propósito: DATABASE_URL é do backend (Prisma) e às vezes fica
+# exportada no terminal; se o dados também a lesse, ela passaria por cima do .env sem aviso.
+DATABASE_URL = os.getenv("DADOS_DATABASE_URL")
 
 if not DATABASE_URL:
-    raise ValueError("DATABASE_URL não encontrada. Verifique se o arquivo .env existe e está preenchido.")
+    _antiga = " (achei DATABASE_URL, que é do backend: renomeie para DADOS_DATABASE_URL)" if os.getenv("DATABASE_URL") else ""
+    raise ValueError(
+        "DADOS_DATABASE_URL não encontrada. Verifique se o arquivo .env do dados existe e está preenchido" + _antiga + "."
+    )
 
-# O mesmo DATABASE_URL é usado pelo Prisma (backend), que aceita "?pgbouncer=true".
+# A URL pode vir copiada de uma do Prisma, que aceita "?pgbouncer=true".
 # O psycopg2 não conhece essa opção e recusa a conexão, então ela é removida aqui.
 _url = make_url(DATABASE_URL.strip().strip('"').strip("'"))
 _url = _url.difference_update_query(["pgbouncer", "connection_limit", "pool_timeout", "schema"])
@@ -24,9 +30,9 @@ _url = _url.difference_update_query(["pgbouncer", "connection_limit", "pool_time
 # engine: é o que sabe "falar" com o Postgres
 engine = create_engine(_url)
 
-# Leitura (análise, gráficos, KPIs). DATABASE_URL_LEITURA é opcional: aponta para um
+# Leitura (análise, gráficos, KPIs). DADOS_DATABASE_URL_LEITURA é opcional: aponta para um
 # usuário só de leitura (ver database/sql/permissoes.sql). Sem ela, usa o mesmo engine.
-_url_leitura = os.getenv("DATABASE_URL_LEITURA")
+_url_leitura = os.getenv("DADOS_DATABASE_URL_LEITURA")
 if _url_leitura:
     engine_leitura = create_engine(
         make_url(_url_leitura.strip().strip('"').strip("'")).difference_update_query(

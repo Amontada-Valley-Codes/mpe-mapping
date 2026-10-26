@@ -136,7 +136,7 @@ ver `deploy/banco-dados/README.md`. Lá os usuários `mpe_pipeline` (escrita, mi
 `mpe_leitura` (só leitura) já são criados na primeira subida.
 
 Em outro Postgres (ex.: Supabase), `sql/permissoes.sql` cria os mesmos dois usuários.
-Com `DATABASE_URL_LEITURA` definida, `consultas.py` usa o usuário de leitura.
+Com `DADOS_DATABASE_URL_LEITURA` definida, `consultas.py` usa o usuário de leitura.
 
 Para testar local com o mesmo banco do servidor: `bash deploy/banco-dados/banco.sh preparar`
 e `subir` (cria `banco-dados/` na raiz do repositório, ignorada pelo git).

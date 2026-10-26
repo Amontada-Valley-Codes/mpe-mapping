@@ -1,6 +1,6 @@
 # Serviço de sistema que roda o serviço de dados (FastAPI) como o usuário da squad.
 # __APP_DIR__ e __APP_USER__ são trocados pelo deploy/remote-deploy.sh.
-# .env.dados (só no servidor, fora do git) guarda o DATABASE_URL. É só do serviço de dados:
+# .env.dados (só no servidor, fora do git) guarda o DADOS_DATABASE_URL. É só do serviço de dados:
 # o backend tem o seu próprio .env.backend. A porta (8000) fica fixa no ExecStart.
 [Unit]
 Description=atlas - dados (FastAPI)

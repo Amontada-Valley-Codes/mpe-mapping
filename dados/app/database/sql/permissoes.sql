@@ -1,8 +1,8 @@
 -- Usuários do serviço de dados: escrita só para o pipeline, leitura para a API.
 -- Rode uma vez, como administrador do banco, trocando as senhas:
 --   psql "$DATABASE_URL_ADMIN" -f dados/app/database/sql/permissoes.sql
--- Depois: DATABASE_URL = mpe_pipeline (ingestão/limpeza/migrações) e
---         DATABASE_URL_LEITURA = mpe_leitura (análise, gráficos e KPIs).
+-- Depois: DADOS_DATABASE_URL = mpe_pipeline (ingestão/limpeza/migrações) e
+--         DADOS_DATABASE_URL_LEITURA = mpe_leitura (análise, gráficos e KPIs).
 
 DO $$
 BEGIN

@@ -27,8 +27,12 @@ O backend e o serviço de dados usam **bancos diferentes**. Não copie a URL de 
 
 - `backend`: Supabase. `DATABASE_URL` (pooler, 6543, `?pgbouncer=true`) e `DIRECT_URL` (5432, migrations).
 - `dados`: Postgres em Docker no próprio servidor (`deploy/banco-dados`, com backup automático diário)
-  ou, até ele ser preparado, o projeto Supabase do `dados`. `DATABASE_URL` (escrita) e `DATABASE_URL_LEITURA`
-  (só leitura, opcional). O `?pgbouncer=true` é ignorado pelo `db.py`. Ver `deploy/banco-dados/README.md`.
+  ou, até ele ser preparado, o projeto Supabase do `dados`. `DADOS_DATABASE_URL` (escrita) e
+  `DADOS_DATABASE_URL_LEITURA` (só leitura, opcional). O `?pgbouncer=true` é ignorado pelo `db.py`.
+  Ver `deploy/banco-dados/README.md`.
+- As chaves têm nomes diferentes de propósito: o `dados` **não** lê `DATABASE_URL`. Assim um `DATABASE_URL`
+  do backend, ou um exportado no terminal (`export DATABASE_URL=...`), nunca passa por cima do banco do `dados`.
+  O deploy renomeia uma vez o `DATABASE_URL` de um `.env.dados` antigo para `DADOS_DATABASE_URL`.
 - O `dados` só lê `dados/.env` (ou o arquivo de `DADOS_ENV_FILE`). Ele **não** procura `.env` em pastas acima.
 - As tabelas e views do `dados` vêm das migrações (`python -m app.database.migrar`), rodadas a cada deploy.
 
