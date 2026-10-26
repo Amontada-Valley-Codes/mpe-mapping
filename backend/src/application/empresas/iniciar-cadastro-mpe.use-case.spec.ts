@@ -1,11 +1,19 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { createHash } from 'node:crypto';
 
 import { AuditAction } from '../../domain/audit/audit-event';
 import type { DadosCnpj } from '../../domain/empresas/dados-cnpj';
-import { Perfil, StatusCadastro, StatusUsuario } from '../../domain/enums';
+import {
+  EscopoSessao,
+  Perfil,
+  StatusCadastro,
+  StatusUsuario,
+} from '../../domain/enums';
 import { RegistroDuplicadoError } from '../../domain/errors/persistence.errors';
 import { FakeUnitOfWork } from '../../testing/fakes/fake-unit-of-work';
+import type { AccessTokenService } from '../auth/ports/access-token-service';
 import type { PasswordHasher } from '../auth/ports/password-hasher';
+import { SESSAO_CADASTRO_EXPIRATION_MS } from '../auth/sessao-cadastro';
 import { CnpjAlreadyRegisteredError } from './errors/cnpj-already-registered.error';
 import { CnpjInvalidError } from './errors/cnpj-invalid.error';
 import { CnpjNotFoundError } from './errors/cnpj-not-found.error';
@@ -61,13 +69,32 @@ describe('IniciarCadastroMpeUseCase', () => {
       needsRehash: jest.fn(),
     } as unknown as jest.Mocked<PasswordHasher>;
 
+    const refreshTokenGenerator = {
+      gerar: jest.fn<() => string>().mockReturnValue('refresh-token-cadastro'),
+    };
+
+    const accessTokenService = {
+      gerar: jest
+        .fn<AccessTokenService['gerar']>()
+        .mockResolvedValue('access-token-cadastro'),
+    };
+
     const useCase = new IniciarCadastroMpeUseCase(
       unitOfWork,
       consultarCnpj as unknown as RegisterCompanyUseCase,
       passwordHasher,
+      refreshTokenGenerator,
+      accessTokenService,
     );
 
-    return { unitOfWork, consultarCnpj, passwordHasher, useCase };
+    return {
+      unitOfWork,
+      consultarCnpj,
+      passwordHasher,
+      refreshTokenGenerator,
+      accessTokenService,
+      useCase,
+    };
   }
 
   function nadaFoiGravado(unitOfWork: FakeUnitOfWork) {
@@ -113,7 +140,70 @@ describe('IniciarCadastroMpeUseCase', () => {
       empresaId: empresa.id,
       statusCadastro: StatusCadastro.RASCUNHO,
       proximaEtapa: 'CONFIRMAR_DADOS',
+      sessao: {
+        accessToken: 'access-token-cadastro',
+        refreshToken: 'refresh-token-cadastro',
+      },
     });
+  });
+
+  it('deve criar uma sessão limitada ao cadastro de 2 horas', async () => {
+    const { unitOfWork, accessTokenService, useCase } = criarCenario();
+
+    const antes = Date.now();
+    await useCase.execute(input);
+    const depois = Date.now();
+
+    const [usuario] = unitOfWork.usuarios.usuarios;
+    const [sessao] = unitOfWork.sessoes.sessoes;
+
+    expect(unitOfWork.sessoes.sessoes).toHaveLength(1);
+    expect(sessao.usuarioId).toBe(usuario.id);
+
+    // Só o hash do refresh token é guardado, nunca o token.
+    expect(sessao.refreshTokenHash).toBe(
+      createHash('sha256').update('refresh-token-cadastro').digest('hex'),
+    );
+
+    expect(sessao.expiraEm.getTime()).toBeGreaterThanOrEqual(
+      antes + SESSAO_CADASTRO_EXPIRATION_MS,
+    );
+    expect(sessao.expiraEm.getTime()).toBeLessThanOrEqual(
+      depois + SESSAO_CADASTRO_EXPIRATION_MS,
+    );
+
+    expect(accessTokenService.gerar).toHaveBeenCalledWith({
+      sub: usuario.id,
+      perfil: Perfil.MPE,
+      sid: sessao.id,
+      escopo: EscopoSessao.CADASTRO,
+    });
+  });
+
+  it('não deve deixar empresa nem auditoria quando a emissão do token falha', async () => {
+    const { unitOfWork, accessTokenService, useCase } = criarCenario();
+
+    const falha = new Error('Falha ao assinar o token');
+    accessTokenService.gerar.mockRejectedValue(falha);
+
+    await expect(useCase.execute(input)).rejects.toBe(falha);
+
+    expect(unitOfWork.empresas.empresas).toHaveLength(0);
+    expect(unitOfWork.auditorias.auditorias).toHaveLength(0);
+  });
+
+  it('não deve criar sessão quando a OpenCNPJ falha', async () => {
+    const { unitOfWork, consultarCnpj, refreshTokenGenerator, useCase } =
+      criarCenario();
+
+    consultarCnpj.execute.mockRejectedValue(new CnpjNotFoundError());
+
+    await expect(useCase.execute(input)).rejects.toBeInstanceOf(
+      CnpjNotFoundError,
+    );
+
+    expect(unitOfWork.sessoes.sessoes).toHaveLength(0);
+    expect(refreshTokenGenerator.gerar).not.toHaveBeenCalled();
   });
 
   it('deve consultar a OpenCNPJ com o CNPJ informado', async () => {

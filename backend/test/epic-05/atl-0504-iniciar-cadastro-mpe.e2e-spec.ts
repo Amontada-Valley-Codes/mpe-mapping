@@ -135,6 +135,9 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
       });
       const empresaIds = empresas.map((empresa) => empresa.id);
 
+      await prisma.sessao.deleteMany({
+        where: { usuarioId: { in: usuarioIds } },
+      });
       await prisma.consultaCnpj.deleteMany({
         where: { empresaId: { in: empresaIds } },
       });
@@ -207,6 +210,31 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
     });
 
     expect(auditorias).toHaveLength(1);
+
+    // Sessão limitada ao cadastro, entregue apenas por cookies HttpOnly.
+    const cookies = ([] as string[]).concat(
+      (response.headers['set-cookie'] as string[] | string | undefined) ?? [],
+    );
+    const cookieAcesso = cookies.find((c) => c.startsWith('access_token='));
+    const cookieRefresh = cookies.find((c) => c.startsWith('refresh_token='));
+
+    expect(cookieAcesso).toContain('HttpOnly');
+    expect(cookieRefresh).toContain('HttpOnly');
+
+    const sessoes = await prisma.sessao.findMany({
+      where: { usuarioId: usuario.id },
+    });
+
+    expect(sessoes).toHaveLength(1);
+
+    // A sessão limitada não acessa rotas fora do fluxo de cadastro.
+    const me = await app.inject({
+      method: 'GET',
+      url: '/api/v1/auth/me',
+      headers: { cookie: cookieAcesso!.split(';')[0] },
+    });
+
+    expect(me.statusCode).toBe(403);
   });
 
   it('deve rejeitar CNPJ duplicado sem criar novo usuário', async () => {

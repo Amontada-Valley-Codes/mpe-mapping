@@ -29,6 +29,7 @@ import { RefreshTokenService } from '../../application/auth/services/refresh-tok
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 
 import { LoginDto } from './dto/login.dto';
+import { gravarCookiesDeSessao } from './helpers/cookies-auth';
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -134,37 +135,7 @@ export class AuthController {
         senha: body.senha,
       });
 
-    const isProduction =
-      process.env.NODE_ENV === 'production';
-
-    const sameSite =
-      process.env.COOKIE_SAME_SITE === 'strict'
-        ? 'strict'
-        : process.env.COOKIE_SAME_SITE === 'none'
-          ? 'none'
-          : 'lax';
-
-    reply.setCookie(
-      'access_token',
-      resultado.accessToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
-
-    reply.setCookie(
-      'refresh_token',
-      resultado.refreshToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
+    gravarCookiesDeSessao(reply, resultado);
 
     return {
       data: {
@@ -216,37 +187,7 @@ export class AuthController {
         refreshToken,
       });
 
-    const isProduction =
-      process.env.NODE_ENV === 'production';
-
-    const sameSite =
-      process.env.COOKIE_SAME_SITE === 'strict'
-        ? 'strict'
-        : process.env.COOKIE_SAME_SITE === 'none'
-          ? 'none'
-          : 'lax';
-
-    reply.setCookie(
-      'access_token',
-      resultado.accessToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
-
-    reply.setCookie(
-      'refresh_token',
-      resultado.refreshToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
+    gravarCookiesDeSessao(reply, resultado);
 
     return {
       data: {
