@@ -50,7 +50,8 @@ export class FakeEmpresaRepository implements EmpresaRepository {
 
       cnaeSelecionado: null,
 
-      statusCadastro: StatusCadastro.DOCUMENTOS_PENDENTES,
+      statusCadastro:
+        input.statusCadastro ?? StatusCadastro.DOCUMENTOS_PENDENTES,
       estadoAcesso: EstadoAcesso.PENDENTE,
 
       limiteDiario: 0,

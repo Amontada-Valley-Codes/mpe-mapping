@@ -91,6 +91,11 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
 
           cnpj: input.cnpj,
 
+          // Quando não informado, vale o padrão definido no schema.
+          statusCadastro: input.statusCadastro as
+            | PrismaStatusCadastro
+            | undefined,
+
           razaoSocial: input.razaoSocial,
           nomeFantasia: input.nomeFantasia ?? null,
           situacaoCadastral:
