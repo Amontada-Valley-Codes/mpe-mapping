@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { ForbiddenException } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import type {
   IniciarCadastroMpeOutput,
   IniciarCadastroMpeUseCase,
 } from '../../application/empresas/iniciar-cadastro-mpe.use-case';
-import { StatusCadastro } from '../../domain/enums';
+import type { ConfirmarRascunhoMpeUseCase } from '../../application/empresas/confirmar-rascunho-mpe.use-case';
+import { Perfil, StatusCadastro } from '../../domain/enums';
 import { MpeCadastroController } from './mpe-cadastro.controller';
 
 describe('MpeCadastroController', () => {
@@ -52,10 +54,21 @@ describe('MpeCadastroController', () => {
       setCookie: jest.fn(),
     } as unknown as FastifyReply;
 
+    const confirmarUseCase = {
+      execute: jest
+        .fn<ConfirmarRascunhoMpeUseCase['execute']>()
+        .mockResolvedValue({
+          empresaId: 'empresa-1',
+          statusCadastro: StatusCadastro.DOCUMENTOS_PENDENTES,
+          proximaEtapa: 'ENVIAR_DOCUMENTOS',
+        }),
+    } as unknown as ConfirmarRascunhoMpeUseCase;
+
     return {
       useCase,
+      confirmarUseCase,
       reply,
-      controller: new MpeCadastroController(useCase),
+      controller: new MpeCadastroController(useCase, confirmarUseCase),
     };
   }
 
@@ -128,6 +141,46 @@ describe('MpeCadastroController', () => {
       'access_token',
       'access-token-cadastro',
       expect.objectContaining({ secure: true, sameSite: 'none' }),
+    );
+  });
+
+  describe('confirmarRascunho', () => {
+    const requisicao = (perfil: string) =>
+      ({
+        id: 'request-2',
+        user: { id: 'usuario-1', perfil },
+      }) as unknown as FastifyRequest;
+
+    it('deve confirmar o rascunho do usuário da sessão', async () => {
+      const { controller, confirmarUseCase } = criarCenario();
+
+      await expect(
+        controller.confirmarRascunho(requisicao(Perfil.MPE)),
+      ).resolves.toEqual({
+        data: {
+          empresaId: 'empresa-1',
+          statusCadastro: StatusCadastro.DOCUMENTOS_PENDENTES,
+          proximaEtapa: 'ENVIAR_DOCUMENTOS',
+        },
+      });
+
+      expect(confirmarUseCase.execute).toHaveBeenCalledWith({
+        usuarioId: 'usuario-1',
+        requestId: 'request-2',
+      });
+    });
+
+    it.each([Perfil.ADMIN, Perfil.GESTOR])(
+      'deve recusar o perfil %s',
+      async (perfil) => {
+        const { controller, confirmarUseCase } = criarCenario();
+
+        await expect(
+          controller.confirmarRascunho(requisicao(perfil)),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+
+        expect(confirmarUseCase.execute).not.toHaveBeenCalled();
+      },
     );
   });
 });

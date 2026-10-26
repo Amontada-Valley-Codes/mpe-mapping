@@ -14,6 +14,7 @@ import { JwtAccessTokenService } from '../../src/infrastructure/auth/jwt-access-
 import { JwtAccessTokenVerifier } from '../../src/infrastructure/auth/jwt-access-token-verifier';
 import { PermitirSessaoCadastro } from '../../src/infrastructure/auth/decorators/permitir-sessao-cadastro.decorator';
 import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
+import { MpeCadastroController } from '../../src/presentation/mpe/mpe-cadastro.controller';
 import { FakeUnitOfWork } from '../../src/testing/fakes/fake-unit-of-work';
 
 async function criarUsuario(
@@ -121,7 +122,7 @@ describe('AuthGuard com sessão limitada - ATL-0505', () => {
   let guard: AuthGuard;
   let request: FastifyRequest;
 
-  function contexto(handler: () => void): ExecutionContext {
+  function contexto(handler: (...args: never[]) => unknown): ExecutionContext {
     return {
       switchToHttp: () => ({ getRequest: () => request }),
       getHandler: () => handler,
@@ -176,6 +177,32 @@ describe('AuthGuard com sessão limitada - ATL-0505', () => {
       perfil: Perfil.MPE,
       escopo: EscopoSessao.CADASTRO,
     });
+  });
+
+  it('deve liberar a sessão de cadastro na rota real de confirmação', async () => {
+    await prepararSessao(
+      Perfil.MPE,
+      StatusUsuario.PENDENTE,
+      EscopoSessao.CADASTRO,
+    );
+
+    const handler = MpeCadastroController.prototype.confirmarRascunho;
+
+    await expect(guard.canActivate(contexto(handler))).resolves.toBe(true);
+  });
+
+  it('não deve liberar a sessão de cadastro na rota que inicia o cadastro', async () => {
+    await prepararSessao(
+      Perfil.MPE,
+      StatusUsuario.PENDENTE,
+      EscopoSessao.CADASTRO,
+    );
+
+    const handler = MpeCadastroController.prototype.iniciarCadastro;
+
+    await expect(guard.canActivate(contexto(handler))).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 
   it('deve bloquear a sessão de cadastro fora do fluxo de cadastro', async () => {

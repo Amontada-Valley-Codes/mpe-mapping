@@ -162,6 +162,7 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
 
   const cnpj = gerarCnpjValido();
   const email = novoEmail();
+  let cookieSessaoCadastro = '';
 
   it('deve criar usuário PENDENTE, empresa em RASCUNHO, consulta e auditoria', async () => {
     cnpjsCriados.push(cnpj);
@@ -235,6 +236,50 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
     });
 
     expect(me.statusCode).toBe(403);
+
+    cookieSessaoCadastro = cookieAcesso!.split(';')[0];
+  });
+
+  it('deve confirmar o rascunho com a sessão limitada e rejeitar uma segunda confirmação', async () => {
+    const confirmar = async () => {
+      const csrf = await gerarCsrf();
+
+      return app.inject({
+        method: 'POST',
+        url: '/api/v1/mpe/cadastro/confirmar',
+        headers: {
+          origin: 'http://localhost:3000',
+          cookie: `${csrf.cookie}; ${cookieSessaoCadastro}`,
+          'x-csrf-token': csrf.token,
+        },
+      });
+    };
+
+    const primeira = await confirmar();
+
+    expect(primeira.statusCode).toBe(201);
+    expect(primeira.json().data).toEqual({
+      empresaId: expect.any(String),
+      statusCadastro: 'DOCUMENTOS_PENDENTES',
+      proximaEtapa: 'ENVIAR_DOCUMENTOS',
+    });
+
+    const empresa = await prisma.empresa.findUniqueOrThrow({
+      where: { cnpj },
+    });
+
+    expect(empresa.statusCadastro).toBe('DOCUMENTOS_PENDENTES');
+
+    const auditorias = await prisma.auditoria.findMany({
+      where: { entidadeId: empresa.id, acao: 'CADASTRO_MPE_CONFIRMADO' },
+    });
+
+    expect(auditorias).toHaveLength(1);
+
+    const segunda = await confirmar();
+
+    expect(segunda.statusCode).toBe(409);
+    expect(segunda.json().error.code).toBe('CADASTRO_FORA_DO_RASCUNHO');
   });
 
   it('deve rejeitar CNPJ duplicado sem criar novo usuário', async () => {
