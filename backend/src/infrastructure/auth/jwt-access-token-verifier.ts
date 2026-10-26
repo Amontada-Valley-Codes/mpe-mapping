@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { jwtVerify } from 'jose';
 import type { AccessTokenVerifier, VerifiedAccessTokenPayload,} from '../../application/auth/ports/access-token-verifier';
-import { Perfil } from '../../domain/enums';
+import { EscopoSessao, Perfil } from '../../domain/enums';
 
 @Injectable()
 export class JwtAccessTokenVerifier implements AccessTokenVerifier {
@@ -48,10 +48,19 @@ export class JwtAccessTokenVerifier implements AccessTokenVerifier {
       throw new Error('Token sem sessão válida.');
     }
 
+    if (
+      payload.escopo !== undefined &&
+      payload.escopo !== EscopoSessao.COMPLETO &&
+      payload.escopo !== EscopoSessao.CADASTRO
+    ) {
+      throw new Error('Token com escopo inválido.');
+    }
+
     return {
       sub: payload.sub,
       perfil: payload.perfil,
       sid: payload.sid,
+      ...(payload.escopo ? { escopo: payload.escopo } : {}),
     };
   }
 }

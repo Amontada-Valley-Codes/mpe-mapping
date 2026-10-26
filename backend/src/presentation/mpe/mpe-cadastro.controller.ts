@@ -1,9 +1,17 @@
-import { Body, Controller, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import type { FastifyRequest } from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { IniciarCadastroMpeUseCase } from '../../application/empresas/iniciar-cadastro-mpe.use-case';
+import { gravarCookiesDeSessao } from '../auth/helpers/cookies-auth';
 import { IniciarCadastroMpeDto } from './dtos/iniciar-cadastro-mpe.dto';
 
 @ApiTags('MPE')
@@ -22,7 +30,7 @@ export class MpeCadastroController {
   @ApiOperation({
     summary: 'Iniciar o cadastro de uma MPE',
     description:
-      'Valida o CNPJ, consulta a OpenCNPJ e cria o responsável (PENDENTE) e a empresa em RASCUNHO.',
+      'Valida o CNPJ, consulta a OpenCNPJ e cria o responsável (PENDENTE) e a empresa em RASCUNHO. Inicia uma sessão limitada ao cadastro por cookies HttpOnly.',
   })
   @ApiResponse({
     status: 201,
@@ -50,14 +58,19 @@ export class MpeCadastroController {
   async iniciarCadastro(
     @Body() dto: IniciarCadastroMpeDto,
     @Req() request: FastifyRequest,
+    @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const resultado = await this.iniciarCadastroMpeUseCase.execute({
-      responsavelNome: dto.responsavelNome,
-      email: dto.email,
-      senha: dto.senha,
-      cnpj: dto.cnpj,
-      requestId: String(request.id),
-    });
+    const { sessao, ...resultado } =
+      await this.iniciarCadastroMpeUseCase.execute({
+        responsavelNome: dto.responsavelNome,
+        email: dto.email,
+        senha: dto.senha,
+        cnpj: dto.cnpj,
+        requestId: String(request.id),
+      });
+
+    // Os tokens da sessão limitada vão apenas nos cookies HttpOnly.
+    gravarCookiesDeSessao(reply, sessao);
 
     return { data: resultado };
   }

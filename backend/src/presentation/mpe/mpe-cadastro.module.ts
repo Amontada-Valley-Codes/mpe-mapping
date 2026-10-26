@@ -2,11 +2,15 @@ import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
 
 import { UNIT_OF_WORK } from '../../application/auth/auth.tokens';
+import type { AccessTokenService } from '../../application/auth/ports/access-token-service';
 import type { PasswordHasher } from '../../application/auth/ports/password-hasher';
+import type { RefreshTokenGenerator } from '../../application/auth/ports/refresh-token-generator';
 import { IniciarCadastroMpeUseCase } from '../../application/empresas/iniciar-cadastro-mpe.use-case';
 import { RegisterCompanyUseCase } from '../../application/empresas/register-empresa.use-case';
 import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
 import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
+import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
+import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
 import { AuthModule } from '../auth/auth.module';
 import { EmpresasModule } from '../empresas/empresas.module';
 import { MpeCadastroController } from './mpe-cadastro.controller';
@@ -20,15 +24,31 @@ import { MpeCadastroController } from './mpe-cadastro.controller';
   controllers: [MpeCadastroController],
   providers: [
     Argon2PasswordHasher,
+    CryptoRefreshTokenGenerator,
+    JwtAccessTokenService,
     {
       provide: IniciarCadastroMpeUseCase,
       useFactory: (
         unitOfWork: UnitOfWork,
         consultarCnpj: RegisterCompanyUseCase,
         passwordHasher: PasswordHasher,
+        refreshTokenGenerator: RefreshTokenGenerator,
+        accessTokenService: AccessTokenService,
       ) =>
-        new IniciarCadastroMpeUseCase(unitOfWork, consultarCnpj, passwordHasher),
-      inject: [UNIT_OF_WORK, RegisterCompanyUseCase, Argon2PasswordHasher],
+        new IniciarCadastroMpeUseCase(
+          unitOfWork,
+          consultarCnpj,
+          passwordHasher,
+          refreshTokenGenerator,
+          accessTokenService,
+        ),
+      inject: [
+        UNIT_OF_WORK,
+        RegisterCompanyUseCase,
+        Argon2PasswordHasher,
+        CryptoRefreshTokenGenerator,
+        JwtAccessTokenService,
+      ],
     },
   ],
 })

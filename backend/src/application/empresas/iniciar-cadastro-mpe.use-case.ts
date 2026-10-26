@@ -2,10 +2,18 @@ import { createHash } from 'node:crypto';
 
 import { AuditAction, AuditResource } from '../../domain/audit/audit-event';
 import type { DadosCnpj } from '../../domain/empresas/dados-cnpj';
-import { Perfil, StatusCadastro, StatusUsuario } from '../../domain/enums';
+import {
+  EscopoSessao,
+  Perfil,
+  StatusCadastro,
+  StatusUsuario,
+} from '../../domain/enums';
 import { RegistroDuplicadoError } from '../../domain/errors/persistence.errors';
 import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
+import type { AccessTokenService } from '../auth/ports/access-token-service';
 import type { PasswordHasher } from '../auth/ports/password-hasher';
+import type { RefreshTokenGenerator } from '../auth/ports/refresh-token-generator';
+import { SESSAO_CADASTRO_EXPIRATION_MS } from '../auth/sessao-cadastro';
 import { AuditService } from '../auth/services/audit.service';
 import { CnpjAlreadyRegisteredError } from './errors/cnpj-already-registered.error';
 import { EmailAlreadyRegisteredError } from './errors/email-already-registered.error';
@@ -27,6 +35,11 @@ export type IniciarCadastroMpeOutput = {
   empresaId: string;
   statusCadastro: StatusCadastro;
   proximaEtapa: typeof PROXIMA_ETAPA_CONFIRMAR_DADOS;
+  /** Tokens da sessão limitada ao cadastro. Vão para cookies, nunca para o corpo. */
+  sessao: {
+    accessToken: string;
+    refreshToken: string;
+  };
 };
 
 export class IniciarCadastroMpeUseCase {
@@ -34,6 +47,8 @@ export class IniciarCadastroMpeUseCase {
     private readonly unitOfWork: UnitOfWork,
     private readonly consultarCnpj: RegisterCompanyUseCase,
     private readonly passwordHasher: PasswordHasher,
+    private readonly refreshTokenGenerator: RefreshTokenGenerator,
+    private readonly accessTokenService: AccessTokenService,
   ) {}
 
   async execute(
@@ -107,10 +122,30 @@ export class IniciarCadastroMpeUseCase {
           },
         });
 
+        // Sessão limitada ao cadastro, criada na mesma transação: se algo
+        // falhar (inclusive a assinatura do token), nada é gravado.
+        const refreshToken = this.refreshTokenGenerator.gerar();
+
+        const sessao = await repositorios.sessoes.criar({
+          usuarioId: usuario.id,
+          refreshTokenHash: createHash('sha256')
+            .update(refreshToken, 'utf8')
+            .digest('hex'),
+          expiraEm: new Date(Date.now() + SESSAO_CADASTRO_EXPIRATION_MS),
+        });
+
+        const accessToken = await this.accessTokenService.gerar({
+          sub: usuario.id,
+          perfil: Perfil.MPE,
+          sid: sessao.id,
+          escopo: EscopoSessao.CADASTRO,
+        });
+
         return {
           empresaId: empresa.id,
           statusCadastro: StatusCadastro.RASCUNHO,
           proximaEtapa: PROXIMA_ETAPA_CONFIRMAR_DADOS,
+          sessao: { accessToken, refreshToken },
         };
       });
     } catch (error: unknown) {
