@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Post,
   Req,
   Res,
@@ -10,7 +11,11 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+import { ConfirmarRascunhoMpeUseCase } from '../../application/empresas/confirmar-rascunho-mpe.use-case';
 import { IniciarCadastroMpeUseCase } from '../../application/empresas/iniciar-cadastro-mpe.use-case';
+import { Perfil } from '../../domain/enums';
+import { PermitirSessaoCadastro } from '../../infrastructure/auth/decorators/permitir-sessao-cadastro.decorator';
+import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { gravarCookiesDeSessao } from '../auth/helpers/cookies-auth';
 import { IniciarCadastroMpeDto } from './dtos/iniciar-cadastro-mpe.dto';
 
@@ -22,6 +27,7 @@ import { IniciarCadastroMpeDto } from './dtos/iniciar-cadastro-mpe.dto';
 export class MpeCadastroController {
   constructor(
     private readonly iniciarCadastroMpeUseCase: IniciarCadastroMpeUseCase,
+    private readonly confirmarRascunhoMpeUseCase: ConfirmarRascunhoMpeUseCase,
   ) {}
 
   @Post('cadastro')
@@ -71,6 +77,49 @@ export class MpeCadastroController {
 
     // Os tokens da sessão limitada vão apenas nos cookies HttpOnly.
     gravarCookiesDeSessao(reply, sessao);
+
+    return { data: resultado };
+  }
+
+  @Post('cadastro/confirmar')
+  @UseGuards(AuthGuard)
+  @PermitirSessaoCadastro()
+  @ApiOperation({
+    summary: 'Confirmar os dados do cadastro (rascunho)',
+    description:
+      'Confirma os dados preenchidos a partir da consulta do CNPJ e avança o cadastro de RASCUNHO para DOCUMENTOS_PENDENTES. Não aceita edição de dados. Aceita a sessão limitada ao cadastro.',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Cadastro confirmado.',
+    schema: {
+      example: {
+        data: {
+          empresaId: 'cm123456789',
+          statusCadastro: 'DOCUMENTOS_PENDENTES',
+          proximaEtapa: 'ENVIAR_DOCUMENTOS',
+        },
+      },
+    },
+  })
+  @ApiResponse({ status: 401, description: 'Usuário não autenticado.' })
+  @ApiResponse({ status: 403, description: 'Perfil sem permissão.' })
+  @ApiResponse({ status: 404, description: 'Cadastro não encontrado.' })
+  @ApiResponse({
+    status: 409,
+    description: 'O cadastro não está mais em rascunho.',
+  })
+  async confirmarRascunho(@Req() request: FastifyRequest) {
+    if (request.user.perfil !== Perfil.MPE) {
+      throw new ForbiddenException(
+        'Somente usuários MPE podem confirmar o cadastro.',
+      );
+    }
+
+    const resultado = await this.confirmarRascunhoMpeUseCase.execute({
+      usuarioId: request.user.id,
+      requestId: String(request.id),
+    });
 
     return { data: resultado };
   }

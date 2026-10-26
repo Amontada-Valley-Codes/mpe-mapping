@@ -5,9 +5,11 @@ import { UNIT_OF_WORK } from '../../application/auth/auth.tokens';
 import type { AccessTokenService } from '../../application/auth/ports/access-token-service';
 import type { PasswordHasher } from '../../application/auth/ports/password-hasher';
 import type { RefreshTokenGenerator } from '../../application/auth/ports/refresh-token-generator';
+import { ConfirmarRascunhoMpeUseCase } from '../../application/empresas/confirmar-rascunho-mpe.use-case';
 import { IniciarCadastroMpeUseCase } from '../../application/empresas/iniciar-cadastro-mpe.use-case';
 import { RegisterCompanyUseCase } from '../../application/empresas/register-empresa.use-case';
 import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
+import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { Argon2PasswordHasher } from '../../infrastructure/auth/argon2-password-hasher';
 import { JwtAccessTokenService } from '../../infrastructure/auth/jwt-access-token.service';
 import { CryptoRefreshTokenGenerator } from '../../infrastructure/auth/refresh-token-generator';
@@ -23,9 +25,16 @@ import { MpeCadastroController } from './mpe-cadastro.controller';
   ],
   controllers: [MpeCadastroController],
   providers: [
+    AuthGuard,
     Argon2PasswordHasher,
     CryptoRefreshTokenGenerator,
     JwtAccessTokenService,
+    {
+      provide: ConfirmarRascunhoMpeUseCase,
+      useFactory: (unitOfWork: UnitOfWork) =>
+        new ConfirmarRascunhoMpeUseCase(unitOfWork),
+      inject: [UNIT_OF_WORK],
+    },
     {
       provide: IniciarCadastroMpeUseCase,
       useFactory: (
