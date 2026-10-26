@@ -1,5 +1,6 @@
 import { jest } from '@jest/globals';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
 import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
 import type { AccessTokenVerifier } from '../../src/application/auth/ports/access-token-verifier';
@@ -124,7 +125,7 @@ describe('AuthGuard - ATL-0307', () => {
 
     buscarUsuarioPorId.mockResolvedValue(usuario);
 
-    guard = new AuthGuard({ verificar }, unitOfWork);
+    guard = new AuthGuard({ verificar }, unitOfWork, new Reflector());
 
     request = {
       cookies: {

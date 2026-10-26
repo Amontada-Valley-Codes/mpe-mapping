@@ -1,18 +1,21 @@
 import {
   CanActivate,
   ExecutionContext,
+  ForbiddenException,
   Inject,
   Injectable,
   UnauthorizedException,
 } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
+import { PERMITIR_SESSAO_CADASTRO_KEY } from '../decorators/permitir-sessao-cadastro.decorator';
 import {
   ACCESS_TOKEN_VERIFIER,
   UNIT_OF_WORK,
 } from '../../../application/auth/auth.tokens';
 import type { AccessTokenVerifier } from '../../../application/auth/ports/access-token-verifier';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
-import { StatusUsuario, Perfil } from '../../../domain/enums';
+import { EscopoSessao, StatusUsuario, Perfil } from '../../../domain/enums';
 
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -22,6 +25,8 @@ export class AuthGuard implements CanActivate {
 
     @Inject(UNIT_OF_WORK)
     private readonly unitOfWork: UnitOfWork,
+
+    private readonly reflector: Reflector,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -76,18 +81,39 @@ export class AuthGuard implements CanActivate {
         throw new UnauthorizedException('Usuário inativo.');
       }
 
-      if (usuario.status === StatusUsuario.PENDENTE) {
+      const sessaoLimitada = payload.escopo === EscopoSessao.CADASTRO;
+
+      // Usuário pendente só entra com sessão limitada ao cadastro.
+      if (usuario.status === StatusUsuario.PENDENTE && !sessaoLimitada) {
         throw new UnauthorizedException('Cadastro pendente.');
+      }
+
+      // Sessão limitada: negada por padrão, liberada só nas rotas do cadastro.
+      if (sessaoLimitada) {
+        const rotaDoCadastro = this.reflector.getAllAndOverride<boolean>(
+          PERMITIR_SESSAO_CADASTRO_KEY,
+          [context.getHandler(), context.getClass()],
+        );
+
+        if (rotaDoCadastro !== true) {
+          throw new ForbiddenException(
+            'Sessão limitada ao fluxo de cadastro.',
+          );
+        }
       }
 
       request.user = {
         id: payload.sub,
         perfil: payload.perfil,
+        ...(sessaoLimitada ? { escopo: EscopoSessao.CADASTRO } : {}),
       };
 
       return true;
     } catch (error) {
-      if (error instanceof UnauthorizedException) {
+      if (
+        error instanceof UnauthorizedException ||
+        error instanceof ForbiddenException
+      ) {
         throw error;
       }
 
