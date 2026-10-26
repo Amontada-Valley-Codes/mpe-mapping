@@ -47,6 +47,18 @@ describe('validarAuditEvent', () => {
     ).not.toThrow();
   });
 
+  it('deve aceitar a confirmação de cadastro sem motivo', () => {
+    expect(() =>
+      validarAuditEvent(
+        criarEvento({
+          autorId: 'usuario-1',
+          acao: AuditAction.CADASTRO_MPE_CONFIRMADO,
+          recurso: AuditResource.EMPRESA,
+        }),
+      ),
+    ).not.toThrow();
+  });
+
   it('deve manter o valor textual CADASTRO_MPE_INICIADO', () => {
     expect(AuditAction.CADASTRO_MPE_INICIADO).toBe('CADASTRO_MPE_INICIADO');
   });
