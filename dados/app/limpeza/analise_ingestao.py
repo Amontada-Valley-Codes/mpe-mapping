@@ -1,60 +1,92 @@
-"""
-Análise dos dados recebidos da ingestão (itens, dotações, empresas).
+"""Mapeamento e conferência dos campos da nova ingestão.
 
-Objetivo:
-    1. Identificar campos úteis e campos descartáveis
-    2. Definir a estrutura final dos dados
-
-Este módulo documenta em código a decisão tomada sobre cada campo.
-As funções de limpeza (limpar_itens.py, limpar_dotacoes.py, limpar_empresas.py)
-seguem exatamente essa decisão.
+Este é o mapa de trabalho da limpeza.
+As colunas definitivas do banco dependem do contrato BD-01.
 """
 
+from .chaves import CAMPOS_EMPENHO
 
-# Campos que serão mantidos na estrutura final, por dataset.
-# Motivo de cada descarte está comentado ao lado.
-CAMPOS_ITENS = {
-    "uteis": [
-        "codigo_municipio",
-        "data_realizacao_licitacao",
-        "numero_licitacao",
-        "numero_sequencial_item_licitacao",
-        "numero_documento_negociante",
-        "descricao_item_licitacao",
-        "valor_vencedor_item_licitacao",
-        "codigo_tipo_negociante",
-        "descricao_unidade_item_licitacao",
-        "numero_quantidade_item_licitacao",
-        "valor_unitario_item_licitacao",
-    ],
-    "descartaveis": [
-        "data_referencia_doc",  # redundante com data_realizacao_licitacao
-    ],
-}
 
-CAMPOS_DOTACOES = {
-    "uteis": [
-        "codigo_municipio",
-        "numero_licitacao",
-        "exercicio_orcamento",
+CAMPOS_EMPENHOS = {
+    "uteis": list(CAMPOS_EMPENHO) + [
         "codigo_elemento_despesa",
-        "valor_dotacao_doc",
-    ],
-    "descartaveis": [
-        "data_realizacao_licitacao",  # já vem do item
-        "data_referencia_doc",  # redundante
-        "codigo_orgao",  # detalhamento orçamentário fora do escopo dos indicadores
+        "numero_documento_negociante",
+        "codigo_tipo_negociante",
+        "nome_negociante",
+        "valor_empenhado",
         "codigo_funcao",
         "codigo_subfuncao",
-        "codigo_programa",
-        "codigo_projeto_atividade",
-        "numero_projeto_atividade",
-        "numero_subprojeto_atividade",
-        "tipo_fonte",
         "codigo_fonte",
-        "codigo_unidade_orcamentaria",
+        "tipo_fonte",
     ],
+    "descartaveis": {
+        "data_referencia_doc": (
+            "Referência documental monitorada na entrada; "
+            "não integra a identidade do empenho."
+        ),
+    },
 }
+
+
+CAMPOS_PAGAMENTOS = {
+    "uteis": list(CAMPOS_EMPENHO) + [
+        "numero_sub_empenho",
+        "numero_nota_pagamento",
+        "data_nota_pagamento",
+        "valor_nota_pagamento",
+        "estado_de_estornado",
+    ],
+    "descartaveis": {
+        "data_referencia_doc": (
+            "Referência documental não integra a chave."
+        ),
+        "valor_empenhado_a_pagar": (
+            "Não representa o valor pago da nota."
+        ),
+    },
+}
+
+
+CAMPOS_ESTORNOS = {
+    "uteis": list(CAMPOS_EMPENHO[:-1]) + [
+        "numero_nota_empenho",
+        "numero_sub_empenho_nota_pagamento",
+        "numero_nota_pagamento",
+        "data_estorno_pagamento",
+        "justificativa",
+    ],
+    "descartaveis": {
+        "data_referencia_doc": (
+            "Referência documental não integra "
+            "a identidade do estorno."
+        ),
+    },
+}
+
+
+CAMPOS_ORGAOS = {
+    "uteis": [
+        "codigo_municipio",
+        "exercicio_orcamento",
+        "codigo_orgao",
+        "nome_orgao",
+        "codigo_tipo_unidade",
+    ],
+    "descartaveis": {},
+}
+
+
+CAMPOS_UNIDADES = {
+    "uteis": [
+        "codigo_municipio",
+        "exercicio_orcamento",
+        "codigo_orgao",
+        "codigo_unidade_orcamentaria",
+        "nome_unidade",
+    ],
+    "descartaveis": {},
+}
+
 
 CAMPOS_EMPRESAS = {
     "uteis": [
@@ -64,93 +96,105 @@ CAMPOS_EMPRESAS = {
         "situacao_cadastral",
         "porte_empresa",
         "opcao_mei",
+        "opcao_simples",
         "municipio",
         "uf",
-        "natureza_juridica",
         "cnae_principal",
-    ],
-    "descartaveis": [
-        "data_situacao_cadastral",
-        "matriz_filial",
+        "natureza_juridica",
         "data_inicio_atividade",
-        "cnaes_secundarios",
-        "cnaes",
-        #################### provavelmente vou precisar!
-        "tipo_logradouro",
-        "logradouro",
-        "numero",
-        "complemento",
-        "bairro",
-        "cep",
-        "codigo_municipio",
-        "email",
-        "telefones",
-        #####################################################
-        "capital_social",
-        "qualificacao_responsavel",
-        "ente_federativo",
-        "opcao_simples",
-        "data_opcao_simples",
-        "data_exclusao_simples",
-        "data_opcao_mei",
-        "data_exclusao_mei",
-        "motivo_situacao_cadastral",
-        "QSA",
+        "status_consulta",
+        "erro_consulta",
+        "consultado_em",
+        "referencia_base_cadastral",
+        "fonte_cadastral",
     ],
+    "descartaveis": {
+        "indices_empenhos": (
+            "Posição não é chave; o vínculo usa CNPJ."
+        ),
+    },
 }
 
 
-def analisar_campos(registro, campos_uteis):
-    """
-    Compara os campos de um registro real (dict) com a lista de campos
-    definidos como úteis. Ajuda a detectar se a API mudou algum nome de campo.
+CAMPOS_PENDENCIAS = {
+    "uteis": [
+        "cnpj",
+        "motivo",
+        "status_consulta",
+        "erro_consulta",
+    ],
+    "descartaveis": {
+        "indices_empenhos": (
+            "Posição não é chave persistente."
+        ),
+    },
+}
 
-    Retorna um dict com:
-        - campos_faltando: campos úteis que deveriam existir mas não vieram
-        - campos_novos: campos que vieram e não estão mapeados (nem em úteis, nem em descartáveis)
-    """
-    campos_recebidos = set(registro.keys())
-    campos_esperados = set(campos_uteis)
+
+MAPAS = {
+    "empenhos": CAMPOS_EMPENHOS,
+    "pagamentos": CAMPOS_PAGAMENTOS,
+    "estornos": CAMPOS_ESTORNOS,
+    "orgaos": CAMPOS_ORGAOS,
+    "unidades_orcamentarias": CAMPOS_UNIDADES,
+    "empresas": CAMPOS_EMPRESAS,
+    "pendencias": CAMPOS_PENDENCIAS,
+}
+
+
+def analisar_campos(
+    registro,
+    campos_uteis,
+    descartaveis=(),
+):
+    """Identifica campos ausentes e campos ainda não mapeados."""
+    recebidos = set(registro)
+    esperados = set(campos_uteis)
+    descartados = set(descartaveis)
 
     return {
-        "campos_faltando": sorted(campos_esperados - campos_recebidos),
-        "campos_novos": sorted(campos_recebidos - campos_esperados),
+        "campos_faltando": sorted(
+            esperados - recebidos
+        ),
+        "campos_novos": sorted(
+            recebidos - esperados - descartados
+        ),
     }
 
 
-def relatorio_estrutura():
-    """Imprime um resumo da estrutura final decidida para os 3 datasets."""
-    datasets = {
-        "ITENS": CAMPOS_ITENS,
-        "DOTAÇÕES": CAMPOS_DOTACOES,
-        "EMPRESAS": CAMPOS_EMPRESAS,
-    }
+def analisar_colecoes(dados):
+    """Examina todos os registros de cada uma das sete coleções.
 
-    for nome, campos in datasets.items():
-        print(f"\n{nome}")
-        print(f"  Campos úteis ({len(campos['uteis'])}): {', '.join(campos['uteis'])}")
-        print(f"  Campos descartados ({len(campos['descartaveis'])})")
+    As contagens indicam em quantos registros cada campo
+    esteve ausente ou apareceu sem estar mapeado.
+    Ausência de campo opcional não bloqueia, por si só, o lote.
+    """
+    resultado = {}
 
+    for nome, mapa in MAPAS.items():
+        faltando = {}
+        novos = {}
 
-if __name__ == "__main__":
-    # teste rápido: mostra a estrutura decidida e valida contra um exemplo real
-    relatorio_estrutura()
+        for registro in dados[nome]:
+            analise = analisar_campos(
+                registro,
+                mapa["uteis"],
+                mapa["descartaveis"],
+            )
 
-    item_exemplo = {
-        "codigo_municipio": "010",
-        "data_realizacao_licitacao": "2026-01-08T00:00:00",
-        "numero_licitacao": "080101202502",
-        "numero_sequencial_item_licitacao": 9,
-        "numero_documento_negociante": "57685527000114",
-        "descricao_item_licitacao": "PRESTAÇÃO DE SERVIÇOS",
-        "valor_vencedor_item_licitacao": 95000.0,
-        "codigo_tipo_negociante": "1",
-        "descricao_unidade_item_licitacao": "SERVIÇO",
-        "numero_quantidade_item_licitacao": 1.0,
-        "valor_unitario_item_licitacao": 95000.0,
-        "data_referencia_doc": 202601,
-    }
+            for campo in analise["campos_faltando"]:
+                faltando[campo] = (
+                    faltando.get(campo, 0) + 1
+                )
 
-    print("\n\nVALIDAÇÃO CONTRA EXEMPLO REAL (ITENS)")
-    resultado = analisar_campos(item_exemplo, CAMPOS_ITENS["uteis"])
-    print(resultado)
+            for campo in analise["campos_novos"]:
+                novos[campo] = (
+                    novos.get(campo, 0) + 1
+                )
+
+        resultado[nome] = {
+            "campos_ausentes": faltando,
+            "campos_novos": novos,
+        }
+
+    return resultado

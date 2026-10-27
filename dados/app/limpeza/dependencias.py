@@ -1,118 +1,450 @@
-"""
-Orquestrador do pipeline de limpeza (dependencias.py).
+"""Pipeline de limpeza de despesas municipais."""
 
-Chama, em ordem:
-    1. Busca dados reais da ingestão (buscar_dados, da colega)
-    2. Analisa a estrutura recebida
-    3. Limpa itens
-    4. Limpa dotações (+ classifica as 7 despesas)
-    5. Limpa empresas (+ classifica MPE)
-    6. Valida relacionamentos
-    7. Prepara os dados finais pro Supabase
-    8. Gera o relatório de validação final
+import argparse
+import calendar
+import json
+import logging
+from copy import deepcopy
+from decimal import Decimal
 
-Rodar com:
-    python -m limpeza.dependencias
-"""
+from .analise_ingestao import analisar_colecoes
+from .constantes import COLECOES, ELEMENTOS_DESPESA
+from .diagnostico import (
+    ConflitoDuplicidade,
+    Diagnostico,
+)
+from .limpar_empenhos import limpar_empenhos
+from .limpar_empresas import (
+    limpar_empresas,
+    limpar_pendencias,
+)
+from .limpar_estornos import limpar_estornos
+from .limpar_orgaos import limpar_orgaos
+from .limpar_pagamentos import limpar_pagamentos
+from .normalizacao import codigo, data, exercicio
+from .preparar_banco import TABELAS
+from .relacionamentos import validar_relacionamentos
+from .validar_final import (
+    serializavel,
+    validar_dados_finais,
+)
 
-from app.ingestion.ingestao import buscar_dados
 
-from app.limpeza.analise_ingestao import analisar_campos, CAMPOS_ITENS
-from app.limpeza.limpar_itens import limpar_itens
-from app.limpeza.limpar_dotacoes import limpar_dotacoes_com_diagnostico
-from app.limpeza.limpar_empresas import limpar_empresas
-from app.limpeza.relacionamentos import validar_relacionamentos
-from app.limpeza.preparar_banco import preparar_dados_para_banco
-from app.limpeza.validar_final import validar_dados_finais, imprimir_relatorio
+logger = logging.getLogger(__name__)
 
 
-def executar_pipeline(dados_brutos):
-    """Executa o pipeline completo, da ingestão real até o relatório final."""
+def validar_entrada(dados):
+    """Confere as sete listas antes de iniciar a limpeza."""
+    if not isinstance(dados, dict):
+        raise ValueError(
+            "O retorno da ingestão deve ser um dicionário"
+        )
 
-    itens_brutos = dados_brutos["itens"]
-    dotacoes_brutas = dados_brutos["dotacoes"]
-    empresas_brutas = dados_brutos["empresas"]
+    faltando = set(COLECOES) - set(dados)
+
+    if faltando:
+        raise ValueError(
+            "Coleções ausentes na ingestão: "
+            + ", ".join(sorted(faltando))
+        )
+
+    for nome in COLECOES:
+        if not isinstance(dados[nome], list):
+            raise ValueError(
+                f"{nome}: deve ser lista de dicionários"
+            )
+
+        for indice, registro in enumerate(dados[nome]):
+            if not isinstance(registro, dict):
+                raise ValueError(
+                    f"{nome}[{indice}]: deve ser dicionário"
+                )
+
+    return {
+        nome: dados[nome]
+        for nome in COLECOES
+    }
+
+
+def validar_parametros(parametros):
+    """Confere o contexto explícito de um mês documental."""
+    if not isinstance(parametros, dict):
+        raise ValueError(
+            "Informe parametros da chamada separadamente"
+        )
+
+    exigidos = {
+        "codigo_municipio",
+        "ano_orcamento",
+        "data_inicio",
+        "data_fim",
+        "elementos_despesa",
+    }
+
+    faltando = exigidos - set(parametros)
+
+    if faltando:
+        raise ValueError(
+            f"Parâmetros ausentes: {sorted(faltando)}"
+        )
+
+    inicio = data(parametros["data_inicio"])
+    fim = data(parametros["data_fim"])
+
+    if (
+        inicio > fim
+        or (inicio.year, inicio.month)
+        != (fim.year, fim.month)
+    ):
+        raise ValueError(
+            "O pipeline processa um único mês documental por lote"
+        )
+
+    ano = exercicio(
+        parametros["ano_orcamento"]
+    )
+
+    if ano > inicio.year:
+        raise ValueError(
+            "Exercício posterior ao período documental"
+        )
+
+    elementos = parametros["elementos_despesa"]
+
+    if (
+        not isinstance(elementos, (list, tuple, set))
+        or not all(
+            isinstance(elemento, str)
+            for elemento in elementos
+        )
+        or set(elementos) != set(ELEMENTOS_DESPESA)
+    ):
+        raise ValueError(
+            "elementos_despesa deve conter os sete códigos "
+            "da constante ELEMENTOS_DESPESA"
+        )
+
+    ultimo_dia = calendar.monthrange(
+        fim.year,
+        fim.month,
+    )[1]
+
+    return {
+        "codigo_municipio": codigo(
+            parametros["codigo_municipio"],
+            largura=3,
+        ),
+        "ano_orcamento": ano,
+        "data_inicio": inicio,
+        "data_fim": fim,
+        "elementos_despesa": list(
+            ELEMENTOS_DESPESA
+        ),
+        "referencia_documental": (
+            f"{inicio.year:04d}{inicio.month:02d}"
+        ),
+        "mes_completo": (
+            inicio.day == 1
+            and fim.day == ultimo_dia
+        ),
+    }
+
+
+def _processar(dados_brutos, parametros):
+    """Executa internamente a limpeza e produz seu relatório."""
+    entrada = validar_entrada(dados_brutos)
+    parametros = validar_parametros(parametros)
+
+    logger.info(
+        "Recebido: %s",
+        {
+            nome: len(registros)
+            for nome, registros in entrada.items()
+        },
+    )
+
+    diagnostico = Diagnostico()
+    estrutura = analisar_colecoes(entrada)
+
+    colecoes_documentais = (
+        "empenhos",
+        "pagamentos",
+        "estornos",
+        "orgaos",
+        "unidades_orcamentarias",
+    )
+
+    for nome in colecoes_documentais:
+        for indice, registro in enumerate(entrada[nome]):
+            try:
+                municipio = codigo(
+                    registro.get("codigo_municipio"),
+                    largura=3,
+                )
+
+                ano = exercicio(
+                    registro.get("exercicio_orcamento")
+                )
+
+                if municipio != parametros["codigo_municipio"]:
+                    raise ValueError(
+                        "Município diferente do contexto da chamada"
+                    )
+
+                if ano != parametros["ano_orcamento"]:
+                    raise ValueError(
+                        "Exercício diferente do contexto da chamada"
+                    )
+
+            except (ValueError, TypeError) as erro:
+                diagnostico.adicionar(
+                    nome,
+                    indice,
+                    "contexto_inconsistente",
+                    bloqueante=True,
+                    erro=str(erro),
+                )
+
+    try:
+        orgaos, unidades = limpar_orgaos(
+            entrada["orgaos"],
+            entrada["unidades_orcamentarias"],
+            diagnostico,
+        )
+
+        empresas = limpar_empresas(
+            entrada["empresas"],
+            diagnostico,
+        )
+
+        empenhos = limpar_empenhos(
+            entrada["empenhos"],
+            diagnostico,
+        )
+
+        pagamentos = limpar_pagamentos(
+            entrada["pagamentos"],
+            empenhos,
+            diagnostico,
+        )
+
+        estornos, pagamentos = limpar_estornos(
+            entrada["estornos"],
+            pagamentos,
+            diagnostico,
+        )
+
+        pendencias = limpar_pendencias(
+            entrada["pendencias"],
+            empresas,
+            diagnostico,
+        )
+
+    except ConflitoDuplicidade as erro:
+        relatorio = serializavel(
+            {
+                "versao_contrato": "limpeza-despesas-v1",
+                "parametros": parametros,
+                "status": "falha_conflito",
+                "aprovado_na_limpeza": False,
+                "pronto_para_persistencia": False,
+                "integracao_banco": (
+                    "pendente_de_contrato_e_adaptador"
+                ),
+                "contagens_entrada": {
+                    nome: len(registros)
+                    for nome, registros in entrada.items()
+                },
+                "totais": None,
+                "totais_oficiais": False,
+                "eventos": diagnostico.eventos,
+                "estrutura": estrutura,
+                "erro": str(erro),
+            }
+        )
+
+        return None, relatorio
+
+    limpos = {
+        "empenhos": empenhos,
+        "pagamentos": pagamentos,
+        "estornos": estornos,
+        "orgaos": orgaos,
+        "unidades_orcamentarias": unidades,
+        "empresas": empresas,
+        "pendencias": pendencias,
+    }
+
+    relacionamentos = validar_relacionamentos(
+        empenhos,
+        pagamentos,
+        estornos,
+        empresas,
+        orgaos,
+        unidades,
+        pendencias,
+    )
+
+    relatorio = validar_dados_finais(
+        entrada,
+        limpos,
+        diagnostico,
+        relacionamentos,
+        parametros,
+        estrutura,
+    )
+
+    return limpos, relatorio
+
+
+def executar_pipeline(
+    dados_brutos,
+    *,
+    parametros,
+    persistencia=None,
+    simular=False,
+):
+    """Retorna relatório e contagens, sem entregar dados à análise.
+
+    simular=True executa somente a validação, sem gravar.
+
+    A persistência futura deve implementar:
+    preparar, salvar_lote e salvar_relatorio_falha.
+
+    salvar_lote precisa gravar dados, relatório e controle
+    em uma única transação e retornar somente após o commit.
+    """
+    if not simular and persistencia is None:
+        raise ValueError(
+            "Persistência nova ainda não configurada; "
+            "use simular=True para validar sem banco"
+        )
+
+    limpos, relatorio = _processar(
+        dados_brutos,
+        parametros,
+    )
+
+    if simular:
+        return {
+            "relatorio": relatorio,
+            "contagens_gravadas": {},
+        }
+
+    if not relatorio["aprovado_na_limpeza"]:
+        persistencia.salvar_relatorio_falha(
+            deepcopy(relatorio)
+        )
+
+        return {
+            "relatorio": relatorio,
+            "contagens_gravadas": {},
+        }
+
+    preparados = persistencia.preparar(limpos)
+
+    if (
+        not isinstance(preparados, dict)
+        or set(preparados) != set(TABELAS)
+    ):
+        raise ValueError(
+            "O adaptador deve preparar as sete tabelas novas"
+        )
+
+    for tabela, colecao in TABELAS.items():
+        registros = preparados[tabela]
+
+        if (
+            not isinstance(registros, list)
+            or not all(
+                isinstance(registro, dict)
+                for registro in registros
+            )
+            or len(registros) != len(limpos[colecao])
+        ):
+            raise ValueError(
+                f"{tabela}: preparação alterou "
+                "contagem ou formato do lote"
+            )
+
+    relatorio["pronto_para_persistencia"] = True
+
+    relatorio["integracao_banco"] = (
+        "contrato_preparado_pelo_adaptador"
+    )
+
+    persistencia.salvar_lote(
+        preparados,
+        deepcopy(relatorio),
+    )
+
+    return {
+        "relatorio": relatorio,
+        "contagens_gravadas": {
+            nome: len(registros)
+            for nome, registros in preparados.items()
+        },
+    }
+
+
+def main():
+    """Valida arquivos JSON locais sem fazer chamadas de rede."""
+    parser = argparse.ArgumentParser(
+        description="Validação offline da nova limpeza"
+    )
+
+    parser.add_argument(
+        "--entrada",
+        required=True,
+        help="JSON com as sete coleções",
+    )
+
+    parser.add_argument(
+        "--parametros",
+        required=True,
+        help="JSON com os parâmetros da chamada",
+    )
+
+    argumentos = parser.parse_args()
+
+    with open(
+        argumentos.entrada,
+        encoding="utf-8",
+    ) as arquivo:
+        dados = json.load(
+            arquivo,
+            parse_float=Decimal,
+        )
+
+    with open(
+        argumentos.parametros,
+        encoding="utf-8",
+    ) as arquivo:
+        parametros = json.load(arquivo)
+
+    resultado = executar_pipeline(
+        dados,
+        parametros=parametros,
+        simular=True,
+    )
 
     print(
-        f"Recebido: {len(itens_brutos)} itens, "
-        f"{len(dotacoes_brutas)} dotações, "
-        f"{len(empresas_brutas)} empresas."
-    )
-
-    # Passo 1: análise de campos (valida contra o 1º item real, se existir)
-    if itens_brutos:
-        analise = analisar_campos(itens_brutos[0], CAMPOS_ITENS["uteis"])
-        if analise["campos_faltando"]:
-            print(f"AVISO: campos esperados não vieram: {analise['campos_faltando']}")
-
-    # Passos 2-4: limpeza de cada dataset
-    print("Limpando itens...")
-    itens_limpos = limpar_itens(itens_brutos)
-
-    print("Limpando dotações...")
-    dotacoes_limpas, motivos_descarte_dotacoes = limpar_dotacoes_com_diagnostico(
-        dotacoes_brutas
-    )
-
-    if motivos_descarte_dotacoes:
-        print(f"\n{len(motivos_descarte_dotacoes)} dotação(ões) descartada(s):")
-        for entrada in motivos_descarte_dotacoes:
-            numero_licitacao = entrada["dotacao"].get("numero_licitacao")
-            print(f"  - licitação {numero_licitacao}: {entrada['motivo']}")
-        print()
-
-    print("Limpando empresas...")
-    empresas_limpas = limpar_empresas(empresas_brutas)
-
-    # Passo 5: relacionamentos
-    print("Validando relacionamentos...")
-    relacionamentos = validar_relacionamentos(
-        itens_limpos, dotacoes_limpas, empresas_limpas
-    )
-    itens_validados = relacionamentos["itens_validados"]
-
-    if relacionamentos["itens_sem_dotacao"]:
-        print(
-            f"AVISO: {len(relacionamentos['itens_sem_dotacao'])} item(ns) sem dotação vinculada."
+        json.dumps(
+            resultado,
+            ensure_ascii=False,
+            indent=2,
+            allow_nan=False,
         )
-    if relacionamentos["itens_sem_empresa"]:
-        print(
-            f"AVISO: {len(relacionamentos['itens_sem_empresa'])} item(ns) sem empresa vinculada."
-        )
-    if relacionamentos["dotacoes_sem_item"]:
-        print(
-            f"AVISO: {len(relacionamentos['dotacoes_sem_item'])} dotação(ões) sem item correspondente."
-        )
-
-    # Passo 6: preparação final pro banco
-    print("Preparando dados para o banco...")
-    dados_para_banco = preparar_dados_para_banco(
-        itens_validados, dotacoes_limpas, empresas_limpas
     )
 
-    # Passo 7: relatório de validação final
-    relatorio = validar_dados_finais(
-        itens_brutos,
-        itens_limpos,
-        dotacoes_brutas,
-        dotacoes_limpas,
-        empresas_brutas,
-        empresas_limpas,
+    aprovado = resultado["relatorio"][
+        "aprovado_na_limpeza"
+    ]
+
+    raise SystemExit(
+        0 if aprovado else 1
     )
-
-    imprimir_relatorio(relatorio)
-
-    return dados_para_banco, relatorio
 
 
 if __name__ == "__main__":
-    dados_para_banco, relatorio = executar_pipeline()
-
-    if relatorio["pronto_para_persistencia"]:
-        print(
-            "\nDados prontos! Próximo passo seria enviar `dados_para_banco` ao Supabase."
-        )
-    else:
-        print(
-            "\nAtenção: algum dataset ficou vazio após a limpeza. Revise antes de persistir."
-        )
+    main()
