@@ -5,7 +5,6 @@
   "author": "",
   "private": true,
   "license": "UNLICENSED",
-  "type": "module",
   "scripts": {
     "build": "nest build",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
@@ -14,11 +13,11 @@
     "start:debug": "nest start --debug --watch",
     "start:prod": "node dist/src/main.js",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
-    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js",
-    "test:watch": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --watch",
+    "test": "jest",
+    "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json",
+    "test:e2e": "jest --config ./test/jest-e2e.json",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
@@ -85,24 +84,24 @@
     "moduleNameMapper": {
       "^(\\.{1,2}/.*)\\.js$": "$1"
     },
-    "extensionsToTreatAsEsm": [
-      ".ts"
-    ],
     "rootDir": ".",
     "testRegex": "(src|test)/.*\\.(spec|test)\\.ts$",
     "transform": {
-      "^.+\\.ts$": [
+      "^.+\\.(t|j)s$": [
         "ts-jest",
         {
-          "useESM": true,
           "tsconfig": {
-            "module": "ESNext",
-            "moduleResolution": "Bundler",
-            "resolvePackageJsonExports": false
+            "module": "CommonJS",
+            "moduleResolution": "Node10",
+            "resolvePackageJsonExports": false,
+            "allowJs": true
           }
         }
       ]
     },
+    "transformIgnorePatterns": [
+      "/node_modules/(?!(jose|cookie|@fastify/cookie)/)"
+    ],
     "collectCoverageFrom": [
       "src/**/*.(t|j)s"
     ],
