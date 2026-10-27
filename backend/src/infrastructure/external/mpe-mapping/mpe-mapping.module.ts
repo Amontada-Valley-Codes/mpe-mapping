@@ -1,5 +1,4 @@
 import { Module } from '@nestjs/common';
-
 import { MpeMappingClient } from './mpe-mapping.client';
 
 @Module({

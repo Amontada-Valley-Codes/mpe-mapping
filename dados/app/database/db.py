@@ -1,11 +1,16 @@
 import os
+from pathlib import Path
+
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker, declarative_base
 
-# Carrega as variáveis do .env
-load_dotenv()
+# Carrega SÓ o .env do serviço de dados (dados/.env), ou o arquivo apontado por DADOS_ENV_FILE
+# (o deploy usa .env.dados). Não procura em pastas acima: o backend e a raiz têm outros .env
+# com outros bancos e segredos. Variáveis já definidas no ambiente (systemd) têm prioridade.
+_DADOS_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(os.getenv("DADOS_ENV_FILE") or _DADOS_DIR / ".env")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 if not DATABASE_URL:
@@ -32,3 +37,9 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+# cria todas as tabelas definidas nos models
+def init_db():
+    import app.models.model  # importa os modelos para registrar no Base
+    Base.metadata.create_all(bind=engine)

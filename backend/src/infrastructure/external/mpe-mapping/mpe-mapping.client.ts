@@ -81,7 +81,7 @@ export class MpeMappingClient {
 
     this.timeoutMs = timeout
       ? Number(timeout)
-      : 15000;
+      : 60000;
 
     this.cacheTtlMs = readNumber(
       process.env.MPE_MAPPING_CACHE_TTL_MS,

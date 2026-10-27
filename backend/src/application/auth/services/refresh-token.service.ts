@@ -1,6 +1,10 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { StatusUsuario } from '../../../domain/enums';
+import { EscopoSessao, StatusUsuario } from '../../../domain/enums';
+import {
+  escopoDaSessao,
+  SESSAO_CADASTRO_EXPIRATION_MS,
+} from '../sessao-cadastro';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
 import {
   ACCESS_TOKEN_SERVICE,
@@ -76,7 +80,17 @@ export class RefreshTokenService {
         .update(novoRefreshToken, 'utf8')
         .digest('hex');
 
-      const novaExpiracao = new Date(Date.now() + REFRESH_TOKEN_EXPIRATION_MS);
+      // O escopo acompanha o status do usuário: quem ainda está PENDENTE
+      // continua com sessão limitada (e mais curta) ao renovar.
+      const escopo = escopoDaSessao(usuario.perfil, usuario.status);
+      const sessaoLimitada = escopo === EscopoSessao.CADASTRO;
+
+      const novaExpiracao = new Date(
+        Date.now() +
+          (sessaoLimitada
+            ? SESSAO_CADASTRO_EXPIRATION_MS
+            : REFRESH_TOKEN_EXPIRATION_MS),
+      );
 
       const novaSessao = await repositorios.sessoes.criar({
         usuarioId: usuario.id,
@@ -88,6 +102,7 @@ export class RefreshTokenService {
         sub: usuario.id,
         perfil: usuario.perfil,
         sid: novaSessao.id,
+        ...(sessaoLimitada ? { escopo } : {}),
       });
 
       return {

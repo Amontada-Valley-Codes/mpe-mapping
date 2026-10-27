@@ -1,7 +1,7 @@
 import pandas as pd
 from scipy import stats
 
-from dados.app.analise.analise import analisar_me_epp
+from app.analise.analise import analisar_me_epp
 
 
 def share_financeiro_e_empresas_mpe(
