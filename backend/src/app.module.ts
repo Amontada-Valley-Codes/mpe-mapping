@@ -10,8 +10,8 @@ import { GlobalExceptionFilter } from './common/filters/global-exception.filter'
 import { DatabaseModule } from './infrastructure/database/database.module';
 import { HealthModule } from './health/health.module';
 import { AuthModule } from './presentation/auth/auth.module';
-import { MpeMappingModule } from './infrastructure/external/mpe-mapping/mpe-mapping.module';
 import { PrismaModule } from './infrastructure/database/prisma/prisma.module';
+import { DashboardModule } from './presentation/dashboard/dashboard.module';
 import { PingController } from './health/ping.controller';
 
 @Module({
@@ -19,7 +19,10 @@ import { PingController } from './health/ping.controller';
     PrismaModule,
     LoggerModule.forRoot({
       pinoHttp: {
-        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+        level:
+          process.env.NODE_ENV === 'production'
+            ? 'info'
+            : 'debug',
       },
     }),
 
@@ -33,9 +36,9 @@ import { PingController } from './health/ping.controller';
     DatabaseModule,
     HealthModule,
     AuthModule,
-    MpeMappingModule,
     EmpresasModule,
     MpeCadastroModule,
+    DashboardModule,
   ],
 
   controllers: [

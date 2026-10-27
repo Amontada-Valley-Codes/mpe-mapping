@@ -1,0 +1,26 @@
+# Serviço de sistema que roda a API (Nest) como o usuário da squad.
+# __APP_DIR__ e __APP_USER__ são trocados pelo deploy/remote-deploy.sh.
+# .env.backend (só no servidor, fora do git) guarda DATABASE_URL, JWT_SECRET etc. É só do backend:
+# o serviço de dados tem o seu próprio .env.dados.
+[Unit]
+Description=atlas - backend (Nest)
+After=network.target atlas-dados.service
+
+[Service]
+Type=simple
+User=__APP_USER__
+WorkingDirectory=__APP_DIR__/backend
+Environment=NODE_ENV=production
+Environment=PORT=3001
+Environment=MPE_MAPPING_API_URL=http://127.0.0.1:8000
+EnvironmentFile=-__APP_DIR__/.env.backend
+ExecStart=/usr/local/bin/node dist/src/main.js
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=30s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=atlas-backend
+
+[Install]
+WantedBy=multi-user.target

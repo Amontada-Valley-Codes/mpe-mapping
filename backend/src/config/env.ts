@@ -42,7 +42,34 @@ export const envSchema = z.object({
 
   OPEN_CNPJ_API_URL: z.string().url().min(1).optional(),
 
-  GOOGLE_MAPS_API_KEY: z.string().min(1).optional(),
+  GOOGLE_MAPS_API_KEY: z
+    .string()
+    .min(1)
+    .optional(),
+
+  MPE_MAPPING_API_URL: z
+    .string()
+    .url(),
+
+  MPE_MAPPING_API_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60000),
+
+  // Por quanto tempo guardar cada resposta do serviço de dados (0 desliga).
+  MPE_MAPPING_CACHE_TTL_MS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .default(600000),
+
+  // Quantas consultas ao serviço de dados podem sair ao mesmo tempo.
+  MPE_MAPPING_MAX_CONCURRENCY: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(3),
 });
 
 export type Env = z.infer<typeof envSchema>;

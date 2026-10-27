@@ -1,0 +1,37 @@
+{
+  "data": {
+    "data": [
+      {
+        "type": "bar",
+        "name": "",
+        "orientation": "v",
+        "x": [
+          "DEMAIS",
+          "EPP",
+          "ME",
+          "NÃO INFORMADO"
+        ],
+        "y": {
+          "dtype": "i2",
+          "bdata": "MwPUAm0HAQA="
+        }
+      }
+    ],
+    "layout": {
+      "title": {
+        "text": "Quantidade de empresas vencedoras por porte"
+      },
+      "barmode": "relative",
+      "xaxis": {
+        "title": {
+          "text": "Porte da empresa"
+        }
+      },
+      "yaxis": {
+        "title": {
+          "text": "Quantidade de empresas"
+        }
+      }
+    }
+  }
+}

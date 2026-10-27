@@ -1,0 +1,187 @@
+import { Injectable } from '@nestjs/common';
+
+import { MpeMappingClient } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.client';
+
+import {
+  MpeMappingAnaliseQuery,
+  MpeMappingAnaliseResponse,
+  MpeMappingGraficoResponse,
+  MpeMappingMunicipiosResponse,
+} from '../../../infrastructure/external/mpe-mapping/mpe-mapping.types';
+
+@Injectable()
+export class ConsultarDashboardService {
+  constructor(
+    private readonly mpeMapping: MpeMappingClient,
+  ) {}
+
+  municipios(): Promise<MpeMappingMunicipiosResponse> {
+    return this.mpeMapping.getMunicipios();
+  }
+
+  analise(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnalise(query);
+  }
+
+  analisePorte(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnalisePorte(query);
+  }
+
+  analiseOrigem(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseOrigem(query);
+  }
+
+  analiseOrigemPorPorte(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseOrigemPorPorte(query);
+  }
+
+  analiseMunicipio(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseMunicipio(query);
+  }
+
+  analiseMensal(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseMensal(query);
+  }
+
+  analiseAnual(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseAnual(query);
+  }
+
+  analiseMpeAnual(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseMpeAnual(query);
+  }
+
+  analiseNatureza(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseNatureza(query);
+  }
+
+  analiseDiagnostico(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseDiagnostico(query);
+  }
+
+  graficoValorPorPorte(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoValorPorPorte(query);
+  }
+
+  graficoPercentualValorPorPorte(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoPercentualValorPorPorte(
+      query,
+    );
+  }
+
+  graficoMpeVsDemais(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoMpeVsDemais(query);
+  }
+
+  graficoEmpresasPorPorte(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoEmpresasPorPorte(query);
+  }
+
+  graficoPercentualEmpresasPorPorte(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoPercentualEmpresasPorPorte(
+      query,
+    );
+  }
+
+  graficoMeVsEpp(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoMeVsEpp(query);
+  }
+
+  graficoValorMedioPorEmpresa(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoValorMedioPorEmpresa(
+      query,
+    );
+  }
+
+  graficoValorMpePorAno(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoValorMpePorAno(query);
+  }
+
+  graficoEvolucaoShareMpe(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoEvolucaoShareMpe(query);
+  }
+
+  graficoEvolucaoParticipacaoEmpresasMpe(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoEvolucaoParticipacaoEmpresasMpe(
+      query,
+    );
+  }
+
+  graficoCrescimentoMpe(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoCrescimentoMpe(query);
+  }
+
+  graficoValorPorOrigem(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoValorPorOrigem(query);
+  }
+
+  graficoPercentualPorOrigem(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoPercentualPorOrigem(query);
+  }
+
+  graficoValorPorNatureza(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoValorPorNatureza(query);
+  }
+
+  graficoPercentualPorNatureza(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoPercentualPorNatureza(
+      query,
+    );
+  }
+
+  graficoValorMpePorNatureza(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoValorMpePorNatureza(query);
+  }
+}
