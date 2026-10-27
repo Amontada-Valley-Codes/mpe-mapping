@@ -1,0 +1,113 @@
+# Banco PRÓPRIO do serviço de dados (FastAPI) em Docker, com backup automático.
+# O backend (Nest) continua no Supabase e não usa este banco.
+#
+# Não rode "docker compose" direto: use deploy/banco-dados/banco.sh (ver README.md ao lado),
+# que aponta para a pasta de estado fora do git e fora de deploy/ (o deploy apaga deploy/).
+#
+# Estado (senhas e backups) fica em ../../banco-dados, isto é, $DEPLOY_PATH/banco-dados no servidor.
+# Os dados do Postgres ficam no volume "mpe_dados_pg", gerenciado pelo Docker.
+
+name: mpe-dados
+
+services:
+  postgres:
+    # Versão principal fixa: trocar de 17 para 18 exige dump/restore, então só muda de propósito.
+    # As atualizações menores (17.x) são compatíveis e chegam com "banco.sh atualizar".
+    image: postgres:17-bookworm
+    container_name: mpe-dados-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: mpe_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin_senha
+      POSTGRES_DB: mpe_admin
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8 --data-checksums"
+      TZ: America/Fortaleza
+    secrets:
+      - admin_senha
+      - pipeline_senha
+      - leitura_senha
+    volumes:
+      - mpe_dados_pg:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    # Só na interface local: a API roda no mesmo servidor. Nunca troque por "5432:5432",
+    # o Docker abre a porta por fora do firewall (ufw) do servidor.
+    ports:
+      - "127.0.0.1:${BANCO_PORTA:-5432}:5432"
+    shm_size: 256mb
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${BANCO_SHARED_BUFFERS:-512MB}
+      - -c
+      - max_connections=50
+      - -c
+      - log_min_duration_statement=2000
+    healthcheck:
+      # Por TCP (-h): na primeira subida o Postgres temporário da inicialização só escuta no socket,
+      # então o banco só fica "healthy" depois que os usuários e o mpe_dados foram criados.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U mpe_admin -d mpe_dados"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  backup:
+    # Mesma imagem do banco: o pg_dump tem sempre a mesma versão do servidor.
+    image: postgres:17-bookworm
+    container_name: mpe-dados-backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # Roda como o usuário do servidor, para os arquivos de backup serem dele (e não do root).
+    user: "${BACKUP_UID:-1000}:${BACKUP_GID:-1000}"
+    entrypoint: ["bash", "/scripts/backup.sh"]
+    environment:
+      PGHOST: postgres
+      PGUSER: mpe_admin
+      PGDATABASE: mpe_dados
+      BANCO_SENHA_ARQUIVO: /run/secrets/admin_senha
+      BACKUP_DIR: /backups
+      BACKUP_HORA: ${BACKUP_HORA:-03:00}
+      BACKUP_DIAS: ${BACKUP_DIAS:-14}
+      BACKUP_MESES: ${BACKUP_MESES:-6}
+      TZ: America/Fortaleza
+    secrets:
+      - admin_senha
+    volumes:
+      - ./backup.sh:/scripts/backup.sh:ro
+      - ${BACKUP_DIR:-../../banco-dados/backups}:/backups
+    healthcheck:
+      # Fica "unhealthy" no "docker ps" se o último backup bom tiver mais de 26 horas.
+      test: ["CMD-SHELL", "test -n \"$$(find /backups/ultimo_ok -mmin -1560 2>/dev/null)\""]
+      interval: 30m
+      timeout: 10s
+      start_period: 15m
+      retries: 1
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "3"
+
+secrets:
+  admin_senha:
+    file: ../../banco-dados/segredos/admin_senha
+  pipeline_senha:
+    file: ../../banco-dados/segredos/pipeline_senha
+  leitura_senha:
+    file: ../../banco-dados/segredos/leitura_senha
+
+volumes:
+  mpe_dados_pg:
+    # Nome fixo: não depende do nome da pasta nem do projeto. Apagar este volume apaga o banco.
+    name: mpe_dados_pg
