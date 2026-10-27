@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common';
 import { loadEnv } from '../../config/env';
 import { DOCUMENT_STORAGE } from '../../application/documentos/documentos.tokens';
 import { CloudinaryProvider } from '../../infrastructure/providers/cloudinary.provider';
+import { DocumentosController } from './documentos.controller';
 
 const env = loadEnv();
 
@@ -12,6 +13,7 @@ const cloudinaryConfigurado =
   !!env.CLOUDINARY_API_SECRET;
 
 @Module({
+  controllers: [DocumentosController],
   providers: cloudinaryConfigurado
     ? [
         {
