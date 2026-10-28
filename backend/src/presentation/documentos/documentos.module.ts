@@ -5,6 +5,7 @@ import { DocumentoFileTypeService } from '../../application/documentos/services/
 import { loadEnv } from '../../config/env';
 import { CloudinaryProvider } from '../../infrastructure/providers/cloudinary.provider';
 import { DocumentosController } from './documentos.controller';
+import { DocumentoPdfService } from '../../application/documentos/services/documento-pdf.service';
 
 const env = loadEnv();
 
@@ -18,27 +19,34 @@ const cloudinaryConfigurado =
   providers: [
     DocumentoFileTypeService,
 
+    {
+      provide: DocumentoPdfService,
+      useFactory: () =>
+        new DocumentoPdfService(env.DOCUMENTO_PDF_MAX_PAGES),
+    },
+
     ...(cloudinaryConfigurado
       ? [
-          {
-            provide: CloudinaryProvider,
-            useFactory: () =>
-              new CloudinaryProvider(
-                env.CLOUDINARY_CLOUD_NAME!,
-                env.CLOUDINARY_API_KEY!,
-                env.CLOUDINARY_API_SECRET!,
-              ),
-          },
-          {
-            provide: DOCUMENT_STORAGE,
-            useExisting: CloudinaryProvider,
-          },
-        ]
+        {
+          provide: CloudinaryProvider,
+          useFactory: () =>
+            new CloudinaryProvider(
+              env.CLOUDINARY_CLOUD_NAME!,
+              env.CLOUDINARY_API_KEY!,
+              env.CLOUDINARY_API_SECRET!,
+            ),
+        },
+        {
+          provide: DOCUMENT_STORAGE,
+          useExisting: CloudinaryProvider,
+        },
+      ]
       : []),
   ],
   exports: [
     DocumentoFileTypeService,
+    DocumentoPdfService,
     ...(cloudinaryConfigurado ? [DOCUMENT_STORAGE] : []),
   ],
 })
-export class DocumentosModule {}
+export class DocumentosModule { }

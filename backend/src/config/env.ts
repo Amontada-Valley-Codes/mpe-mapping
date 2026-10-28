@@ -34,6 +34,12 @@ export const envSchema = z.object({
 
   STORAGE_BUCKET_PRIVATE: z.string().min(1).default('private'),
 
+  DOCUMENTO_PDF_MAX_PAGES: z.coerce
+  .number()
+  .int()
+  .positive()
+  .default(100),
+
   CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
 
   CLOUDINARY_API_KEY: z.string().min(1).optional(),
