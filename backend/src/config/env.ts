@@ -42,6 +42,12 @@ export const envSchema = z.object({
 
   OPEN_CNPJ_API_URL: z.string().url().min(1).optional(),
 
+  // E-mail transacional (Resend). Opcionais: sem elas o app sobe e só o envio falha.
+  RESEND_API_KEY: z.string().min(1).optional(),
+
+  // Remetente, ex.: "Atlas <alertas@seudominio.com.br>" (domínio verificado no Resend).
+  EMAIL_FROM: z.string().min(1).optional(),
+
   GOOGLE_MAPS_API_KEY: z
     .string()
     .min(1)
