@@ -1,0 +1,341 @@
+{
+  "area-acumulada": {
+    "eixo_x": "Mês do pagamento",
+    "eixo_y": "Acumulado no ano (R$)",
+    "separadores": ",.",
+    "titulo": "Acumulado do ano por porte<br><sup>Teste</sup>",
+    "tracos": [
+      "scatter",
+      "scatter",
+      "scatter"
+    ]
+  },
+  "cartoes-kpi": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Indicadores principais<br><sup>Teste</sup>",
+    "tracos": [
+      "indicator",
+      "indicator",
+      "indicator",
+      "indicator"
+    ]
+  },
+  "crescimento-mpe": {
+    "eixo_x": "Ano do pagamento",
+    "eixo_y": "Variação do share MPE (p.p.)",
+    "separadores": ",.",
+    "titulo": "Crescimento do share MPE<br><sup>Teste</sup>",
+    "tracos": [
+      "bar"
+    ]
+  },
+  "empenhado-pago-estornado": {
+    "eixo_x": "Porte da empresa",
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Empenhado, pago e estornado<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "empresas-por-porte": {
+    "eixo_x": "Porte da empresa",
+    "eixo_y": "Fornecedores pagos",
+    "separadores": ",.",
+    "titulo": "Fornecedores por porte<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "evolucao-participacao-empresas-mpe": {
+    "eixo_x": "Ano do pagamento",
+    "eixo_y": "Fornecedores MPE (%)",
+    "separadores": ",.",
+    "titulo": "Evolução da participação de fornecedores MPE<br><sup>Teste</sup>",
+    "tracos": [
+      "scatter"
+    ]
+  },
+  "evolucao-share-mpe": {
+    "eixo_x": "Ano do pagamento",
+    "eixo_y": "Share financeiro MPE (%)",
+    "separadores": ",.",
+    "titulo": "Evolução do share financeiro MPE<br><sup>Teste</sup>",
+    "tracos": [
+      "scatter"
+    ]
+  },
+  "faixas-valor-por-porte": {
+    "eixo_x": "Valor do empenho",
+    "eixo_y": "Empenhos",
+    "separadores": ",.",
+    "titulo": "Empenhos por faixa de valor<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "heatmap-mes-natureza": {
+    "eixo_x": "Mês do pagamento",
+    "eixo_y": "Natureza",
+    "separadores": ",.",
+    "titulo": "Mês x natureza<br><sup>Teste</sup>",
+    "tracos": [
+      "heatmap"
+    ]
+  },
+  "me-vs-epp": {
+    "eixo_x": "Porte",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago: ME x EPP<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar"
+    ]
+  },
+  "mensal-mpe-vs-demais": {
+    "eixo_x": "Mês do pagamento",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago por mês: MPEs x Demais<br><sup>Teste</sup>",
+    "tracos": [
+      "scatter",
+      "scatter",
+      "scatter"
+    ]
+  },
+  "mpe-vs-demais": {
+    "eixo_x": "Classificação",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago: MPEs x Demais<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "multiplos-por-natureza": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Evolução mensal por natureza<br><sup>Teste</sup>",
+    "tracos": [
+      "scatter",
+      "scatter",
+      "scatter",
+      "scatter"
+    ]
+  },
+  "natureza-por-porte": {
+    "eixo_x": "% do valor pago na natureza",
+    "eixo_y": "Natureza da despesa",
+    "separadores": ",.",
+    "titulo": "Composição do porte em cada natureza<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "origem-municipios": {
+    "eixo_x": "Valor pago (R$)",
+    "eixo_y": "Município do fornecedor",
+    "separadores": ",.",
+    "titulo": "Municípios de origem dos fornecedores<br><sup>Teste</sup>",
+    "tracos": [
+      "bar"
+    ]
+  },
+  "origem-por-porte": {
+    "eixo_x": "Origem do fornecedor",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Origem do fornecedor por porte<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "pareto-fornecedores": {
+    "eixo_x": null,
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Concentração de fornecedores (Pareto)<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar",
+      "scatter"
+    ]
+  },
+  "percentual-empresas-por-porte": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Distribuição dos fornecedores por porte<br><sup>Teste</sup>",
+    "tracos": [
+      "pie"
+    ]
+  },
+  "percentual-por-natureza": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Distribuição do valor pago por natureza<br><sup>Teste</sup>",
+    "tracos": [
+      "pie"
+    ]
+  },
+  "percentual-por-origem": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Distribuição do valor pago por origem<br><sup>Teste</sup>",
+    "tracos": [
+      "pie"
+    ]
+  },
+  "percentual-valor-por-porte": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Distribuição do valor pago por porte<br><sup>Teste</sup>",
+    "tracos": [
+      "pie"
+    ]
+  },
+  "prazo-pagamento": {
+    "eixo_x": null,
+    "eixo_y": "Dias entre empenho e pagamento",
+    "separadores": ",.",
+    "titulo": "Prazo de pagamento por porte<br><sup>Teste</sup>",
+    "tracos": [
+      "box",
+      "box",
+      "box"
+    ]
+  },
+  "ranking-orgaos": {
+    "eixo_x": "Share MPE (%)",
+    "eixo_y": "Órgão",
+    "separadores": ",.",
+    "titulo": "Órgãos pelo share MPE<br><sup>Teste</sup>",
+    "tracos": [
+      "bar"
+    ]
+  },
+  "sankey-orgao-natureza-porte": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Fluxo: órgão, natureza e porte<br><sup>Teste</sup>",
+    "tracos": [
+      "sankey"
+    ]
+  },
+  "setores-cnae-por-porte": {
+    "eixo_x": "Valor pago (R$)",
+    "eixo_y": "Setor (divisão CNAE)",
+    "separadores": ",.",
+    "titulo": "Setores dos fornecedores<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "treemap-naturezas": {
+    "eixo_x": null,
+    "eixo_y": null,
+    "separadores": ",.",
+    "titulo": "Naturezas e principais fornecedores<br><sup>Teste</sup>",
+    "tracos": [
+      "treemap"
+    ]
+  },
+  "valor-medio-por-empresa": {
+    "eixo_x": "Porte da empresa",
+    "eixo_y": "Valor pago por fornecedor (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago por fornecedor<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "valor-mpe-por-ano": {
+    "eixo_x": "Ano do pagamento",
+    "eixo_y": "Valor pago às MPEs (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago às MPEs por ano<br><sup>Teste</sup>",
+    "tracos": [
+      "bar"
+    ]
+  },
+  "valor-mpe-por-natureza": {
+    "eixo_x": "Natureza da despesa",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago por natureza: MPEs x Demais<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar"
+    ]
+  },
+  "valor-por-natureza": {
+    "eixo_x": "Natureza da despesa",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago por natureza da despesa<br><sup>Teste</sup>",
+    "tracos": [
+      "bar"
+    ]
+  },
+  "valor-por-origem": {
+    "eixo_x": "Origem do fornecedor",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago por origem do fornecedor<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "valor-por-porte": {
+    "eixo_x": "Porte da empresa",
+    "eixo_y": "Valor pago (R$)",
+    "separadores": ",.",
+    "titulo": "Valor pago por porte<br><sup>Teste</sup>",
+    "tracos": [
+      "bar",
+      "bar",
+      "bar",
+      "bar"
+    ]
+  },
+  "waterfall-variacao-anual": {
+    "eixo_x": null,
+    "eixo_y": "Valor pago às MPEs (R$)",
+    "separadores": ",.",
+    "titulo": "Variação anual do valor pago às MPEs<br><sup>Teste</sup>",
+    "tracos": [
+      "waterfall"
+    ]
+  }
+}
