@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { StatusDocumento, TipoDocumento } from '../../../domain/enums';
 import type { DocumentoEntity } from '../../../domain/entities/documento.entity';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
+import type { DocumentScannerPort } from '../ports/document-scanner.port';
 import type { DocumentStoragePort } from '../ports/document-storage.port';
 import { DocumentoHashService } from '../services/documento-hash.service';
 
@@ -19,6 +20,7 @@ export class EnviarDocumentoParaQuarentenaUseCase {
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly documentStorage: DocumentStoragePort,
+    private readonly documentScanner: DocumentScannerPort,
     private readonly documentoHashService: DocumentoHashService,
   ) {}
 
@@ -42,6 +44,14 @@ export class EnviarDocumentoParaQuarentenaUseCase {
         buffer: input.buffer,
         mimeType: input.mimeType,
       });
+
+      const resultadoScan = await this.documentScanner.verificar(
+        input.buffer,
+      );
+
+      const status = resultadoScan.seguro
+        ? StatusDocumento.VALIDADO
+        : StatusDocumento.REJEITADO;
 
       const documentoAtual = await repositorios.documentos.buscarAtualPorTipo(
         empresa.id,
@@ -72,7 +82,7 @@ export class EnviarDocumentoParaQuarentenaUseCase {
 
       return repositorios.documentos.atualizarStatus(
         documento.id,
-        StatusDocumento.EM_QUARENTENA,
+        status,
       );
     });
   }
