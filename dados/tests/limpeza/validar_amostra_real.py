@@ -7,7 +7,19 @@ from decimal import Decimal
 from pathlib import Path
 
 from app.limpeza.dependencias import _processar
-from app.limpeza.preparar_banco import preparar_dados_para_banco
+from app.limpeza.preparar_banco import (
+    LIMITE_DINHEIRO,
+    preparar_dados_para_banco,
+)
+
+
+def ler_json(caminho):
+    """Lê JSON preservando a representação decimal dos valores."""
+    with caminho.open(encoding="utf-8-sig") as arquivo:
+        return json.load(
+            arquivo,
+            parse_float=Decimal,
+        )
 
 
 def main():
@@ -22,20 +34,49 @@ def main():
         help="Arquivo JSON com parametros e dados",
     )
 
+    parser.add_argument(
+        "--estornos-apoio",
+        help="Arquivo JSON contendo uma lista de estornos brutos de apoio",
+    )
+
     argumentos = parser.parse_args()
     caminho = Path(argumentos.arquivo)
+    conteudo = ler_json(caminho)
 
-    with caminho.open(encoding="utf-8-sig") as arquivo:
-        conteudo = json.load(
-            arquivo,
-            parse_float=Decimal,
-        )
+    apoio = []
+    caminho_apoio = None
+
+    if argumentos.estornos_apoio:
+        caminho_apoio = Path(argumentos.estornos_apoio)
+        apoio = ler_json(caminho_apoio)
+
+        if (
+            not isinstance(apoio, list)
+            or not all(
+                isinstance(registro, dict)
+                for registro in apoio
+            )
+        ):
+            parser.error(
+                "O arquivo de apoio deve conter uma lista "
+                "de dicionários de estornos brutos."
+            )
 
     # Uso interno de diagnóstico. Não entrega dados à análise.
     limpos, relatorio = _processar(
         conteudo["dados"],
         conteudo["parametros"],
+        estornos_apoio=apoio,
     )
+
+    relatorio["documentos_de_apoio"] = {
+        "arquivo": (
+            str(caminho_apoio.resolve())
+            if caminho_apoio is not None
+            else None
+        ),
+        "quantidade_recebida": len(apoio),
+    }
 
     preparacao_ok = False
 
@@ -44,6 +85,15 @@ def main():
             preparados = preparar_dados_para_banco(
                 limpos
             )
+
+            # Confere também os totais destinados ao resumo
+            # do relatório, como faz o pipeline de persistência.
+            for campo, valor in relatorio["totais"].items():
+                if Decimal(str(valor)) > LIMITE_DINHEIRO:
+                    raise ValueError(
+                        f"Total {campo} excede o limite "
+                        "de NUMERIC(15,2)"
+                    )
 
             relatorio["verificacao_preparacao"] = {
                 "aprovada": True,
@@ -90,6 +140,11 @@ def main():
         arquivo.write(texto)
 
     print(
+        "Documentos de apoio recebidos:",
+        len(apoio),
+    )
+
+    print(
         "Aprovado na limpeza:",
         relatorio["aprovado_na_limpeza"],
     )
@@ -117,6 +172,11 @@ def main():
     print(
         "\nEventos:",
         relatorio.get("eventos"),
+    )
+
+    print(
+        "\nVerificação da preparação:",
+        relatorio["verificacao_preparacao"],
     )
 
     print(f"\nRelatório salvo em: {destino}")

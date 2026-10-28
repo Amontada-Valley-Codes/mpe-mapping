@@ -1,7 +1,15 @@
 """Mapeamento e conferência dos campos da nova ingestão.
 
-Os nomes abaixo são os campos recebidos da ingestão.
-A correspondência com as colunas do banco fica em preparar_banco.py.
+Os nomes abaixo representam campos brutos da ingestão.
+
+uteis: origem de valores persistidos, após as transformações.
+validacao: campos usados nas chaves e conferências.
+diagnostico: informações de rastreabilidade.
+descartaveis: campos sem destino na carga, com justificativa.
+
+A correspondência exata com as colunas do banco está no
+MAPEAMENTO de preparar_banco.py. IDs e classificações gerados
+pela limpeza não são esperados como campos brutos da API.
 """
 
 from .chaves import CAMPOS_EMPENHO
@@ -12,20 +20,28 @@ CAMPOS_EMPENHOS = {
         "data_referencia_doc",
         "codigo_elemento_despesa",
         "numero_documento_negociante",
-        "codigo_tipo_negociante",
         "nome_negociante",
         "valor_empenhado",
         "codigo_funcao",
         "codigo_subfuncao",
         "codigo_fonte",
-        "tipo_fonte",
     ],
-    "descartaveis": {},
+    "validacao": [
+        "codigo_tipo_negociante",
+    ],
+    "diagnostico": [],
+    "descartaveis": {
+        "tipo_fonte": (
+            "Não possui coluna no modelo atual; "
+            "codigo_fonte é preservado."
+        ),
+    },
 }
 
 
 CAMPOS_PAGAMENTOS = {
-    "uteis": list(CAMPOS_EMPENHO) + [
+    "uteis": [
+        "codigo_municipio",
         "data_referencia_doc",
         "numero_sub_empenho",
         "numero_nota_pagamento",
@@ -33,6 +49,8 @@ CAMPOS_PAGAMENTOS = {
         "valor_nota_pagamento",
         "estado_de_estornado",
     ],
+    "validacao": list(CAMPOS_EMPENHO[1:]),
+    "diagnostico": [],
     "descartaveis": {
         "valor_empenhado_a_pagar": (
             "Não representa o valor pago da nota."
@@ -42,14 +60,18 @@ CAMPOS_PAGAMENTOS = {
 
 
 CAMPOS_ESTORNOS = {
-    "uteis": list(CAMPOS_EMPENHO[:-1]) + [
+    "uteis": [
+        "codigo_municipio",
         "data_referencia_doc",
-        "numero_nota_empenho",
-        "numero_sub_empenho_nota_pagamento",
-        "numero_nota_pagamento",
         "data_estorno_pagamento",
         "justificativa",
     ],
+    "validacao": list(CAMPOS_EMPENHO[1:-1]) + [
+        "numero_nota_empenho",
+        "numero_sub_empenho_nota_pagamento",
+        "numero_nota_pagamento",
+    ],
+    "diagnostico": [],
     "descartaveis": {},
 }
 
@@ -62,6 +84,8 @@ CAMPOS_ORGAOS = {
         "nome_orgao",
         "codigo_tipo_unidade",
     ],
+    "validacao": [],
+    "diagnostico": [],
     "descartaveis": {},
 }
 
@@ -74,6 +98,8 @@ CAMPOS_UNIDADES = {
         "codigo_unidade_orcamentaria",
         "nome_unidade",
     ],
+    "validacao": [],
+    "diagnostico": [],
     "descartaveis": {},
 }
 
@@ -97,6 +123,9 @@ CAMPOS_EMPRESAS = {
         "status_consulta",
         "erro_consulta",
         "consultado_em",
+    ],
+    "validacao": [],
+    "diagnostico": [
         "referencia_base_cadastral",
         "fonte_cadastral",
     ],
@@ -111,10 +140,13 @@ CAMPOS_EMPRESAS = {
 CAMPOS_PENDENCIAS = {
     "uteis": [
         "cnpj",
-        "motivo",
         "status_consulta",
         "erro_consulta",
         "consultado_em",
+    ],
+    "validacao": [],
+    "diagnostico": [
+        "motivo",
     ],
     "descartaveis": {
         "indices_empenhos": (
@@ -139,10 +171,19 @@ def analisar_campos(
     registro,
     campos_uteis,
     descartaveis=(),
+    *,
+    validacao=(),
+    diagnostico=(),
 ):
     """Identifica campos ausentes e campos ainda não mapeados."""
     recebidos = set(registro)
-    esperados = set(campos_uteis)
+
+    esperados = (
+        set(campos_uteis)
+        | set(validacao)
+        | set(diagnostico)
+    )
+
     descartados = set(descartaveis)
 
     return {
@@ -161,8 +202,11 @@ def analisar_colecoes(dados):
     As contagens indicam em quantos registros cada campo
     esteve ausente ou apareceu sem estar mapeado.
 
-    Campos úteis incluem informações opcionais e aliases.
-    Sua ausência não bloqueia, por si só, o lote.
+    Os grupos descrevem finalidades, não obrigatoriedade.
+    Campos opcionais e aliases podem estar ausentes.
+
+    Ausência ou novidade estrutural não bloqueia, por si só,
+    o lote. Os módulos de limpeza validam os campos exigidos.
     """
     resultado = {}
 
@@ -175,6 +219,8 @@ def analisar_colecoes(dados):
                 registro,
                 mapa["uteis"],
                 mapa["descartaveis"],
+                validacao=mapa.get("validacao", ()),
+                diagnostico=mapa.get("diagnostico", ()),
             )
 
             for campo in analise["campos_faltando"]:
@@ -190,6 +236,18 @@ def analisar_colecoes(dados):
         resultado[nome] = {
             "campos_ausentes": faltando,
             "campos_novos": novos,
+            "finalidades": {
+                "persistencia": list(mapa["uteis"]),
+                "validacao": list(
+                    mapa.get("validacao", ())
+                ),
+                "diagnostico": list(
+                    mapa.get("diagnostico", ())
+                ),
+                "descartaveis": dict(
+                    mapa["descartaveis"]
+                ),
+            },
         }
 
     return resultado

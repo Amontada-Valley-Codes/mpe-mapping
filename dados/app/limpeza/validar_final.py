@@ -14,22 +14,19 @@ from .constantes import (
 
 def serializavel(valor):
     """Converte Decimal e datas para um relatório JSON válido."""
-
     def converter(objeto):
         if isinstance(objeto, Decimal):
             if not objeto.is_finite():
                 raise ValueError(
                     "Decimal não finito no relatório"
                 )
-
             return format(objeto, "f")
 
         if isinstance(objeto, (datetime, date)):
             return objeto.isoformat()
 
         raise TypeError(
-            "Tipo não serializável: "
-            f"{type(objeto).__name__}"
+            f"Tipo não serializável: {type(objeto).__name__}"
         )
 
     return json.loads(
@@ -56,11 +53,7 @@ def somar(valores):
 
     with localcontext() as contexto:
         contexto.prec = max([28] + precisoes)
-
-        return sum(
-            valores,
-            Decimal("0.00"),
-        )
+        return sum(valores, Decimal("0.00"))
 
 
 def brancos(dados):
@@ -79,10 +72,7 @@ def brancos(dados):
             quantidade = sum(
                 registro.get(campo) is None
                 or (
-                    isinstance(
-                        registro.get(campo),
-                        str,
-                    )
+                    isinstance(registro.get(campo), str)
                     and not registro[campo].strip()
                 )
                 for registro in registros
@@ -116,24 +106,43 @@ def validar_dados_finais(
     relacionamentos,
     parametros,
     estrutura,
+    *,
+    pais_existentes=None,
 ):
     """Gera totais e indica se o lote foi aprovado na limpeza.
 
+    Pais existentes são usados apenas para resolver informações
+    dos pagamentos, como natureza e porte.
+
+    Totais e contagens de documentos consideram somente o lote.
     Órfãos e eventos bloqueantes impedem a aprovação.
     Aprovação na limpeza não comprova integração com o banco.
     """
     empenhos = dados_limpos["empenhos"]
     pagamentos = dados_limpos["pagamentos"]
+    pais_existentes = pais_existentes or {}
 
     por_empenho = {
         registro["id_empenho"]: registro
-        for registro in empenhos
+        for registro in pais_existentes.get("empenhos", [])
     }
+    por_empenho.update(
+        {
+            registro["id_empenho"]: registro
+            for registro in empenhos
+        }
+    )
 
     por_empresa = {
         registro["cnpj"]: registro
-        for registro in dados_limpos["empresas"]
+        for registro in pais_existentes.get("empresas", [])
     }
+    por_empresa.update(
+        {
+            registro["cnpj"]: registro
+            for registro in dados_limpos["empresas"]
+        }
+    )
 
     bruto = somar(
         registro["valor_pago"]
@@ -158,8 +167,7 @@ def validar_dados_finais(
             "quantidade_pagamentos": 0,
             "valor_pago_liquido": Decimal("0.00"),
         }
-        for elemento, categoria
-        in DESPESAS_PRINCIPAIS.items()
+        for elemento, categoria in DESPESAS_PRINCIPAIS.items()
     }
 
     portes = {
@@ -167,12 +175,7 @@ def validar_dados_finais(
             "quantidade_pagamentos": 0,
             "valor_pago_liquido": Decimal("0.00"),
         }
-        for porte in (
-            "ME",
-            "EPP",
-            "DEMAIS",
-            "NÃO INFORMADO",
-        )
+        for porte in ("ME", "EPP", "DEMAIS", "NÃO INFORMADO")
     }
 
     parcelas_natureza = {}
@@ -220,18 +223,12 @@ def validar_dados_finais(
         portes[porte]["quantidade_pagamentos"] += 1
 
         parcelas_natureza.setdefault(
-            elemento,
-            [],
-        ).append(
-            pagamento["valor_pago"]
-        )
+            elemento, []
+        ).append(pagamento["valor_pago"])
 
         parcelas_porte.setdefault(
-            porte,
-            [],
-        ).append(
-            pagamento["valor_pago"]
-        )
+            porte, []
+        ).append(pagamento["valor_pago"])
 
         if porte != "NÃO INFORMADO":
             valores_porte_conhecido.append(
@@ -239,14 +236,12 @@ def validar_dados_finais(
             )
 
     for elemento, valores in parcelas_natureza.items():
-        naturezas[elemento]["valor_pago_liquido"] = (
-            somar(valores)
+        naturezas[elemento]["valor_pago_liquido"] = somar(
+            valores
         )
 
     for porte, valores in parcelas_porte.items():
-        portes[porte]["valor_pago_liquido"] = (
-            somar(valores)
-        )
+        portes[porte]["valor_pago_liquido"] = somar(valores)
 
     tem_evento_bloqueante = any(
         evento["bloqueante"]
@@ -263,9 +258,7 @@ def validar_dados_finais(
     )
 
     cobertura = (
-        somar(valores_porte_conhecido)
-        / liquido
-        * 100
+        somar(valores_porte_conhecido) / liquido * 100
         if liquido
         else None
     )
@@ -311,17 +304,12 @@ def validar_dados_finais(
                 "quantidade": len(registros),
                 "amostra": registros[:10],
             }
-            for nome, registros
-            in relacionamentos.items()
+            for nome, registros in relacionamentos.items()
         },
         "eventos": diagnostico.eventos,
         "pendencias_cadastrais": {
-            "quantidade": len(
-                dados_limpos["pendencias"]
-            ),
-            "amostra": (
-                dados_limpos["pendencias"][:10]
-            ),
+            "quantidade": len(dados_limpos["pendencias"]),
+            "amostra": dados_limpos["pendencias"][:10],
         },
         "ressalvas": [
             RESSALVA_PORTE,
@@ -333,7 +321,7 @@ def validar_dados_finais(
 
 
 def imprimir_relatorio(relatorio):
-    """Exibe o relatório sem converter valores financeiros para float."""
+    """Exibe o relatório sem converter dinheiro para float."""
     print(
         json.dumps(
             relatorio,
@@ -345,15 +333,12 @@ def imprimir_relatorio(relatorio):
 
 
 def preparar_relatorio_para_banco(relatorio):
-    """Expõe os campos resumidos esperados por relatorios_limpeza.
+    """Expõe os campos resumidos esperados pelo banco.
 
-    Mantém o detalhamento original e retorna uma cópia serializável.
-
-    Quando o processamento foi interrompido antes de produzir uma
-    informação, usa None em vez de inventar total ou contagem zero.
+    Mantém o detalhamento original em uma cópia serializável.
+    Informação não produzida permanece None.
     """
     preparado = serializavel(relatorio)
-
     totais = preparado.get("totais")
 
     campos_monetarios = (
@@ -370,14 +355,8 @@ def preparar_relatorio_para_banco(relatorio):
             else None
         )
 
-    relacionamentos = preparado.get(
-        "relacionamentos",
-        {},
-    )
-
-    pagamentos_orfaos = relacionamentos.get(
-        "pagamentos_orfaos"
-    )
+    relacionamentos = preparado.get("relacionamentos", {})
+    pagamentos_orfaos = relacionamentos.get("pagamentos_orfaos")
 
     preparado["quantidade_pagamentos_orfaos"] = (
         pagamentos_orfaos.get("quantidade")
@@ -385,9 +364,7 @@ def preparar_relatorio_para_banco(relatorio):
         else None
     )
 
-    pendencias = preparado.get(
-        "pendencias_cadastrais"
-    )
+    pendencias = preparado.get("pendencias_cadastrais")
 
     preparado["quantidade_pendencias_cadastrais"] = (
         pendencias.get("quantidade")
@@ -405,7 +382,6 @@ def preparar_relatorio_para_banco(relatorio):
             evento.get("motivo") in motivos_divergencia
             for evento in preparado.get("eventos", [])
         )
-
     else:
         preparado["quantidade_divergencias_estorno"] = None
 

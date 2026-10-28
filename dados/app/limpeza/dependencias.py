@@ -9,25 +9,26 @@ from decimal import Decimal
 
 from .analise_ingestao import analisar_colecoes
 from .constantes import COLECOES, ELEMENTOS_DESPESA
-from .diagnostico import (
-    ConflitoDuplicidade,
-    Diagnostico,
-)
+from .contexto import preparar_pais_existentes
+from .diagnostico import ConflitoDuplicidade, Diagnostico
 from .limpar_empenhos import limpar_empenhos
-from .limpar_empresas import (
-    limpar_empresas,
-    limpar_pendencias,
-)
+from .limpar_empresas import limpar_empresas, limpar_pendencias
 from .limpar_estornos import limpar_estornos
-from .limpar_orgaos import limpar_orgaos
+from .limpar_orgaos import (
+    chave_orgao,
+    chave_unidade,
+    limpar_orgaos,
+)
 from .limpar_pagamentos import limpar_pagamentos
-from .normalizacao import codigo, data, exercicio
+from .normalizacao import (
+    codigo,
+    data,
+    exercicio,
+    referencia_documental,
+)
 from .preparar_banco import LIMITE_DINHEIRO, TABELAS
 from .relacionamentos import validar_relacionamentos
-from .validar_final import (
-    serializavel,
-    validar_dados_finais,
-)
+from .validar_final import serializavel, validar_dados_finais
 
 
 logger = logging.getLogger(__name__)
@@ -100,9 +101,7 @@ def validar_parametros(parametros):
             "O pipeline processa um único mês documental por lote"
         )
 
-    ano = exercicio(
-        parametros["ano_orcamento"]
-    )
+    ano = exercicio(parametros["ano_orcamento"])
 
     if ano > inicio.year:
         raise ValueError(
@@ -137,9 +136,7 @@ def validar_parametros(parametros):
         "ano_orcamento": ano,
         "data_inicio": inicio,
         "data_fim": fim,
-        "elementos_despesa": list(
-            ELEMENTOS_DESPESA
-        ),
+        "elementos_despesa": list(ELEMENTOS_DESPESA),
         "referencia_documental": (
             f"{inicio.year:04d}{inicio.month:02d}"
         ),
@@ -150,8 +147,49 @@ def validar_parametros(parametros):
     }
 
 
-def _processar(dados_brutos, parametros):
-    """Executa internamente a limpeza e produz seu relatório."""
+def _combinar_pais(anteriores, atuais, identidade):
+    """Combina contexto e lote apenas para consulta interna.
+
+    Registros do lote prevalecem sobre cópias já armazenadas
+    com a mesma identidade, permitindo seu reprocessamento.
+    """
+    por_chave = {
+        identidade(registro): registro
+        for registro in anteriores
+    }
+
+    por_chave.update(
+        {
+            identidade(registro): registro
+            for registro in atuais
+        }
+    )
+
+    return list(por_chave.values())
+
+
+def _processar(
+    dados_brutos,
+    parametros,
+    *,
+    estornos_apoio=None,
+    pagamentos_existentes=None,
+    pais_existentes=None,
+):
+    """Executa a limpeza e produz seu relatório.
+
+    Os contextos são fornecidos explicitamente pela integração:
+
+    - estornos_apoio: documentos brutos de estorno.
+    - pagamentos_existentes: pagamentos normalizados já armazenados.
+    - pais_existentes: empenhos, empresas, órgãos e unidades
+      no formato da limpeza.
+
+    O contexto não entra nas coleções destinadas à gravação.
+    Contagens e totais de documentos consideram somente o lote.
+
+    Esta função não consulta APIs nem banco.
+    """
     entrada = validar_entrada(dados_brutos)
     parametros = validar_parametros(parametros)
 
@@ -205,7 +243,46 @@ def _processar(dados_brutos, parametros):
                     erro=str(erro),
                 )
 
+    # Pagamentos e estornos da carga pertencem ao mês documental.
+    # Empenhos anteriores e documentos de apoio ficam separados.
+    for nome in ("pagamentos", "estornos"):
+        for indice, registro in enumerate(entrada[nome]):
+            try:
+                referencia = referencia_documental(
+                    registro.get("data_referencia_doc")
+                )
+
+            except (ValueError, TypeError) as erro:
+                diagnostico.adicionar(
+                    nome,
+                    indice,
+                    "referencia_documental_invalida",
+                    bloqueante=True,
+                    campo="data_referencia_doc",
+                    erro=str(erro),
+                )
+                continue
+
+            if referencia != parametros["referencia_documental"]:
+                diagnostico.adicionar(
+                    nome,
+                    indice,
+                    "referencia_fora_do_lote",
+                    bloqueante=True,
+                    campo="data_referencia_doc",
+                    referencia_recebida=referencia,
+                    referencia_esperada=parametros[
+                        "referencia_documental"
+                    ],
+                )
+
     try:
+        pais = preparar_pais_existentes(
+            pais_existentes,
+            parametros,
+            diagnostico,
+        )
+
         orgaos, unidades = limpar_orgaos(
             entrada["orgaos"],
             entrada["unidades_orcamentarias"],
@@ -222,9 +299,34 @@ def _processar(dados_brutos, parametros):
             diagnostico,
         )
 
+        # Estas listas resolvem vínculos e classificação.
+        # Elas não substituem as coleções da carga.
+        disponiveis = {
+            "empenhos": _combinar_pais(
+                pais["empenhos"],
+                empenhos,
+                lambda registro: registro["id_empenho"],
+            ),
+            "empresas": _combinar_pais(
+                pais["empresas"],
+                empresas,
+                lambda registro: registro["cnpj"],
+            ),
+            "orgaos": _combinar_pais(
+                pais["orgaos"],
+                orgaos,
+                chave_orgao,
+            ),
+            "unidades_orcamentarias": _combinar_pais(
+                pais["unidades_orcamentarias"],
+                unidades,
+                chave_unidade,
+            ),
+        }
+
         pagamentos = limpar_pagamentos(
             entrada["pagamentos"],
-            empenhos,
+            disponiveis["empenhos"],
             diagnostico,
         )
 
@@ -232,6 +334,8 @@ def _processar(dados_brutos, parametros):
             entrada["estornos"],
             pagamentos,
             diagnostico,
+            estornos_apoio=estornos_apoio,
+            pagamentos_existentes=pagamentos_existentes,
         )
 
         pendencias = limpar_pendencias(
@@ -265,6 +369,7 @@ def _processar(dados_brutos, parametros):
 
         return None, relatorio
 
+    # Somente registros do lote seguem para preparação e gravação.
     limpos = {
         "empenhos": empenhos,
         "pagamentos": pagamentos,
@@ -276,13 +381,14 @@ def _processar(dados_brutos, parametros):
     }
 
     relacionamentos = validar_relacionamentos(
-        empenhos,
+        disponiveis["empenhos"],
         pagamentos,
         estornos,
-        empresas,
-        orgaos,
-        unidades,
+        disponiveis["empresas"],
+        disponiveis["orgaos"],
+        disponiveis["unidades_orcamentarias"],
         pendencias,
+        pagamentos_existentes=pagamentos_existentes,
     )
 
     relatorio = validar_dados_finais(
@@ -292,6 +398,7 @@ def _processar(dados_brutos, parametros):
         relacionamentos,
         parametros,
         estrutura,
+        pais_existentes=disponiveis,
     )
 
     return limpos, relatorio
@@ -303,6 +410,9 @@ def executar_pipeline(
     parametros,
     persistencia=None,
     simular=False,
+    estornos_apoio=None,
+    pagamentos_existentes=None,
+    pais_existentes=None,
 ):
     """Retorna relatório e contagens, sem entregar dados à análise.
 
@@ -312,6 +422,7 @@ def executar_pipeline(
     o relatório de falha.
 
     Erros da transação são propagados, sem retornar sucesso.
+    Contextos não são reenviados para gravação.
     """
     if not simular and persistencia is None:
         raise ValueError(
@@ -322,6 +433,9 @@ def executar_pipeline(
     limpos, relatorio = _processar(
         dados_brutos,
         parametros,
+        estornos_apoio=estornos_apoio,
+        pagamentos_existentes=pagamentos_existentes,
+        pais_existentes=pais_existentes,
     )
 
     if simular:
@@ -367,8 +481,6 @@ def executar_pipeline(
                     "contagem ou formato do lote"
                 )
 
-        # Os totais do relatório também são Numeric(15,2).
-        # Uma soma pode exceder o limite mesmo com registros válidos.
         for campo, valor in relatorio["totais"].items():
             if Decimal(str(valor)) > LIMITE_DINHEIRO:
                 raise ValueError(
@@ -381,24 +493,14 @@ def executar_pipeline(
         relatorio["aprovado_na_limpeza"] = False
         relatorio["pronto_para_persistencia"] = False
         relatorio["totais_oficiais"] = False
+        relatorio["integracao_banco"] = "falha_na_preparacao"
 
-        relatorio["integracao_banco"] = (
-            "falha_na_preparacao"
+        relatorio["totais_diagnosticos"] = relatorio.get(
+            "totais"
         )
-
-        # Preserva os valores no JSON para diagnóstico.
-        # Não os envia às colunas Numeric do resumo,
-        # pois eles podem exceder o limite dessas colunas.
-        relatorio["totais_diagnosticos"] = (
-            relatorio.get("totais")
-        )
-
         relatorio["totais"] = None
 
-        relatorio.setdefault(
-            "eventos",
-            [],
-        ).append(
+        relatorio.setdefault("eventos", []).append(
             {
                 "colecao": "preparacao_banco",
                 "indice": None,
@@ -419,13 +521,11 @@ def executar_pipeline(
         }
 
     relatorio["pronto_para_persistencia"] = True
-
     relatorio["integracao_banco"] = (
         "contrato_preparado_pelo_adaptador"
     )
 
-    # Fora do try de preparação: falha de transação não é
-    # confundida com rejeição anterior à gravação.
+    # Erro da transação é propagado, sem retornar sucesso.
     persistencia.salvar_lote(
         preparados,
         deepcopy(relatorio),
@@ -490,13 +590,8 @@ def main():
         )
     )
 
-    aprovado = resultado["relatorio"][
-        "aprovado_na_limpeza"
-    ]
-
-    raise SystemExit(
-        0 if aprovado else 1
-    )
+    aprovado = resultado["relatorio"]["aprovado_na_limpeza"]
+    raise SystemExit(0 if aprovado else 1)
 
 
 if __name__ == "__main__":

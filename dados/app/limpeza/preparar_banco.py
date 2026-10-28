@@ -5,7 +5,6 @@ from datetime import datetime
 from decimal import Decimal
 
 from .normalizacao import (
-    booleano_cadastral,
     cnpj,
     data,
     moeda,
@@ -157,6 +156,58 @@ OBRIGATORIOS = {
 }
 
 
+# Somente colunas com tamanho máximo definido no modelo.
+# String sem tamanho e Text não recebem limite inventado.
+LIMITES_TEXTO = {
+    "empresas": {
+        "codigo_ibge": 7,
+        "status_consulta": 30,
+    },
+    "orgaos": {
+        "codigo_municipio": 3,
+        "codigo_orgao": 10,
+        "codigo_tipo_unidade": 2,
+    },
+    "unidades_orcamentarias": {
+        "codigo_municipio": 3,
+        "codigo_orgao": 10,
+        "codigo_unidade_orcamentaria": 10,
+    },
+    "empenhos": {
+        "id_empenho": 40,
+        "codigo_municipio": 3,
+        "codigo_orgao": 10,
+        "codigo_unidade_orcamentaria": 10,
+        "numero_empenho": 30,
+        "data_referencia_doc": 6,
+        "cnpj": 14,
+        "codigo_natureza": 8,
+        "elemento": 2,
+        "codigo_funcao": 10,
+        "codigo_subfuncao": 10,
+        "codigo_fonte": 20,
+    },
+    "pagamentos": {
+        "id_pagamento": 40,
+        "id_empenho": 40,
+        "codigo_municipio": 3,
+        "numero_sub_empenho": 30,
+        "numero_nota_pagamento": 30,
+        "data_referencia_doc": 6,
+    },
+    "estornos": {
+        "id_estorno": 40,
+        "id_pagamento": 40,
+        "codigo_municipio": 3,
+        "data_referencia_doc": 6,
+    },
+    "pendencias_cadastrais": {
+        "cnpj": 14,
+        "status_consulta": 30,
+    },
+}
+
+
 CAMPOS_DATA = {
     "data_inicio_atividade",
     "data_emissao_empenho",
@@ -282,6 +333,7 @@ def preparar_dados_para_banco(dados):
 
     Campos opcionais ausentes tornam-se None.
     Campos obrigatórios ausentes interrompem a preparação.
+    Textos acima do limite são rejeitados, nunca truncados.
     """
     if not isinstance(dados, dict):
         raise ValueError(
@@ -315,8 +367,7 @@ def preparar_dados_para_banco(dados):
 
             origem = dict(registro)
 
-            # Só utiliza campos explicitamente identificados como IBGE.
-            # Não confunde codigo_municipio da empresa com código TCE.
+            # Não confunde código IBGE com código TCE.
             if tabela == "empresas":
                 if origem.get("codigo_ibge") in (None, ""):
                     origem["codigo_ibge"] = origem.get(
@@ -335,6 +386,15 @@ def preparar_dados_para_banco(dados):
                     for destino, campo_origem
                     in MAPEAMENTO[tabela].items()
                 }
+
+                for campo, limite in LIMITES_TEXTO[tabela].items():
+                    valor = preparado[campo]
+
+                    if valor is not None and len(valor) > limite:
+                        raise ValueError(
+                            f"{campo} excede o limite "
+                            f"de {limite} caracteres"
+                        )
 
                 ausentes = {
                     campo
