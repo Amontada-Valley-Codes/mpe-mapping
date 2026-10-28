@@ -183,9 +183,11 @@ describe('EnviarDocumentoParaQuarentenaUseCase', () => {
 
         expect(primeiraVersao.versao).toBe(1);
         expect(primeiraVersao.atual).toBe(false);
+        expect(primeiraVersao.substituidoEm).toBeInstanceOf(Date);
 
         expect(segundaVersao.versao).toBe(2);
         expect(segundaVersao.atual).toBe(true);
+        expect(segundaVersao.substituidoEm).toBeNull();
 
         expect(
             await unitOfWork.documentos.buscarPorId(primeiraVersao.id),
@@ -194,6 +196,7 @@ describe('EnviarDocumentoParaQuarentenaUseCase', () => {
                 storageKey: 'quarantine/arquivo-v1',
                 versao: 1,
                 atual: false,
+                substituidoEm: expect.any(Date),
             }),
         );
 
@@ -204,6 +207,7 @@ describe('EnviarDocumentoParaQuarentenaUseCase', () => {
                 storageKey: 'quarantine/arquivo-v2',
                 versao: 2,
                 atual: true,
+                substituidoEm: null,
             }),
         );
     });
