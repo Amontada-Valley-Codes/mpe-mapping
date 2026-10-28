@@ -40,6 +40,7 @@
     "class-validator": "^0.15.1",
     "cloudinary": "^2.11.0",
     "dotenv": "^17.4.2",
+    "file-type": "^16.5.4",
     "jose": "^6.2.12",
     "nestjs-pino": "^5.1.0",
     "pg": "^8.23.0",
