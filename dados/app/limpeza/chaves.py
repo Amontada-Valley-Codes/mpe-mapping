@@ -3,7 +3,13 @@
 import hashlib
 import json
 
-from .normalizacao import codigo, data, exercicio, texto
+from .normalizacao import (
+    codigo,
+    codigo_administrativo,
+    data,
+    exercicio,
+    texto,
+)
 
 
 CAMPOS_EMPENHO = (
@@ -37,15 +43,21 @@ def chave_empenho(registro, *, estorno=False):
             largura=3,
         ),
         str(exercicio(registro.get("exercicio_orcamento"))),
-        codigo(registro.get("codigo_orgao")),
-        codigo(registro.get("codigo_unidade_orcamentaria")),
-        data(registro.get("data_emissao_empenho")).isoformat(),
+        codigo_administrativo(
+            registro.get("codigo_orgao")
+        ),
+        codigo_administrativo(
+            registro.get("codigo_unidade_orcamentaria")
+        ),
+        data(
+            registro.get("data_emissao_empenho")
+        ).isoformat(),
         numero,
     )
 
 
 def chave_pagamento(registro, *, estorno=False):
-    """Identifica pagamento com oito campos, incluindo aliases do estorno."""
+    """Identifica pagamento com oito campos e aliases do estorno."""
     campo_sub = (
         "numero_sub_empenho_nota_pagamento"
         if estorno
@@ -70,7 +82,7 @@ def chave_estorno(registro):
     """Identifica documento pelo pagamento e pela data do estorno.
 
     A fonte documentada não fornece número único do estorno.
-    A identidade adotada precisa ser conferida com a amostra real.
+    A identidade adotada precisa ser conferida com amostra real.
     Mesmo pagamento e data com conteúdo diferente gera conflito.
     """
     return chave_pagamento(

@@ -83,11 +83,15 @@ def moeda(valor):
     with localcontext() as contexto:
         contexto.prec = max(
             28,
-            len(numero.as_tuple().digits) + abs(numero.adjusted()) + 4,
+            len(numero.as_tuple().digits)
+            + abs(numero.adjusted())
+            + 4,
         )
 
         if numero % Decimal("0.01") != 0:
-            raise ValueError("Valor monetário com fração de centavo")
+            raise ValueError(
+                "Valor monetário com fração de centavo"
+            )
 
     return numero
 
@@ -128,3 +132,44 @@ def booleano_cadastral(valor):
             return False
 
     return None
+
+
+def referencia_documental(valor):
+    """Valida a referência documental no formato AAAAMM.
+
+    Não confunde referência documental com a data do
+    pagamento ou com o exercício do orçamento.
+    """
+    referencia = codigo(valor)
+
+    if len(referencia) != 6:
+        raise ValueError(
+            "Referência documental deve conter seis dígitos: AAAAMM"
+        )
+
+    ano = int(referencia[:4])
+    mes = int(referencia[4:6])
+
+    try:
+        date(ano, mes, 1)
+    except ValueError as erro:
+        raise ValueError(
+            f"Referência documental inválida: {referencia!r}"
+        ) from erro
+
+    return referencia
+
+def codigo_administrativo(valor):
+    """Valida código de órgão ou unidade, preservando letras e zeros."""
+    valor = texto(valor)
+
+    if not valor or not re.fullmatch(
+        r"[A-Za-z0-9]{1,10}",
+        valor,
+    ):
+        raise ValueError(
+            "Código de órgão/unidade deve ter "
+            "de 1 a 10 letras ou dígitos"
+        )
+
+    return valor

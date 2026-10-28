@@ -1,7 +1,12 @@
 """Limpeza dos cadastros de órgãos e unidades orçamentárias."""
 
 from .diagnostico import Diagnostico
-from .normalizacao import codigo, exercicio, texto
+from .normalizacao import (
+    codigo,
+    codigo_administrativo,
+    exercicio,
+    texto,
+)
 
 
 def chave_orgao(registro):
@@ -25,7 +30,11 @@ def limpar_orgaos(
     unidades,
     diagnostico=None,
 ):
-    """Normaliza os dois cadastros sem repetir o corte da Câmara."""
+    """Normaliza os cadastros sem repetir o corte da Câmara.
+
+    Órgãos e unidades aceitam códigos alfanuméricos.
+    O código municipal continua sendo numérico.
+    """
     diagnostico = (
         diagnostico
         if diagnostico is not None
@@ -78,7 +87,7 @@ def limpar_orgaos(
                                 "exercicio_orcamento"
                             )
                         ),
-                        "codigo_orgao": codigo(
+                        "codigo_orgao": codigo_administrativo(
                             registro.get(
                                 "codigo_orgao"
                             )
@@ -89,7 +98,7 @@ def limpar_orgaos(
                 if nome == "unidades_orcamentarias":
                     novo[
                         "codigo_unidade_orcamentaria"
-                    ] = codigo(
+                    ] = codigo_administrativo(
                         registro.get(
                             "codigo_unidade_orcamentaria"
                         )

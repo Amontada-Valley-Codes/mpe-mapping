@@ -7,7 +7,10 @@ from .chaves import (
 )
 from .diagnostico import Diagnostico
 from .limpar_empenhos import base_empenho
-from .normalizacao import data
+from .normalizacao import (
+    data,
+    referencia_documental,
+)
 
 
 def limpar_estornos(
@@ -17,6 +20,7 @@ def limpar_estornos(
 ):
     """Retorna estornos e cópias dos pagamentos conciliados.
 
+    Preserva a referência documental de cada estorno.
     Havendo marca ou documento, estornado fica verdadeiro.
     Discordâncias são bloqueantes e precisam de revisão.
     O tratamento considera estorno integral do pagamento.
@@ -36,11 +40,7 @@ def limpar_estornos(
 
     for indice, registro in enumerate(registros):
         try:
-            novo = {
-                campo: valor
-                for campo, valor in registro.items()
-                if campo != "data_referencia_doc"
-            }
+            novo = dict(registro)
 
             base = base_empenho(
                 registro,
@@ -64,6 +64,11 @@ def limpar_estornos(
                         chave_estorno(registro)
                     ),
                     "id_pagamento": gerar_id(chave),
+                    "data_referencia_doc": referencia_documental(
+                        registro.get(
+                            "data_referencia_doc"
+                        )
+                    ),
                     "data_estorno": data(
                         registro.get(
                             "data_estorno_pagamento"
@@ -116,6 +121,7 @@ def limpar_estornos(
         limpos,
         lambda registro: registro["id_estorno"],
         "estornos",
+        comparar_sem_referencia=True,
     )
 
     ids_estornados = {

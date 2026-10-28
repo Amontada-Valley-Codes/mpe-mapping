@@ -5,7 +5,13 @@ import re
 from .chaves import chave_empenho, gerar_id
 from .constantes import DESPESAS_PRINCIPAIS
 from .diagnostico import Diagnostico
-from .normalizacao import cnpj, data, moeda, texto
+from .normalizacao import (
+    cnpj,
+    data,
+    moeda,
+    referencia_documental,
+    texto,
+)
 
 
 def base_empenho(registro, *, estorno=False):
@@ -28,9 +34,9 @@ def base_empenho(registro, *, estorno=False):
 def limpar_empenhos(registros, diagnostico=None):
     """Normaliza empenhos e interrompe duplicidades conflitantes.
 
-    Natureza inválida gera rejeição registrada no diagnóstico.
+    Preserva a referência documental exigida pelo banco.
     Elemento fora das sete categorias permanece como OUTRA.
-    Qualquer rejeição impede a aprovação do lote no pipeline.
+    Rejeições são registradas e impedem a aprovação do lote.
     """
     diagnostico = (
         diagnostico
@@ -54,11 +60,7 @@ def limpar_empenhos(registros, diagnostico=None):
                     "Natureza de despesa deve conter oito dígitos"
                 )
 
-            novo = {
-                campo: valor
-                for campo, valor in registro.items()
-                if campo != "data_referencia_doc"
-            }
+            novo = dict(registro)
 
             novo.update(base_empenho(registro))
 
@@ -73,6 +75,9 @@ def limpar_empenhos(registros, diagnostico=None):
                     ),
                     "nome_negociante": texto(
                         registro.get("nome_negociante")
+                    ),
+                    "data_referencia_doc": referencia_documental(
+                        registro.get("data_referencia_doc")
                     ),
                 }
             )
@@ -124,4 +129,5 @@ def limpar_empenhos(registros, diagnostico=None):
         limpos,
         lambda registro: registro["id_empenho"],
         "empenhos",
+        comparar_sem_referencia=True,
     )

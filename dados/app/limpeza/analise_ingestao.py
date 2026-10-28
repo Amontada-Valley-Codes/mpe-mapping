@@ -1,7 +1,7 @@
 """Mapeamento e conferência dos campos da nova ingestão.
 
-Este é o mapa de trabalho da limpeza.
-As colunas definitivas do banco dependem do contrato BD-01.
+Os nomes abaixo são os campos recebidos da ingestão.
+A correspondência com as colunas do banco fica em preparar_banco.py.
 """
 
 from .chaves import CAMPOS_EMPENHO
@@ -9,6 +9,7 @@ from .chaves import CAMPOS_EMPENHO
 
 CAMPOS_EMPENHOS = {
     "uteis": list(CAMPOS_EMPENHO) + [
+        "data_referencia_doc",
         "codigo_elemento_despesa",
         "numero_documento_negociante",
         "codigo_tipo_negociante",
@@ -19,17 +20,13 @@ CAMPOS_EMPENHOS = {
         "codigo_fonte",
         "tipo_fonte",
     ],
-    "descartaveis": {
-        "data_referencia_doc": (
-            "Referência documental monitorada na entrada; "
-            "não integra a identidade do empenho."
-        ),
-    },
+    "descartaveis": {},
 }
 
 
 CAMPOS_PAGAMENTOS = {
     "uteis": list(CAMPOS_EMPENHO) + [
+        "data_referencia_doc",
         "numero_sub_empenho",
         "numero_nota_pagamento",
         "data_nota_pagamento",
@@ -37,9 +34,6 @@ CAMPOS_PAGAMENTOS = {
         "estado_de_estornado",
     ],
     "descartaveis": {
-        "data_referencia_doc": (
-            "Referência documental não integra a chave."
-        ),
         "valor_empenhado_a_pagar": (
             "Não representa o valor pago da nota."
         ),
@@ -49,18 +43,14 @@ CAMPOS_PAGAMENTOS = {
 
 CAMPOS_ESTORNOS = {
     "uteis": list(CAMPOS_EMPENHO[:-1]) + [
+        "data_referencia_doc",
         "numero_nota_empenho",
         "numero_sub_empenho_nota_pagamento",
         "numero_nota_pagamento",
         "data_estorno_pagamento",
         "justificativa",
     ],
-    "descartaveis": {
-        "data_referencia_doc": (
-            "Referência documental não integra "
-            "a identidade do estorno."
-        ),
-    },
+    "descartaveis": {},
 }
 
 
@@ -99,6 +89,8 @@ CAMPOS_EMPRESAS = {
         "opcao_simples",
         "municipio",
         "uf",
+        "codigo_ibge",
+        "codigo_municipio_ibge",
         "cnae_principal",
         "natureza_juridica",
         "data_inicio_atividade",
@@ -122,6 +114,7 @@ CAMPOS_PENDENCIAS = {
         "motivo",
         "status_consulta",
         "erro_consulta",
+        "consultado_em",
     ],
     "descartaveis": {
         "indices_empenhos": (
@@ -163,11 +156,13 @@ def analisar_campos(
 
 
 def analisar_colecoes(dados):
-    """Examina todos os registros de cada uma das sete coleções.
+    """Examina todos os registros das sete coleções.
 
     As contagens indicam em quantos registros cada campo
     esteve ausente ou apareceu sem estar mapeado.
-    Ausência de campo opcional não bloqueia, por si só, o lote.
+
+    Campos úteis incluem informações opcionais e aliases.
+    Sua ausência não bloqueia, por si só, o lote.
     """
     resultado = {}
 

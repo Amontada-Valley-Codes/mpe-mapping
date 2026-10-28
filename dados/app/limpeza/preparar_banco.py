@@ -1,6 +1,17 @@
-"""Preparação dos dados conforme o contrato fornecido pelo banco."""
+"""Prepara os registros limpos conforme as tabelas de despesas."""
 
-from copy import deepcopy
+import re
+from datetime import datetime
+from decimal import Decimal
+
+from .normalizacao import (
+    booleano_cadastral,
+    cnpj,
+    data,
+    moeda,
+    referencia_documental,
+    texto,
+)
 
 
 TABELAS = {
@@ -14,72 +25,337 @@ TABELAS = {
 }
 
 
-def preparar_dados_para_banco(
-    dados,
-    *,
-    mapeamento,
-    colunas_banco,
-):
-    """Organiza os dados usando nomes de colunas definidos externamente.
+# Cada entrada associa coluna do banco ao campo da limpeza.
+MAPEAMENTO = {
+    "empresas": {
+        "cnpj": "cnpj",
+        "razao_social": "razao_social",
+        "nome_fantasia": "nome_fantasia",
+        "situacao_cadastral": "situacao_cadastral",
+        "municipio": "municipio",
+        "uf": "uf",
+        "natureza_juridica": "natureza_juridica",
+        "cnae_principal": "cnae_principal",
+        "porte_empresa": "porte_empresa",
+        "classificacao_mpe": "classificacao_mpe",
+        "codigo_ibge": "codigo_ibge",
+        "data_inicio_atividade": "data_inicio_atividade",
+        "opcao_simples": "opcao_simples",
+        "opcao_mei": "opcao_mei",
+        "status_consulta": "status_consulta",
+        "erro_consulta": "erro_consulta",
+        "consultado_em": "consultado_em",
+    },
+    "orgaos": {
+        "codigo_municipio": "codigo_municipio",
+        "exercicio_orcamento": "exercicio_orcamento",
+        "codigo_orgao": "codigo_orgao",
+        "nome_orgao": "nome_orgao",
+        "codigo_tipo_unidade": "codigo_tipo_unidade",
+    },
+    "unidades_orcamentarias": {
+        "codigo_municipio": "codigo_municipio",
+        "exercicio_orcamento": "exercicio_orcamento",
+        "codigo_orgao": "codigo_orgao",
+        "codigo_unidade_orcamentaria": "codigo_unidade_orcamentaria",
+        "nome_unidade": "nome_unidade",
+    },
+    "empenhos": {
+        "id_empenho": "id_empenho",
+        "codigo_municipio": "codigo_municipio",
+        "exercicio_orcamento": "exercicio_orcamento",
+        "codigo_orgao": "codigo_orgao",
+        "codigo_unidade_orcamentaria": "codigo_unidade_orcamentaria",
+        "data_emissao_empenho": "data_emissao_empenho",
+        "numero_empenho": "numero_empenho",
+        "data_referencia_doc": "data_referencia_doc",
+        "cnpj": "numero_documento_negociante",
+        "nome_negociante": "nome_negociante",
+        "codigo_natureza": "codigo_elemento_despesa",
+        "elemento": "elemento_despesa",
+        "valor_empenhado": "valor_empenhado",
+        "codigo_funcao": "codigo_funcao",
+        "codigo_subfuncao": "codigo_subfuncao",
+        "codigo_fonte": "codigo_fonte",
+    },
+    "pagamentos": {
+        "id_pagamento": "id_pagamento",
+        "id_empenho": "id_empenho",
+        "codigo_municipio": "codigo_municipio",
+        "numero_sub_empenho": "numero_sub_empenho",
+        "numero_nota_pagamento": "numero_nota_pagamento",
+        "data_referencia_doc": "data_referencia_doc",
+        "data_nota_pagamento": "data_nota_pagamento",
+        "valor_pago": "valor_pago",
+        "estornado": "estornado",
+    },
+    "estornos": {
+        "id_estorno": "id_estorno",
+        "id_pagamento": "id_pagamento",
+        "codigo_municipio": "codigo_municipio",
+        "data_referencia_doc": "data_referencia_doc",
+        "data_estorno_pagamento": "data_estorno",
+        "justificativa": "justificativa",
+    },
+    "pendencias_cadastrais": {
+        "cnpj": "cnpj",
+        "status_consulta": "status_consulta",
+        "erro_consulta": "erro_consulta",
+        "consultado_em": "consultado_em",
+    },
+}
 
-    mapeamento:
-        {tabela: {coluna_destino: campo_origem}}
 
-    colunas_banco:
-        {tabela: coleção dos nomes das colunas reais}
+OBRIGATORIOS = {
+    "empresas": {"cnpj"},
+    "orgaos": {
+        "codigo_municipio",
+        "exercicio_orcamento",
+        "codigo_orgao",
+    },
+    "unidades_orcamentarias": {
+        "codigo_municipio",
+        "exercicio_orcamento",
+        "codigo_orgao",
+        "codigo_unidade_orcamentaria",
+    },
+    "empenhos": {
+        "id_empenho",
+        "codigo_municipio",
+        "exercicio_orcamento",
+        "codigo_orgao",
+        "codigo_unidade_orcamentaria",
+        "data_emissao_empenho",
+        "numero_empenho",
+        "data_referencia_doc",
+        "cnpj",
+        "codigo_natureza",
+        "elemento",
+        "valor_empenhado",
+    },
+    "pagamentos": {
+        "id_pagamento",
+        "id_empenho",
+        "codigo_municipio",
+        "numero_sub_empenho",
+        "numero_nota_pagamento",
+        "data_referencia_doc",
+        "data_nota_pagamento",
+        "valor_pago",
+        "estornado",
+    },
+    "estornos": {
+        "id_estorno",
+        "id_pagamento",
+        "codigo_municipio",
+        "data_referencia_doc",
+    },
+    "pendencias_cadastrais": {
+        "cnpj",
+        "status_consulta",
+    },
+}
 
-    As colunas reais devem vir do modelo do banco, de forma
-    independente do mapeamento, para permitir a conferência.
 
-    Preserva date e Decimal. Não grava dados, não inventa
-    valores padrão e não utiliza o modelo antigo de itens/dotações.
+CAMPOS_DATA = {
+    "data_inicio_atividade",
+    "data_emissao_empenho",
+    "data_nota_pagamento",
+    "data_estorno_pagamento",
+}
 
-    A validação dos tipos e das restrições do banco depende
-    da futura integração com os modelos reais.
-    """
-    tabelas_esperadas = set(TABELAS)
+CAMPOS_BOOLEANOS = {
+    "opcao_simples",
+    "opcao_mei",
+    "estornado",
+}
+
+CAMPOS_DINHEIRO = {
+    "valor_empenhado",
+    "valor_pago",
+}
+
+LIMITE_DINHEIRO = Decimal("9999999999999.99")
+
+
+def instante_consulta(valor):
+    """Converte o instante da consulta sem inventar fuso horário."""
+    if valor is None or valor == "":
+        return None
+
+    if isinstance(valor, datetime):
+        instante = valor
+    elif isinstance(valor, str):
+        instante = datetime.fromisoformat(valor.strip())
+    else:
+        raise ValueError(
+            "consultado_em deve ser datetime ou texto ISO"
+        )
 
     if (
-        set(mapeamento) != tabelas_esperadas
-        or set(colunas_banco) != tabelas_esperadas
+        instante.tzinfo is None
+        or instante.utcoffset() is None
     ):
         raise ValueError(
-            "Informe o contrato das sete tabelas de destino"
+            "consultado_em deve informar o fuso horário"
+        )
+
+    return instante
+
+
+def normalizar_coluna(campo, valor):
+    """Converte os tipos necessários sem arredondar dinheiro."""
+    if valor is None:
+        return None
+
+    if campo in CAMPOS_DINHEIRO:
+        valor = moeda(valor)
+
+        if valor > LIMITE_DINHEIRO:
+            raise ValueError(
+                f"{campo} excede o limite de NUMERIC(15,2)"
+            )
+
+        return valor
+
+    if campo in CAMPOS_DATA:
+        return data(valor)
+
+    if campo == "consultado_em":
+        return instante_consulta(valor)
+
+    if campo in CAMPOS_BOOLEANOS:
+        if not isinstance(valor, bool):
+            raise ValueError(
+                f"{campo} deve chegar normalizado como booleano"
+            )
+
+        return valor
+
+    if campo == "exercicio_orcamento":
+        if isinstance(valor, bool) or not isinstance(valor, int):
+            raise ValueError(
+                "exercicio_orcamento deve chegar como ano inteiro"
+            )
+
+        return valor
+
+    if campo == "data_referencia_doc":
+        return referencia_documental(valor)
+
+    if campo == "cnpj":
+        return cnpj(valor)
+
+    if campo.startswith("id_"):
+        valor = texto(valor)
+
+        if not valor or not re.fullmatch(
+            r"[0-9a-f]{40}",
+            valor,
+        ):
+            raise ValueError(
+                f"{campo} deve ser um SHA-1 de 40 caracteres"
+            )
+
+        return valor
+
+    if campo == "codigo_ibge":
+        valor = texto(valor)
+
+        if not valor or not re.fullmatch(
+            r"[0-9]{7}",
+            valor,
+        ):
+            raise ValueError(
+                "codigo_ibge deve conter sete dígitos"
+            )
+
+        return valor
+
+    return texto(valor)
+
+
+def preparar_dados_para_banco(dados):
+    """Entrega somente as colunas existentes nas sete tabelas.
+
+    Não executa INSERT, UPDATE, DELETE ou qualquer conexão.
+
+    Campos opcionais ausentes tornam-se None.
+    Campos obrigatórios ausentes interrompem a preparação.
+    """
+    if not isinstance(dados, dict):
+        raise ValueError(
+            "Os dados limpos devem ser um dicionário"
+        )
+
+    faltando = set(TABELAS.values()) - set(dados)
+
+    if faltando:
+        raise ValueError(
+            f"Coleções limpas ausentes: {sorted(faltando)}"
         )
 
     saida = {}
 
     for tabela, colecao in TABELAS.items():
-        mapa = mapeamento[tabela]
+        registros = dados[colecao]
 
-        if (
-            not isinstance(mapa, dict)
-            or set(mapa) != set(colunas_banco[tabela])
-        ):
+        if not isinstance(registros, list):
             raise ValueError(
-                f"{tabela}: colunas extras ou ausentes "
-                "em relação ao banco"
+                f"{colecao}: deve ser uma lista"
             )
 
         saida[tabela] = []
 
-        for indice, registro in enumerate(dados[colecao]):
-            campos_faltando = (
-                set(mapa.values()) - set(registro)
-            )
-
-            if campos_faltando:
+        for indice, registro in enumerate(registros):
+            if not isinstance(registro, dict):
                 raise ValueError(
-                    f"{tabela}[{indice}]: "
-                    "campos de origem ausentes: "
-                    f"{sorted(campos_faltando)}"
+                    f"{colecao}[{indice}]: deve ser dicionário"
                 )
 
-            preparado = {
-                destino: deepcopy(registro[origem])
-                for destino, origem in mapa.items()
-            }
+            origem = dict(registro)
 
-            saida[tabela].append(preparado)
+            # Só utiliza campos explicitamente identificados como IBGE.
+            # Não confunde codigo_municipio da empresa com código TCE.
+            if tabela == "empresas":
+                if origem.get("codigo_ibge") in (None, ""):
+                    origem["codigo_ibge"] = origem.get(
+                        "codigo_municipio_ibge"
+                    )
+
+                if origem.get("codigo_ibge") == "":
+                    origem["codigo_ibge"] = None
+
+            try:
+                preparado = {
+                    destino: normalizar_coluna(
+                        destino,
+                        origem.get(campo_origem),
+                    )
+                    for destino, campo_origem
+                    in MAPEAMENTO[tabela].items()
+                }
+
+                ausentes = {
+                    campo
+                    for campo in OBRIGATORIOS[tabela]
+                    if (
+                        preparado[campo] is None
+                        or preparado[campo] == ""
+                    )
+                }
+
+                if ausentes:
+                    raise ValueError(
+                        "Campos obrigatórios vazios: "
+                        f"{sorted(ausentes)}"
+                    )
+
+                saida[tabela].append(preparado)
+
+            except (ValueError, TypeError) as erro:
+                raise ValueError(
+                    f"{tabela}[{indice}]: {erro}"
+                ) from erro
 
     return saida

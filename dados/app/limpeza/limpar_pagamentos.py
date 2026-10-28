@@ -7,7 +7,11 @@ from .chaves import (
 )
 from .diagnostico import Diagnostico
 from .limpar_empenhos import base_empenho
-from .normalizacao import data, moeda
+from .normalizacao import (
+    data,
+    moeda,
+    referencia_documental,
+)
 
 
 def limpar_pagamentos(
@@ -17,6 +21,7 @@ def limpar_pagamentos(
 ):
     """Normaliza pagamentos e registra inconsistências.
 
+    Preserva a referência documental exigida pelo banco.
     Pagamento sem empenho é reportado como órfão.
     Valores inválidos são rejeitados com motivo.
     Duplicidades conflitantes interrompem o lote.
@@ -57,10 +62,7 @@ def limpar_pagamentos(
             novo = {
                 campo: valor
                 for campo, valor in registro.items()
-                if campo not in (
-                    "data_referencia_doc",
-                    "valor_empenhado_a_pagar",
-                )
+                if campo != "valor_empenhado_a_pagar"
             }
 
             novo.update(base_empenho(registro))
@@ -69,6 +71,11 @@ def limpar_pagamentos(
                 {
                     "numero_sub_empenho": chave[6],
                     "numero_nota_pagamento": chave[7],
+                    "data_referencia_doc": referencia_documental(
+                        registro.get(
+                            "data_referencia_doc"
+                        )
+                    ),
                     "data_nota_pagamento": data(
                         registro.get(
                             "data_nota_pagamento"
@@ -132,4 +139,5 @@ def limpar_pagamentos(
         limpos,
         lambda registro: registro["id_pagamento"],
         "pagamentos",
+        comparar_sem_referencia=True,
     )

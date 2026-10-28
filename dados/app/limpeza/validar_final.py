@@ -217,7 +217,6 @@ def validar_dados_finais(
         )
 
         grupo["quantidade_pagamentos"] += 1
-
         portes[porte]["quantidade_pagamentos"] += 1
 
         parcelas_natureza.setdefault(
@@ -343,3 +342,71 @@ def imprimir_relatorio(relatorio):
             allow_nan=False,
         )
     )
+
+
+def preparar_relatorio_para_banco(relatorio):
+    """Expõe os campos resumidos esperados por relatorios_limpeza.
+
+    Mantém o detalhamento original e retorna uma cópia serializável.
+
+    Quando o processamento foi interrompido antes de produzir uma
+    informação, usa None em vez de inventar total ou contagem zero.
+    """
+    preparado = serializavel(relatorio)
+
+    totais = preparado.get("totais")
+
+    campos_monetarios = (
+        "valor_empenhado",
+        "valor_pago_bruto",
+        "valor_estornado",
+        "valor_pago_liquido",
+    )
+
+    for campo in campos_monetarios:
+        preparado[campo] = (
+            totais.get(campo)
+            if isinstance(totais, dict)
+            else None
+        )
+
+    relacionamentos = preparado.get(
+        "relacionamentos",
+        {},
+    )
+
+    pagamentos_orfaos = relacionamentos.get(
+        "pagamentos_orfaos"
+    )
+
+    preparado["quantidade_pagamentos_orfaos"] = (
+        pagamentos_orfaos.get("quantidade")
+        if isinstance(pagamentos_orfaos, dict)
+        else None
+    )
+
+    pendencias = preparado.get(
+        "pendencias_cadastrais"
+    )
+
+    preparado["quantidade_pendencias_cadastrais"] = (
+        pendencias.get("quantidade")
+        if isinstance(pendencias, dict)
+        else None
+    )
+
+    if isinstance(totais, dict):
+        motivos_divergencia = {
+            "estado_1_sem_estorno",
+            "estorno_sem_estado_1",
+        }
+
+        preparado["quantidade_divergencias_estorno"] = sum(
+            evento.get("motivo") in motivos_divergencia
+            for evento in preparado.get("eventos", [])
+        )
+
+    else:
+        preparado["quantidade_divergencias_estorno"] = None
+
+    return preparado

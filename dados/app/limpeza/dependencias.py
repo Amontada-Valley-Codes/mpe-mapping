@@ -22,7 +22,7 @@ from .limpar_estornos import limpar_estornos
 from .limpar_orgaos import limpar_orgaos
 from .limpar_pagamentos import limpar_pagamentos
 from .normalizacao import codigo, data, exercicio
-from .preparar_banco import TABELAS
+from .preparar_banco import LIMITE_DINHEIRO, TABELAS
 from .relacionamentos import validar_relacionamentos
 from .validar_final import (
     serializavel,
@@ -306,13 +306,12 @@ def executar_pipeline(
 ):
     """Retorna relatório e contagens, sem entregar dados à análise.
 
-    simular=True executa somente a validação, sem gravar.
+    Simulação não grava.
 
-    A persistência futura deve implementar:
-    preparar, salvar_lote e salvar_relatorio_falha.
+    Lotes reprovados ou rejeitados na preparação gravam somente
+    o relatório de falha.
 
-    salvar_lote precisa gravar dados, relatório e controle
-    em uma única transação e retornar somente após o commit.
+    Erros da transação são propagados, sem retornar sucesso.
     """
     if not simular and persistencia is None:
         raise ValueError(
@@ -341,31 +340,83 @@ def executar_pipeline(
             "contagens_gravadas": {},
         }
 
-    preparados = persistencia.preparar(limpos)
-
-    if (
-        not isinstance(preparados, dict)
-        or set(preparados) != set(TABELAS)
-    ):
-        raise ValueError(
-            "O adaptador deve preparar as sete tabelas novas"
-        )
-
-    for tabela, colecao in TABELAS.items():
-        registros = preparados[tabela]
+    try:
+        preparados = persistencia.preparar(limpos)
 
         if (
-            not isinstance(registros, list)
-            or not all(
-                isinstance(registro, dict)
-                for registro in registros
-            )
-            or len(registros) != len(limpos[colecao])
+            not isinstance(preparados, dict)
+            or set(preparados) != set(TABELAS)
         ):
             raise ValueError(
-                f"{tabela}: preparação alterou "
-                "contagem ou formato do lote"
+                "O adaptador deve preparar as sete tabelas novas"
             )
+
+        for tabela, colecao in TABELAS.items():
+            registros = preparados[tabela]
+
+            if (
+                not isinstance(registros, list)
+                or not all(
+                    isinstance(registro, dict)
+                    for registro in registros
+                )
+                or len(registros) != len(limpos[colecao])
+            ):
+                raise ValueError(
+                    f"{tabela}: preparação alterou "
+                    "contagem ou formato do lote"
+                )
+
+        # Os totais do relatório também são Numeric(15,2).
+        # Uma soma pode exceder o limite mesmo com registros válidos.
+        for campo, valor in relatorio["totais"].items():
+            if Decimal(str(valor)) > LIMITE_DINHEIRO:
+                raise ValueError(
+                    f"Total {campo} excede o limite "
+                    "de NUMERIC(15,2)"
+                )
+
+    except (ValueError, TypeError) as erro:
+        relatorio["status"] = "falha_preparacao"
+        relatorio["aprovado_na_limpeza"] = False
+        relatorio["pronto_para_persistencia"] = False
+        relatorio["totais_oficiais"] = False
+
+        relatorio["integracao_banco"] = (
+            "falha_na_preparacao"
+        )
+
+        # Preserva os valores no JSON para diagnóstico.
+        # Não os envia às colunas Numeric do resumo,
+        # pois eles podem exceder o limite dessas colunas.
+        relatorio["totais_diagnosticos"] = (
+            relatorio.get("totais")
+        )
+
+        relatorio["totais"] = None
+
+        relatorio.setdefault(
+            "eventos",
+            [],
+        ).append(
+            {
+                "colecao": "preparacao_banco",
+                "indice": None,
+                "motivo": "falha_preparacao",
+                "bloqueante": True,
+                "campo": None,
+                "erro": str(erro),
+            }
+        )
+
+        persistencia.salvar_relatorio_falha(
+            deepcopy(relatorio)
+        )
+
+        return {
+            "relatorio": relatorio,
+            "contagens_gravadas": {},
+        }
 
     relatorio["pronto_para_persistencia"] = True
 
@@ -373,6 +424,8 @@ def executar_pipeline(
         "contrato_preparado_pelo_adaptador"
     )
 
+    # Fora do try de preparação: falha de transação não é
+    # confundida com rejeição anterior à gravação.
     persistencia.salvar_lote(
         preparados,
         deepcopy(relatorio),
