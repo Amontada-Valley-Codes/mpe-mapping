@@ -289,6 +289,55 @@ class RelatorioLimpeza(Base):
 
 
 # ============================================================
+# PNCP: licitações (contratações) publicadas, já limpas (limpeza/limpar_pncp.py)
+# ============================================================
+
+class LicitacaoPNCP(Base):
+    __tablename__ = "licitacoes_pncp"
+
+    numero_controle_pncp = Column(String(60), primary_key=True)
+    ano_compra = Column(Integer)
+    sequencial_compra = Column(Integer)
+    numero_compra = Column(String)
+    processo = Column(String)
+    objeto = Column(Text)
+    informacao_complementar = Column(Text)
+    modalidade_id = Column(Integer)
+    modalidade_nome = Column(String)
+    modo_disputa = Column(String)
+    amparo_legal = Column(String)
+    srp = Column(Boolean, nullable=False, default=False)
+    situacao_id = Column(Integer)
+    situacao_nome = Column(String)
+    valor_estimado = Column(Dinheiro)
+    valor_homologado = Column(Dinheiro)
+    data_publicacao = Column(DateTime)
+    data_abertura_proposta = Column(DateTime)
+    data_encerramento_proposta = Column(DateTime)
+    data_atualizacao = Column(DateTime)
+    orgao_cnpj = Column(String(14), nullable=False)
+    orgao_nome = Column(String)
+    esfera = Column(String(1))
+    poder = Column(String(1))
+    unidade_codigo = Column(String)
+    unidade_nome = Column(String)
+    municipio_nome = Column(String)
+    codigo_ibge = Column(String(7))
+    uf = Column(String(2))
+    link_processo = Column(String)
+    carregado_em = Column(DateTime(timezone=True), nullable=False)
+
+    __table_args__ = (
+        CheckConstraint("valor_estimado >= 0", name="ck_licitacoes_pncp_estimado"),
+        CheckConstraint("valor_homologado >= 0", name="ck_licitacoes_pncp_homologado"),
+        Index("ix_licitacoes_pncp_ibge_data", "codigo_ibge", "data_publicacao"),
+        Index("ix_licitacoes_pncp_data", "data_publicacao"),
+        Index("ix_licitacoes_pncp_modalidade", "modalidade_id"),
+        Index("ix_licitacoes_pncp_orgao", "orgao_cnpj"),
+    )
+
+
+# ============================================================
 # Referências (carregadas pelas migrações; ver database/referencias.py)
 # ============================================================
 

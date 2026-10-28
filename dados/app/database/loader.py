@@ -9,11 +9,10 @@ from app.database.db import SessionLocal
 from app.database.upsert import upsert_bulk
 from app.models.model import (
     ControleIngestao,
-    Dotacao,
     Empenho,
     Empresa,
     Estorno,
-    ItemLicitacao,
+    LicitacaoPNCP,
     Orgao,
     Pagamento,
     PendenciaCadastral,
@@ -37,49 +36,6 @@ def salvar_em_lotes(db, model, dados: list[dict], chave: str | list[str], tamanh
 
     if total:
         logger.info("Lotes processados | %s: %d", model.__name__, total)
-
-
-def _finalizar_controle(db, controle: dict, dados: dict) -> None:
-    stmt = select(ControleIngestao).where(
-        ControleIngestao.codigo_municipio == controle["codigo_municipio"],
-        ControleIngestao.ano == controle["ano"],
-        ControleIngestao.mes == controle["mes"],
-    ).with_for_update()
-    registro = db.execute(stmt).scalar_one_or_none()
-    if registro is None or registro.status != "em_andamento":
-        raise RuntimeError("Controle de ingestão não iniciado ou em status inesperado.")
-
-    if controle["status"] not in {"concluido", "sem_dados", "parcial"}:
-        raise ValueError("Status de finalização inválido.")
-
-    registro.status = controle["status"]
-    registro.quantidade_empresas = len(dados["empresas"])
-    registro.quantidade_itens = len(dados["itens_licitacao"])
-    registro.quantidade_dotacoes = len(dados["dotacoes"])
-    registro.finalizado_em = datetime.now(timezone.utc)
-    registro.erro = None
-
-
-def salvar_no_banco(data: dict, *, controle: dict | None = None) -> None:
-    """Legado (ingestão antiga): persiste empresas, itens, dotações e o controle.
-
-    Para a nova ingestão use salvar_despesas_no_banco.
-    """
-    db = SessionLocal()
-    try:
-        salvar_em_lotes(db, Empresa, data["empresas"], "cnpj")
-        salvar_em_lotes(db, ItemLicitacao, data["itens_licitacao"], "id_item")
-        salvar_em_lotes(db, Dotacao, data["dotacoes"], "id_dotacao")
-
-        if controle is not None:
-            _finalizar_controle(db, controle, data)
-
-        db.commit()
-    except Exception:
-        db.rollback()
-        raise
-    finally:
-        db.close()
 
 
 # ============================================================
@@ -220,7 +176,7 @@ def salvar_despesas_no_banco(
     dados: {"empresas", "orgaos", "unidades_orcamentarias", "empenhos",
             "pagamentos", "estornos", "pendencias_cadastrais"} -> list[dict],
            cada dict com exatamente as colunas da tabela (chave ausente = lista vazia).
-    controle: {"codigo_municipio", "ano", "mes", "status"}, como em salvar_no_banco.
+    controle: {"codigo_municipio", "ano", "mes", "status"}; o mês precisa ter passado por iniciar_controle.
     relatorio: relatório de validação da limpeza; gravado como aprovado.
 
     Os pagamentos e estornos das referências do lote (e do mês do controle) são
@@ -276,3 +232,25 @@ def salvar_despesas_no_banco(
         atualizar_agregados()
 
     return {nome: len(registros) for nome, registros in linhas.items()}
+
+
+# ============================================================
+# PNCP: licitações já limpas (limpeza/limpar_pncp.py)
+# ============================================================
+
+def salvar_licitacoes_pncp(licitacoes: list[dict]) -> int:
+    """Grava (upsert) as licitações do PNCP; rodar de novo só atualiza. Retorna quantas gravou."""
+    agora = datetime.now(timezone.utc)
+    linhas = [{**licitacao, "carregado_em": agora} for licitacao in licitacoes]
+
+    db = SessionLocal()
+    try:
+        salvar_em_lotes(db, LicitacaoPNCP, linhas, "numero_controle_pncp")
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+    return len(linhas)

@@ -14,7 +14,7 @@ from sqlalchemy import text
 ARQUIVO_MUNICIPIOS = Path(__file__).resolve().parents[1] / "municipios.json"
 
 # As 7 naturezas do levantamento. Elemento fora desta lista aparece como "OUTRA"
-# na vw_fato_despesa. Mesmos nomes de DESPESAS_PRINCIPAIS (limpeza/limpar_dotacoes.py).
+# na vw_fato_despesa. É a constante única: a ingestão, a limpeza e as análises usam esta lista.
 NATUREZAS = {
     "30": "Material de Consumo",
     "32": "Material/Bem/Serviço para Distribuição Gratuita",

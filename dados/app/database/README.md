@@ -5,8 +5,9 @@ A limpeza grava os dados já limpos com `salvar_despesas_no_banco`; análise,
 gráficos e KPIs só leem do banco, pela `vw_fato_despesa` e pelos agregados
 (`app/database/consultas.py`).
 
-As tabelas legadas (`itens_licitacao`, `dotacoes`) e suas funções
-(`salvar_no_banco`, `get_db.py`) continuam funcionando até a análise migrar.
+As tabelas legadas (`itens_licitacao`, `dotacoes`) continuam no banco, mas nada mais escreve nem lê
+nelas (a limpeza, `salvar_no_banco` e `get_db.py` foram removidos). Antes de dar `DROP`, faça backup
+(`deploy/banco-dados`) e remova os modelos de `model.py` na mesma migração.
 
 ## Comandos
 
@@ -124,6 +125,8 @@ por_natureza = resumir_despesa(["categoria_despesa", "classificacao_mpe"], filtr
 | `resumir_despesa(por, filtro)` | `vw_fato_despesa` | Agrupa no Postgres (valor, pagamentos, empenhos, fornecedores). Dimensões em `DIMENSOES`. |
 | `get_despesa_mensal(filtro, por)` | `mv_despesa_mensal` | Séries mensais rápidas; o período é arredondado para meses. |
 | `get_fornecedores_ano(filtro)` | `mv_fornecedor_ano` | Concentração, recorrência, novos fornecedores. |
+| `resumir_pagamentos(por, filtro, estornado)` | tabelas | Como `resumir_despesa`, mas lê direto `pagamentos` + `empenhos`: serve para os estornados e para a função de governo, que a view não tem. |
+| `existe_despesa(filtro)` | `vw_fato_despesa` | Há pagamento no recorte? (as rotas respondem 404 sem calcular nada). |
 | `get_orgaos`, `get_empresas` | tabelas | Cadastros. |
 | `get_pendencias_cadastrais`, `get_controle_ingestao`, `get_ultimos_relatorios` | tabelas | Diagnóstico de qualidade. |
 
@@ -143,10 +146,19 @@ e `subir` (cria `banco-dados/` na raiz do repositório, ignorada pelo git).
 
 ## Testes
 
-Precisam de um Postgres **descartável** (o schema `public` é apagado):
-
 ```bash
-cd dados && TEST_DATABASE_URL=postgresql://usuario@localhost:5432/mpe_teste .venv/bin/python -m pytest tests -q
+cd dados && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest tests -q                          # sem banco: roda só a limpeza (os de banco são pulados)
+TEST_DATABASE_URL=postgresql://usuario:senha@localhost:5432/mpe_teste .venv/bin/python -m pytest tests -q   # tudo
 ```
 
-Sem `TEST_DATABASE_URL` os testes são pulados. `pytest` não está no `requirements.txt`.
+`TEST_DATABASE_URL` precisa apontar para um Postgres **descartável**: o schema `public` é apagado.
+Nunca use o banco do dia a dia. Um Postgres de teste em Docker, na porta 5544:
+
+```bash
+docker run -d --rm --name mpe-teste-pg -e POSTGRES_USER=teste -e POSTGRES_PASSWORD=teste -e POSTGRES_DB=mpe_teste -p 127.0.0.1:5544:5432 postgres:17
+```
+
+`tests/test_regressao_acarau.py` coleta Acaraú/2025 ao vivo (uns 2 minutos) e confere com o README da
+ingestão; só roda com `RODAR_REDE=1`. O contrato dos gráficos fica em `tests/snapshots/graficos.json`
+(`ATUALIZAR_SNAPSHOTS=1` regrava, quando a mudança for de propósito).

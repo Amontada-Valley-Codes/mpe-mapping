@@ -1,211 +1,132 @@
 """
-Validação final dos dados limpos, antes de enviar ao Supabase.
+Relatório e validação final da limpeza (LIM-10).
 
-Conferências feitas:
-    1. Quantidade de registros antes/depois da limpeza (itens, dotações, empresas)
-    2. Quantidade de empresas
-    3. Quantidade de MPE e não MPE
-    4. Quantidade de itens por ano
-    5. Valores totais (itens e dotações)
-    6. Distribuição das 7 despesas
-    7. Veredito final: dados prontos para persistência ou não
+O relatório é um dict serializável em JSON, no formato da tabela
+relatorios_limpeza: os campos de CAMPOS_RELATORIO viram colunas e o dict
+inteiro vai para a coluna JSONB.
+
+Critérios de bloqueio (pronto_para_persistencia = False). Nada é gravado
+nas tabelas de dados, só o relatório:
+    - pagamento sem empenho (órfão);
+    - empenho sem empresa ou sem unidade orçamentária, unidade sem órgão;
+    - empenho ou pagamento repetido com conteúdo conflitante.
+Divergências de estorno, descartes com motivo e pendências cadastrais são
+reportados, mas não bloqueiam: a revisão é humana.
 """
-
 from collections import Counter
+from decimal import Decimal
+
+from app.database.referencias import NATUREZAS
+from app.limpeza.limpar_despesas import contar_motivos
+
+AMOSTRA = 5  # quantos exemplos de cada problema entram no relatório
 
 
-def contar_itens_por_ano(itens_limpos):
-    """Agrupa a quantidade de itens por ano da licitação."""
-    contagem = Counter()
-
-    for item in itens_limpos:
-        ano = item["data_licitacao"].year
-        contagem[ano] += 1
-
-    return dict(sorted(contagem.items()))
+def _soma(registros, campo) -> Decimal:
+    return sum((r[campo] for r in registros), Decimal("0"))
 
 
-def contar_mpe(empresas_limpas):
-    """Conta quantas empresas caem em cada classificação MPE."""
-    return dict(Counter(empresa["classificacao_mpe"] for empresa in empresas_limpas))
-
-
-def contar_distribuicao_despesas(dotacoes_limpas):
-    """Conta quantas dotações caem em cada categoria de despesa."""
-    return dict(Counter(dotacao["categoria_despesa"] for dotacao in dotacoes_limpas))
-
-
-def somar_valores(itens_limpos, dotacoes_limpas):
-    """Soma o valor total dos itens (valor_vencedor) e das dotações."""
-    total_itens = sum(item["valor_vencedor"] for item in itens_limpos)
-    total_dotacoes = sum(dotacao["valor_dotacao"] for dotacao in dotacoes_limpas)
-
-    return {
-        "total_itens": round(total_itens, 2),
-        "total_dotacoes": round(total_dotacoes, 2),
-    }
-
-
-LIMITE_PERCENTUAL_DADOS_EM_BRANCO = 7.0
-
-
-def calcular_percentual_dados_em_branco(registros):
-    """
-    Calcula o percentual de campos em branco (None ou string vazia) entre
-    TODOS os campos de TODOS os registros de uma tabela já limpa.
-
-    Regra de negócio: esse percentual não pode ultrapassar 7%.
-    """
-    if not registros:
+def _percentual_em_branco(registros, colunas) -> float:
+    """% de campos vazios entre as colunas informadas (0 para coleção vazia)."""
+    total = len(registros) * len(colunas)
+    if not total:
         return 0.0
-
-    total_campos = 0
-    campos_em_branco = 0
-
-    for registro in registros:
-        for valor in registro.values():
-            total_campos += 1
-            if valor is None or valor == "":
-                campos_em_branco += 1
-
-    return round((campos_em_branco / total_campos) * 100, 2)
+    vazios = sum(1 for r in registros for c in colunas if r.get(c) in (None, ""))
+    return round(vazios / total * 100, 2)
 
 
-def validar_percentual_em_branco(itens_limpos, dotacoes_limpas, empresas_limpas):
-    """
-    Aplica calcular_percentual_dados_em_branco nas 3 tabelas e confere
-    se cada uma respeita o limite de 7%.
-    """
-    percentuais = {
-        "itens": calcular_percentual_dados_em_branco(itens_limpos),
-        "dotacoes": calcular_percentual_dados_em_branco(dotacoes_limpas),
-        "empresas": calcular_percentual_dados_em_branco(empresas_limpas),
+def gerar_relatorio(
+    *, brutos: dict, limpos: dict, descartes: dict, conflitos: list, orfaos: list,
+    divergencias_estorno: list, relacionamentos: dict, parametros: dict | None = None,
+) -> dict:
+    empenhos, pagamentos = limpos["empenhos"], limpos["pagamentos"]
+    liquidos = [p for p in pagamentos if not p["estornado"]]
+    estornados = [p for p in pagamentos if p["estornado"]]
+    empresas_por_cnpj = {e["cnpj"]: e for e in limpos["empresas"]}
+    empenho_por_id = {e["id_empenho"]: e for e in empenhos}
+
+    por_natureza = {
+        elemento: {"categoria": categoria, "valor_pago": Decimal("0"), "pagamentos": 0}
+        for elemento, categoria in NATUREZAS.items()
     }
+    por_porte: dict[str, dict] = {}
+    for pagamento in liquidos:
+        empenho = empenho_por_id[pagamento["id_empenho"]]
+        elemento = empenho["elemento"] if empenho["elemento"] in NATUREZAS else "OUTRA"
+        natureza = por_natureza.setdefault(elemento, {"categoria": "OUTRA", "valor_pago": Decimal("0"), "pagamentos": 0})
+        natureza["valor_pago"] += pagamento["valor_pago"]
+        natureza["pagamentos"] += 1
+        porte = empresas_por_cnpj.get(empenho["cnpj"], {}).get("porte_empresa") or "NÃO INFORMADO"
+        grupo = por_porte.setdefault(porte, {"valor_pago": Decimal("0"), "pagamentos": 0})
+        grupo["valor_pago"] += pagamento["valor_pago"]
+        grupo["pagamentos"] += 1
 
-    dentro_do_limite = {
-        tabela: percentual <= LIMITE_PERCENTUAL_DADOS_EM_BRANCO
-        for tabela, percentual in percentuais.items()
+    bloqueios = []
+    for nome, itens in (
+        ("pagamentos sem empenho", orfaos),
+        ("empenhos sem empresa", relacionamentos["empenhos_sem_empresa"]),
+        ("empenhos sem unidade orçamentária", relacionamentos["empenhos_sem_unidade"]),
+        ("unidades sem órgão", relacionamentos["unidades_sem_orgao"]),
+        ("documentos repetidos com conteúdo conflitante", conflitos),
+    ):
+        if itens:
+            bloqueios.append(f"{len(itens)} {nome}")
+
+    todos_descartes = [d for lista in descartes.values() for d in lista]
+    colunas_vazias = {
+        "empresas": ("razao_social", "porte_empresa", "cnae_principal", "municipio", "uf"),
+        "empenhos": ("nome_negociante", "codigo_funcao", "codigo_fonte"),
+        "orgaos": ("nome_orgao",),
+        "unidades_orcamentarias": ("nome_unidade",),
     }
 
     return {
-        "percentuais": percentuais,
-        "dentro_do_limite": dentro_do_limite,
-        "todas_dentro_do_limite": all(dentro_do_limite.values()),
-    }
-
-
-def validar_dados_finais(
-    itens_brutos,
-    itens_limpos,
-    dotacoes_brutas,
-    dotacoes_limpas,
-    empresas_brutas,
-    empresas_limpas,
-):
-    """
-    Monta o relatório final de validação, comparando dados brutos (da
-    ingestão) com os dados já limpos, e conferindo as regras de negócio.
-
-    Retorna um dict com todas as conferências e um veredito final:
-    dados prontos para persistência (True) ou não (False).
-    """
-    relatorio = {
-        "contagem_registros": {
-            "itens": {"antes": len(itens_brutos), "depois": len(itens_limpos)},
-            "dotacoes": {"antes": len(dotacoes_brutas), "depois": len(dotacoes_limpas)},
-            "empresas": {"antes": len(empresas_brutas), "depois": len(empresas_limpas)},
+        **(parametros or {}),
+        "valor_empenhado": _soma(empenhos, "valor_empenhado"),
+        "valor_pago_bruto": _soma(pagamentos, "valor_pago"),
+        "valor_estornado": _soma(estornados, "valor_pago"),
+        "valor_pago_liquido": _soma(liquidos, "valor_pago"),
+        "quantidade_pagamentos_orfaos": len(orfaos),
+        "quantidade_divergencias_estorno": len(divergencias_estorno),
+        "quantidade_pendencias_cadastrais": len(limpos["pendencias_cadastrais"]),
+        "contagens": {
+            nome: {"bruto": len(brutos.get(chave, [])), "limpo": len(limpos[nome])}
+            for nome, chave in (
+                ("empenhos", "empenhos"), ("pagamentos", "pagamentos"), ("estornos", "estornos"),
+                ("orgaos", "orgaos"), ("unidades_orcamentarias", "unidades_orcamentarias"),
+                ("empresas", "empresas"),
+            )
         },
-        "quantidade_empresas": len(empresas_limpas),
-        "classificacao_mpe": contar_mpe(empresas_limpas),
-        "itens_por_ano": contar_itens_por_ano(itens_limpos),
-        "valores_totais": somar_valores(itens_limpos, dotacoes_limpas),
-        "distribuicao_despesas": contar_distribuicao_despesas(dotacoes_limpas),
-        "dados_em_branco": validar_percentual_em_branco(itens_limpos, dotacoes_limpas, empresas_limpas),
+        "por_natureza": por_natureza,
+        "por_porte": por_porte,
+        "empenhos_fora_das_7_naturezas": sum(1 for e in empenhos if e["elemento"] not in NATUREZAS),
+        "percentual_em_branco": {n: _percentual_em_branco(limpos[n], c) for n, c in colunas_vazias.items()},
+        "descartes": {**contar_motivos(todos_descartes)},
+        "amostra_descartes": todos_descartes[:AMOSTRA],
+        "pagamentos_orfaos": {"quantidade": len(orfaos), "amostra": orfaos[:AMOSTRA]},
+        "divergencias_estorno": {
+            "por_tipo": dict(Counter(d["tipo"] for d in divergencias_estorno)),
+            "amostra": divergencias_estorno[:AMOSTRA],
+        },
+        "relacionamentos": {nome: {"quantidade": len(v), "amostra": v[:AMOSTRA]} for nome, v in relacionamentos.items()},
+        "conflitos": conflitos[:AMOSTRA],
+        "bloqueios": bloqueios,
+        "pronto_para_persistencia": not bloqueios,
     }
 
-    # veredito: só está pronto se sobrou pelo menos 1 registro em cada tabela
-    # E se nenhuma tabela ultrapassou o limite de 7% de dados em branco
-    pronto_para_persistencia = (
-        len(itens_limpos) > 0
-        and len(dotacoes_limpas) > 0
-        and len(empresas_limpas) > 0
-        and relatorio["dados_em_branco"]["todas_dentro_do_limite"]
-    )
 
-    relatorio["pronto_para_persistencia"] = pronto_para_persistencia
-
-    return relatorio
-
-
-def imprimir_relatorio(relatorio):
-    """Imprime o relatório de forma legível no terminal."""
-    print("=" * 70)
-    print("RELATÓRIO DE VALIDAÇÃO FINAL")
-    print("=" * 70)
-
-    print("\nContagem de registros (antes -> depois da limpeza):")
-    for tabela, contagem in relatorio["contagem_registros"].items():
-        print(f"  {tabela}: {contagem['antes']} -> {contagem['depois']}")
-
-    print(f"\nQuantidade de empresas: {relatorio['quantidade_empresas']}")
-
-    print("\nClassificação MPE:")
-    for classificacao, quantidade in relatorio["classificacao_mpe"].items():
-        print(f"  {classificacao}: {quantidade}")
-
-    print("\nItens por ano:")
-    for ano, quantidade in relatorio["itens_por_ano"].items():
-        print(f"  {ano}: {quantidade}")
-
-    print("\nValores totais:")
-    for chave, valor in relatorio["valores_totais"].items():
-        print(f"  {chave}: R$ {valor:,.2f}")
-
-    print("\nDistribuição das despesas:")
-    for categoria, quantidade in relatorio["distribuicao_despesas"].items():
-        print(f"  {categoria}: {quantidade}")
-
-    print(f"\nDados em branco (limite: {LIMITE_PERCENTUAL_DADOS_EM_BRANCO}%):")
-    for tabela, percentual in relatorio["dados_em_branco"]["percentuais"].items():
-        dentro = relatorio["dados_em_branco"]["dentro_do_limite"][tabela]
-        status = "OK" if dentro else "ACIMA DO LIMITE"
-        print(f"  {tabela}: {percentual}% [{status}]")
-
-    print(f"\nPronto para persistência: {relatorio['pronto_para_persistencia']}")
-
-
-if __name__ == "__main__":
-    # teste rápido e isolado com dados de exemplo (brutos + limpos)
-    from datetime import date
-
-    itens_brutos_exemplo = [{}, {}, {}]  # simula 3 itens recebidos da ingestão
-
-    itens_limpos_exemplo = [
-        {"data_licitacao": date(2026, 1, 8), "valor_vencedor": 95000.0},
-        {"data_licitacao": date(2025, 12, 20), "valor_vencedor": 500.0},
-    ]
-
-    dotacoes_brutas_exemplo = [{}, {}, {}]
-
-    dotacoes_limpas_exemplo = [
-        {"categoria_despesa": "Outros Serviços de Terceiros - PJ", "valor_dotacao": 95000.0},
-        {"categoria_despesa": "Equipamentos e Material Permanente", "valor_dotacao": 12000.0},
-    ]
-
-    empresas_brutas_exemplo = [{}, {}]
-
-    empresas_limpas_exemplo = [
-        {"classificacao_mpe": "MPE"},
-        {"classificacao_mpe": "NÃO MPE"},
-    ]
-
-    relatorio = validar_dados_finais(
-        itens_brutos_exemplo,
-        itens_limpos_exemplo,
-        dotacoes_brutas_exemplo,
-        dotacoes_limpas_exemplo,
-        empresas_brutas_exemplo,
-        empresas_limpas_exemplo,
-    )
-
-    imprimir_relatorio(relatorio)
+def imprimir_relatorio(relatorio: dict) -> None:
+    print("\n=== Relatório da limpeza ===")
+    for nome, c in relatorio["contagens"].items():
+        print(f"  {nome}: {c['bruto']} recebidos -> {c['limpo']} limpos")
+    print(f"  empenhado: R$ {relatorio['valor_empenhado']}")
+    print(f"  pago bruto: R$ {relatorio['valor_pago_bruto']} | estornado: R$ {relatorio['valor_estornado']}"
+          f" | líquido: R$ {relatorio['valor_pago_liquido']}")
+    print(f"  pendências cadastrais: {relatorio['quantidade_pendencias_cadastrais']}")
+    print(f"  divergências de estorno: {relatorio['quantidade_divergencias_estorno']}")
+    if relatorio["descartes"]:
+        print(f"  descartes: {relatorio['descartes']}")
+    if relatorio["bloqueios"]:
+        print(f"  BLOQUEADO: {'; '.join(relatorio['bloqueios'])}")
+    else:
+        print("  pronto para persistência.")

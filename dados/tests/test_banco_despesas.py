@@ -7,6 +7,8 @@ import pytest
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import IntegrityError
 
+pytestmark = pytest.mark.banco
+
 MUNICIPIO = "004"  # Acaraú, IBGE 2300200
 
 
