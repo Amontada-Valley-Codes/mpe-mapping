@@ -96,6 +96,28 @@ enum TipoDecisaoCadastro {
   @@map("tipo_decisao_cadastro")
 }
 
+enum FrequenciaAlerta {
+  DIARIA
+  SEMANAL
+
+  @@map("frequencia_alerta")
+}
+
+enum TipoAlerta {
+  PRAZO_3_DIAS
+  PRAZO_1_DIA
+  RESUMO
+
+  @@map("tipo_alerta")
+}
+
+enum StatusEnvioAlerta {
+  ENVIADO
+  FALHOU
+
+  @@map("status_envio_alerta")
+}
+
 // ======================================================
 // USUÁRIO
 // ======================================================
@@ -177,6 +199,11 @@ model Empresa {
   consultasCnpj ConsultaCnpj[]
   conferencias  Conferencia[]
   decisoes      DecisaoCadastro[]
+
+  // Alertas por e-mail
+  preferenciaAlerta PreferenciaAlerta?
+  acompanhadas      OportunidadeAcompanhada[]
+  enviosAlerta      EnvioAlerta[]
 
   // Controle temporal
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
@@ -441,4 +468,68 @@ model Auditoria {
   @@index([entidade, entidadeId, criadoEm], map: "auditoria_recurso_data_idx")
   @@index([autorId, criadoEm], map: "auditoria_autor_data_idx")
   @@index([requestId], map: "auditoria_request_id_idx")
+}
+
+
+// ======================================================
+// ALERTAS POR E-MAIL
+// ======================================================
+
+// Preferência de alertas da empresa. Sem linha = alertas desligados (opt-in).
+model PreferenciaAlerta {
+  id String @id @default(cuid())
+
+  empresaId String  @unique(map: "preferencia_alerta_empresa_uq")
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  ativo      Boolean          @default(false)
+  frequencia FrequenciaAlerta @default(DIARIA)
+
+  // Ponto de corte das novidades: o resumo seguinte só traz o que veio depois dele.
+  ultimoResumoEm DateTime? @db.Timestamptz(3)
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([ativo], map: "preferencia_alerta_ativo_idx")
+}
+
+// "Acompanhando": oportunidade do PNCP marcada pela empresa.
+// Sem chave estrangeira para a oportunidade, porque o dado fica em outro serviço.
+model OportunidadeAcompanhada {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  // Ex.: 07954480000179-1-025006/2026
+  numeroControlePncp String @db.VarChar(60)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([empresaId, numeroControlePncp], map: "acompanhada_empresa_oportunidade_uq")
+  @@index([empresaId, criadoEm], map: "acompanhada_empresa_data_idx")
+}
+
+// Registro dos e-mails de alerta, para não repetir o mesmo aviso.
+model EnvioAlerta {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  tipo TipoAlerta
+
+  // Ex.: PRAZO_3_DIAS:<numeroControlePncp> ou RESUMO:2026-10-28
+  chave String @db.VarChar(120)
+
+  status     StatusEnvioAlerta
+  tentativas Int               @default(1)
+  erro       String?           @db.VarChar(300)
+
+  enviadoEm DateTime? @db.Timestamptz(3)
+  criadoEm  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([empresaId, chave], map: "envio_alerta_empresa_chave_uq")
+  @@index([empresaId, criadoEm], map: "envio_alerta_empresa_data_idx")
 }
