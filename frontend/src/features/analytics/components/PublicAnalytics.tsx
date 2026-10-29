@@ -539,7 +539,9 @@ export function PublicAnalytics({
                         ? `do valor${totalCompanies ? ` · ${int(count(label))} de ${int(totalCompanies)} empresas vencedoras` : ""}`
                         : queries.values.isError
                           ? "Não foi possível carregar."
-                          : "Sem compras registradas neste ano."
+                          : unknown
+                            ? "Porte das empresas ainda em consulta."
+                            : "Sem compras registradas neste ano."
                     }
                   />
                 ))}

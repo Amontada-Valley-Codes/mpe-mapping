@@ -21,7 +21,7 @@ export type CodigoElemento = (typeof SETE_ELEMENTOS)[number]["codigo"];
 
 /** Nota de escopo, versão curta: logo abaixo dos números. */
 export const NOTA_CURTA =
-  "O que a prefeitura empenhou para comprar bens, serviços e obras. Salários, dívidas e repasses ficam de fora.";
+  "O que a prefeitura pagou para comprar bens, serviços e obras. Salários, dívidas e repasses ficam de fora.";
 
 /** Nota de escopo, versão longa: no "?" e no rodapé dos relatórios. */
 export const NOTA_LONGA = `* Gasto com compras: só as despesas pagas pelo município nos 7 elementos de despesa ligados a compras (${SETE_ELEMENTOS.map((e) => e.codigo).join(", ")}). Não é a despesa total do município: salários, dívidas e repasses ficam de fora. Metodologia: /metodologia.`;

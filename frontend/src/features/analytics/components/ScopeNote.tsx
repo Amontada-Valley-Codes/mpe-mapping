@@ -121,7 +121,7 @@ export function ScopeHelp({ tone = "light" }: { tone?: "light" | "dark" }) {
           >
             <strong>O que entra neste número</strong>
             <span className="text-muted-foreground">
-              Só o que a prefeitura empenhou para comprar, nestes 7 tipos de
+              Só o que a prefeitura pagou para comprar, nestes 7 tipos de
               despesa:
             </span>
             <ol className="list-decimal pl-5">
