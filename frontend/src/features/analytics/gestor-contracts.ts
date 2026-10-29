@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { SizeRecord } from "./public-contracts";
 import { extendedChartSchema } from "./extended-contracts";
+import { naturezasNovas, origensNovas } from "./dados-novos";
 
 // Formatos das análises usadas pelas telas do Gestor Público.
 // O backend devolve { data: <resposta da API de dados> }.
@@ -9,7 +10,7 @@ const amount = z.number().finite();
 const count = z.number().finite().nonnegative();
 
 export const originSchema = z
-  .object({
+  .preprocess(origensNovas, z.object({
     data: z.array(
       z.object({
         municipio: z.string().nullable(),
@@ -19,12 +20,12 @@ export const originSchema = z
         percentual_financeiro: amount,
       }),
     ),
-  })
+  }))
   .transform((v) => v.data);
 export type OriginRecord = z.infer<typeof originSchema>[number];
 
 export const natureSchema = z
-  .object({
+  .preprocess(naturezasNovas, z.object({
     data: z.array(
       z.object({
         codigo_natureza: z.union([z.string(), z.number()]).nullable(),
@@ -34,13 +35,19 @@ export const natureSchema = z
         percentual_total: amount,
       }),
     ),
-  })
+  }))
   .transform((v) => v.data);
 export type NatureRecord = z.infer<typeof natureSchema>[number];
 
 export const diagnosticsSchema = z
   .object({
-    data: z.array(z.object({ indicador: z.string(), valor: count })),
+    data: z.array(
+      z.object({
+        indicador: z.string(),
+        // Números na API nova (alguns com casas decimais, como o %).
+        valor: z.union([z.number().finite(), z.string()]).nullable(),
+      }),
+    ),
   })
   .transform((v) => v.data);
 export type DiagnosticRecord = z.infer<typeof diagnosticsSchema>[number];
@@ -53,6 +60,10 @@ export const annualSchema = z
         valor_total: amount.nullable(),
         quantidade_itens: count.nullable().optional(),
         quantidade_licitacoes: count.nullable().optional(),
+        // API nova (despesa paga).
+        valor_mpe: amount.nullable().optional(),
+        share_mpe: amount.nullable().optional(),
+        fornecedores_total: count.nullable().optional(),
       }),
     ),
   })
@@ -61,7 +72,8 @@ export type AnnualRecord = z.infer<typeof annualSchema>[number];
 
 /** Valor médio por empresa, por porte (gráfico de barras da API). */
 export const averageSchema = extendedChartSchema.transform((chart) => {
-  const points = chart.series[0]?.points ?? [];
+  // Uma série por porte na API nova; uma série só na antiga.
+  const points = chart.series.flatMap((s) => s.points);
   return points
     .filter((p): p is { label: string; value: number } => p.value !== null)
     .map((p) => ({ label: p.label, value: p.value })) as SizeRecord[];
@@ -195,60 +207,114 @@ export function natureName(row: NatureRecord) {
 
 // ---------------------------------------------------------------- qualidade
 
+/** Indicadores de /analise/diagnostico (base de despesa paga). */
 export type QualitySummary = {
-  original: number | null;
-  analyzed: number | null;
-  noSize: number | null;
-  noValue: number | null;
-  noDate: number | null;
-  allotments: number | null;
+  payments: number | null;
+  paidValue: number | null;
+  unknownSizePct: number | null;
+  pendingCompanies: number | null;
+  monthsLoaded: number | null;
+  monthsNoData: number | null;
+  monthsFailed: number | null;
+  rejectedReports: number | null;
+  orphanPayments: number | null;
+  refundDivergences: number | null;
+  negativeTerms: number | null;
 };
-const find = (rows: DiagnosticRecord[], test: RegExp) =>
-  rows.find((r) => test.test(r.indicador))?.valor ?? null;
+const find = (rows: DiagnosticRecord[], test: RegExp) => {
+  const v = rows.find((r) => test.test(r.indicador))?.valor;
+  return typeof v === "number" ? v : null;
+};
 export function qualitySummary(rows: DiagnosticRecord[]): QualitySummary {
   return {
-    original: find(rows, /^itens na tabela original/i),
-    analyzed: find(rows, /^itens após filtros/i),
-    noSize: find(rows, /sem classifica/i),
-    noValue: find(rows, /sem valor/i),
-    noDate: find(rows, /sem data/i),
-    allotments: find(rows, /^dota/i),
+    payments: find(rows, /^pagamentos no recorte/i),
+    paidValue: find(rows, /^valor pago no recorte/i),
+    unknownSizePct: find(rows, /porte desconhecido/i),
+    pendingCompanies: find(rows, /cadastro pendente/i),
+    monthsLoaded: find(rows, /^meses carregados/i),
+    monthsNoData: find(rows, /^meses sem dados/i),
+    monthsFailed: find(rows, /^meses com falha/i),
+    rejectedReports: find(rows, /reprovados/i),
+    orphanPayments: find(rows, /órfãos/i),
+    refundDivergences: find(rows, /divergências de estorno/i),
+    negativeTerms: find(rows, /prazo negativo/i),
   };
 }
 
-const QUALITY_HELP: { test: RegExp; title: string; text: string }[] = [
+const QUALITY_HELP: {
+  test: RegExp;
+  title: string;
+  text: string;
+  unit?: "BRL" | "%";
+}[] = [
   {
-    test: /^itens na tabela original/i,
-    title: "Itens recebidos da fonte",
-    text: "Todos os itens de licitação que vieram do TCE-CE, antes de qualquer limpeza.",
+    test: /^pagamentos no recorte/i,
+    title: "Pagamentos analisados",
+    text: "Pagamentos feitos pela prefeitura no período e município escolhidos, já sem os estornos.",
   },
   {
-    test: /^itens após filtros/i,
-    title: "Itens usados nas análises",
-    text: "Itens que sobraram depois de aplicar município, período e a limpeza da base. É sobre eles que os gráficos são calculados.",
+    test: /^valor pago no recorte/i,
+    title: "Valor pago",
+    text: "Soma de todos os pagamentos analisados.",
+    unit: "BRL",
   },
   {
-    test: /sem valor/i,
-    title: "Itens sem valor do vencedor",
-    text: "Itens em que a fonte não informou quanto foi contratado. Eles não entram nas somas de valor.",
+    test: /porte desconhecido/i,
+    title: "Valor sem porte conhecido",
+    text: "Parte do valor paga a empresas cujo porte não foi encontrado no cadastro. Acima de 5%, as participações de ME e EPP podem estar distorcidas.",
+    unit: "%",
   },
   {
-    test: /sem data/i,
-    title: "Itens sem data da licitação",
-    text: "Itens sem data não podem ser colocados em um mês ou ano.",
+    test: /cadastro pendente/i,
+    title: "Empresas com cadastro pendente",
+    text: "Fornecedores cujo porte ainda não foi consultado no cadastro do CNPJ.",
   },
   {
-    test: /sem classifica/i,
-    title: "Itens sem porte da empresa",
-    text: "Itens cujo fornecedor não tem porte informado. Aparecem como “Porte não informado” nos gráficos.",
+    test: /^meses carregados/i,
+    title: "Meses carregados",
+    text: "Meses que a fonte (TCE-CE) já publicou e que estão na base.",
   },
   {
-    test: /^dota/i,
-    title: "Dotações recebidas da fonte",
-    text: "Registros de orçamento (dotações) usados para separar as despesas por natureza.",
+    test: /^meses sem dados/i,
+    title: "Meses sem dados",
+    text: "Meses em que a fonte não publicou pagamentos. Ficam vazios, não viram zero.",
+  },
+  {
+    test: /^meses com falha/i,
+    title: "Meses com falha na carga",
+    text: "Meses que não puderam ser carregados e precisam ser refeitos.",
+  },
+  {
+    test: /^meses em andamento/i,
+    title: "Meses sendo carregados",
+    text: "Cargas que ainda não terminaram.",
+  },
+  {
+    test: /reprovados/i,
+    title: "Cargas reprovadas na conferência",
+    text: "Meses cuja limpeza encontrou problemas e não foram usados.",
+  },
+  {
+    test: /órfãos/i,
+    title: "Pagamentos sem empenho",
+    text: "Pagamentos que não puderam ser ligados a um empenho. Ficam fora das análises.",
+  },
+  {
+    test: /divergências de estorno/i,
+    title: "Estornos que não fecham",
+    text: "Estornos cujo valor não bate com o pagamento original.",
+  },
+  {
+    test: /prazo negativo/i,
+    title: "Pagamentos antes do empenho",
+    text: "Pagamentos com data anterior ao empenho. Ficam fora do cálculo de prazo.",
   },
 ];
-export function qualityHelp(indicador: string) {
+export function qualityHelp(indicador: string): {
+  title: string;
+  text: string;
+  unit?: "BRL" | "%";
+} {
   return (
     QUALITY_HELP.find((h) => h.test.test(indicador)) ?? {
       title: indicador.charAt(0).toUpperCase() + indicador.slice(1),

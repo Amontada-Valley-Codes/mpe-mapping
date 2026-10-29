@@ -75,7 +75,7 @@ describe("Análises premium", () => {
       },
     );
     expect(csv).toContain('"Evolução mensal"');
-    expect(csv).toContain('"2024-01";"100,00";"5";"3"');
+    expect(csv).toContain('"2024-01";"100,00"');
     expect(csv).toContain('"Distribuição territorial"');
     expect(csv).toContain('"2024 a 2025"');
   });

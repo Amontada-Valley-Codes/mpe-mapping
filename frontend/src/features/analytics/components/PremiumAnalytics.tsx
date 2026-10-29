@@ -16,6 +16,7 @@ import { EvolutionSection } from "./gestor/EvolutionSection";
 import { OriginSection } from "./gestor/OriginSection";
 import { NatureSection } from "./gestor/NatureSection";
 import { QualitySection } from "./gestor/QualitySection";
+import { ExecucaoSection } from "./gestor/ExecucaoSection";
 import { GestorFilterBar, useMunicipalities } from "./gestor/GestorFilterBar";
 import { NoDataYet } from "./DataCoverageNote";
 import { useGestorFilters } from "./GestorFiltersContext";
@@ -94,13 +95,15 @@ export function PremiumAnalytics({
             <strong>{periodLabel(filters)}</strong>
           </p>
         </div>
-        <GestorExport
-          key={section + JSON.stringify(filters)}
-          access={access}
-          build={() =>
-            exportGestorSection(section as GestorExportSection, filters)
-          }
-        />
+        {section !== "execution" && (
+          <GestorExport
+            key={section + JSON.stringify(filters)}
+            access={access}
+            build={() =>
+              exportGestorSection(section as GestorExportSection, filters)
+            }
+          />
+        )}
       </header>
 
       <GestorFilterBar filters={filters} onChange={setFilters} />
@@ -166,12 +169,13 @@ export function PremiumAnalytics({
         <OriginSection filters={filters} scopeName={scopeName} />
       )}
       {section === "nature" && <NatureSection filters={filters} />}
+      {section === "execution" && <ExecucaoSection filters={filters} />}
       {section === "diagnostics" && (
         <QualitySection filters={filters} scopeName={scopeName} />
       )}
 
       <p className="text-sm text-muted-foreground">
-        Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas.
+        Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas.
         Dado ausente na fonte não é tratado como zero.
         {section !== "diagnostics" && (
           <>

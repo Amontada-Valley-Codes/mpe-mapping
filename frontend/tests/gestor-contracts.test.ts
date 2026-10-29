@@ -63,14 +63,25 @@ describe("Porte", () => {
 
 describe("Qualidade e textos", () => {
   it("lê os indicadores da fonte pelo nome", () => {
+    // Indicadores de /analise/diagnostico da base de despesa paga.
     const q = qualitySummary([
-      { indicador: "itens na tabela original", valor: 20862 },
-      { indicador: "itens após filtros", valor: 1000 },
-      { indicador: "itens sem valor_vencedor", valor: 0 },
-      { indicador: "itens sem data_licitacao", valor: 0 },
-      { indicador: "itens sem classificação de empresa", valor: 47 },
+      { indicador: "pagamentos no recorte", valor: 1000 },
+      { indicador: "valor pago no recorte (R$)", valor: 2500000.5 },
+      { indicador: "% do valor com porte desconhecido", valor: 3.2 },
+      { indicador: "empresas com cadastro pendente", valor: 4 },
+      { indicador: "meses carregados", valor: 12 },
+      { indicador: "meses com falha", valor: 0 },
+      { indicador: "pagamentos órfãos (último relatório de cada mês)", valor: 2 },
     ]);
-    expect(q).toMatchObject({ original: 20862, analyzed: 1000, noSize: 47, noValue: 0, noDate: 0 });
+    expect(q).toMatchObject({
+      payments: 1000,
+      paidValue: 2500000.5,
+      unknownSizePct: 3.2,
+      pendingCompanies: 4,
+      monthsLoaded: 12,
+      monthsFailed: 0,
+      orphanPayments: 2,
+    });
   });
   it("escreve o período por extenso", () => {
     expect(inPeriod({ startYear: 2025, endYear: 2025 })).toBe("em 2025");

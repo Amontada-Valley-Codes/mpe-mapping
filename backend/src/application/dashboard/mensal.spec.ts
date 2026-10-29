@@ -16,7 +16,7 @@ describe('Meses sem publicação (F3.3)', () => {
         ['2026-12', 0],
       ]),
     );
-    expect((r.data as { mes: string }[]).map((l) => l.mes)).toEqual([
+    expect(((r as { data: { mes: string }[] }).data).map((l) => l.mes)).toEqual([
       '2026-07',
       '2026-08',
     ]);
@@ -30,7 +30,7 @@ describe('Meses sem publicação (F3.3)', () => {
         ['2026-03', 5],
       ]),
     );
-    expect(r.data).toHaveLength(3);
+    expect((r as { data: unknown[] }).data).toHaveLength(3);
   });
 
   it('não mexe numa resposta sem lista', () => {
@@ -78,6 +78,6 @@ describe('ConsultarDashboardService.ultimaCompetencia', () => {
       ),
     } as unknown as MpeMappingClient);
     const r = await service.analiseMensal({ municipio_codigo: '007' });
-    expect(r.data).toHaveLength(1);
+    expect((r as { data: unknown[] }).data).toHaveLength(1);
   });
 });

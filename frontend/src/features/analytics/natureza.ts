@@ -24,7 +24,7 @@ export const NOTA_CURTA =
   "O que a prefeitura empenhou para comprar bens, serviços e obras. Salários, dívidas e repasses ficam de fora.";
 
 /** Nota de escopo, versão longa: no "?" e no rodapé dos relatórios. */
-export const NOTA_LONGA = `* Gasto com compras: só as despesas empenhadas pelo município nos 7 elementos de despesa ligados a compras (${SETE_ELEMENTOS.map((e) => e.codigo).join(", ")}). Não é a despesa total do município: salários, dívidas e repasses ficam de fora. Metodologia: /metodologia.`;
+export const NOTA_LONGA = `* Gasto com compras: só as despesas pagas pelo município nos 7 elementos de despesa ligados a compras (${SETE_ELEMENTOS.map((e) => e.codigo).join(", ")}). Não é a despesa total do município: salários, dívidas e repasses ficam de fora. Metodologia: /metodologia.`;
 
 export type ElementoDespesa = {
   codigo: CodigoElemento;
@@ -71,7 +71,7 @@ export function seteElementos(rows: NatureRecord[]): ElementoDespesa[] {
   }).sort((a, b) => b.valor - a.valor);
 }
 
-/** Valor e licitações somando só os 7 elementos. */
+/** Valor e empenhos somando só os 7 elementos. */
 export function totalSeteElementos(rows: NatureRecord[]) {
   const elementos = seteElementos(rows);
   return {

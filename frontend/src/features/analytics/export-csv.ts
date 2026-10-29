@@ -22,7 +22,7 @@ export function analyticsCsv(
     ["Período", periodLabel(filters)],
     ["Métrica", "Porte", "Valor", "Unidade"],
     ...values.map((r) => [
-      "Valor empenhado",
+      "Valor pago",
       r.label,
       r.value.toFixed(2).replace(".", ","),
       "BRL",
@@ -33,26 +33,20 @@ export function analyticsCsv(
     rows.push(
       [],
       ["Evolução mensal"],
-      ["Mês", "Valor empenhado (BRL)", "Itens", "Licitações"],
+      ["Mês", "Valor pago (BRL)"],
     );
     for (const r of advanced.monthly)
-      rows.push([
-        r.mes,
-        r.valor_total.toFixed(2).replace(".", ","),
-        r.quantidade_itens,
-        r.quantidade_licitacoes,
-      ]);
+      rows.push([r.mes, r.valor_total.toFixed(2).replace(".", ",")]);
     rows.push(
       [],
       ["Distribuição territorial"],
-      ["Código do município", "Valor empenhado (BRL)", "Itens", "Licitações"],
+      ["Código do município", "Valor pago (BRL)", "% do valor"],
     );
     for (const r of advanced.territory)
       rows.push([
         r.codigo_municipio,
         r.valor_total.toFixed(2).replace(".", ","),
-        r.quantidade_itens,
-        r.quantidade_licitacoes,
+        r.percentual_financeiro.toFixed(1).replace(".", ","),
       ]);
   }
   rows.push([], [NOTA_LONGA]);

@@ -77,8 +77,8 @@ describe("Comparação municipal", () => {
     const result = await getMunicipalComparison("origin", input);
     expect(result.ok).toBe(true);
     expect(mocks.http.mock.calls.map(([path]) => path).sort()).toEqual([
-      "/dashboard/analise/origem?municipio_codigo=013&ano_inicio=2024&ano_fim=2025",
-      "/dashboard/analise/origem?municipio_codigo=014&ano_inicio=2024&ano_fim=2025",
+      "/dashboard/analise/origem-municipio?municipio_codigo=013&ano_inicio=2024&ano_fim=2025",
+      "/dashboard/analise/origem-municipio?municipio_codigo=014&ano_inicio=2024&ano_fim=2025",
     ]);
   });
   it("preserva valores por porte e não deriva MPE, totais ou percentuais", () => {

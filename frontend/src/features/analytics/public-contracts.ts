@@ -71,7 +71,11 @@ export const finiteNumericArray = nullableNumericArray.pipe(
 const numericArray = finiteNumericArray.pipe(z.array(number));
 export type SizeRecord = { label: string; value: number };
 const barTrace = z
-  .object({ type: z.literal("bar"), x: z.array(z.string()), y: numericArray })
+  .object({
+    type: z.literal("bar"),
+    x: z.array(z.union([z.string(), z.number()]).transform(String)),
+    y: numericArray,
+  })
   .refine((v) => v.x.length === v.y.length, "Séries de tamanho incompatível.");
 const pieTrace = z
   .object({
@@ -84,22 +88,25 @@ const pieTrace = z
       v.labels.length === v.values.length && v.values.every(Number.isInteger),
     "Contagem de empresas inválida.",
   );
+// A API nova desenha uma barra por porte (uma série para cada cor); a antiga,
+// uma série só. Em ambos os casos, os pontos de todas as séries são juntados.
 export const valueChartSchema = z
-  .object({ data: z.object({ data: z.array(barTrace).max(1) }) })
-  .transform((v) => {
-    const trace = v.data.data[0];
-    return trace
-      ? trace.x.map((label, i) => ({ label, value: trace.y[i] }))
-      : [];
-  });
+  .object({ data: z.object({ data: z.array(barTrace) }) })
+  .transform((v): SizeRecord[] =>
+    v.data.data.flatMap((t) =>
+      t.x.map((label, i) => ({ label, value: t.y[i] })),
+    ),
+  );
+/** Empresas por porte: pizza (API antiga) ou barras (API nova). */
 export const companyChartSchema = z
-  .object({ data: z.object({ data: z.array(pieTrace).max(1) }) })
-  .transform((v) => {
-    const trace = v.data.data[0];
-    return trace
-      ? trace.labels.map((label, i) => ({ label, value: trace.values[i] }))
-      : [];
-  });
+  .object({ data: z.object({ data: z.array(z.union([pieTrace, barTrace])) }) })
+  .transform((v): SizeRecord[] =>
+    v.data.data.flatMap((t) =>
+      t.type === "pie"
+        ? t.labels.map((label, i) => ({ label, value: t.values[i] }))
+        : t.x.map((label, i) => ({ label, value: Math.round(t.y[i]) })),
+    ),
+  );
 export function selectSizeValue(
   rows: SizeRecord[],
   label: string,

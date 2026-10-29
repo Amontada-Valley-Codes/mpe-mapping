@@ -7,8 +7,14 @@ import {
   MpeMappingAnaliseQuery,
   MpeMappingAnaliseResponse,
   MpeMappingGraficoResponse,
+  MpeMappingKpi,
+  MpeMappingKpisResponse,
   MpeMappingMunicipiosResponse,
 } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.types';
+import {
+  AnaliseDados,
+  GraficoDados,
+} from '../../../infrastructure/external/mpe-mapping/rotas-dados';
 
 @Injectable()
 export class ConsultarDashboardService {
@@ -200,5 +206,41 @@ export class ConsultarDashboardService {
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
     return this.mpeMapping.getGraficoValorMpePorNatureza(query);
+  }
+
+  /** Qualquer análise do catálogo do serviço de dados. */
+  async analiseNomeada(
+    nome: AnaliseDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    const resposta = await this.mpeMapping.getAnaliseNomeada(nome, query);
+    return nome === 'mensal' ? mesesSemPublicacaoVazios(resposta) : resposta;
+  }
+
+  graficoNomeado(
+    nome: GraficoDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoNomeado(nome, query);
+  }
+
+  catalogoAnalises(): Promise<unknown> {
+    return this.mpeMapping.getCatalogoAnalises();
+  }
+
+  catalogoGraficos(): Promise<unknown> {
+    return this.mpeMapping.getCatalogoGraficos();
+  }
+
+  kpis(query: MpeMappingAnaliseQuery): Promise<MpeMappingKpisResponse> {
+    return this.mpeMapping.getKpis(query);
+  }
+
+  kpi(chave: string, query: MpeMappingAnaliseQuery): Promise<MpeMappingKpi> {
+    return this.mpeMapping.getKpi(chave, query);
+  }
+
+  referencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
+    return this.mpeMapping.getReferencia(tipo);
   }
 }

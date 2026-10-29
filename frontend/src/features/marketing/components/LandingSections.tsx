@@ -266,7 +266,7 @@ const FAQ = [
   },
   {
     p: "De onde vêm os dados?",
-    r: "De fontes públicas oficiais: o TCE-CE, com as despesas empenhadas dos municípios, e o PNCP, o Portal Nacional de Contratações Públicas. O Atlas organiza esses dados e os transforma em gráficos e indicadores.",
+    r: "De fontes públicas oficiais: o TCE-CE, com as despesas pagas dos municípios, e o PNCP, o Portal Nacional de Contratações Públicas. O Atlas organiza esses dados e os transforma em gráficos e indicadores.",
   },
   {
     p: "O que é ME e EPP?",

@@ -96,7 +96,7 @@ export default function Page() {
               <div className="rounded-[14px] border border-line p-[18px]">
                 <p className="font-bold">TCE-CE</p>
                 <p className="mt-1 text-[15px] text-muted-foreground">
-                  Despesas empenhadas dos municípios do Ceará.
+                  Despesas pagas dos municípios do Ceará.
                 </p>
               </div>
               <div className="rounded-[14px] border border-line p-[18px]">

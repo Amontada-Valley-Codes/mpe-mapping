@@ -10,6 +10,7 @@ import {
   type LiveFilters,
 } from "../contracts";
 import { z } from "zod";
+import { municipiosNovos } from "../dados-novos";
 
 export type ApiResult<T> =
   { ok: true; data: T } | { ok: false; message: string };
@@ -32,14 +33,17 @@ async function read<T>(
     };
   }
 }
-const withDataSchema = z.object({
-  data: z.array(
-    z.object({
-      codigo_municipio: z.union([z.string(), z.number()]),
-      valor_total: z.coerce.number().nullable().optional(),
-    }),
-  ),
-});
+const withDataSchema = z.preprocess(
+  municipiosNovos,
+  z.object({
+    data: z.array(
+      z.object({
+        codigo_municipio: z.union([z.string(), z.number()]),
+        valor_total: z.coerce.number().nullable().optional(),
+      }),
+    ),
+  }),
+);
 // Estes endpoints são públicos no backend; a área do Gestor continua protegida pelo layout.
 export type MunicipalityOption = {
   codigo_municipio: string;

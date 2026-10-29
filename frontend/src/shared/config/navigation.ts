@@ -38,6 +38,7 @@ export const NAV: Record<Role, NavItem[]> = {
       href: "/gestor/natureza",
       icon: "layers",
     },
+    { label: "Órgãos e fornecedores", href: "/gestor/orgaos", icon: "building" },
     { label: "Comparar municípios", href: "/gestor/comparar", icon: "compare" },
   ],
   admin: [

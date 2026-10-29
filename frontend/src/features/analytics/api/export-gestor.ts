@@ -105,7 +105,7 @@ export async function exportGestorSection(
         read("graficos/empresas-por-porte", filters, companyChartSchema),
         read("analise/anual", filters, annualSchema),
         read("graficos/valor-medio-por-empresa", filters, averageSchema),
-        read("analise/origem", filters, originSchema),
+        read("analise/origem-municipio", filters, originSchema),
         read("analise/natureza", filters, natureSchema),
       ]);
     blocks.push(
@@ -164,7 +164,7 @@ export async function exportGestorSection(
   }
 
   if (section === "origin") {
-    const origin = await read("analise/origem", filters, originSchema);
+    const origin = await read("analise/origem-municipio", filters, originSchema);
     blocks.push(
       ...(origin?.length
         ? originBlocks(origin, filters.municipality ? name : undefined)

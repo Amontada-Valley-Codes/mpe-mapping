@@ -53,7 +53,7 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-left text-[15px]">
                 <caption className="sr-only">
-                  Valor empenhado por natureza da despesa em {period}
+                  Valor pago por natureza da despesa em {period}
                 </caption>
                 <thead>
                   <tr className="border-b border-line text-sm text-muted-foreground">
@@ -85,7 +85,7 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
                         {row.quantidade_licitacoes != null && (
                           <p className="mt-0.5 text-sm text-muted-foreground">
                             {int(row.quantidade_licitacoes)}{" "}
-                            {row.quantidade_licitacoes === 1 ? "licitação" : "licitações"}
+                            {row.quantidade_licitacoes === 1 ? "empenho" : "empenhos"}
                           </p>
                         )}
                       </td>

@@ -7,8 +7,12 @@ import {
   getGestorAnnual,
   getGestorAverage,
   getGestorDiagnostics,
+  getGestorFornecedores,
+  getGestorKpis,
   getGestorNature,
+  getGestorOrgaos,
   getGestorOrigin,
+  getGestorPrazo,
 } from "../api/gestor";
 import type { PublicFilters } from "../public-contracts";
 
@@ -33,6 +37,10 @@ const loaders = {
   origin: getGestorOrigin,
   nature: getGestorNature,
   diagnostics: getGestorDiagnostics,
+  kpis: getGestorKpis,
+  orgaos: getGestorOrgaos,
+  fornecedores: getGestorFornecedores,
+  prazo: getGestorPrazo,
 };
 type Loaders = typeof loaders;
 type Data<K extends keyof Loaders> =

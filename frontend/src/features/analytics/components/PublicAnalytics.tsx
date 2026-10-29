@@ -30,7 +30,8 @@ import { DataUpdateBadge } from "./DataUpdateBadge";
 import { getMunicipalities, type ApiResult } from "../api/live";
 import { usePublicAnalytics } from "../hooks/usePublicAnalytics";
 import type { PublicFilters, SizeRecord } from "../public-contracts";
-import { sizeMeta, sortSizes } from "../sizes";
+import { sizeMeta, sizeUnknown, sortSizes } from "../sizes";
+import { SizeUnknownNote } from "./SizeUnknownNote";
 import {
   int,
   money,
@@ -291,7 +292,10 @@ export function PublicAnalytics({
     ...r,
     share: totalCompanies ? (r.value / totalCompanies) * 100 : 0,
   }));
-  const get = (label: string) => values.find((v) => v.label === label);
+  // Sem porte conhecido, "ME 0%" passaria uma ideia errada: a tela avisa.
+  const unknown = sizeUnknown(queries.values.data);
+  const get = (label: string) =>
+    unknown ? undefined : values.find((v) => v.label === label);
   const count = (label: string) =>
     knownCompanies.find((r) => r.label === label)?.value ?? 0;
   const noData =
@@ -311,8 +315,8 @@ export function PublicAnalytics({
         </div>
         <Lead>
           {locked
-            ? "Escolha o ano para ver quanto foi empenhado e quanto disso foi para microempresas e para empresas de pequeno porte."
-            : "Escolha um município e um ano para ver quanto foi empenhado e quanto disso foi para microempresas e para empresas de pequeno porte."}
+            ? "Escolha o ano para ver quanto foi pago e quanto disso foi para microempresas e para empresas de pequeno porte."
+            : "Escolha um município e um ano para ver quanto foi pago e quanto disso foi para microempresas e para empresas de pequeno porte."}
         </Lead>
       </header>
 
@@ -501,7 +505,7 @@ export function PublicAnalytics({
                   note={
                     purchases.data ? (
                       <>
-                        {`${name} em ${yearLabel(year)}${purchases.data.licitacoes ? ` · ${int(purchases.data.licitacoes)} licitações` : ""}`}
+                        {`${name} em ${yearLabel(year)}${purchases.data.licitacoes ? ` · ${int(purchases.data.licitacoes)} empenhos` : ""}`}
                         <ScopeNote className="mt-1.5 [&_a]:text-[#8fbfff]" />
                       </>
                     ) : purchases.isError ? (
@@ -546,7 +550,7 @@ export function PublicAnalytics({
           <div className="grid gap-6 lg:grid-cols-2">
             <Panel
               id="t-valor"
-              title="Valor empenhado por porte"
+              title="Valor pago por porte"
               description="% do valor total · a barra vai de 0% a 100%"
             >
               <Loadable
@@ -554,7 +558,13 @@ export function PublicAnalytics({
                 label="o valor por porte"
                 isEmpty={(d) => d.length === 0}
               >
-                {() => <PorteBars rows={values} format={money} />}
+                {() =>
+                  unknown ? (
+                    <SizeUnknownNote rows={queries.values.data} compact />
+                  ) : (
+                    <PorteBars rows={values} format={money} />
+                  )
+                }
               </Loadable>
             </Panel>
             <Panel
@@ -567,14 +577,18 @@ export function PublicAnalytics({
                 label="as empresas por porte"
                 isEmpty={(d) => d.length === 0}
               >
-                {() => (
+                {() =>
+                  unknown ? (
+                    <SizeUnknownNote rows={queries.values.data} compact />
+                  ) : (
                   <PorteBars
                     rows={companyRows}
                     format={(v) =>
                       `${int(v)} ${v === 1 ? "empresa" : "empresas"}`
                     }
                   />
-                )}
+                  )
+                }
               </Loadable>
               <p className="mt-5 border-t border-line pt-4 text-sm text-muted-foreground">
                 Empresas sem porte informado não entram nesta conta, para não
@@ -623,7 +637,7 @@ export function PublicAnalytics({
       )}
 
       <p className="text-sm text-muted-foreground">
-        Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas.
+        Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas.
         Microempresas (ME) e empresas de pequeno porte (EPP) aparecem sempre
         separadas. Empresas sem porte informado aparecem à parte.{" "}
         <Link href="/metodologia" className="font-semibold underline">

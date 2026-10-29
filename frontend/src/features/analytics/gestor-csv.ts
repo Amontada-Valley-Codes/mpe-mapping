@@ -47,7 +47,7 @@ export function toCsv(
   lines.push(
     [],
     [
-      'Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas. Dado ausente aparece como "Sem dado", não como zero.',
+      'Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas. Dado ausente aparece como "Sem dado", não como zero.',
     ],
     [NOTA_LONGA],
   );
@@ -61,10 +61,10 @@ export function sizeBlock(
   companies?: SizeRecord[],
 ): CsvBlock {
   return {
-    title: "Valor empenhado por porte da empresa",
+    title: "Valor pago por porte da empresa",
     head: [
       "Porte",
-      "Valor empenhado (R$)",
+      "Valor pago (R$)",
       "% do valor",
       "Empresas vencedoras",
     ],
@@ -92,7 +92,7 @@ export function originBlocks(
   return [
     {
       title: "Valor por local do fornecedor",
-      head: ["Local", "Valor empenhado (R$)", "% do valor"],
+      head: ["Local", "Valor pago (R$)", "% do valor"],
       rows: groupOrigin(rows, municipality).map((g) => [
         g.label,
         g.value,
@@ -101,7 +101,7 @@ export function originBlocks(
     },
     {
       title: "Cidades fornecedoras",
-      head: ["Cidade", "UF", "Valor empenhado (R$)", "% do valor", "Empresas"],
+      head: ["Cidade", "UF", "Valor pago (R$)", "% do valor", "Empresas"],
       rows: [...rows]
         .sort((a, b) => b.valor_total - a.valor_total)
         .map((r) => [
@@ -121,9 +121,9 @@ export function natureBlock(rows: NatureRecord[]): CsvBlock {
     head: [
       "Código",
       "Natureza da despesa",
-      "Valor empenhado (R$)",
+      "Valor pago (R$)",
       "% do total",
-      "Licitações",
+      "Empenhos",
     ],
     rows: [...rows]
       .sort((a, b) => b.valor_total - a.valor_total)
@@ -175,28 +175,23 @@ export function yearsBlock(
 
 export function monthlyBlock(rows: MonthlyRecord[]): CsvBlock {
   return {
-    title: "Valor empenhado mês a mês",
-    head: ["Mês", "Valor empenhado (R$)", "Licitações", "Itens"],
+    title: "Valor pago mês a mês",
+    head: ["Mês", "Valor pago (R$)"],
     rows: [...rows]
       .sort((a, b) => a.mes.localeCompare(b.mes))
-      .map((r) => [
-        r.mes.slice(5) + "/" + r.mes.slice(0, 4),
-        r.valor_total,
-        r.quantidade_licitacoes,
-        r.quantidade_itens,
-      ]),
+      .map((r) => [r.mes.slice(5) + "/" + r.mes.slice(0, 4), r.valor_total]),
   };
 }
 
 export function annualTotalsBlock(rows: AnnualRecord[]): CsvBlock {
   return {
     title: "Totais por ano",
-    head: ["Ano", "Valor empenhado (R$)", "Licitações", "Itens"],
+    head: ["Ano", "Valor pago (R$)", "Valor pago às MPEs (R$)", "Fornecedores"],
     rows: rows.map((r) => [
       String(r.ano),
       r.valor_total,
-      r.quantidade_licitacoes ?? null,
-      r.quantidade_itens ?? null,
+      r.valor_mpe ?? null,
+      r.fornecedores_total ?? null,
     ]),
   };
 }

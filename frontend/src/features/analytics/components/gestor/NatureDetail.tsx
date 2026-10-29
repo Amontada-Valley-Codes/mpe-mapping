@@ -31,7 +31,7 @@ const options = {
 
 /**
  * Um elemento de despesa ano a ano. A fonte só filtra por município e ano,
- * então fornecedores, porte e licitações do elemento ainda não dá para abrir.
+ * então fornecedores, porte e empenhos do elemento ainda não dá para abrir.
  */
 export function NatureDetail({ codigo }: { codigo: CodigoElemento }) {
   const { filters, setFilters } = useGestorFilters();
@@ -108,7 +108,7 @@ export function NatureDetail({ codigo }: { codigo: CodigoElemento }) {
       <Panel
         id="t-elemento"
         title="Ano a ano"
-        description="Valor empenhado no elemento e a parte dele no gasto com compras* de cada ano"
+        description="Valor pago no elemento e a parte dele no gasto com compras* de cada ano"
       >
         <Loadable
           query={serie}
@@ -120,14 +120,14 @@ export function NatureDetail({ codigo }: { codigo: CodigoElemento }) {
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] border-collapse text-left text-[15px]">
                 <caption className="sr-only">
-                  {nome}: valor empenhado por ano
+                  {nome}: valor pago por ano
                 </caption>
                 <thead>
                   <tr className="border-b border-line text-sm text-muted-foreground">
                     <th scope="col" className="py-3 pr-4 font-semibold">Ano</th>
                     <th scope="col" className="w-[40%] py-3 pr-4 font-semibold">Valor</th>
                     <th scope="col" className="py-3 pr-4 text-right font-semibold">% das compras*</th>
-                    <th scope="col" className="py-3 text-right font-semibold">Licitações</th>
+                    <th scope="col" className="py-3 text-right font-semibold">Empenhos</th>
                   </tr>
                 </thead>
                 <tbody>

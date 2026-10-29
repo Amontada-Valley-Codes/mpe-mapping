@@ -85,7 +85,7 @@ export async function getPublicAnnualExpense(
     return {
       ok: false,
       message:
-        "Não foi possível carregar o valor empenhado anual. Tente novamente.",
+        "Não foi possível carregar o valor pago no ano. Tente novamente.",
     };
   }
 }
@@ -222,7 +222,7 @@ export async function getPublicLocalShare(
     const input = publicFiltersSchema.parse(filters);
     if (!input.municipality) return { ok: true, data: null };
     const rows = originSchema.parse(
-      await http("/dashboard/analise/origem?" + publicQuery(input)),
+      await http("/dashboard/analise/origem-municipio?" + publicQuery(input)),
     );
     if (!rows.length) return { ok: true, data: null };
     const local = groupOrigin(rows, name).find((g) => g.key === "local");

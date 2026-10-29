@@ -1,7 +1,9 @@
 import {
   BadGatewayException,
+  BadRequestException,
   Injectable,
   Logger,
+  NotFoundException,
   RequestTimeoutException,
 } from '@nestjs/common';
 
@@ -9,15 +11,22 @@ import {
   MpeMappingAnaliseQuery,
   MpeMappingAnaliseResponse,
   MpeMappingGraficoResponse,
+  MpeMappingKpi,
+  MpeMappingKpisResponse,
   MpeMappingMunicipiosResponse,
 } from './mpe-mapping.types';
+import { AnaliseDados, GraficoDados } from './rotas-dados';
 
-type QueryValue = string | number | undefined;
+type MpeMappingQuery = MpeMappingAnaliseQuery;
 
-interface MpeMappingQuery {
-  municipio_codigo?: QueryValue;
-  ano_inicio?: QueryValue;
-  ano_fim?: QueryValue;
+/** Mensagem que o serviço de dados manda no erro (FastAPI: { detail }). */
+async function detalheDoErro(response: Response): Promise<string | null> {
+  try {
+    const corpo = (await response.json()) as { detail?: unknown };
+    return typeof corpo.detail === 'string' ? corpo.detail.slice(0, 300) : null;
+  } catch {
+    return null;
+  }
 }
 
 interface CacheEntry {
@@ -336,6 +345,47 @@ export class MpeMappingClient {
     );
   }
 
+  /** Qualquer análise do catálogo (ver rotas-dados.ts). */
+  async getAnaliseNomeada(
+    nome: AnaliseDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.get<MpeMappingAnaliseResponse>(`/analise/${nome}`, query);
+  }
+
+  /** Qualquer gráfico do catálogo (ver rotas-dados.ts). */
+  async getGraficoNomeado(
+    nome: GraficoDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.get<MpeMappingGraficoResponse>(`/graficos/${nome}`, query);
+  }
+
+  async getCatalogoAnalises(): Promise<unknown> {
+    return this.get('/analise/catalogo');
+  }
+
+  async getCatalogoGraficos(): Promise<unknown> {
+    return this.get('/graficos');
+  }
+
+  async getKpis(query: MpeMappingAnaliseQuery): Promise<MpeMappingKpisResponse> {
+    return this.get<MpeMappingKpisResponse>('/kpis', query);
+  }
+
+  async getKpi(
+    chave: string,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingKpi> {
+    return this.get<MpeMappingKpi>(`/kpis/${encodeURIComponent(chave)}`, query);
+  }
+
+  async getReferencia(
+    tipo: 'naturezas' | 'portes',
+  ): Promise<unknown> {
+    return this.get(`/referencias/${tipo}`);
+  }
+
   private async get<T>(
     path: string,
     query?: MpeMappingQuery,
@@ -347,14 +397,18 @@ export class MpeMappingClient {
 
     if (query) {
       for (const [key, value] of Object.entries(query)) {
-        if (
-          value !== undefined &&
-          value !== ''
-        ) {
-          url.searchParams.set(
-            key,
-            String(value),
-          );
+        // Filtros repetíveis (elemento, orgao, porte) viram ?k=a&k=b.
+        for (const item of Array.isArray(value) ? value : [value]) {
+          if (
+            item !== undefined &&
+            item !== null &&
+            item !== ''
+          ) {
+            url.searchParams.append(
+              key,
+              String(item),
+            );
+          }
         }
       }
     }
@@ -472,6 +526,21 @@ export class MpeMappingClient {
         },
       );
 
+      // Recorte sem despesa ou chave que não existe: o serviço responde 404
+      // com uma mensagem clara. Não é falha do serviço.
+      if (response.status === 404) {
+        throw new NotFoundException(
+          (await detalheDoErro(response)) ??
+            'Não há despesa para este recorte.',
+        );
+      }
+
+      if (response.status === 422) {
+        throw new BadRequestException(
+          (await detalheDoErro(response)) ?? 'Filtro inválido.',
+        );
+      }
+
       if (!response.ok) {
         this.logger.warn(
           `Serviço MPE respondeu HTTP ${response.status} em ${path}`,
@@ -485,8 +554,9 @@ export class MpeMappingClient {
       return (await response.json()) as T;
     } catch (error) {
       if (
-        error instanceof
-        BadGatewayException
+        error instanceof BadGatewayException ||
+        error instanceof NotFoundException ||
+        error instanceof BadRequestException
       ) {
         throw error;
       }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { mesesNovos, municipiosNovos, portesNovos } from "./dados-novos";
 const amount = z.number().finite().nonnegative();
 const count = z.number().int().nonnegative();
 export const filterSchema = z.object({
@@ -28,17 +29,26 @@ const metrics = {
   quantidade_licitacoes: count,
   percentual_financeiro: amount,
 };
-export const monthlySchema = z.object({
-  data: z.array(
-    z.object({ ...metrics, mes: z.string().regex(/^\d{4}-\d{2}$/) }),
-  ),
-});
-export const participationSchema = z.object({
-  data: z.array(z.object({ ...metrics, tipo_empresa: z.string() })),
-});
-export const territorySchema = z.object({
-  data: z.array(z.object({ ...metrics, codigo_municipio: z.string() })),
-});
+export const monthlySchema = z.preprocess(
+  mesesNovos,
+  z.object({
+    data: z.array(
+      z.object({ ...metrics, mes: z.string().regex(/^\d{4}-\d{2}$/) }),
+    ),
+  }),
+);
+export const participationSchema = z.preprocess(
+  portesNovos,
+  z.object({
+    data: z.array(z.object({ ...metrics, tipo_empresa: z.string() })),
+  }),
+);
+export const territorySchema = z.preprocess(
+  municipiosNovos,
+  z.object({
+    data: z.array(z.object({ ...metrics, codigo_municipio: z.string() })),
+  }),
+);
 export type MonthlyRecord = z.infer<typeof monthlySchema>["data"][number];
 export type ParticipationRecord = z.infer<
   typeof participationSchema

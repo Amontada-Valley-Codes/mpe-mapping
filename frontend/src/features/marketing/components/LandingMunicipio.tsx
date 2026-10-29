@@ -29,7 +29,9 @@ import {
   sizeShares,
   titleCase,
 } from "@/features/analytics/gestor-contracts";
-import { sizeMeta, sortSizes } from "@/features/analytics/sizes";
+import { sizeMeta, sizeUnknown, sortSizes } from "@/features/analytics/sizes";
+import { SizeUnknownNote } from "@/features/analytics/components/SizeUnknownNote";
+import { LoadingDots } from "@/shared/components/LoadingDots";
 import {
   DataCoverageNote,
   NoDataYet,
@@ -165,7 +167,10 @@ export function LandingMunicipio() {
   const updatedUntil = update.data?.ok ? update.data.data : null;
 
   const shares = values.data ? sizeShares(sortSizes(values.data)) : [];
-  const share = (label: string) => shares.find((s) => s.label === label)?.share;
+  // Sem porte conhecido, "ME 0%" passaria uma ideia errada: pontinhos e aviso.
+  const unknownSize = sizeUnknown(values.data);
+  const share = (label: string) =>
+    unknownSize ? undefined : shares.find((s) => s.label === label)?.share;
   const me = share("ME");
   const epp = share("EPP");
   const localLocked = !!local.data && !local.data.ok && !!local.data.locked;
@@ -177,7 +182,7 @@ export function LandingMunicipio() {
   const failed = munQuery.isError || years.isError;
   const noData = years.isSuccess && !ref;
   const name = mun?.name ?? "seu município";
-  const dash = loadingYears ? "…" : "—";
+  const dash = loadingYears ? <LoadingDots /> : "—";
 
   return (
     <>
@@ -398,20 +403,38 @@ export function LandingMunicipio() {
                     v: purchases.data
                       ? money(purchases.data.valor)
                       : purchases.isLoading
-                        ? "…"
+                        ? <LoadingDots label="Carregando o gasto com compras" />
                         : dash,
                     c: "text-white",
                     suffix: false,
                   },
                   {
                     k: "Microempresas",
-                    v: me != null ? pct(me) : values.isLoading ? "…" : "—",
+                    v:
+                      me != null ? (
+                        pct(me)
+                      ) : values.isLoading || unknownSize ? (
+                        <LoadingDots
+                          label={unknownSize ? "Porte das empresas ainda em consulta" : "Carregando"}
+                        />
+                      ) : (
+                        dash
+                      ),
                     c: "text-[#8fbfff]",
                     suffix: me != null,
                   },
                   {
                     k: "Empresa de pequeno porte",
-                    v: epp != null ? pct(epp) : values.isLoading ? "…" : "—",
+                    v:
+                      epp != null ? (
+                        pct(epp)
+                      ) : values.isLoading || unknownSize ? (
+                        <LoadingDots
+                          label={unknownSize ? "Porte das empresas ainda em consulta" : "Carregando"}
+                        />
+                      ) : (
+                        dash
+                      ),
                     c: "text-[#6fd6dc]",
                     suffix: epp != null,
                   },
@@ -452,7 +475,7 @@ export function LandingMunicipio() {
             FONTES OFICIAIS
           </strong>
           <span>
-            <strong className="text-ink">TCE-CE</strong> · despesas empenhadas
+            <strong className="text-ink">TCE-CE</strong> · despesas pagas
             dos municípios
           </span>
           <span>
@@ -533,7 +556,7 @@ export function LandingMunicipio() {
                     </span>
                     <span className="text-base text-[#3d5466]">
                       {purchases.data.licitacoes > 0 &&
-                        `em ${purchases.data.licitacoes.toLocaleString("pt-BR")} licitações · `}
+                        `em ${purchases.data.licitacoes.toLocaleString("pt-BR")} empenhos · `}
                       <Link
                         href="/metodologia"
                         className="font-semibold text-[#084aa8] underline"
@@ -581,6 +604,8 @@ export function LandingMunicipio() {
                   />
                 ) : !values.data ? (
                   <Skeleton lines={2} />
+                ) : unknownSize ? (
+                  <SizeUnknownNote rows={values.data} compact />
                 ) : (
                 <div className="flex flex-col gap-2.5">
                   <div
@@ -691,7 +716,7 @@ export function LandingMunicipio() {
                       <ElementList rows={nature.data.ok ? nature.data.data : []} />
                       <p className="text-sm text-[#3d5466]">
                         * Valores só destes 7 elementos, em despesas
-                        empenhadas (TCE-CE).{" "}
+                        pagas (TCE-CE).{" "}
                         <Link href="/metodologia" className="font-semibold underline">
                           Veja a metodologia
                         </Link>
