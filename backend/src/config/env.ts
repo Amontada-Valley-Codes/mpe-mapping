@@ -34,6 +34,24 @@ export const envSchema = z.object({
 
   STORAGE_BUCKET_PRIVATE: z.string().min(1).default('private'),
 
+  DOCUMENTO_PDF_MAX_PAGES: z.coerce
+  .number()
+  .int()
+  .positive()
+  .default(100),
+
+  DOCUMENT_SIGNED_URL_EXPIRES_IN_SECONDS: z.coerce
+  .number()
+  .int()
+  .positive()
+  .default(120),
+
+  CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
+
+  CLOUDINARY_API_KEY: z.string().min(1).optional(),
+
+  CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])
     .default('info'),
