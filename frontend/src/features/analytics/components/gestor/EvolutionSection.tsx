@@ -104,8 +104,8 @@ function Monthly({
       )}
       {asTable ? (
         <NumberTable
-          caption={`Valor empenhado por mês em ${current}`}
-          head={["Mês", "Valor empenhado", `% de ${current}`]}
+          caption={`Valor pago por mês em ${current}`}
+          head={["Mês", "Valor pago", `% de ${current}`]}
           rows={values.map((v, i) => ({
             key: MONTHS[i],
             cells: [
@@ -121,7 +121,7 @@ function Monthly({
         />
       ) : (
         <ol
-          aria-label={`Valor empenhado por mês em ${current}`}
+          aria-label={`Valor pago por mês em ${current}`}
           className="grid h-64 grid-cols-12 items-end gap-1 sm:gap-2"
         >
           {values.map((v, i) => (
@@ -397,7 +397,7 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
         <Panel
           id="t-porte"
           title="Quanto cada porte recebe do total?"
-          description="% do valor empenhado em cada ano"
+          description="% do valor pago em cada ano"
           action={
             years.length > 1 ? (
               <TableToggle
@@ -419,7 +419,7 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
                   {/* Com um ano só não há linha: mostra a tabela. */}
                   {tableShare || data.length < 2 ? (
                     <NumberTable
-                      caption="Parte do valor empenhado de cada porte em cada ano"
+                      caption="Parte do valor pago de cada porte em cada ano"
                       head={["Ano", "ME", "EPP", "Demais", "Não informado"]}
                       rows={data.map((r) => ({
                         key: String(r.year),
@@ -558,7 +558,7 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
       <Panel
         id="t-mes"
         title="Mês a mês"
-        description="Valor empenhado por mês, em R$ milhões. Mês sem dado fica vazio, não vira zero."
+        description="Valor pago por mês, em R$ milhões. Mês sem dado fica vazio, não vira zero."
         action={
           <TableToggle
             table={tableMonth}

@@ -252,7 +252,7 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
           Compras públicas municipais
         </h1>
         <Lead>
-          Escolha um município e um ano para ver quanto foi empenhado e quanto
+          Escolha um município e um ano para ver quanto foi pago e quanto
           disso foi para microempresas e para empresas de pequeno porte.
         </Lead>
       </header>
@@ -385,11 +385,11 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
               <>
                 <SummaryCard
                   dark
-                  title="Valor total empenhado"
+                  title="Valor total pago"
                   big={totals.data ? money(totals.data.value) : "—"}
                   note={
                     totals.data
-                      ? `${name} em ${yearLabel(year)}${totals.data.tenders != null ? ` · ${int(totals.data.tenders)} licitações` : ""}`
+                      ? `${name} em ${yearLabel(year)}`
                       : totals.isError
                         ? "Não foi possível carregar o total."
                         : `Sem compras registradas de ${name} em ${year}.`
@@ -428,7 +428,7 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
           <div className="grid gap-6 lg:grid-cols-2">
             <Panel
               id="t-valor"
-              title="Valor empenhado por porte"
+              title="Valor pago por porte"
               description="% do valor total · a barra vai de 0% a 100%"
             >
               <Loadable
@@ -468,7 +468,7 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas.
+        Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas.
         Microempresas (ME) e empresas de pequeno porte (EPP) aparecem sempre
         separadas. Empresas sem porte informado aparecem à parte.
       </p>

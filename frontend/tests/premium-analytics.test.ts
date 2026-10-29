@@ -3,7 +3,10 @@ const mocks = vi.hoisted(() => ({ access: vi.fn(), http: vi.fn() }));
 vi.mock("@/features/billing/server/gestor-access", () => ({
   getGestorAccess: mocks.access,
 }));
-vi.mock("@/shared/lib/http", () => ({ http: mocks.http }));
+vi.mock("@/shared/lib/http", () => ({
+  http: mocks.http,
+  isNotFound: (e: unknown) => (e as { status?: number })?.status === 404,
+}));
 import {
   getPremiumMonthly,
   getPremiumTerritory,
@@ -48,6 +51,18 @@ describe("Análises premium", () => {
       ok: false,
     });
   });
+  it("trata 404 (recorte sem despesa) como lista vazia, não como erro", async () => {
+    mocks.access.mockResolvedValue({ premium: true, simulated: true });
+    mocks.http.mockRejectedValue(Object.assign(new Error("sem despesa"), { status: 404 }));
+    expect(await getPremiumMonthly({ municipality: "999" })).toEqual({
+      ok: true,
+      data: [],
+    });
+    expect(await getPremiumTerritory({ municipality: "999" })).toEqual({
+      ok: true,
+      data: [],
+    });
+  });
   it("exporta as séries mensais e territoriais com unidades e período", () => {
     const csv = analyticsCsv(
       { municipality: "013", startYear: 2024, endYear: 2025 },
@@ -58,8 +73,6 @@ describe("Análises premium", () => {
           {
             mes: "2024-01",
             valor_total: 100,
-            quantidade_itens: 5,
-            quantidade_licitacoes: 3,
             percentual_financeiro: 20,
           },
         ],
@@ -67,15 +80,13 @@ describe("Análises premium", () => {
           {
             codigo_municipio: "013",
             valor_total: 100,
-            quantidade_itens: 5,
-            quantidade_licitacoes: 3,
             percentual_financeiro: 20,
           },
         ],
       },
     );
     expect(csv).toContain('"Evolução mensal"');
-    expect(csv).toContain('"2024-01";"100,00";"5";"3"');
+    expect(csv).toContain('"2024-01";"100,00"');
     expect(csv).toContain('"Distribuição territorial"');
     expect(csv).toContain('"2024 a 2025"');
   });

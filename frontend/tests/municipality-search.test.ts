@@ -176,12 +176,12 @@ describe("Cards do Poder Público", () => {
       }),
     );
     expect(
-      screen.getByRole("heading", { name: "Valor empenhado · ME" }),
+      screen.getByRole("heading", { name: "Valor pago · ME" }),
     ).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Empresas · ME" })).toBeTruthy();
     expect(
       screen.getByRole("heading", {
-        name: "Valor empenhado · todos os portes",
+        name: "Valor pago · todos os portes",
       }),
     ).toBeTruthy();
     expect(screen.getByText(/777,00/)).toBeTruthy();

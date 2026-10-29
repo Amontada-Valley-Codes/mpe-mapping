@@ -1,6 +1,6 @@
 "use server";
 import { selectAnnualExpense } from "../expense-contracts";
-import { http } from "@/shared/lib/http";
+import { http, isNotFound } from "@/shared/lib/http";
 import {
   publicFiltersSchema,
   companyChartSchema,
@@ -74,7 +74,7 @@ export async function getPublicAnnualExpense(
     return {
       ok: false,
       message:
-        "Não foi possível carregar o valor empenhado anual. Tente novamente.",
+        "Não foi possível carregar o valor pago anual. Tente novamente.",
     };
   }
 }
@@ -85,7 +85,6 @@ export async function getPublicYears(municipality: string): Promise<
     {
       ano: number;
       valor_total: number | null;
-      quantidade_licitacoes?: number | null;
     }[]
   >
 > {
@@ -97,7 +96,8 @@ export async function getPublicYears(municipality: string): Promise<
       ok: true,
       data: annualSchema.parse(await http("/dashboard/analise/anual" + query)),
     };
-  } catch {
+  } catch (error) {
+    if (isNotFound(error)) return { ok: true, data: [] };
     return {
       ok: false,
       message: "Não foi possível carregar os anos disponíveis.",
@@ -105,10 +105,10 @@ export async function getPublicYears(municipality: string): Promise<
   }
 }
 
-/** Totais do ano (valor e licitações) para a página pública. */
+/** Total pago no ano para a página pública. */
 export async function getPublicYearTotals(
   filters: PublicFilters,
-): Promise<ApiResult<{ value: number; tenders: number | null } | null>> {
+): Promise<ApiResult<{ value: number } | null>> {
   try {
     const input = publicFiltersSchema.parse(filters);
     const rows = annualSchema.parse(
@@ -119,12 +119,10 @@ export async function getPublicYearTotals(
       ok: true,
       data: {
         value: rows.reduce((s, r) => s + (r.valor_total ?? 0), 0),
-        tenders: rows.some((r) => r.quantidade_licitacoes != null)
-          ? rows.reduce((s, r) => s + (r.quantidade_licitacoes ?? 0), 0)
-          : null,
       },
     };
-  } catch {
+  } catch (error) {
+    if (isNotFound(error)) return { ok: true, data: null };
     return {
       ok: false,
       message: "Não foi possível carregar o valor total. Tente novamente.",
@@ -144,12 +142,13 @@ export async function getPublicLocalShare(
     const input = publicFiltersSchema.parse(filters);
     if (!input.municipality) return { ok: true, data: null };
     const rows = originSchema.parse(
-      await http("/dashboard/analise/origem?" + publicQuery(input)),
+      await http("/dashboard/analise/origem-municipio?" + publicQuery(input)),
     );
     if (!rows.length) return { ok: true, data: null };
     const local = groupOrigin(rows, name).find((g) => g.key === "local");
     return { ok: true, data: local ? local.share : 0 };
-  } catch {
+  } catch (error) {
+    if (isNotFound(error)) return { ok: true, data: null };
     return {
       ok: false,
       message: "Não foi possível carregar a origem dos fornecedores.",

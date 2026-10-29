@@ -21,13 +21,13 @@ export function PublicIndicators({
 }: Props) {
   const cards = [
     {
-      title: "Valor total empenhado",
+      title: "Valor total pago",
       value:
         expense?.data == null
           ? null
           : currency(expense.data),
       query: expense,
-      description: "Despesas empenhadas no período selecionado.",
+      description: "Despesas pagas no período selecionado.",
       icon: Landmark,
     },
     {

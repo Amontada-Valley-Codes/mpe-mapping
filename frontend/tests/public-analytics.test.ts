@@ -76,6 +76,33 @@ describe("Contratos públicos confirmados", () => {
       ),
     ).toBeNull();
   });
+  it("junta os traces por porte do gráfico em barras coloridas (API de pagamentos)", () => {
+    const bar = (porte: string, y: number) => ({
+      type: "bar",
+      name: porte,
+      orientation: "v",
+      x: [porte],
+      y: [y],
+    });
+    const traces = [bar("ME", 6000), bar("EPP", 90000), bar("DEMAIS", 70100)];
+    expect(valueChartSchema.parse({ data: { data: traces } })).toEqual([
+      { label: "ME", value: 6000 },
+      { label: "EPP", value: 90000 },
+      { label: "DEMAIS", value: 70100 },
+    ]);
+    // empresas-por-porte deixou de ser pizza: agora é barra, e continua só com inteiros
+    expect(
+      companyChartSchema.parse({
+        data: { data: [bar("ME", 2), bar("EPP", 1)] },
+      }),
+    ).toEqual([
+      { label: "ME", value: 2 },
+      { label: "EPP", value: 1 },
+    ]);
+    expect(
+      companyChartSchema.safeParse({ data: { data: [bar("ME", 2.5)] } }).success,
+    ).toBe(false);
+  });
   it("rejeita vetores corrompidos e contagens fracionárias", () => {
     expect(
       valueChartSchema.safeParse({
