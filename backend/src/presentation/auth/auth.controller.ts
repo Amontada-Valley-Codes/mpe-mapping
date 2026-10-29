@@ -9,8 +9,8 @@ import {
 } from '@nestjs/common';
 
 import {
+  ApiBody,
   ApiOperation,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -28,7 +28,32 @@ import { RefreshTokenService } from '../../application/auth/services/refresh-tok
 
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 
+import { SessaoInvalidaError } from '../../domain/errors/sessao-invalida.error';
+
 import { LoginDto } from './dto/login.dto';
+
+/** Grava os cookies HttpOnly da sessão (login e renovação usam as mesmas opções). */
+function definirCookiesDeSessao(
+  reply: FastifyReply,
+  tokens: { accessToken: string; refreshToken: string },
+): void {
+  const sameSite =
+    process.env.COOKIE_SAME_SITE === 'strict'
+      ? 'strict'
+      : process.env.COOKIE_SAME_SITE === 'none'
+        ? 'none'
+        : 'lax';
+
+  const opcoes = {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite,
+    path: '/',
+  } as const;
+
+  reply.setCookie('access_token', tokens.accessToken, opcoes);
+  reply.setCookie('refresh_token', tokens.refreshToken, opcoes);
+}
 
 @ApiTags('Auth')
 @Controller('auth')
@@ -82,20 +107,7 @@ export class AuthController {
   description:
     'Autentica o usuário utilizando e-mail e senha e cria uma sessão através de cookies HttpOnly.',
 })
-@ApiQuery({
-  name: 'email',
-  required: true,
-  type: String,
-  description: 'E-mail utilizado para autenticação.',
-  example: 'usuario@exemplo.com',
-})
-@ApiQuery({
-  name: 'senha',
-  required: true,
-  type: String,
-  description: 'Senha utilizada para autenticação.',
-  example: 'Senha123!',
-})
+@ApiBody({ type: LoginDto })
 @ApiResponse({
   status: 200,
   description: 'Login realizado com sucesso.',
@@ -134,37 +146,7 @@ export class AuthController {
         senha: body.senha,
       });
 
-    const isProduction =
-      process.env.NODE_ENV === 'production';
-
-    const sameSite =
-      process.env.COOKIE_SAME_SITE === 'strict'
-        ? 'strict'
-        : process.env.COOKIE_SAME_SITE === 'none'
-          ? 'none'
-          : 'lax';
-
-    reply.setCookie(
-      'access_token',
-      resultado.accessToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
-
-    reply.setCookie(
-      'refresh_token',
-      resultado.refreshToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
+    definirCookiesDeSessao(reply, resultado);
 
     return {
       data: {
@@ -206,7 +188,7 @@ export class AuthController {
       request.cookies?.refresh_token;
 
     if (!refreshToken) {
-      throw new Error(
+      throw new SessaoInvalidaError(
         'Refresh token não informado.',
       );
     }
@@ -216,37 +198,7 @@ export class AuthController {
         refreshToken,
       });
 
-    const isProduction =
-      process.env.NODE_ENV === 'production';
-
-    const sameSite =
-      process.env.COOKIE_SAME_SITE === 'strict'
-        ? 'strict'
-        : process.env.COOKIE_SAME_SITE === 'none'
-          ? 'none'
-          : 'lax';
-
-    reply.setCookie(
-      'access_token',
-      resultado.accessToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
-
-    reply.setCookie(
-      'refresh_token',
-      resultado.refreshToken,
-      {
-        httpOnly: true,
-        secure: isProduction,
-        sameSite,
-        path: '/',
-      },
-    );
+    definirCookiesDeSessao(reply, resultado);
 
     return {
       data: {
