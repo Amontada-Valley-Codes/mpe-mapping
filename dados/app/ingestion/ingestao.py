@@ -1,5 +1,6 @@
 from app.ingestion.tce import buscar_documentos_tce
-from app.ingestion.opencnpj import BASE_URL_OPENCNPJ, buscar_empresa_opencnpj, normalizar_cnpj
+from app.ingestion.opencnpj import (BASE_URL_OPENCNPJ, OpenCNPJBloqueado, buscar_empresa_opencnpj,
+                                    normalizar_cnpj)
 from datetime import datetime
 from concurrent.futures import CancelledError, ThreadPoolExecutor, as_completed
 from threading import Event
@@ -90,6 +91,9 @@ def _buscar_empresas(cnpjs, workers):
                     raise CancelledError('Consultas cadastrais interrompidas')
                 print(f'Consultando cadastro do credor: {cnpj}', flush=True)
                 consulta = buscar_empresa_opencnpj(cnpj, detalhar=True, sessao=sessao)
+                if consulta['status'] == 'bloqueado':
+                    parar.set()  # os demais trabalhadores não fazem nova consulta
+                    raise OpenCNPJBloqueado(f'{consulta["erro"]} | CNPJ {cnpj}')
                 resultados[cnpj] = (consulta, datetime.now().astimezone().isoformat())
         return resultados
 
@@ -119,7 +123,8 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
     os CNPJs que já têm cadastro completo em `empresas`. Eles não são consultados no
     OpenCNPJ: entram em `empresas` com o cadastro vindo do banco (fonte_cadastral=
     "banco_de_dados", status_consulta="sucesso"), sem pendência. Sem ela,
-    todos os CNPJs são consultados. O OpenCNPJ é limitado a 100 requisições por minuto
+    todos os CNPJs são consultados. Se o OpenCNPJ responder 403 (bloqueio anti-bot), a coleta
+    é interrompida com OpenCNPJBloqueado e nada do mês é devolvido. O OpenCNPJ é limitado a 100 requisições por minuto
     (ver opencnpj.LIMITADOR).
     """
     if isinstance(workers_cnpj, bool) or not isinstance(workers_cnpj, int) or not 1 <= workers_cnpj <= 4:

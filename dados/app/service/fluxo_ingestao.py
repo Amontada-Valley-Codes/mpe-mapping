@@ -5,6 +5,7 @@ from datetime import datetime
 from app.database.empresas_existentes import buscar_empresas_no_banco
 from app.database.referencias import NATUREZAS, carregar_municipios
 from app.ingestion.ingestao import buscar_dados
+from app.ingestion.opencnpj import OpenCNPJBloqueado
 from app.limpeza.dependencias import executar_pipeline
 from app.utils.cache import limpar_cache_api
 from app.utils.controle_ingestao import (
@@ -67,6 +68,7 @@ def fluxo_ingestao(
     contagem = {"concluido": 0, "sem_dados": 0, "parcial": 0, "ignorado": 0}
     registros_processados = {"empresas": 0, "empenhos": 0, "pagamentos": 0, "estornos": 0}
     falhas = []
+    interrompida = None
 
     logger.info(
         "Iniciando ingestão | Municípios: %d | Meses: %d | Etapas: %d",
@@ -126,6 +128,27 @@ def fluxo_ingestao(
                     municipio, ano, mes, status, resultado["gravado"],
                 )
 
+            except OpenCNPJBloqueado as erro:
+                # Sem o cadastro dos credores nenhum mês seguinte será coletado: para tudo.
+                # O mês atual fica como falha (nada dele foi gravado) e é refeito na próxima carga.
+                logger.error("OpenCNPJ bloqueou as consultas (%s); ingestão interrompida", erro)
+                if iniciado:
+                    try:
+                        registrar_falha(municipio, ano, mes, str(erro))
+                    except Exception:
+                        logger.exception("Falha ao atualizar controle | Município: %s | %04d-%02d", municipio, ano, mes)
+                falhas.append(
+                    {
+                        "municipio": municipio,
+                        "ano": ano,
+                        "mes": mes,
+                        "data_inicio": inicio_mes.strftime("%Y%m%d"),
+                        "data_fim": fim_mes.strftime("%Y%m%d"),
+                        "erro": str(erro),
+                    }
+                )
+                interrompida = {"motivo": str(erro), "municipio": municipio, "ano": ano, "mes": mes}
+
             except Exception as erro:
                 logger.exception("Falha na ingestão | Município: %s | %04d-%02d", municipio, ano, mes)
                 if iniciado:
@@ -148,8 +171,14 @@ def fluxo_ingestao(
                 )
 
             finally:
-                if iniciado and etapa < total_etapas and pausa_segundos:
+                if iniciado and etapa < total_etapas and pausa_segundos and not interrompida:
                     time.sleep(pausa_segundos)
+
+            if interrompida:
+                break
+
+        if interrompida:
+            break
 
     sucesso = sum(contagem.values())
     if contagem["concluido"] or contagem["parcial"] or contagem["sem_dados"]:
@@ -171,6 +200,7 @@ def fluxo_ingestao(
         "etapas_parciais": contagem["parcial"],
         "etapas_ignoradas": contagem["ignorado"],
         "total_falhas": len(falhas),
+        "interrompida": interrompida,
         "registros_processados": registros_processados,
         "falhas": falhas,
     }

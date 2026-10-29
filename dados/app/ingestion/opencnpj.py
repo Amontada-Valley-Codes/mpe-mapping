@@ -52,6 +52,13 @@ class LimitadorTaxa:
 LIMITADOR = LimitadorTaxa(REQUISICOES_POR_MINUTO, JANELA_SEGUNDOS + MARGEM_SEGURANCA_SEGUNDOS)
 
 
+class OpenCNPJBloqueado(RuntimeError):
+    """O OpenCNPJ recusou a consulta com HTTP 403 (desafio anti-bot do Cloudflare).
+
+    Insistir só gera mais tráfego para um IP já barrado; quem coleta em lote deve parar.
+    """
+
+
 def normalizar_cnpj(cnpj):
     """Remove máscara e espaços sem converter para inteiro ou inventar zeros."""
     if cnpj is None:
@@ -106,6 +113,10 @@ def _consultar(cnpj, sessao):
             ) as resposta:
                 if resposta.status_code == 404:
                     resultado.update(status="nao_encontrado", erro="CNPJ não encontrado no OpenCNPJ")
+                    break
+                if resposta.status_code == 403:
+                    resultado.update(status="bloqueado",
+                                     erro="HTTP 403 no OpenCNPJ (bloqueio anti-bot do Cloudflare)")
                     break
                 if resposta.status_code in (429, 500, 502, 503, 504):
                     resultado.update(status="erro_consulta", erro=f'HTTP {resposta.status_code} no OpenCNPJ')

@@ -159,3 +159,63 @@ def test_linha_antiga_sem_status_continua_mpe_pelo_mei():
     limpa = limpar_empresa(empresa_bruta_do_registro(antiga))
     assert limpa["classificacao_mpe"] == "MPE" and limpa["razao_social"] == "MEI JOAO"
     assert limpa["status_consulta"] == "sucesso"
+
+
+# --- bloqueio 403 do OpenCNPJ (Cloudflare) ---------------------------------------------------
+
+def test_403_vira_bloqueado_e_nao_repete(monkeypatch):
+    monkeypatch.setattr(opencnpj.LIMITADOR, "aguardar", lambda: None)
+    monkeypatch.setattr(opencnpj.time, "sleep", lambda _: None)
+    sessao = SessaoFalsa([Resposta(403), Resposta(200, {"cnpj": "11222333000181"})])
+
+    resultado = opencnpj.buscar_empresa_opencnpj("11222333000181", detalhar=True, sessao=sessao)
+
+    assert resultado["status"] == "bloqueado"
+    assert sessao.chamadas == 1
+
+
+def test_buscar_dados_para_na_primeira_consulta_bloqueada(monkeypatch):
+    cnpjs = ["11222333000181", "45183459000106", "07040108000157", "00000000000191"]
+    monkeypatch.setattr(ingestao, "buscar_documentos_tce", lambda *a, **k: {
+        "empenhos": [_empenho(c, str(i)) for i, c in enumerate(cnpjs)], "pagamentos": [], "estornos": []})
+    consultados = []
+
+    def consulta_falsa(cnpj, detalhar=False, *, sessao=None):
+        consultados.append(cnpj)
+        return {"cnpj": cnpj, "status": "bloqueado", "dados": None, "erro": "HTTP 403 no OpenCNPJ"}
+
+    monkeypatch.setattr(ingestao, "buscar_empresa_opencnpj", consulta_falsa)
+
+    with pytest.raises(opencnpj.OpenCNPJBloqueado):
+        ingestao.buscar_dados("010", "20260101", "20260131", workers_cnpj=1)
+
+    assert consultados == cnpjs[:1]
+
+
+def test_fluxo_ingestao_para_tudo_quando_o_opencnpj_bloqueia(monkeypatch):
+    import os
+    os.environ.setdefault("DADOS_DATABASE_URL", "postgresql://u:p@localhost:5432/x")
+    from app.service import fluxo_ingestao as fluxo
+
+    chamadas, falhas_registradas = [], []
+    monkeypatch.setattr(fluxo, "criar_tabela_controle", lambda: None)
+    monkeypatch.setattr(fluxo, "iniciar_controle", lambda *a, **k: True)
+    monkeypatch.setattr(fluxo, "registrar_falha", lambda m, a, me, erro: falhas_registradas.append((m, a, me, erro)))
+    monkeypatch.setattr(fluxo.time, "sleep", lambda _: pytest.fail("não deveria esperar entre meses"))
+    monkeypatch.setattr(fluxo, "_atualizar_leitura", lambda: pytest.fail("nada foi gravado"))
+
+    def bloqueado(municipio, *a, **k):
+        chamadas.append(municipio)
+        raise opencnpj.OpenCNPJBloqueado("HTTP 403 no OpenCNPJ | CNPJ 11222333000181")
+
+    monkeypatch.setattr(fluxo, "buscar_dados", bloqueado)
+
+    resultado = fluxo.fluxo_ingestao(municipios=["002", "003", "004"], data_inicial="20250101",
+                                     data_final="20250331", pausa_segundos=3)
+
+    assert chamadas == ["002"]  # nenhum outro município nem mês foi tentado
+    assert len(falhas_registradas) == 1 and falhas_registradas[0][:3] == ("002", 2025, 1)
+    assert resultado["status"] == "erro"
+    assert resultado["total_falhas"] == 1
+    assert resultado["interrompida"]["municipio"] == "002"
+    assert resultado["total_etapas"] == 9 and resultado["etapas_concluidas"] == 0
