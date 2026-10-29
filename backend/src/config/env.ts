@@ -46,6 +46,12 @@ export const envSchema = z.object({
   .positive()
   .default(120),
 
+  DOCUMENTO_OCR_TIMEOUT_MS: z.coerce
+  .number()
+  .int()
+  .positive()
+  .default(60000),
+
   CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
 
   CLOUDINARY_API_KEY: z.string().min(1).optional(),
