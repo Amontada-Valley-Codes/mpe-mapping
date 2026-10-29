@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 
+import { logRedaction } from './config/log-redaction';
 import { GlobalExceptionFilter } from './common/filters/global-exception.filter';
 
 import { DatabaseModule } from './infrastructure/database/database.module';
@@ -23,6 +24,7 @@ import { PingController } from './health/ping.controller';
           process.env.NODE_ENV === 'production'
             ? 'info'
             : 'debug',
+        redact: logRedaction,
       },
     }),
 
