@@ -211,11 +211,11 @@ export async function getPublicNature(
   }
 }
 
+/** Parte do valor que ficou com fornecedores da cidade. Aberto a todos, como o gasto com compras. */
 export async function getPublicLocalShare(
   filters: PublicFilters,
   name: string,
 ): Promise<GatedResult<number | null>> {
-  if (!(await getSession())) return LOCKED;
   try {
     const input = publicFiltersSchema.parse(filters);
     if (!input.municipality) return { ok: true, data: null };

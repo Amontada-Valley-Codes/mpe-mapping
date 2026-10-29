@@ -104,11 +104,17 @@ describe("Bloqueio das perguntas 03 e 04 (camadas)", () => {
     expect(mocks.http).not.toHaveBeenCalled();
   });
 
-  it("o visitante não recebe quanto fica na cidade", async () => {
+  it("quanto fica na cidade é aberto também ao visitante", async () => {
     mocks.session.mockResolvedValue(null);
+    mocks.http.mockResolvedValue({
+      data: [
+        { municipio_empresa: "AQUIRAZ", uf_empresa: "CE", valor_pago: 30, percentual_valor: 30 },
+        { municipio_empresa: "FORTALEZA", uf_empresa: "CE", valor_pago: 70, percentual_valor: 70 },
+      ],
+    });
     const r = await getPublicLocalShare(filtros, "Aquiraz");
-    expect(r.ok).toBe(false);
-    expect(mocks.http).not.toHaveBeenCalled();
+    expect(r.ok && r.data).toBeCloseTo(30);
+    expect(mocks.session).not.toHaveBeenCalled();
   });
 
   // Linha como a API de dados devolve /analise/natureza (despesa paga).
