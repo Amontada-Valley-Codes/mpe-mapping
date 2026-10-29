@@ -1,8 +1,8 @@
 import "dotenv/config";
 
-import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+import { Argon2PasswordHasher } from "../src/infrastructure/auth/argon2-password-hasher";
 import {
   Perfil,
   PrismaClient,
@@ -82,7 +82,8 @@ async function main() {
       );
     }
 
-    const senhaHash = await bcrypt.hash(adminPassword, 12);
+    // Mesmo hasher do login: um hash de outro algoritmo nunca seria aceito em /auth/login.
+    const senhaHash = await new Argon2PasswordHasher().hash(adminPassword);
 
     await prisma.usuario.create({
       data: {
