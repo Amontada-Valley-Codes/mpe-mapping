@@ -9,6 +9,7 @@ import { CloudinaryProvider } from '../../infrastructure/providers/cloudinary.pr
 import { AuthModule } from '../auth/auth.module';
 import { DocumentosController } from './documentos.controller';
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
+import { DocumentoTextoPdfService } from '../../application/documentos/services/documento-texto-pdf.service';
 
 const env = loadEnv();
 
@@ -25,6 +26,7 @@ const cloudinaryConfigurado =
   providers: [
     DocumentoFileTypeService,
     DocumentoHashService,
+    DocumentoTextoPdfService,
 
     {
       provide: DocumentoPdfService,
@@ -56,6 +58,7 @@ const cloudinaryConfigurado =
     DocumentoFileTypeService,
     DocumentoHashService,
     DocumentoPdfService,
+    DocumentoTextoPdfService,
 
     ...(cloudinaryConfigurado ? [DOCUMENT_STORAGE] : []),
   ],
