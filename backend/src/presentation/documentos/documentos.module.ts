@@ -8,6 +8,7 @@ import { loadEnv } from '../../config/env';
 import { CloudinaryProvider } from '../../infrastructure/providers/cloudinary.provider';
 import { AuthModule } from '../auth/auth.module';
 import { DocumentosController } from './documentos.controller';
+import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
 
 const env = loadEnv();
 
@@ -33,20 +34,21 @@ const cloudinaryConfigurado =
 
     ...(cloudinaryConfigurado
       ? [
-          {
-            provide: CloudinaryProvider,
-            useFactory: () =>
-              new CloudinaryProvider(
-                env.CLOUDINARY_CLOUD_NAME!,
-                env.CLOUDINARY_API_KEY!,
-                env.CLOUDINARY_API_SECRET!,
-              ),
-          },
-          {
-            provide: DOCUMENT_STORAGE,
-            useExisting: CloudinaryProvider,
-          },
-        ]
+        {
+          provide: CloudinaryProvider,
+          useFactory: () =>
+            new CloudinaryProvider(
+              env.CLOUDINARY_CLOUD_NAME!,
+              env.CLOUDINARY_API_KEY!,
+              env.CLOUDINARY_API_SECRET!,
+            ),
+        },
+        {
+          provide: DOCUMENT_STORAGE,
+          useExisting: CloudinaryProvider,
+        },
+        GerarUrlAssinadaDocumentoUseCase,
+      ]
       : []),
   ],
 
@@ -58,4 +60,4 @@ const cloudinaryConfigurado =
     ...(cloudinaryConfigurado ? [DOCUMENT_STORAGE] : []),
   ],
 })
-export class DocumentosModule {}
+export class DocumentosModule { }

@@ -9,6 +9,9 @@ jest.mock('cloudinary', () => ({
             upload_stream: jest.fn(),
             rename: jest.fn(),
         },
+        utils: {
+            private_download_url: jest.fn(),
+        },
     },
 }));
 
@@ -126,5 +129,66 @@ describe('CloudinaryProvider', () => {
         ).resolves.toBeUndefined();
 
         expect(renameMock).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve gerar URL assinada para arquivo PDF autenticado', async () => {
+        const privateDownloadUrlMock = jest
+            .mocked(cloudinary.utils.private_download_url)
+            .mockReturnValue('https://cloudinary.test/documento-assinado');
+
+        const provider = new CloudinaryProvider(
+            'cloud-name',
+            'api-key',
+            'api-secret',
+        );
+
+        const antes = Math.floor(Date.now() / 1000);
+
+        const resultado = await provider.gerarUrlAssinada({
+            storageKey: 'documents/empresa-123/CARTAO_CNPJ/v1',
+            mimeType: 'application/pdf',
+            expiresInSeconds: 120,
+        });
+
+        const depois = Math.floor(Date.now() / 1000);
+
+        expect(resultado).toEqual({
+            url: 'https://cloudinary.test/documento-assinado',
+        });
+
+        expect(privateDownloadUrlMock).toHaveBeenCalledWith(
+            'documents/empresa-123/CARTAO_CNPJ/v1',
+            'pdf',
+            expect.objectContaining({
+                resource_type: 'raw',
+                type: 'authenticated',
+                expires_at: expect.any(Number),
+            }),
+        );
+
+        const options = privateDownloadUrlMock.mock.calls[0][2];
+
+        expect(options?.expires_at).toBeGreaterThanOrEqual(antes + 120);
+        expect(options?.expires_at).toBeLessThanOrEqual(depois + 120);
+    });
+
+    it('deve rejeitar MIME não suportado para URL assinada', async () => {
+        const provider = new CloudinaryProvider(
+            'cloud-name',
+            'api-key',
+            'api-secret',
+        );
+
+        await expect(
+            provider.gerarUrlAssinada({
+                storageKey: 'documents/empresa-123/documento',
+                mimeType: 'application/zip',
+                expiresInSeconds: 120,
+            }),
+        ).rejects.toThrow(
+            'MIME type não suportado para URL assinada: application/zip',
+        );
+
+        expect(cloudinary.utils.private_download_url).not.toHaveBeenCalled();
     });
 });

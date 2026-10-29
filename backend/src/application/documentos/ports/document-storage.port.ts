@@ -22,6 +22,16 @@ export type PromoverQuarentenaInput = {
   destinoStorageKey: string;
 };
 
+export type GerarUrlAssinadaInput = {
+  storageKey: string;
+  mimeType: string;
+  expiresInSeconds: number;
+};
+
+export type GerarUrlAssinadaOutput = {
+  url: string;
+};
+
 export interface DocumentStoragePort {
   uploadPrivado(
     input: UploadPrivadoInput,
@@ -34,4 +44,8 @@ export interface DocumentStoragePort {
   promoverQuarentena(
     input: PromoverQuarentenaInput,
   ): Promise<void>;
+
+  gerarUrlAssinada(
+    input: GerarUrlAssinadaInput,
+  ): Promise<GerarUrlAssinadaOutput>;
 }

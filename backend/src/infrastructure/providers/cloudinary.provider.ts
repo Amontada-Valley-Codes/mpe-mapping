@@ -4,12 +4,20 @@ import { v2 as cloudinary } from 'cloudinary';
 
 import type {
   DocumentStoragePort,
+  GerarUrlAssinadaInput,
+  GerarUrlAssinadaOutput,
   PromoverQuarentenaInput,
   UploadPrivadoInput,
   UploadPrivadoOutput,
   UploadQuarentenaInput,
   UploadQuarentenaOutput,
 } from '../../application/documentos/ports/document-storage.port';
+
+const MIME_PARA_FORMATO = new Map([
+  ['application/pdf', 'pdf'],
+  ['image/jpeg', 'jpg'],
+  ['image/png', 'png'],
+]);
 
 export class CloudinaryProvider implements DocumentStoragePort {
   constructor(
@@ -117,5 +125,34 @@ export class CloudinaryProvider implements DocumentStoragePort {
         },
       );
     });
+  }
+
+  async gerarUrlAssinada(
+    input: GerarUrlAssinadaInput,
+  ): Promise<GerarUrlAssinadaOutput> {
+    const formato = MIME_PARA_FORMATO.get(input.mimeType);
+
+    if (!formato) {
+      throw new Error(
+        `MIME type não suportado para URL assinada: ${input.mimeType}`,
+      );
+    }
+
+    const expiresAt =
+      Math.floor(Date.now() / 1000) + input.expiresInSeconds;
+
+    const url = cloudinary.utils.private_download_url(
+      input.storageKey,
+      formato,
+      {
+        resource_type: 'raw',
+        type: 'authenticated',
+        expires_at: expiresAt,
+      },
+    );
+
+    return {
+      url,
+    };
   }
 }

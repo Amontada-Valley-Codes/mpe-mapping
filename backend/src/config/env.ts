@@ -40,6 +40,12 @@ export const envSchema = z.object({
   .positive()
   .default(100),
 
+  DOCUMENT_SIGNED_URL_EXPIRES_IN_SECONDS: z.coerce
+  .number()
+  .int()
+  .positive()
+  .default(120),
+
   CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
 
   CLOUDINARY_API_KEY: z.string().min(1).optional(),

@@ -3,6 +3,8 @@ import type { FastifyRequest } from 'fastify';
 
 import { DocumentoFileTypeService } from '../../application/documentos/services/documento-file-type.service';
 import { DocumentosController } from './documentos.controller';
+import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
+import { jest } from '@jest/globals';
 
 describe('DocumentosController', () => {
     let controller: DocumentosController;
@@ -10,8 +12,13 @@ describe('DocumentosController', () => {
     beforeEach(() => {
         const documentoFileTypeService = new DocumentoFileTypeService();
 
+        const gerarUrlAssinadaDocumentoUseCase = {
+            executar: jest.fn(),
+        } as unknown as GerarUrlAssinadaDocumentoUseCase;
+
         controller = new DocumentosController(
             documentoFileTypeService,
+            gerarUrlAssinadaDocumentoUseCase,
         );
     });
 
