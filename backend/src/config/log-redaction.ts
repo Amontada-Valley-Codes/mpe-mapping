@@ -11,3 +11,18 @@ export const logRedaction = {
   ],
   remove: true,
 };
+
+type Requisicao = { id?: unknown; method?: string; url?: string };
+type Resposta = { statusCode: number };
+
+/** Uma linha curta por requisição: método, URL (com os filtros), status e tempo; sem os headers. */
+export const logCompacto = {
+  serializers: {
+    req: (req: Requisicao) => ({ id: req.id, method: req.method, url: req.url }),
+    res: (res: Resposta) => ({ statusCode: res.statusCode }),
+  },
+  customSuccessMessage: (req: Requisicao, res: Resposta, ms: number) =>
+    `${req.method} ${req.url} ${res.statusCode} ${Math.round(ms)}ms`,
+  customErrorMessage: (req: Requisicao, res: Resposta) =>
+    `${req.method} ${req.url} ${res.statusCode} falhou`,
+};

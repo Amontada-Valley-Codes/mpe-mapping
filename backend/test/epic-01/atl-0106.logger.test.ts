@@ -7,7 +7,7 @@ import {
 import { createServer } from "node:http";
 import { Writable } from "node:stream";
 import pinoHttp from "pino-http";
-import { logRedaction } from "../../src/config/log-redaction";
+import { logCompacto, logRedaction } from "../../src/config/log-redaction";
 
 @Controller()
 class TestController {
@@ -97,7 +97,7 @@ describe("ATL-0106 - Log sem credenciais", () => {
         done();
       },
     });
-    const logger = pinoHttp({ redact: logRedaction }, destino);
+    const logger = pinoHttp({ redact: logRedaction, ...logCompacto }, destino);
 
     const servidor = createServer((req, res) => {
       logger(req, res);
@@ -124,5 +124,7 @@ describe("ATL-0106 - Log sem credenciais", () => {
     const saida = linhas.join("");
     expect(saida).toContain('"statusCode":200');
     expect(saida).not.toContain("SEGREDO");
+    expect(saida).toContain("GET /x 200");
+    expect(saida).not.toContain('"headers"');
   });
 });
