@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const UNSUBSCRIBE_SECRET_DEV = 'dev-unsubscribe-secret-change-this-12345';
+
 export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -21,7 +23,11 @@ export const envSchema = z.object({
     .min(32)
     .default('dev-jwt-secret-change-this-123456789'),
 
-  UNSUBSCRIBE_SECRET: z.string().min(32),
+  // Assina os links de descadastro. O padrão só vale fora de produção.
+  UNSUBSCRIBE_SECRET: z
+    .string()
+    .min(32)
+    .default(UNSUBSCRIBE_SECRET_DEV),
 
   COOKIE_SECRET: z
     .string()
@@ -38,6 +44,24 @@ export const envSchema = z.object({
 
   STORAGE_BUCKET_PRIVATE: z.string().min(1).default('private'),
 
+  DOCUMENTO_PDF_MAX_PAGES: z.coerce
+  .number()
+  .int()
+  .positive()
+  .default(100),
+
+  DOCUMENT_SIGNED_URL_EXPIRES_IN_SECONDS: z.coerce
+  .number()
+  .int()
+  .positive()
+  .default(120),
+
+  CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
+
+  CLOUDINARY_API_KEY: z.string().min(1).optional(),
+
+  CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])
     .default('info'),
@@ -45,6 +69,12 @@ export const envSchema = z.object({
   REDIS_URL: z.string().url().optional(),
 
   OPEN_CNPJ_API_URL: z.string().url().min(1).optional(),
+
+  // E-mail transacional (Resend). Opcionais: sem elas o app sobe e só o envio falha.
+  RESEND_API_KEY: z.string().min(1).optional(),
+
+  // Remetente, ex.: "Atlas <alertas@seudominio.com.br>" (domínio verificado no Resend).
+  EMAIL_FROM: z.string().min(1).optional(),
 
   GOOGLE_MAPS_API_KEY: z
     .string()
@@ -90,6 +120,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
 
     throw new Error(
       `Variáveis de ambiente inválidas:\n- ${errors.join('\n- ')}`,
+    );
+  }
+
+  if (
+    result.data.NODE_ENV === 'production' &&
+    result.data.UNSUBSCRIBE_SECRET === UNSUBSCRIBE_SECRET_DEV
+  ) {
+    throw new Error(
+      'Variáveis de ambiente inválidas:\n- UNSUBSCRIBE_SECRET: obrigatória em produção.',
     );
   }
 

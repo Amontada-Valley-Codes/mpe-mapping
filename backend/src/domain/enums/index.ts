@@ -8,3 +8,6 @@ export * from "./tipo-decisao-cadastro.enum";
 export * from "./estado-acesso.enum";
 export * from "./escopo-sessao.enum";
 export * from "./tipo-consentimento.enum";
+export * from "./frequencia-alerta.enum";
+export * from "./tipo-alerta.enum";
+export * from "./status-envio-alerta.enum";

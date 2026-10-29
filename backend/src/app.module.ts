@@ -19,7 +19,9 @@ import { ChamadosModule } from './presentation/chamados/chamados.module';
 import { PlanosModule } from './presentation/planos/planos.module';
 import { CadastroLeveModule } from './presentation/cadastro-leve/cadastro-leve.module';
 import { AssinaturasModule } from './presentation/assinaturas/assinaturas.module';
+import { AlertasModule } from './presentation/alertas/alertas.module';
 import { PingController } from './health/ping.controller';
+import { DocumentosModule } from './presentation/documentos/documentos.module';
 
 @Module({
   imports: [
@@ -53,6 +55,8 @@ import { PingController } from './health/ping.controller';
     PlanosModule,
     CadastroLeveModule,
     AssinaturasModule,
+    DocumentosModule,
+    AlertasModule,
   ],
 
   controllers: [
@@ -68,4 +72,4 @@ import { PingController } from './health/ping.controller';
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }

@@ -14,11 +14,11 @@ const tagsSchema = z.object({
     limite: z.number().int().positive(),
   }),
 });
+// /alertas/preferencias (módulo de alertas, por empresa).
 const alertsSchema = z.object({
   data: z.object({
-    frequencia: z.enum(["DIARIA", "SEMANAL", "DESLIGADA"]),
-    aviso3Dias: z.boolean(),
-    aviso1Dia: z.boolean(),
+    ativo: z.boolean(),
+    frequencia: z.enum(["DIARIA", "SEMANAL"]),
   }),
 });
 export type TagsInfo = z.infer<typeof tagsSchema>["data"];
@@ -57,9 +57,10 @@ export async function saveTags(etiquetas: string[]): Promise<TagsInfo> {
 export async function getAlerts(): Promise<AlertPrefs> {
   await requireRole(["empresa"]);
   if (env.USE_MOCK_AUTH)
-    return { frequencia: "DIARIA", aviso3Dias: true, aviso1Dia: true };
-  return alertsSchema.parse(await http("/empresa/alertas", await authed()))
-    .data;
+    return { ativo: false, frequencia: "DIARIA" };
+  return alertsSchema.parse(
+    await http("/alertas/preferencias", await authed()),
+  ).data;
 }
 
 export async function saveAlerts(prefs: AlertPrefs): Promise<AlertPrefs> {
@@ -67,7 +68,7 @@ export async function saveAlerts(prefs: AlertPrefs): Promise<AlertPrefs> {
   const parsed = alertsSchema.shape.data.parse(prefs);
   if (env.USE_MOCK_AUTH) return parsed;
   return alertsSchema.parse(
-    await http("/empresa/alertas", {
+    await http("/alertas/preferencias", {
       method: "PUT",
       body: parsed,
       headers: await csrfHeaders(),

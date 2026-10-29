@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { Logger, ValidationPipe } from '@nestjs/common';
@@ -6,12 +7,16 @@ import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
+
 import fastifyCookie from '@fastify/cookie';
 import fastifyCsrfProtection from '@fastify/csrf-protection';
+import fastifyMultipart from '@fastify/multipart';
+
 import {
   DocumentBuilder,
   SwaggerModule,
 } from '@nestjs/swagger';
+
 import { AppModule } from './app.module';
 import { loadEnv } from './config/env';
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
@@ -42,6 +47,13 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     adapter,
     { bufferLogs: true },
   );
+
+  await app.register(fastifyMultipart, {
+    limits: {
+      fileSize: 10 * 1024 * 1024,
+      files: 1,
+    },
+  });
 
   await app.register(fastifyCookie, {
     secret: env.COOKIE_SECRET,

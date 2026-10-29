@@ -1,5 +1,5 @@
--- CreateEnum
-CREATE TYPE "FrequenciaAlerta" AS ENUM ('DIARIA', 'SEMANAL', 'DESLIGADA');
+-- As tabelas OportunidadeAcompanhada e PreferenciaAlerta (e o enum FrequenciaAlerta) sairam daqui:
+-- o modelo de alertas oficial e o da develop (20261028120000_add_alertas_email), por empresa.
 
 -- CreateEnum
 CREATE TYPE "StatusChamado" AS ENUM ('ABERTO', 'EM_ANDAMENTO', 'RESOLVIDO');
@@ -13,13 +13,6 @@ CREATE TYPE "TipoAlteracaoPreco" AS ENUM ('REDUCAO', 'AUMENTO');
 -- CreateEnum
 CREATE TYPE "StatusGateway" AS ENUM ('CONFIRMADO', 'NAO_CONFIGURADO');
 
--- CreateTable
-CREATE TABLE "OportunidadeAcompanhada" (
-    "id" TEXT NOT NULL,
-    "usuarioId" TEXT NOT NULL,
-    "oportunidadeId" VARCHAR(120) NOT NULL,
-    "criadoEm" TIMESTAMPTZ(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
-
     CONSTRAINT "OportunidadeAcompanhada_pkey" PRIMARY KEY ("id")
 );
 
@@ -32,14 +25,6 @@ CREATE TABLE "EtiquetaEmpresa" (
 
     CONSTRAINT "EtiquetaEmpresa_pkey" PRIMARY KEY ("id")
 );
-
--- CreateTable
-CREATE TABLE "PreferenciaAlerta" (
-    "usuarioId" TEXT NOT NULL,
-    "frequencia" "FrequenciaAlerta" NOT NULL DEFAULT 'DIARIA',
-    "aviso3Dias" BOOLEAN NOT NULL DEFAULT true,
-    "aviso1Dia" BOOLEAN NOT NULL DEFAULT true,
-    "atualizadoEm" TIMESTAMPTZ(3) NOT NULL,
 
     CONSTRAINT "PreferenciaAlerta_pkey" PRIMARY KEY ("usuarioId")
 );
@@ -95,9 +80,6 @@ CREATE TABLE "AlteracaoPreco" (
 );
 
 -- CreateIndex
-CREATE UNIQUE INDEX "acompanhada_usuario_oportunidade_uq" ON "OportunidadeAcompanhada"("usuarioId", "oportunidadeId");
-
--- CreateIndex
 CREATE UNIQUE INDEX "etiqueta_usuario_valor_uq" ON "EtiquetaEmpresa"("usuarioId", "etiqueta");
 
 -- CreateIndex
@@ -113,13 +95,7 @@ CREATE INDEX "mensagem_chamado_data_idx" ON "MensagemChamado"("chamadoId", "cria
 CREATE INDEX "alteracao_preco_plano_data_idx" ON "AlteracaoPreco"("planoCodigo", "criadoEm");
 
 -- AddForeignKey
-ALTER TABLE "OportunidadeAcompanhada" ADD CONSTRAINT "OportunidadeAcompanhada_usuarioId_fkey" FOREIGN KEY ("usuarioId") REFERENCES "Usuario"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
 ALTER TABLE "EtiquetaEmpresa" ADD CONSTRAINT "EtiquetaEmpresa_usuarioId_fkey" FOREIGN KEY ("usuarioId") REFERENCES "Usuario"("id") ON DELETE CASCADE ON UPDATE CASCADE;
-
--- AddForeignKey
-ALTER TABLE "PreferenciaAlerta" ADD CONSTRAINT "PreferenciaAlerta_usuarioId_fkey" FOREIGN KEY ("usuarioId") REFERENCES "Usuario"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Chamado" ADD CONSTRAINT "Chamado_usuarioId_fkey" FOREIGN KEY ("usuarioId") REFERENCES "Usuario"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

@@ -88,8 +88,7 @@ export function EtiquetasCard() {
 
 const FREQ: { k: AlertPrefs["frequencia"]; name: string; note: string }[] = [
   { k: "DIARIA", name: "Todo dia", note: "Um e-mail por dia com as novas oportunidades" },
-  { k: "SEMANAL", name: "Toda semana", note: "Um resumo na segunda-feira" },
-  { k: "DESLIGADA", name: "Não enviar", note: "Você vê tudo só no painel" },
+  { k: "SEMANAL", name: "Toda semana", note: "Um resumo por semana" },
 ];
 
 /** Frequência do resumo e avisos de prazo das acompanhadas. */
@@ -109,7 +108,12 @@ export function AlertasCard({ email }: { email?: string }) {
       else client.setQueryData(["empresa-alerts"], prefs);
       toast.success("Preferências salvas.");
     },
-    onError: () => toast.error("Não foi possível salvar as preferências."),
+    onError: (e) =>
+      toast.error(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível salvar as preferências.",
+      ),
   });
   const prefs = mock ? localAlerts : query.data;
   const save = (next: Partial<AlertPrefs>) =>
@@ -134,12 +138,25 @@ export function AlertasCard({ email }: { email?: string }) {
         )
       ) : (
         <>
-          <fieldset className="grid gap-3 sm:grid-cols-3" disabled={mutation.isPending}>
+          <label className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px] font-semibold">
+            <input
+              type="checkbox"
+              checked={prefs.ativo}
+              disabled={mutation.isPending}
+              onChange={(e) => save({ ativo: e.target.checked })}
+              className="size-5 accent-[#001e2d]"
+            />
+            Receber alertas por e-mail
+          </label>
+          <fieldset
+            className="grid gap-3 sm:grid-cols-2"
+            disabled={mutation.isPending || !prefs.ativo}
+          >
             <legend className="mb-2 text-[15px] font-semibold">Novas oportunidades</legend>
             {FREQ.map((f) => (
               <label
                 key={f.k}
-                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 ${prefs.frequencia === f.k ? "border-2 border-ink" : "border-[#c9d5e0]"}`}
+                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 ${!prefs.ativo ? "opacity-60" : ""} ${prefs.frequencia === f.k ? "border-2 border-ink" : "border-[#c9d5e0]"}`}
               >
                 <span className="flex items-center gap-2 text-[15px] font-bold">
                   <input
@@ -155,27 +172,10 @@ export function AlertasCard({ email }: { email?: string }) {
               </label>
             ))}
           </fieldset>
-          <fieldset className="flex flex-col gap-3" disabled={mutation.isPending}>
-            <legend className="mb-2 text-[15px] font-semibold">Prazo das oportunidades que você acompanha</legend>
-            {(
-              [
-                ["aviso3Dias", "Avisar 3 dias antes do prazo"],
-                ["aviso1Dia", "Avisar 1 dia antes do prazo"],
-              ] as const
-            ).map(([k, label]) => (
-              <label key={k} className="flex min-h-11 cursor-pointer items-center gap-3 text-[15px]">
-                <input
-                  type="checkbox"
-                  checked={prefs[k]}
-                  onChange={(e) => save({ [k]: e.target.checked })}
-                  className="size-5 accent-[#001e2d]"
-                />
-                {label}
-              </label>
-            ))}
-          </fieldset>
           <p className="text-sm text-muted-foreground">
-            O envio dos e-mails entra junto com a integração de e-mail do Atlas.
+            Com os alertas ligados, você também recebe um aviso 3 dias e 1 dia
+            antes do prazo das oportunidades que acompanha. Ligar exige o
+            cadastro aprovado.
           </p>
         </>
       )}

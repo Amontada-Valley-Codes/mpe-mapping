@@ -97,6 +97,28 @@ enum TipoDecisaoCadastro {
   @@map("tipo_decisao_cadastro")
 }
 
+enum FrequenciaAlerta {
+  DIARIA
+  SEMANAL
+
+  @@map("frequencia_alerta")
+}
+
+enum TipoAlerta {
+  PRAZO_3_DIAS
+  PRAZO_1_DIA
+  RESUMO
+
+  @@map("tipo_alerta")
+}
+
+enum StatusEnvioAlerta {
+  ENVIADO
+  FALHOU
+
+  @@map("status_envio_alerta")
+}
+
 // ======================================================
 // USUÁRIO
 // ======================================================
@@ -124,9 +146,7 @@ model Usuario {
   tokensConfirmacaoEmail TokenConfirmacaoEmail[]
   auditorias              Auditoria[]       @relation("AutorAuditoria")
   decisoesAdministrativas DecisaoCadastro[] @relation("AutorDecisao")
-  acompanhadas            OportunidadeAcompanhada[]
   etiquetas               EtiquetaEmpresa[]
-  preferenciaAlerta       PreferenciaAlerta?
   chamados                Chamado[]
   mensagensChamado        MensagemChamado[]
   alteracoesPreco         AlteracaoPreco[]
@@ -189,6 +209,11 @@ model Empresa {
   consultasCnpj ConsultaCnpj[]
   conferencias  Conferencia[]
   decisoes      DecisaoCadastro[]
+
+  // Alertas por e-mail
+  preferenciaAlerta PreferenciaAlerta?
+  acompanhadas      OportunidadeAcompanhada[]
+  enviosAlerta      EnvioAlerta[]
 
   // Controle temporal
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
@@ -496,24 +521,6 @@ model TokenConfirmacaoEmail {
 }
 
 // ======================================================
-// OPORTUNIDADES ACOMPANHADAS (E3)
-// ======================================================
-
-model OportunidadeAcompanhada {
-  id String @id @default(cuid())
-
-  usuarioId String
-  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-
-  // Identificador da oportunidade na fonte (PNCP / TCE-CE).
-  oportunidadeId String @db.VarChar(120)
-
-  criadoEm DateTime @default(now()) @db.Timestamptz(3)
-
-  @@unique([usuarioId, oportunidadeId], map: "acompanhada_usuario_oportunidade_uq")
-}
-
-// ======================================================
 // ETIQUETAS DA EMPRESA (E3)
 // ======================================================
 
@@ -529,29 +536,6 @@ model EtiquetaEmpresa {
   criadoEm DateTime @default(now()) @db.Timestamptz(3)
 
   @@unique([usuarioId, etiqueta], map: "etiqueta_usuario_valor_uq")
-}
-
-// ======================================================
-// PREFERÊNCIAS DE ALERTA (E3)
-// ======================================================
-
-enum FrequenciaAlerta {
-  DIARIA
-  SEMANAL
-  DESLIGADA
-}
-
-model PreferenciaAlerta {
-  usuarioId String  @id
-  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
-
-  frequencia FrequenciaAlerta @default(DIARIA)
-
-  // Avisos de prazo das oportunidades acompanhadas.
-  aviso3Dias Boolean @default(true)
-  aviso1Dia  Boolean @default(true)
-
-  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
 }
 
 // ======================================================
@@ -697,4 +681,67 @@ model Assinatura {
   atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([usuarioId, criadoEm], map: "assinatura_usuario_data_idx")
+}
+
+// ======================================================
+// ALERTAS POR E-MAIL
+// ======================================================
+
+// Preferência de alertas da empresa. Sem linha = alertas desligados (opt-in).
+model PreferenciaAlerta {
+  id String @id @default(cuid())
+
+  empresaId String  @unique(map: "preferencia_alerta_empresa_uq")
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  ativo      Boolean          @default(false)
+  frequencia FrequenciaAlerta @default(DIARIA)
+
+  // Ponto de corte das novidades: o resumo seguinte só traz o que veio depois dele.
+  ultimoResumoEm DateTime? @db.Timestamptz(3)
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([ativo], map: "preferencia_alerta_ativo_idx")
+}
+
+// "Acompanhando": oportunidade do PNCP marcada pela empresa.
+// Sem chave estrangeira para a oportunidade, porque o dado fica em outro serviço.
+model OportunidadeAcompanhada {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  // Ex.: 07954480000179-1-025006/2026
+  numeroControlePncp String @db.VarChar(60)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([empresaId, numeroControlePncp], map: "acompanhada_empresa_oportunidade_uq")
+  @@index([empresaId, criadoEm], map: "acompanhada_empresa_data_idx")
+}
+
+// Registro dos e-mails de alerta, para não repetir o mesmo aviso.
+model EnvioAlerta {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  tipo TipoAlerta
+
+  // Ex.: PRAZO_3_DIAS:<numeroControlePncp> ou RESUMO:2026-10-28
+  chave String @db.VarChar(120)
+
+  status     StatusEnvioAlerta
+  tentativas Int               @default(1)
+  erro       String?           @db.VarChar(300)
+
+  enviadoEm DateTime? @db.Timestamptz(3)
+  criadoEm  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([empresaId, chave], map: "envio_alerta_empresa_chave_uq")
+  @@index([empresaId, criadoEm], map: "envio_alerta_empresa_data_idx")
 }
