@@ -12,6 +12,7 @@ from app.utils.controle_ingestao import (
     registrar_falha,
 )
 from app.database.loader import salvar_no_banco
+from app.database.empresas_existentes import buscar_empresas_no_banco
 from app.ingestion.ingestao import buscar_dados
 from app.utils.periodos import gerar_periodos_mensais
 from app.limpeza.dependencias import executar_pipeline
@@ -138,6 +139,7 @@ def fluxo_ingestao(
                     municipio,
                     inicio_mes.strftime("%Y%m%d"),
                     fim_mes.strftime("%Y%m%d"),
+                    empresas_no_banco=buscar_empresas_no_banco,
                 )
                 dados_limpos, relatorio = executar_pipeline(dados_brutos)
 

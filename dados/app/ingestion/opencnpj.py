@@ -1,12 +1,55 @@
 import re
 import time
+from collections import deque
 from datetime import datetime, timezone
+from threading import Lock
 from email.utils import parsedate_to_datetime
 
 import requests
 
 BASE_URL_OPENCNPJ = "https://api.opencnpj.org"
 TIMEOUT = (10, 30)
+
+# Limite duro de requisições ao OpenCNPJ. A margem cobre o intervalo entre reservar
+# a vaga e a requisição sair de fato, e diferenças de relógio com o servidor.
+REQUISICOES_POR_MINUTO = 100
+JANELA_SEGUNDOS = 60.0
+MARGEM_SEGURANCA_SEGUNDOS = 1.0
+
+
+class LimitadorTaxa:
+    """Janela deslizante: no máximo `maximo` reservas em qualquer intervalo `janela`.
+
+    Seguro entre threads. `aguardar()` bloqueia até haver vaga e a reserva antes de
+    devolver, então duas threads nunca recebem a mesma vaga.
+    """
+
+    def __init__(self, maximo, janela, *, relogio=time.monotonic, dormir=time.sleep):
+        if maximo < 1 or janela <= 0:
+            raise ValueError('maximo deve ser >= 1 e janela > 0')
+        self.maximo = maximo
+        self.janela = janela
+        self._relogio = relogio
+        self._dormir = dormir
+        self._marcas = deque()
+        self._trava = Lock()
+
+    def aguardar(self):
+        while True:
+            with self._trava:
+                agora = self._relogio()
+                while self._marcas and agora - self._marcas[0] >= self.janela:
+                    self._marcas.popleft()
+                if len(self._marcas) < self.maximo:
+                    self._marcas.append(agora)
+                    return
+                espera = self.janela - (agora - self._marcas[0])
+            self._dormir(max(espera, 0.001))
+
+
+# Único para o processo: vale para todos os trabalhadores e todas as chamadas de
+# buscar_dados (município/mês), inclusive as novas tentativas.
+LIMITADOR = LimitadorTaxa(REQUISICOES_POR_MINUTO, JANELA_SEGUNDOS + MARGEM_SEGURANCA_SEGUNDOS)
 
 
 def normalizar_cnpj(cnpj):
@@ -56,6 +99,7 @@ def _consultar(cnpj, sessao):
     for tentativa in range(3):
         espera = 2 ** tentativa
         try:
+            LIMITADOR.aguardar()  # cada tentativa HTTP conta no limite
             with sessao.get(
                 f"{BASE_URL_OPENCNPJ}/{cnpj}", timeout=TIMEOUT,
                 headers={"Accept": "application/json", "User-Agent": "ingestao-mpe/1.0"},

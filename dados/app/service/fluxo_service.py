@@ -1,3 +1,4 @@
+from app.database.empresas_existentes import buscar_empresas_no_banco
 from app.ingestion.ingestao import buscar_dados
 from app.limpeza.dependencias import executar_pipeline
 from app.database.loader import salvar_no_banco
@@ -15,7 +16,8 @@ def fluxo_service(
 ) -> dict:
     print(f"Iniciando fluxo para município {codigo_municipio} ({data_inicio} a {data_fim})")
 
-    dados_brutos = buscar_dados(codigo_municipio, data_inicio, data_fim)
+    dados_brutos = buscar_dados(codigo_municipio, data_inicio, data_fim,
+                                 empresas_no_banco=buscar_empresas_no_banco)
 
     dados_para_banco, relatorio = executar_pipeline(dados_brutos)
     print(f"Pipeline concluído: {relatorio}")

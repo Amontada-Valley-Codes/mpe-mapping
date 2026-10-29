@@ -108,12 +108,18 @@ def _buscar_empresas(cnpjs, workers):
 
 
 def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
-                 workers=1, workers_cnpj=2, elementos_despesa=None):
+                 workers=1, workers_cnpj=2, elementos_despesa=None, empresas_no_banco=None):
     """Entrega documentos e cadastros de credores CNPJ, em memória, para a limpeza.
 
     O período seleciona meses de referência documental. Informe explicitamente
     ano_orcamento para consultar pagamentos posteriores de um orçamento antigo.
     Os credores vêm dos empenhos; não são apresentados como vencedores de itens.
+
+    empresas_no_banco: função opcional `lista_de_cnpjs -> {cnpj: cadastro}` que devolve
+    os CNPJs já gravados em `empresas`. Eles não são consultados no OpenCNPJ: entram em
+    `empresas` com o cadastro vindo do banco e status_consulta="ja_no_banco". Sem ela,
+    todos os CNPJs são consultados. O OpenCNPJ é limitado a 100 requisições por minuto
+    (ver opencnpj.LIMITADOR).
     """
     if isinstance(workers_cnpj, bool) or not isinstance(workers_cnpj, int) or not 1 <= workers_cnpj <= 4:
         raise ValueError('workers_cnpj deve ser um inteiro de 1 a 4')
@@ -127,8 +133,19 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
     for indice, empenho in enumerate(dados['empenhos']):
         cnpj = normalizar_cnpj(empenho.get('numero_documento_negociante'))
         indices_por_cnpj.setdefault(cnpj, []).append(indice)
-    consultas = _buscar_empresas(list(indices_por_cnpj), workers_cnpj)
+    no_banco = empresas_no_banco(list(indices_por_cnpj)) if empresas_no_banco else {}
+    a_consultar = [cnpj for cnpj in indices_por_cnpj if cnpj not in no_banco]
+    print(f'CNPJs: {len(indices_por_cnpj)} no total | {len(no_banco)} já no banco | '
+          f'{len(a_consultar)} a consultar no OpenCNPJ', flush=True)
+    consultas = _buscar_empresas(a_consultar, workers_cnpj)
     for cnpj, indices in indices_por_cnpj.items():
+        if cnpj in no_banco:
+            empresa = dict(no_banco[cnpj])
+            empresa.update(cnpj=cnpj, status_consulta='ja_no_banco', erro_consulta=None,
+                           indices_empenhos=indices, fonte_cadastral='banco_de_dados',
+                           consultado_em=None)
+            empresas_por_cnpj[cnpj] = empresa
+            continue
         consulta, consultado_em = consultas[cnpj]
         empresa = dict(consulta['dados'] or {})
         empresa.update(cnpj=cnpj, status_consulta=consulta['status'],
@@ -138,7 +155,7 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
         empresa.setdefault('porte_empresa', None)
         empresas_por_cnpj[cnpj] = empresa
     for empresa in empresas_por_cnpj.values():
-        if empresa['status_consulta'] != 'sucesso':
+        if empresa['status_consulta'] not in ('sucesso', 'ja_no_banco'):
             pendencias.append({'cnpj': empresa['cnpj'],
                                'indices_empenhos': list(empresa['indices_empenhos']),
                                'motivo': 'consulta_cadastral_sem_sucesso',

@@ -173,6 +173,7 @@ buscar_dados(
     workers=1,
     workers_cnpj=2,
     elementos_despesa=None,
+    empresas_no_banco=None,
 )
 ```
 
@@ -187,6 +188,7 @@ O `*` indica que os parâmetros seguintes devem ser informados pelo nome.
 | `workers` | Quantidade máxima de trabalhadores na coleta TCE. | `1`; aceita inteiros de `1` a `24`. |
 | `workers_cnpj` | Quantidade máxima de trabalhadores cadastrais. | `2`; aceita inteiros de `1` a `4`. |
 | `elementos_despesa` | Lista de códigos de elemento, por exemplo `["30", "39"]`. | `None`: todos os elementos, ainda sem Câmara e somente CNPJ. Lista vazia é rejeitada. |
+| `empresas_no_banco` | Função `lista_de_cnpjs -> {cnpj: cadastro}` com os CNPJs já gravados; eles não são consultados no OpenCNPJ. | `None`: consulta todos. |
 
 Use `ano_orcamento=2025`, não `ano_orcamento=202500`. A conversão para o formato do SIM é feita pelo cliente.
 
@@ -308,7 +310,9 @@ A ordem de conclusão das requisições pode variar. O cliente TCE monta o resul
 
 O reaproveitamento de sessão reduz a necessidade de criar conexões repetidamente. O tempo ainda depende da rede, do serviço, do volume e das novas tentativas. Os limites aceitos de trabalhadores não são uma recomendação para usar o máximo em toda execução.
 
-Não existe cache cadastral compartilhado entre chamadas. Se o mesmo CNPJ aparecer em outro município ou em outra execução, será consultado novamente.
+**Limite de 100 requisições por minuto.** Todas as chamadas ao OpenCNPJ passam por um limitador único do processo (`opencnpj.LIMITADOR`, janela deslizante de 60 s mais 1 s de margem). Ele vale para todos os trabalhadores, para todas as chamadas de `buscar_dados` e para as novas tentativas: cada tentativa HTTP conta. Ao atingir o limite, a consulta espera a vaga abrir; ela nunca ultrapassa. Por isso `workers_cnpj` não aumenta a vazão acima de 100 por minuto.
+
+**CNPJ que já está no banco não é consultado.** Passe `empresas_no_banco=buscar_empresas_no_banco` (de `app.database.empresas_existentes`) para `buscar_dados`; `fluxo_ingestao` e `fluxo_service` já fazem isso. Esses CNPJs entram em `empresas` com o cadastro vindo do banco e `status_consulta="ja_no_banco"`, e não geram pendência. Sem o parâmetro, todos os CNPJs são consultados. CNPJs que a consulta não conseguiu gravar (não encontrado, erro) não estão no banco e serão consultados de novo.
 
 ## 10. Recorte de CNPJ aplicado pela ingestão
 
