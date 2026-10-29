@@ -1,51 +1,95 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import {
+    beforeEach,
+    describe,
+    expect,
+    it,
+    jest,
+} from '@jest/globals';
 
 import { DocumentoPreparadorImagemService } from './documento-preparador-imagem.service';
 
 const mockToBuffer = jest.fn<
-  () => Promise<Buffer>
+    () => Promise<Buffer>
 >();
 
 jest.mock('sharp', () => ({
-  __esModule: true,
-  default: jest.fn(),
+    __esModule: true,
+    default: jest.fn(),
 }));
 
 describe('DocumentoPreparadorImagemService', () => {
-  it('deve corrigir orientação, ajustar contraste e retornar PNG', async () => {
-    const sharpMock = (await import('sharp')).default as unknown as jest.Mock;
+    beforeEach(() => {
+        mockToBuffer.mockClear();
+    });
 
-    const rotate = jest.fn().mockReturnThis();
-    const linear = jest.fn().mockReturnThis();
-    const png = jest.fn().mockReturnThis();
+    it('deve corrigir orientação, ajustar contraste e retornar PNG', async () => {
+        const sharpMock = (await import('sharp')).default as unknown as jest.Mock;
 
-    sharpMock.mockImplementation(() => ({
-      rotate,
-      linear,
-      png,
-      toBuffer: mockToBuffer,
-    }));
+        const rotate = jest.fn().mockReturnThis();
+        const linear = jest.fn().mockReturnThis();
+        const png = jest.fn().mockReturnThis();
 
-    mockToBuffer.mockResolvedValue(Buffer.from('imagem-preparada'));
+        sharpMock.mockImplementation(() => ({
+            rotate,
+            linear,
+            png,
+            toBuffer: mockToBuffer,
+        }));
 
-    const service = new DocumentoPreparadorImagemService();
+        mockToBuffer.mockResolvedValue(Buffer.from('imagem-preparada'));
 
-    const resultado = await service.preparar(
-      Buffer.from('imagem-original'),
-    );
+        const service = new DocumentoPreparadorImagemService();
 
-    expect(resultado).toEqual(Buffer.from('imagem-preparada'));
+        const resultado = await service.preparar(
+            Buffer.from('imagem-original'),
+        );
 
-    expect(sharpMock).toHaveBeenCalledWith(
-      Buffer.from('imagem-original'),
-    );
+        expect(resultado).toEqual(Buffer.from('imagem-preparada'));
 
-    expect(rotate).toHaveBeenCalledTimes(1);
+        expect(sharpMock).toHaveBeenCalledWith(
+            Buffer.from('imagem-original'),
+        );
 
-    expect(linear).toHaveBeenCalledWith(1.1, -10);
+        expect(rotate).toHaveBeenCalledTimes(1);
 
-    expect(png).toHaveBeenCalledTimes(1);
+        expect(linear).toHaveBeenCalledWith(1.1, -10);
 
-    expect(mockToBuffer).toHaveBeenCalledTimes(1);
-  });
+        expect(png).toHaveBeenCalledTimes(1);
+
+        expect(mockToBuffer).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve preparar uma imagem com baixa qualidade sem interromper o processamento', async () => {
+        const sharpMock = (await import('sharp')).default as unknown as jest.Mock;
+
+        const rotate = jest.fn().mockReturnThis();
+        const linear = jest.fn().mockReturnThis();
+        const png = jest.fn().mockReturnThis();
+
+        sharpMock.mockImplementation(() => ({
+            rotate,
+            linear,
+            png,
+            toBuffer: mockToBuffer,
+        }));
+
+        mockToBuffer.mockResolvedValue(Buffer.from('imagem-preparada'));
+
+        const service = new DocumentoPreparadorImagemService();
+
+        const resultado = await service.preparar(
+            Buffer.from('imagem-borrada'),
+        );
+
+        expect(resultado).toEqual(Buffer.from('imagem-preparada'));
+
+        expect(sharpMock).toHaveBeenCalledWith(
+            Buffer.from('imagem-borrada'),
+        );
+
+        expect(rotate).toHaveBeenCalledTimes(1);
+        expect(linear).toHaveBeenCalledWith(1.1, -10);
+        expect(png).toHaveBeenCalledTimes(1);
+        expect(mockToBuffer).toHaveBeenCalledTimes(1);
+    });
 });
