@@ -271,6 +271,7 @@ model AnaliseDocumento {
   camposExtraidos Json
 
   confiancaGeral Float?
+  confiancaPorPagina Json?
 
   erroCodigo String? @db.VarChar(80)
 
