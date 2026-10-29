@@ -12,6 +12,7 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './presentation/auth/auth.module';
 import { PrismaModule } from './infrastructure/database/prisma/prisma.module';
 import { DashboardModule } from './presentation/dashboard/dashboard.module';
+import { AlertasModule } from './presentation/alertas/alertas.module';
 import { PingController } from './health/ping.controller';
 
 @Module({
@@ -39,6 +40,7 @@ import { PingController } from './health/ping.controller';
     EmpresasModule,
     MpeCadastroModule,
     DashboardModule,
+    AlertasModule,
   ],
 
   controllers: [
