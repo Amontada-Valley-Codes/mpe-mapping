@@ -32,7 +32,7 @@ export async function request<T>(
     ...rest,
     cache: "no-store",
     redirect: "error",
-    // O Render gratuito pode levar quase um minuto para acordar o backend e a API de dados.
+    // A primeira consulta de um recorte grande no serviço de dados pode demorar; o prazo cobre o do backend (60 s).
     signal: rest.signal ?? AbortSignal.timeout(75_000),
     headers: requestHeaders,
     body: multipart
