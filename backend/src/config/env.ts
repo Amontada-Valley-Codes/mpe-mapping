@@ -36,7 +36,7 @@ export const envSchema = z.object({
     .default("dev-cookie-secret-change-this-123456789"),
 
   COOKIE_SAME_SITE: z
-    .enum(["lax", "none"])
+    .enum(["lax", "strict", "none"])
     .default("lax"),
 
   SUPABASE_URL: z
