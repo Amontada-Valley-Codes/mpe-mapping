@@ -8,7 +8,9 @@ export type UsuarioEntity = {
   perfil: Perfil;
   status: StatusUsuario;
   primeiroAcessoPendente: boolean;
+  codigoMunicipio?: string | null;
+  interesse?: string | null;
   criadoEm: Date;
   atualizadoEm: Date;
   inativadoEm: Date | null;
-};  
+};    

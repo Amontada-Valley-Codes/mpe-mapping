@@ -104,6 +104,8 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
           status: input.status as PrismaStatusUsuario,
           primeiroAcessoPendente:
             input.primeiroAcessoPendente ?? false,
+          codigoMunicipio: input.codigoMunicipio ?? null,
+          interesse: input.interesse ?? null,
         },
         select: usuarioSeguroSelect,
       });

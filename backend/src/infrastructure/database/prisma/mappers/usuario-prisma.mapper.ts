@@ -15,6 +15,8 @@ export const usuarioSeguroSelect = {
   perfil: true,
   status: true,
   primeiroAcessoPendente: true,
+  codigoMunicipio: true,
+  interesse: true,
   criadoEm: true,
   atualizadoEm: true,
   inativadoEm: true,
@@ -38,6 +40,8 @@ export class UsuarioPrismaMapper {
       status: usuario.status as StatusUsuario,
       primeiroAcessoPendente:
         usuario.primeiroAcessoPendente,
+      codigoMunicipio: usuario.codigoMunicipio,
+      interesse: usuario.interesse,
       criadoEm: usuario.criadoEm,
       atualizadoEm: usuario.atualizadoEm,
       inativadoEm: usuario.inativadoEm,

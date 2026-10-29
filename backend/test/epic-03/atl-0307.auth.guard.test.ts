@@ -83,6 +83,8 @@ describe('AuthGuard - ATL-0307', () => {
         empresas: {} as RepositoriosTransacionais['empresas'],
         documentos: {} as RepositoriosTransacionais['documentos'],
         auditorias: {} as RepositoriosTransacionais['auditorias'],
+        consentimentos: {} as never,
+        tokensConfirmacaoEmail: {} as never,
         consultasCnpj: {
           registrar: async () => undefined,
         },

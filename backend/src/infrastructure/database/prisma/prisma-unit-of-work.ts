@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { PrismaConsentimentoRepository } from './repositories/prisma-consentimento.repository';
 
 import type {
   RepositoriosTransacionais,
@@ -12,6 +13,7 @@ import { PrismaDocumentoRepository } from './repositories/prisma-documento.repos
 import { PrismaEmpresaRepository } from './repositories/prisma-empresa.repository';
 import { PrismaSessaoRepository } from './repositories/prisma-sessao.repository';
 import { PrismaUsuarioRepository } from './repositories/prisma-usuario.repository';
+import { PrismaTokenConfirmacaoEmailRepository } from './repositories/prisma-token-confirmacao-email.repository';
 
 @Injectable()
 export class PrismaUnitOfWork implements UnitOfWork {
@@ -30,10 +32,14 @@ export class PrismaUnitOfWork implements UnitOfWork {
           documentos: new PrismaDocumentoRepository(transaction),
 
           auditorias: new PrismaAuditoriaRepository(transaction),
-
+          
           sessoes: new PrismaSessaoRepository(transaction),
 
           consultasCnpj: new PrismaConsultaCnpjRepository(transaction),
+
+          consentimentos: new PrismaConsentimentoRepository(transaction),
+
+         tokensConfirmacaoEmail: new PrismaTokenConfirmacaoEmailRepository(transaction),
         };
 
         return operacao(repositorios);
