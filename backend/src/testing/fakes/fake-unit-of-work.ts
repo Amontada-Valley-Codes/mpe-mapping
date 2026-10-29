@@ -10,6 +10,8 @@ import { FakeDocumentoRepository } from './fake-documento.repository';
 import { FakeAuditoriaRepository } from './fake-auditoria.repository';
 import { FakeSessaoRepository } from './fake-sessao.repository';
 import { FakeConsultaCnpjRepository } from './fake-consulta-cnpj.repository';
+import { FakeConsentimentoRepository } from './fake-consentimento.repository';
+import { FakeTokenConfirmacaoEmailRepository } from './fake-token-confirmacao-email.repository';
 
 export class FakeUnitOfWork implements UnitOfWork {
   public readonly usuarios = new FakeUsuarioRepository();
@@ -24,9 +26,22 @@ export class FakeUnitOfWork implements UnitOfWork {
 
   public readonly consultasCnpj = new FakeConsultaCnpjRepository();
 
+  public readonly consentimentos = new FakeConsentimentoRepository();
+
+  public readonly tokensConfirmacaoEmail = new FakeTokenConfirmacaoEmailRepository();
+
   async executar<T>(
     operacao: (repositorios: RepositoriosTransacionais) => Promise<T>,
   ): Promise<T> {
+
+    const tokensAntes = structuredClone(
+    this.tokensConfirmacaoEmail.tokens,
+    );
+
+    const consentimentosAntes = structuredClone(
+    this.consentimentos.consentimentos,
+    );
+
     const empresasAntes = structuredClone(
       this.empresas.empresas,
     ) as EmpresaEntity[];
@@ -43,6 +58,8 @@ export class FakeUnitOfWork implements UnitOfWork {
         auditorias: this.auditorias,
         sessoes: this.sessoes,
         consultasCnpj: this.consultasCnpj,
+        consentimentos: this.consentimentos,
+        tokensConfirmacaoEmail: this.tokensConfirmacaoEmail,
       });
     } catch (error) {
       this.empresas.empresas.splice(
@@ -55,6 +72,16 @@ export class FakeUnitOfWork implements UnitOfWork {
         0,
         this.auditorias.auditorias.length,
         ...auditoriasAntes,
+      );
+      this.consentimentos.consentimentos.splice(
+        0,
+        this.consentimentos.consentimentos.length,
+        ...consentimentosAntes,
+      );
+        this.tokensConfirmacaoEmail.tokens.splice(
+        0,
+          this.tokensConfirmacaoEmail.tokens.length,
+        ...tokensAntes,
       );
 
       throw error;

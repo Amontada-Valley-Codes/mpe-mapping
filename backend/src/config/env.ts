@@ -21,6 +21,8 @@ export const envSchema = z.object({
     .min(32)
     .default('dev-jwt-secret-change-this-123456789'),
 
+  UNSUBSCRIBE_SECRET: z.string().min(32),
+
   COOKIE_SECRET: z
     .string()
     .min(32)

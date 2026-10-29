@@ -19,6 +19,7 @@ enum Perfil {
   ADMIN
   GESTOR
   MPE
+  CADASTRADO
 
   @@map("perfil")
 }
@@ -113,10 +114,14 @@ model Usuario {
   status StatusUsuario @default(PENDENTE)
 
   primeiroAcessoPendente Boolean @default(false)
+  codigoMunicipio String? @db.VarChar(10)
+  interesse       String? @db.VarChar(80)
 
   // Relações
   empresa                 Empresa?
   sessoes                 Sessao[]
+  consentimentos Consentimento[]
+  tokensConfirmacaoEmail TokenConfirmacaoEmail[]
   auditorias              Auditoria[]       @relation("AutorAuditoria")
   decisoesAdministrativas DecisaoCadastro[] @relation("AutorDecisao")
 
@@ -441,4 +446,41 @@ model Auditoria {
   @@index([entidade, entidadeId, criadoEm], map: "auditoria_recurso_data_idx")
   @@index([autorId, criadoEm], map: "auditoria_autor_data_idx")
   @@index([requestId], map: "auditoria_request_id_idx")
+}
+
+enum TipoConsentimento {
+  NEWSLETTER
+  ALERTAS
+
+  @@map("tipo_consentimento")
+}
+
+model Consentimento {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  tipo        TipoConsentimento
+  versaoTermo String            @db.VarChar(20)
+
+  concedidoEm DateTime  @default(now()) @db.Timestamptz(3)
+  revogadoEm  DateTime? @db.Timestamptz(3)
+
+  @@index([usuarioId, tipo], map: "consentimento_usuario_tipo_idx")
+}
+
+model TokenConfirmacaoEmail {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  tokenHash String @unique(map: "token_confirmacao_email_hash_uq") @db.Char(64)
+
+  expiraEm DateTime  @db.Timestamptz(3)
+  usadoEm  DateTime? @db.Timestamptz(3)
+  criadoEm DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([usuarioId], map: "token_confirmacao_email_usuario_idx")
 }

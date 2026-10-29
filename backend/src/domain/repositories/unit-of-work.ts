@@ -4,6 +4,10 @@ import type { EmpresaRepository } from "./empresa.repository";
 import type { SessaoRepository } from "./sessao.repository";
 import type { UsuarioRepository } from "./usuario.repository";
 import type { ConsultaCnpjRepository } from './consulta-cnpj.repository';
+import type { ConsentimentoRepository } from "./consentimento.repository";
+import type { TokenConfirmacaoEmailRepository } from "./token-confirmacao-email.repository";
+
+
 
 export type RepositoriosTransacionais = {
   usuarios: UsuarioRepository;
@@ -12,6 +16,8 @@ export type RepositoriosTransacionais = {
   auditorias: AuditoriaRepository;
   sessoes: SessaoRepository;
   consultasCnpj: ConsultaCnpjRepository;
+  consentimentos: ConsentimentoRepository;
+  tokensConfirmacaoEmail: TokenConfirmacaoEmailRepository;
 };
 
 export interface UnitOfWork {

@@ -157,6 +157,12 @@ describe('RefreshTokenService - ATL-0306', () => {
       consultasCnpj: {
         registrar: async () => undefined,
       },
+      
+      consentimentos: {} as never,
+
+      tokensConfirmacaoEmail: {} as never,
+
+      
     };
 
     const unitOfWork: UnitOfWork = {
