@@ -399,7 +399,7 @@ export function LandingMunicipio() {
             FONTES OFICIAIS
           </strong>
           <span>
-            <strong className="text-ink">TCE-CE</strong> · despesas empenhadas
+            <strong className="text-ink">TCE-CE</strong> · despesas pagas
             dos municípios
           </span>
           <span>
@@ -478,11 +478,7 @@ export function LandingMunicipio() {
                       <strong className="text-ink">
                         {money(ref.valor_total ?? 0)}
                       </strong>{" "}
-                      em despesas empenhadas
-                      {ref.quantidade_licitacoes
-                        ? `, em ${ref.quantidade_licitacoes.toLocaleString("pt-BR")} licitações`
-                        : ""}
-                      .
+                      em despesas pagas.
                     </>
                   ) : (
                     "Carregando…"

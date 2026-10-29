@@ -3,21 +3,23 @@ import type { PublicFilters } from "../../public-contracts";
 import {
   inPeriod,
   int,
+  money,
   pct,
   qualityHelp,
   qualitySummary,
+  qualityValue,
 } from "../../gestor-contracts";
 import { useGestorQuery } from "../../hooks/useGestorData";
 import { Kpi, KpiSkeleton, Lead, Loadable, Panel } from "./ui";
 
 const NOTES = [
   {
-    t: "Valores são despesas empenhadas",
-    d: "Empenho é a reserva do dinheiro para pagar uma compra. Ele não garante que o pagamento já foi feito.",
+    t: "Valores são pagamentos feitos",
+    d: "Contam o que a prefeitura efetivamente pagou a empresas (CNPJ). Estornos ficam de fora e a Câmara não entra.",
   },
   {
-    t: "O porte vem da fonte",
-    d: "ME, EPP e demais seguem a classificação informada no TCE-CE. Quando ela falta, o item aparece como “Porte não informado”.",
+    t: "O porte é o do cadastro atual",
+    d: "ME, EPP e demais seguem o cadastro atual da empresa (OpenCNPJ), não o porte na data do pagamento. Sem consulta, aparece “Porte não informado”.",
   },
   {
     t: "Dado ausente não vira zero",
@@ -38,44 +40,43 @@ export function QualitySection({
 }) {
   const diagnostics = useGestorQuery("diagnostics", filters);
   const q = diagnostics.data ? qualitySummary(diagnostics.data) : null;
-  const analyzed = q?.analyzed ?? null;
-  const share = (n: number | null) =>
-    analyzed && n != null ? ` (${pct((n / analyzed) * 100)})` : "";
+  const analyzed = q?.payments ?? null;
 
   return (
     <>
       {q && analyzed === 0 && (
         <Lead>
-          Não há itens de {scopeName} {inPeriod(filters)} nesta base. Tente outro
-          período ou município.
+          Não há pagamentos de {scopeName} {inPeriod(filters)} nesta base. Tente
+          outro período ou município.
         </Lead>
       )}
       {q && analyzed != null && analyzed > 0 && (
         <Lead>
-          {scopeName} {inPeriod(filters)}: de {int(analyzed)} itens
-          analisados, {int(q.noSize ?? 0)}
-          {share(q.noSize)} não têm o porte da empresa.{" "}
-          {!q.noValue && !q.noDate
-            ? "Nenhum item está sem valor ou sem data."
-            : `${int(q.noValue ?? 0)} estão sem valor e ${int(q.noDate ?? 0)} sem data.`}
+          {scopeName} {inPeriod(filters)}: {int(analyzed)} pagamentos
+          analisados. {pct(q.unknownSizePct ?? 0)} do valor pago foi para
+          fornecedores sem porte conhecido.
         </Lead>
       )}
 
       <section aria-label="Resumo da qualidade" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {diagnostics.isPending ? (
-          ["itens analisados", "sem porte", "sem valor", "sem data"].map((l) => (
+          ["pagamentos analisados", "valor sem porte", "meses carregados", "cadastros pendentes"].map((l) => (
             <KpiSkeleton key={l} label={l} />
           ))
         ) : q ? (
           <>
             <Kpi
-              label="Itens analisados"
+              label="Pagamentos analisados"
               value={analyzed != null ? int(analyzed) : "—"}
-              note={q.original != null ? `de ${int(q.original)} recebidos da fonte` : undefined}
+              note={q.paidValue != null ? `${money(q.paidValue)} pagos` : undefined}
             />
-            <Kpi label="Sem porte da empresa" value={int(q.noSize ?? 0)} note={share(q.noSize).replace(/[()]/g, "").trim() + (analyzed ? " dos itens" : "")} />
-            <Kpi label="Sem valor" value={int(q.noValue ?? 0)} note="Ficam fora das somas" />
-            <Kpi label="Sem data" value={int(q.noDate ?? 0)} note="Não entram no mês a mês" />
+            <Kpi label="Valor sem porte" value={pct(q.unknownSizePct ?? 0)} note="Do valor pago, sem porte no cadastro" />
+            <Kpi
+              label="Meses carregados"
+              value={int(q.monthsLoaded ?? 0)}
+              note={`${int(q.monthsNoData ?? 0)} sem dados · ${int(q.monthsFailed ?? 0)} com falha`}
+            />
+            <Kpi label="Cadastros pendentes" value={int(q.pendingCompanies ?? 0)} note="Empresas sem resposta do OpenCNPJ" />
           </>
         ) : null}
       </section>
@@ -103,7 +104,7 @@ export function QualitySection({
                         <p className="mt-0.5 text-[15px] text-muted-foreground">{help.text}</p>
                       )}
                     </div>
-                    <p className="text-[22px] font-extrabold tabular-nums">{int(row.valor)}</p>
+                    <p className="text-[22px] font-extrabold tabular-nums">{qualityValue(row)}</p>
                   </li>
                 );
               })}

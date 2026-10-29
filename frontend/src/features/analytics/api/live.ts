@@ -36,7 +36,7 @@ const withDataSchema = z.object({
   data: z.array(
     z.object({
       codigo_municipio: z.union([z.string(), z.number()]),
-      valor_total: z.coerce.number().nullable().optional(),
+      valor_pago: z.coerce.number().nullable().optional(),
     }),
   ),
 });
@@ -65,7 +65,7 @@ export async function getMunicipalities(): Promise<
   if (!withData.ok) return { ok: true, data: { data: { elements } } };
   const codes = new Set(
     withData.data.data
-      .filter((r) => (r.valor_total ?? 0) > 0)
+      .filter((r) => (r.valor_pago ?? 0) > 0)
       .map((r) => String(r.codigo_municipio)),
   );
   return {

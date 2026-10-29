@@ -8,6 +8,9 @@ export class HttpError extends Error {
     super(message);
   }
 }
+/** A API de dados responde 404 quando o recorte não tem despesa nenhuma. */
+export const isNotFound = (error: unknown) =>
+  error instanceof HttpError && error.status === 404;
 interface RequestOptions extends Omit<RequestInit, "body"> {
   token?: string;
   body?: unknown;

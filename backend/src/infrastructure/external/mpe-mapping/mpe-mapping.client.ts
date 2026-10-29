@@ -2,7 +2,9 @@ import {
   BadGatewayException,
   Injectable,
   Logger,
+  NotFoundException,
   RequestTimeoutException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 
 import {
@@ -134,6 +136,15 @@ export class MpeMappingClient {
   ): Promise<MpeMappingAnaliseResponse> {
     return this.get<MpeMappingAnaliseResponse>(
       '/analise/origem-por-porte',
+      query,
+    );
+  }
+
+  async getAnaliseOrigemMunicipio(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.get<MpeMappingAnaliseResponse>(
+      '/analise/origem-municipio',
       query,
     );
   }
@@ -477,6 +488,22 @@ export class MpeMappingClient {
           `Serviço MPE respondeu HTTP ${response.status} em ${path}`,
         );
 
+        // 404 (recorte sem despesa) e 422 (parâmetro inválido) são respostas
+        // do próprio serviço de dados, não falha dele: seguem com o mesmo status.
+        if (response.status === 404 || response.status === 422) {
+          const body = (await response
+            .json()
+            .catch(() => null)) as { detail?: unknown } | null;
+          const detail =
+            typeof body?.detail === 'string'
+              ? body.detail
+              : 'Sem dados para o filtro informado.';
+
+          throw response.status === 404
+            ? new NotFoundException(detail)
+            : new UnprocessableEntityException(detail);
+        }
+
         throw new BadGatewayException(
           'Serviço de dados temporariamente indisponível.',
         );
@@ -485,8 +512,9 @@ export class MpeMappingClient {
       return (await response.json()) as T;
     } catch (error) {
       if (
-        error instanceof
-        BadGatewayException
+        error instanceof BadGatewayException ||
+        error instanceof NotFoundException ||
+        error instanceof UnprocessableEntityException
       ) {
         throw error;
       }

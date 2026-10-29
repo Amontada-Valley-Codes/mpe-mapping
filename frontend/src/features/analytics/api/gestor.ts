@@ -1,7 +1,7 @@
 "use server";
 import type { z } from "zod";
 import { getGestorAccess } from "@/features/billing/server/gestor-access";
-import { http } from "@/shared/lib/http";
+import { http, isNotFound } from "@/shared/lib/http";
 import { publicQuery, type PublicFilters } from "../public-contracts";
 import {
   annualSchema,
@@ -31,9 +31,12 @@ async function read<S extends z.ZodTypeAny>(
         await http(`/dashboard/${path}?${publicQuery(filters)}`),
       ),
     };
-  } catch {
-    // Gráfico de um recorte sem compras: vazio, não erro.
-    if (path.startsWith("graficos/") && (await hasNoPurchases(filters)))
+  } catch (error) {
+    // Recorte sem despesa: vazio, não erro.
+    if (
+      isNotFound(error) ||
+      (path.startsWith("graficos/") && (await hasNoPurchases(filters)))
+    )
       // Os gráficos do Gestor viram listas; sem compras, a lista é vazia.
       return { ok: true, data: [] as unknown as z.output<S> };
     return { ok: false, message: failure };
@@ -42,7 +45,7 @@ async function read<S extends z.ZodTypeAny>(
 
 export async function getGestorOrigin(filters: PublicFilters) {
   return read(
-    "analise/origem",
+    "analise/origem-municipio",
     filters,
     originSchema,
     "Não foi possível carregar a origem dos fornecedores. Tente novamente.",

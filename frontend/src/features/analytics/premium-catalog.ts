@@ -9,7 +9,7 @@ export const sections = {
     title: "Evolução",
     href: "/gestor/evolucao",
     description:
-      "Acompanhe mês a mês quanto foi empenhado e quanto ficou com ME, EPP e demais empresas.",
+      "Acompanhe mês a mês quanto foi pago e quanto ficou com ME, EPP e demais empresas.",
   },
   origin: {
     title: "Origem dos fornecedores",
