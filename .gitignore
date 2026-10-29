@@ -9,3 +9,8 @@ logs.txt
 .env.*
 !.env.example
 .claude
+
+# Banco local: senhas, configuração e backups nunca vão para o git
+banco-dados/segredos/
+banco-dados/config.env
+banco-dados/backups/
