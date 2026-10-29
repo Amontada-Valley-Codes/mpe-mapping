@@ -11,11 +11,11 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
 
 import { DocumentoFileTypeService } from '../../application/documentos/services/documento-file-type.service';
+import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
+import { Perfil, TipoDocumento } from '../../domain/enums';
 import { Roles } from '../../infrastructure/auth/decorators/roles.decorator';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
-import { Perfil, TipoDocumento } from '../../domain/enums';
-import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
 
 @ApiTags('Documentos')
 @Controller({
@@ -26,7 +26,7 @@ export class DocumentosController {
   constructor(
     private readonly documentoFileTypeService: DocumentoFileTypeService,
     private readonly gerarUrlAssinadaDocumentoUseCase: GerarUrlAssinadaDocumentoUseCase,
-  ) { }
+  ) {}
 
   @Post(':tipo')
   @ApiOperation({
@@ -97,9 +97,12 @@ export class DocumentosController {
   })
   async gerarUrlAssinada(
     @Param('documentoId') documentoId: string,
+    @Req() request: FastifyRequest,
   ) {
     return this.gerarUrlAssinadaDocumentoUseCase.executar({
       documentoId,
+      usuarioId: request.user.id,
+      requestId: request.id,
     });
   }
 }
