@@ -10,6 +10,9 @@ import { CloudinaryProvider } from '../../infrastructure/providers/cloudinary.pr
 import { AuthModule } from '../auth/auth.module';
 import { DocumentosController } from './documentos.controller';
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
+import { DocumentoTextoPdfService } from '../../application/documentos/services/documento-texto-pdf.service';
+import { OCR_PROVIDER } from '../../application/documentos/documentos.tokens';
+import { TesseractOcrProvider } from '../../infrastructure/providers/tesseract-ocr.provider';
 
 const env = loadEnv();
 
@@ -26,6 +29,13 @@ const cloudinaryConfigurado =
   providers: [
     DocumentoFileTypeService,
     DocumentoHashService,
+    DocumentoTextoPdfService,
+    TesseractOcrProvider,
+
+    {
+      provide: OCR_PROVIDER,
+      useExisting: TesseractOcrProvider,
+    },
 
     {
       provide: DocumentoPdfService,
@@ -64,6 +74,7 @@ const cloudinaryConfigurado =
     DocumentoFileTypeService,
     DocumentoHashService,
     DocumentoPdfService,
+    DocumentoTextoPdfService,
 
     DOCUMENT_STORAGE,
   ],
