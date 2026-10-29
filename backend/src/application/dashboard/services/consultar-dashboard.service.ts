@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 
 import { MpeMappingClient } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.client';
+import { mesesSemPublicacaoVazios, ultimaCompetencia } from '../mensal';
 
 import {
   MpeMappingAnaliseQuery,
@@ -49,10 +50,26 @@ export class ConsultarDashboardService {
     return this.mpeMapping.getAnaliseMunicipio(query);
   }
 
-  analiseMensal(
+  async analiseMensal(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.mpeMapping.getAnaliseMensal(query);
+    return mesesSemPublicacaoVazios(
+      await this.mpeMapping.getAnaliseMensal(query),
+    );
+  }
+
+  private atualizacao: { valor: string | null; ate: number } | null = null;
+
+  /**
+   * Última competência carregada na base, para o selo "Dados até ago/2026".
+   * Fica 1 hora em memória: a base só muda quando há nova carga do TCE-CE.
+   */
+  async ultimaCompetencia(agora = Date.now()): Promise<string | null> {
+    if (this.atualizacao && this.atualizacao.ate > agora)
+      return this.atualizacao.valor;
+    const valor = ultimaCompetencia(await this.mpeMapping.getAnaliseMensal({}));
+    this.atualizacao = { valor, ate: agora + 60 * 60 * 1000 };
+    return valor;
   }
 
   analiseAnual(

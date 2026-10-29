@@ -4252,6 +4252,95 @@ summary:focus-visible {
 
 }
 
+/* Escolha do cadastro, dentro da parte azul. */
+.signup-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 32px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.signup-choices legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.signup-choice {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px 18px;
+  border: 1px solid #54708b;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: background 200ms, color 200ms, border-color 200ms;
+}
+
+.signup-choice input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: #10283f;
+}
+
+.signup-choice b {
+  font-size: 16px;
+}
+
+.signup-choice small {
+  display: block;
+  margin-top: 2px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: #c9d7e5;
+}
+
+.signup-choice:hover {
+  border-color: #91b9e7;
+}
+
+.signup-choice:has(input:checked) {
+  background: #fff;
+  border-color: #fff;
+  color: #10283f;
+}
+
+.signup-choice:has(input:checked) small {
+  color: #33485a;
+}
+
+.signup-choice:has(input:focus-visible) {
+  outline: 3px solid #91b9e7;
+  outline-offset: 2px;
+}
+
+.signup-free {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #e7f5ee;
+  color: #17603f;
+  font-size: 13px;
+  font-weight: 700;
+  vertical-align: 1px;
+}
+
+@media (max-width: 767px) {
+  .signup-choices {
+    margin-top: 20px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
   .signup-intro,
@@ -4259,6 +4348,8 @@ summary:focus-visible {
   .signup-copy,
 
   .signup-form-panel,
+
+  .signup-choice,
 
   .signup-selector button {
 

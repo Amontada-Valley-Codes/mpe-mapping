@@ -1,3 +1,4 @@
+import { NOTA_LONGA } from "./natureza";
 import {
   resources,
   sections,
@@ -64,5 +65,6 @@ export function sectionCsv(
   }
   for (const item of extra)
     rows.push([], [item.title], ["Campo", "Valor"], ...flatten(item.value));
+  rows.push([], [NOTA_LONGA]);
   return "\uFEFF" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
 }

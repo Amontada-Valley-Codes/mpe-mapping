@@ -44,7 +44,8 @@ export class AuthGuard implements CanActivate {
       if (
         payload.perfil !== Perfil.ADMIN &&
         payload.perfil !== Perfil.GESTOR &&
-        payload.perfil !== Perfil.MPE
+        payload.perfil !== Perfil.MPE &&
+        payload.perfil !== Perfil.CADASTRADO
       ) {
         throw new UnauthorizedException('Perfil inválido.');
       }

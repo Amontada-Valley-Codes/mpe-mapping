@@ -15,8 +15,8 @@ export default function NotFound() {
       <Link href="/" className={stateBtn}>
         Voltar ao início
       </Link>
-      <Link href="/poder-publico" className={stateBtnOutline}>
-        Ver dados públicos
+      <Link href="/#busca" className={stateBtnOutline}>
+        Consultar um município
       </Link>
     </StatePage>
   );

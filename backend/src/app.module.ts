@@ -12,6 +12,11 @@ import { HealthModule } from './health/health.module';
 import { AuthModule } from './presentation/auth/auth.module';
 import { PrismaModule } from './infrastructure/database/prisma/prisma.module';
 import { DashboardModule } from './presentation/dashboard/dashboard.module';
+import { ContaEmpresaModule } from './presentation/conta-empresa/conta-empresa.module';
+import { ChamadosModule } from './presentation/chamados/chamados.module';
+import { PlanosModule } from './presentation/planos/planos.module';
+import { CadastroLeveModule } from './presentation/cadastro-leve/cadastro-leve.module';
+import { AssinaturasModule } from './presentation/assinaturas/assinaturas.module';
 import { PingController } from './health/ping.controller';
 
 @Module({
@@ -39,6 +44,11 @@ import { PingController } from './health/ping.controller';
     EmpresasModule,
     MpeCadastroModule,
     DashboardModule,
+    ContaEmpresaModule,
+    ChamadosModule,
+    PlanosModule,
+    CadastroLeveModule,
+    AssinaturasModule,
   ],
 
   controllers: [

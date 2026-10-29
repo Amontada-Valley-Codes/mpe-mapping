@@ -3,6 +3,7 @@ import { useState } from "react";
 import { currency } from "@/shared/config/product";
 import type { PublicFilters } from "../../public-contracts";
 import type { MonthlyRecord } from "../../contracts";
+import { emptyTrailingMonths } from "../../atualizacao";
 import { compactCurrency, sizeMeta, sortSizes } from "../../sizes";
 import {
   dec1,
@@ -63,12 +64,14 @@ const MONTHS_LONG = [
 ];
 
 function Monthly({
-  rows,
+  rows: raw,
   asTable,
 }: {
   rows: MonthlyRecord[];
   asTable: boolean;
 }) {
+  // Meses depois da última carga vêm como 0 da API: aqui voltam a ser "sem dado".
+  const rows = emptyTrailingMonths(raw);
   const years = [...new Set(rows.map((r) => Number(r.mes.slice(0, 4))))].sort();
   const [year, setYear] = useState(years[years.length - 1]);
   const current = years.includes(year) ? year : years[years.length - 1];

@@ -13,12 +13,15 @@ export interface NavItem {
     | "users"
     | "credit"
     | "layers"
-    | "compare";
+    | "compare"
+    | "help"
+    | "tag";
 }
 export const ROLE_LABEL: Record<Role, string> = {
   empresa: "Empresa",
   gestor: "Gestor Público",
   admin: "Administrador",
+  cadastrado: "Conta grátis",
 };
 export const NAV: Record<Role, NavItem[]> = {
   empresa: [
@@ -43,7 +46,10 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Empresas", href: "/admin/empresas", icon: "building" },
     { label: "Usuários", href: "/admin/usuarios", icon: "users" },
     { label: "Assinaturas", href: "/admin/assinaturas", icon: "credit" },
+    { label: "Planos e preços", href: "/admin/planos", icon: "tag" },
+    { label: "Chamados", href: "/admin/chamados", icon: "help" },
   ],
+  cadastrado: [],
 };
 
 /** Links do rodapé do menu lateral: telas de apoio que não são uma aba. */
@@ -62,12 +68,15 @@ export const ACCOUNT_MENU: Record<Role, { label: string; href: string }[]> = {
   empresa: [
     { label: "Perfil e preferências", href: "/empresa/perfil" },
     { label: "Assinatura", href: "/empresa/assinatura" },
+    { label: "Fale com a gente", href: "/empresa/ajuda" },
   ],
   gestor: [
     { label: "Perfil e preferências", href: "/gestor/configuracoes" },
     { label: "Assinatura", href: "/gestor/assinatura" },
+    { label: "Fale com a gente", href: "/gestor/ajuda" },
   ],
   admin: [],
+  cadastrado: [],
 };
 
 /** Nome de cada tela, usado no caminho "Perfil › Tela" da barra superior. */

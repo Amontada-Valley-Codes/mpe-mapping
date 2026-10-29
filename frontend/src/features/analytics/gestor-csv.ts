@@ -1,3 +1,4 @@
+import { NOTA_LONGA } from "./natureza";
 import type { SizeRecord } from "./public-contracts";
 import { sizeMeta, sortSizes } from "./sizes";
 import {
@@ -48,6 +49,7 @@ export function toCsv(
     [
       'Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas. Dado ausente aparece como "Sem dado", não como zero.',
     ],
+    [NOTA_LONGA],
   );
   return "﻿" + lines.map((l) => l.map(cell).join(";")).join("\r\n");
 }

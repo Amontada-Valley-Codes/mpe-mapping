@@ -11,10 +11,17 @@ const Context = createContext<{
   filters: PublicFilters;
   setFilters: (filters: PublicFilters) => void;
 } | null>(null);
-export function GestorFiltersProvider({ children }: { children: ReactNode }) {
+export function GestorFiltersProvider({
+  children,
+  municipioPrincipal,
+}: {
+  children: ReactNode;
+  /** Município do cadastro: o painel do Gestor abre nele. */
+  municipioPrincipal?: string;
+}) {
   const [selection, setSelection] = useState<GestorSelection>(initialSelection);
   const [filters, setFilters] = useState<PublicFilters>({
-    municipality: "",
+    municipality: municipioPrincipal ?? "",
     startYear: 2025,
     endYear: 2025,
   });

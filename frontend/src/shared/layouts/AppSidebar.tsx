@@ -13,6 +13,8 @@ import {
   CreditCard,
   Layers,
   Scale,
+  LifeBuoy,
+  Tag,
 } from "lucide-react";
 import {
   Sidebar,
@@ -39,6 +41,8 @@ const icons = {
   credit: CreditCard,
   layers: Layers,
   compare: Scale,
+  help: LifeBuoy,
+  tag: Tag,
 };
 // Menu lateral: só o que é aba. Perfil, assinatura e saída ficam no menu do
 // perfil, no canto superior direito.

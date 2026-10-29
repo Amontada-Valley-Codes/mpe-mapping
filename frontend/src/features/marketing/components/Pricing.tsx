@@ -1,4 +1,6 @@
 "use client";
+import { usePrices } from "@/features/planos/hooks";
+import { CADASTRO_GESTOR } from "@/shared/config/routes";
 
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -21,6 +23,7 @@ const item = {
 };
 
 export function Pricing() {
+  const prices = usePrices();
   return (
     <section
       id="planos"
@@ -117,7 +120,7 @@ export function Pricing() {
 
                     <div className="mt-8 flex items-baseline gap-2">
                       <strong className="text-5xl font-semibold tracking-[-0.04em]">
-                        {currency(plan.monthlyPrice)}
+                        {currency(prices[plan.role])}
                       </strong>
                       <span
                         className={cn(
@@ -149,7 +152,7 @@ export function Pricing() {
                             className={cn(
                               "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
                               featured
-                                ? "bg-[#1677ff] text-white"
+                                ? "bg-[#0b6bf0] text-white"
                                 : "bg-[#1677ff]/10 text-[#1677ff]",
                             )}
                           >
@@ -162,12 +165,16 @@ export function Pricing() {
 
                     <Button
                       nativeButton={false}
-                      render={<Link href={`/cadastro?perfil=${plan.role}`} />}
+                      render={<Link href={
+                          plan.role === "gestor"
+                            ? CADASTRO_GESTOR
+                            : "/cadastro?perfil=empresa"
+                        } />}
                       className={cn(
                         "group/btn mt-10 h-12 w-full rounded-full text-sm font-medium transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-0.5",
                         featured
                           ? "bg-white text-[#082638] hover:bg-[#e9f1fa] hover:shadow-[0_12px_28px_-8px_rgba(255,255,255,0.35)]"
-                          : "bg-[#1677ff] text-white hover:bg-[#0868e9] hover:shadow-[0_12px_28px_-8px_rgba(22,119,255,0.75)]",
+                          : "bg-[#0b6bf0] text-white hover:bg-[#0858c8] hover:shadow-[0_12px_28px_-8px_rgba(22,119,255,0.75)]",
                       )}
                     >
                       Cadastrar {roleLabel}
@@ -180,29 +187,29 @@ export function Pricing() {
           })}
         </div>
 
-        {/* Consulta gratuita: a página pública continua aberta, sem cadastro */}
+        {/* Conta grátis: o painel de um município, o do cadastro */}
         <motion.div
           variants={item}
           className="mt-6 flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-[0_8px_24px_-12px_rgba(8,38,56,0.12)] sm:flex-row sm:items-center sm:justify-between md:px-10"
         >
           <div>
             <h3 className="text-lg font-semibold">
-              Consulta pública{" "}
+              Conta grátis{" "}
               <span className="ml-1 rounded-full bg-[#e7f5ee] px-2.5 py-0.5 align-middle text-sm font-semibold text-[#17603f]">
                 Grátis
               </span>
             </h3>
             <p className="mt-1.5 text-[15px] leading-6 text-slate-600">
-              Indicadores gerais por município e ano, com o valor por porte (ME,
-              EPP e demais). Sem cadastro.
+              O painel do seu município: valor por porte, quanto fica na
+              cidade e em que a prefeitura gasta. Cadastro em menos de 1 minuto.
             </p>
           </div>
           <Link
-            href="/poder-publico"
+            href="/cadastro/gratis"
             className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-white px-6 text-sm font-medium text-[#082638] transition-colors hover:border-[#082638]"
           >
-            Ver dados públicos
-            <ArrowUpRight className="size-[17px]" aria-hidden />
+            Criar conta grátis
+            <ArrowUpRight size={16} aria-hidden />
           </Link>
         </motion.div>
 

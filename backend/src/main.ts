@@ -17,6 +17,7 @@ import { loadEnv } from './config/env';
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
 import { registerCors } from './common/plugins/cors.plugin';
 import { configureApiVersioning } from './common/http/api-versioning';
+import { ehRotaExterna } from './common/http/rotas-externas';
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
@@ -56,6 +57,11 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     }
 
     if (request.url === '/api/v1/auth/login') {
+      return;
+    }
+
+    // Webhooks não vêm do navegador; conferem a própria assinatura digital.
+    if (ehRotaExterna(request.url)) {
       return;
     }
 

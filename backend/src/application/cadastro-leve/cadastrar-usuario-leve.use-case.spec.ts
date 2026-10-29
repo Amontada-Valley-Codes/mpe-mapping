@@ -24,9 +24,7 @@ const entrada = {
   email: ' Maria@Exemplo.com ',
   senha: 'senha-segura-123',
   codigoMunicipio: '2301000',
-  interesse: 'ACOMPANHAR_MUNICIPIO',
-  aceitaNewsletter: true,
-  aceitaAlertas: false,
+  aceitaAlertas: true,
   requestId: 'req-1',
 };
 
@@ -80,7 +78,7 @@ describe('CadastrarUsuarioLeveUseCase', () => {
 
     expect(consentimentos).toHaveLength(1);
     expect(consentimentos[0]).toMatchObject({
-      tipo: TipoConsentimento.NEWSLETTER,
+      tipo: TipoConsentimento.ALERTAS,
       versaoTermo: VERSAO_TERMO_COMUNICACOES,
     });
   });
@@ -88,7 +86,6 @@ describe('CadastrarUsuarioLeveUseCase', () => {
   it('cria a conta sem nenhum consentimento quando nada foi marcado', async () => {
     const resultado = await useCase.execute({
       ...entrada,
-      aceitaNewsletter: false,
       aceitaAlertas: false,
     });
 

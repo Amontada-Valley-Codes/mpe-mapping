@@ -1,4 +1,5 @@
 "use client";
+import { usePrices } from "@/features/planos/hooks";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function DemoCheckout() {
+  const prices = usePrices();
   const [method, setMethod] = useState<PayMethod>("pix");
   const [accepted, setAccepted] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -97,7 +99,7 @@ function DemoCheckout() {
             ? env.USE_MOCK_AUTH
               ? "Pagamento confirmado no ambiente de teste. Nada foi cobrado."
               : "Pagamento confirmado. Sua área já está liberada."
-            : `Plano ${PLAN.name}, ${currency(PLAN.monthlyPrice)} por mês. Escolha como prefere pagar.`
+            : `Plano ${PLAN.name}, ${currency(prices.empresa)} por mês. Escolha como prefere pagar.`
         }
       >
         {confirmed ? (
@@ -126,7 +128,7 @@ function DemoCheckout() {
             </ul>
             <PaymentChoice
               plan={PLAN.name}
-              price={currency(PLAN.monthlyPrice)}
+              price={currency(prices.empresa)}
               method={method}
               onMethod={setMethod}
               accepted={accepted}
@@ -142,8 +144,8 @@ function DemoCheckout() {
                 mutation.isPending
                   ? "Processando…"
                   : method === "pix"
-                    ? `Gerar Pix de ${currency(PLAN.monthlyPrice)}`
-                    : `Pagar ${currency(PLAN.monthlyPrice)}`
+                    ? `Gerar Pix de ${currency(prices.empresa)}`
+                    : `Pagar ${currency(prices.empresa)}`
               }
               onNext={() => {
                 setError(undefined);

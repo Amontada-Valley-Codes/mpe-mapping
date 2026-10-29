@@ -22,8 +22,7 @@ export type CadastrarUsuarioLeveInput = {
   email: string;
   senha: string;
   codigoMunicipio: string;
-  interesse: string;
-  aceitaNewsletter: boolean;
+  interesse?: string;
   aceitaAlertas: boolean;
   requestId: string;
 };
@@ -54,10 +53,6 @@ export class CadastrarUsuarioLeveUseCase {
 
     const tiposAceitos: TipoConsentimento[] = [];
 
-    if (input.aceitaNewsletter) {
-      tiposAceitos.push(TipoConsentimento.NEWSLETTER);
-    }
-
     if (input.aceitaAlertas) {
       tiposAceitos.push(TipoConsentimento.ALERTAS);
     }
@@ -76,7 +71,7 @@ export class CadastrarUsuarioLeveUseCase {
           perfil: Perfil.CADASTRADO,
           status: StatusUsuario.PENDENTE,
           codigoMunicipio: input.codigoMunicipio,
-          interesse: input.interesse,
+          interesse: input.interesse ?? null,
         });
 
         for (const tipo of tiposAceitos) {

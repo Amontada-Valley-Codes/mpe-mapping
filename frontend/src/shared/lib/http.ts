@@ -22,6 +22,11 @@ export async function request<T>(
   requestHeaders.set("Accept", "application/json");
   if (body !== undefined && !multipart)
     requestHeaders.set("Content-Type", "application/json");
+  // O backend recusa escrita sem Origin. No servidor (server actions) o
+  // fetch não manda Origin sozinho; o navegador não deixa trocar este valor.
+  const method = (rest.method ?? "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD" && !requestHeaders.has("Origin"))
+    requestHeaders.set("Origin", env.SITE_ORIGIN);
   // Atlas autentica por cookie, não por Bearer.
   if (token)
     requestHeaders.set("Cookie", `access_token=${encodeURIComponent(token)}`);

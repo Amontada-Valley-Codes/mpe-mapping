@@ -1,4 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// Os cartões de etiquetas e alertas chamam a API no servidor.
+vi.mock("@/features/empresa/components/ContaPreferencias", () => ({
+  AlertasCard: () => null,
+  EtiquetasCard: () => null,
+}));
 import { buildOpportunityFixtures } from "@/features/oportunidades/fixtures";
 import { daysUntil, deadline } from "@/features/oportunidades/format";
 import { formatCnae } from "@/features/empresa/components/EmpresaProfile";

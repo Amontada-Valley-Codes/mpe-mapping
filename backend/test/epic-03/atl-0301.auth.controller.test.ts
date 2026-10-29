@@ -1,4 +1,5 @@
 import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
 import { Test, TestingModule } from '@nestjs/testing';
 import { jest } from '@jest/globals';
 import {
@@ -62,7 +63,10 @@ describe('AuthController', () => {
           useValue: refreshTokenService,
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<AuthController>(AuthController);
 

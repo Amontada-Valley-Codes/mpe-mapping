@@ -1,6 +1,8 @@
 import fastifyCors from '@fastify/cors';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
+import { ehRotaExterna } from '../http/rotas-externas';
+
 export async function registerCors(
   app: NestFastifyApplication,
   origins: string[],
@@ -18,6 +20,11 @@ export async function registerCors(
 
     // O preflight OPTIONS é tratado pelo @fastify/cors.
     if (request.method === 'OPTIONS') {
+      return;
+    }
+
+    // Webhooks não vêm do navegador e não mandam Origin.
+    if (ehRotaExterna(request.url)) {
       return;
     }
 

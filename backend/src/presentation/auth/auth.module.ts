@@ -23,6 +23,7 @@ import { EmpresaOwnershipReader } from '../../infrastructure/auth/ownership/empr
 import { OWNERSHIP_READER } from '../../application/auth/auth.tokens';
 import { DocumentoOwnershipReader } from '../../infrastructure/auth/ownership/documento-ownership-reader';
 import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard';
+import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 
 @Module({
@@ -47,6 +48,7 @@ import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-thro
     DocumentoOwnershipReader,
     OwnershipGuard,
     LoginThrottlerGuard,
+    AuthGuard,
 
     {
       provide: UNIT_OF_WORK,

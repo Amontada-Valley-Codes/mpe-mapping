@@ -1,5 +1,9 @@
 "use client";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { currency } from "@/shared/config/product";
+import { codigoDe, isElemento } from "../../natureza";
+import { ScopeNote } from "../ScopeNote";
 import type { PublicFilters } from "../../public-contracts";
 import { periodLabel } from "../../public-contracts";
 import {
@@ -62,7 +66,17 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
                   {rows.map((row, i) => (
                     <tr key={String(row.codigo_natureza ?? i)} className="border-b border-[#eef2f6] align-top last:border-0">
                       <td className="py-4 pr-4">
-                        <p className="font-semibold">{natureName(row)}</p>
+                        {isElemento(codigoDe(row)) ? (
+                          <Link
+                            href={`/gestor/natureza/${codigoDe(row)}`}
+                            className="inline-flex items-center gap-1 font-semibold text-[#0b5cd5] hover:underline"
+                          >
+                            {natureName(row)}
+                            <ChevronRight size={16} aria-hidden />
+                          </Link>
+                        ) : (
+                          <p className="font-semibold">{natureName(row)}</p>
+                        )}
                         {natureHelp(row.codigo_natureza) && (
                           <p className="mt-0.5 text-sm text-muted-foreground">
                             {natureHelp(row.codigo_natureza)}
@@ -95,6 +109,10 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
             </div>
           )}
         </Loadable>
+        <p className="mt-5 border-t border-line pt-4 text-sm text-muted-foreground">
+          Clique em um dos 7 elementos de compras para ver a evolução ano a ano.
+        </p>
+        <ScopeNote className="mt-1.5" />
       </Panel>
     </>
   );

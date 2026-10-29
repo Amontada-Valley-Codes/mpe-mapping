@@ -2,6 +2,8 @@ import {
   Body,
   Controller,
   Get,
+  Inject,
+  Optional,
   Post,
   Req,
   Res,
@@ -26,6 +28,9 @@ import { LoginService } from '../../application/auth/services/login.service';
 import { LogoutService } from '../../application/auth/services/logout.service';
 import { RefreshTokenService } from '../../application/auth/services/refresh-token.service';
 
+import { UNIT_OF_WORK } from '../../application/auth/auth.tokens';
+import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
+import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 
 import { LoginDto } from './dto/login.dto';
@@ -38,6 +43,10 @@ export class AuthController {
     private readonly loginService: LoginService,
     private readonly logoutService: LogoutService,
     private readonly refreshTokenService: RefreshTokenService,
+    // Opcional para os testes que montam o controller só com os serviços.
+    @Optional()
+    @Inject(UNIT_OF_WORK)
+    private readonly unitOfWork?: UnitOfWork,
   ) {}
 
   @Get('csrf')
@@ -249,6 +258,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @UseGuards(AuthGuard)
   @ApiOperation({
     summary: 'Obter usuário autenticado',
     description:
@@ -277,7 +287,27 @@ export class AuthController {
     @Req() request: FastifyRequest,
   ) {
     return {
-      data: request.user,
+      data: { ...request.user, ...(await this.perfilPublico(request.user.id)) },
+    };
+  }
+
+  /**
+   * Dados que o site mostra do usuário (nome, e-mail, status e, na conta
+   * grátis, o município do cadastro). Nada de senha nem tokens.
+   */
+  private async perfilPublico(usuarioId: string) {
+    if (!this.unitOfWork) return {};
+    const usuario = await this.unitOfWork.executar((repositorios) =>
+      repositorios.usuarios.buscarPorId(usuarioId),
+    );
+    if (!usuario) return {};
+    return {
+      nome: usuario.nome,
+      email: usuario.email,
+      status: usuario.status,
+      ...(usuario.codigoMunicipio
+        ? { codigoMunicipio: usuario.codigoMunicipio }
+        : {}),
     };
   }
 }

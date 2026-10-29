@@ -19,8 +19,6 @@ const entrada = {
   email: 'maria@exemplo.com',
   senha: 'senha-segura-123',
   codigoMunicipio: '2301000',
-  interesse: 'ACOMPANHAR_MUNICIPIO',
-  aceitaNewsletter: true,
   aceitaAlertas: true,
   requestId: 'req-1',
 };

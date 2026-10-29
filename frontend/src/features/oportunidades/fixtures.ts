@@ -16,6 +16,19 @@ const examples = [
   ["009", "Serviços de conservação predial", "Secretaria de Infraestrutura", "Maracanaú", "CE", "Serviços", 238000, -17, "", "", "PNCP"],
 ] as const;
 
+// Itens do edital de cada exemplo, para a busca por palavra-chave nos itens.
+const ITEMS: Record<string, [string, number, string][]> = {
+  "001": [["Notebook i5, 8 GB de memória, SSD 256 GB", 40, "unidades"], ["Monitor LED 24 polegadas", 40, "unidades"], ["Nobreak 1200 VA", 20, "unidades"]],
+  "005": [["Água sanitária 1 litro", 600, "frascos"], ["Detergente neutro 500 ml", 900, "frascos"], ["Papel higiênico folha dupla", 300, "fardos"]],
+  "002": [["Papel A4 75 g/m²", 1200, "resmas"], ["Caneta esferográfica azul", 2000, "unidades"], ["Grampeador de mesa", 80, "unidades"]],
+  "003": [["Suporte técnico mensal ao sistema de protocolo", 12, "meses"], ["Manutenção corretiva de servidores", 12, "meses"]],
+  "004": [["Cadeira de escritório giratória", 120, "unidades"], ["Mesa para consultório", 45, "unidades"], ["Armário de aço com 2 portas", 30, "unidades"]],
+  "006": [["Cabeamento estruturado categoria 6", 4000, "metros"], ["Switch gerenciável 24 portas", 6, "unidades"], ["Ponto de acesso Wi-Fi", 18, "unidades"]],
+  "007": [["Arroz tipo 1, pacote de 5 kg", 800, "pacotes"], ["Feijão carioca, pacote de 1 kg", 1500, "pacotes"], ["Óleo de soja 900 ml", 700, "unidades"]],
+  "008": [["Licença de software de gestão de pessoal", 1, "licença"], ["Implantação e treinamento", 1, "serviço"]],
+  "009": [["Pintura de paredes internas", 2500, "m²"], ["Troca de telhas", 600, "m²"]],
+};
+
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const plusDays = (base: Date, n: number) => {
   const d = new Date(base);
@@ -48,10 +61,9 @@ export function buildOpportunityFixtures(today = new Date()): Opportunity[] {
         "Regularidade fiscal e trabalhista",
         "Proposta técnica",
       ],
-      items: [
-        { name: r[1], quantity: (i + 1) * 10, unit: "unidades" },
-        { name: "Entrega e instalação", quantity: 1, unit: "serviço" },
-      ],
+      items: (ITEMS[r[0]] ?? [[r[1], (i + 1) * 10, "unidades"]]).map(
+        ([name, quantity, unit]) => ({ name, quantity, unit }),
+      ),
       documents: [{ name: "Edital e anexos (PDF)" }, { name: "Termo de referência (PDF)" }],
     };
   });
