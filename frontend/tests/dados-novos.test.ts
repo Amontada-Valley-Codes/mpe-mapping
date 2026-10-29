@@ -50,8 +50,6 @@ describe("Formato novo da API de dados", () => {
     expect(portes.data[0]).toMatchObject({
       tipo_empresa: "ME",
       valor_total: 100,
-      quantidade_itens: 4,
-      quantidade_licitacoes: 2,
       percentual_financeiro: 25,
     });
     const municipios = territorySchema.parse({
@@ -96,7 +94,7 @@ describe("Formato novo da API de dados", () => {
       codigo_natureza: "30",
       descricao_natureza: "Material de consumo",
       valor_total: 80,
-      quantidade_licitacoes: 3,
+      quantidade_empenhos: 3,
     });
   });
 

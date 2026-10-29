@@ -3,8 +3,6 @@ import { Reflector } from '@nestjs/core';
 import { jest } from '@jest/globals';
 import {
   Perfil,
-  StatusCadastro,
-  StatusDocumento,
   StatusUsuario,
   TipoDocumento,
 } from '../../src/domain/enums';

@@ -50,6 +50,12 @@ export class ConsultarDashboardService {
     return this.mpeMapping.getAnaliseOrigemPorPorte(query);
   }
 
+  analiseOrigemMunicipio(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseOrigemMunicipio(query);
+  }
+
   analiseMunicipio(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {

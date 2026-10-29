@@ -4,8 +4,8 @@ import { useGestorFilters } from "../GestorFiltersContext";
 import { currency } from "@/shared/config/product";
 import type { PublicFilters } from "../../public-contracts";
 import { sizeMeta, sizeUnknown, sortSizes } from "../../sizes";
-import { SizeUnknownNote } from "../SizeUnknownNote";
 import { KPIS_EM_DESTAQUE } from "../../execucao-contracts";
+import { SizeUnknownNote } from "../SizeUnknownNote";
 import { KpiCards } from "./KpiCards";
 import {
   groupOrigin,
@@ -438,12 +438,16 @@ export function OverviewSection({
                 : "—"
             }
             note={
-              !annual.data
-                ? "Não foi possível carregar."
-                : annual.data.length === 1 &&
-                    annual.data[0].fornecedores_total != null
-                  ? `${int(annual.data[0].fornecedores_total)} fornecedores pagos`
-                  : "Já sem os estornos"
+              annual.data
+                ? `${pct(
+                    (annual.data.reduce((s, r) => s + (r.valor_mpe ?? 0), 0) /
+                      Math.max(
+                        annual.data.reduce((s, r) => s + (r.valor_total ?? 0), 0),
+                        1,
+                      )) *
+                      100,
+                  )} foi para MPEs`
+                : "Não foi possível carregar."
             }
           />
         )}

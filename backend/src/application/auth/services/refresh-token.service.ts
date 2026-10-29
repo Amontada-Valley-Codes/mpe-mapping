@@ -5,6 +5,7 @@ import {
   escopoDaSessao,
   SESSAO_CADASTRO_EXPIRATION_MS,
 } from '../sessao-cadastro';
+import { SessaoInvalidaError } from '../../../domain/errors/sessao-invalida.error';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
 import {
   ACCESS_TOKEN_SERVICE,
@@ -48,28 +49,28 @@ export class RefreshTokenService {
         await repositorios.sessoes.buscarPorRefreshTokenHash(refreshTokenHash);
 
       if (!sessao) {
-        throw new Error('Refresh token inválido.');
+        throw new SessaoInvalidaError('Refresh token inválido.');
       }
 
       if (sessao.revogadaEm) {
-        throw new Error('Refresh token inválido.');
+        throw new SessaoInvalidaError('Refresh token inválido.');
       }
 
       if (sessao.expiraEm <= new Date()) {
-        throw new Error('Refresh token expirado.');
+        throw new SessaoInvalidaError('Refresh token expirado.');
       }
 
       const usuario = await repositorios.usuarios.buscarPorId(sessao.usuarioId);
 
       if (!usuario) {
-        throw new Error('Usuário não encontrado.');
+        throw new SessaoInvalidaError('Usuário não encontrado.');
       }
 
       if (
         usuario.status === StatusUsuario.INATIVO ||
         usuario.status === StatusUsuario.BLOQUEADO
       ) {
-        throw new Error('Usuário não pode renovar a sessão.');
+        throw new SessaoInvalidaError('Usuário não pode renovar a sessão.');
       }
 
       await repositorios.sessoes.revogar(sessao.id);

@@ -55,7 +55,7 @@ export function seteElementos(rows: NatureRecord[]): ElementoDespesa[] {
     if (!isElemento(codigo)) continue;
     const atual = somas.get(codigo) ?? { valor: 0, licitacoes: 0 };
     atual.valor += row.valor_total ?? 0;
-    atual.licitacoes += row.quantidade_licitacoes ?? 0;
+    atual.licitacoes += row.quantidade_empenhos ?? 0;
     somas.set(codigo, atual);
   }
   const total = [...somas.values()].reduce((s, v) => s + v.valor, 0);

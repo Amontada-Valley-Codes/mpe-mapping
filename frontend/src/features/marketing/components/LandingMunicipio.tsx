@@ -547,7 +547,7 @@ export function LandingMunicipio() {
               <Fato
                 n="01"
                 titulo="Quanto a prefeitura compra?*"
-                texto={`O que a prefeitura empenhou${refYear ? ` em ${refYear}` : ""} para comprar bens, serviços e obras. Salários, dívidas e repasses ficam de fora.`}
+                texto={`O que a prefeitura pagou${refYear ? ` em ${refYear}` : ""} para comprar bens, serviços e obras. Salários, dívidas e repasses ficam de fora.`}
               >
                 {purchases.data ? (
                   <div className="flex flex-wrap items-baseline gap-x-5 gap-y-2">

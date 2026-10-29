@@ -8,7 +8,6 @@ import {
   diagnosticsSchema,
   qualitySummary,
 } from "@/features/analytics/gestor-contracts";
-import { municipiosNovos } from "@/features/analytics/dados-novos";
 
 export type ServiceState = "ok" | "fora" | "desconhecido";
 export type PlatformStatus = {
@@ -56,14 +55,11 @@ const municipiosSchema = z.object({
   }),
 });
 
-const porMunicipioSchema = z.preprocess(
-  municipiosNovos,
-  z.object({
-    data: z.array(
-      z.object({ valor_total: z.coerce.number().nullable().optional() }),
-    ),
-  }),
-);
+const porMunicipioSchema = z.object({
+  data: z.array(
+    z.object({ valor_pago: z.coerce.number().nullable().optional() }),
+  ),
+});
 
 export type DataBaseSummary = {
   /** Municípios na lista (todos do Ceará). */
@@ -71,9 +67,9 @@ export type DataBaseSummary = {
   /** Municípios com compras registradas na base. */
   comDados: number | null;
   anos: number[];
-  /** % do valor pago sem porte conhecido. */
+  /** % do valor pago a fornecedores sem porte conhecido. */
   semPorte: number | null;
-  /** Pagamentos na base. */
+  /** Pagamentos analisados. */
   analisados: number | null;
 };
 
@@ -93,7 +89,7 @@ export async function getDataBaseSummary(): Promise<DataBaseSummary> {
   return {
     municipios: mun.data.elements.length,
     comDados: porMunicipio
-      ? porMunicipio.filter((r) => (r.valor_total ?? 0) > 0).length
+      ? porMunicipio.filter((r) => (r.valor_pago ?? 0) > 0).length
       : null,
     anos: anual.filter((r) => (r.valor_total ?? 0) > 0).map((r) => r.ano),
     semPorte: diag?.unknownSizePct ?? null,

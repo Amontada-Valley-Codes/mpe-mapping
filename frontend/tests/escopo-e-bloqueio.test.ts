@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({ http: vi.fn(), session: vi.fn() }));
-vi.mock("@/shared/lib/http", () => ({ http: mocks.http }));
+vi.mock("@/shared/lib/http", async (original) => ({
+  ...(await original<typeof import("@/shared/lib/http")>()),
+  http: mocks.http,
+}));
 vi.mock("@/features/auth/server/session", () => ({
   getSession: mocks.session,
 }));
@@ -26,7 +29,7 @@ const linha = (codigo: string, valor: number, licitacoes = 1) => ({
   codigo_natureza: codigo,
   descricao_natureza: `Natureza ${codigo}`,
   valor_total: valor,
-  quantidade_licitacoes: licitacoes,
+  quantidade_empenhos: licitacoes,
   percentual_total: 0,
 });
 
@@ -108,16 +111,25 @@ describe("Bloqueio das perguntas 03 e 04 (camadas)", () => {
     expect(mocks.http).not.toHaveBeenCalled();
   });
 
+  // Linha como a API de dados devolve /analise/natureza (despesa paga).
+  const api = (elemento: string, valor_pago: number, qtd_empenhos = 1) => ({
+    elemento,
+    categoria: `Natureza ${elemento}`,
+    valor_pago,
+    percentual_total: 0,
+    qtd_empenhos,
+  });
+
   it("quem tem conta recebe os 7 elementos", async () => {
     mocks.session.mockResolvedValue({ id: "1", role: "gestor" });
-    mocks.http.mockResolvedValue({ data: [linha("39", 200), linha("30", 50)] });
+    mocks.http.mockResolvedValue({ data: [api("39", 200), api("30", 50)] });
     const r = await getPublicNature(filtros);
     expect(r.ok && r.data).toHaveLength(7);
   });
 
   it("o gasto com compras é aberto e soma só os 7 elementos", async () => {
     mocks.http.mockResolvedValue({
-      data: [linha("39", 200, 3), linha("OUTRA", 999, 9)],
+      data: [api("39", 200, 3), api("OUTRA", 999, 9)],
     });
     expect(await getPublicPurchases(filtros)).toEqual({
       ok: true,

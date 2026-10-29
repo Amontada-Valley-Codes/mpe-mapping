@@ -19,7 +19,7 @@ describe("Prazos das oportunidades", () => {
 
   it("destaca quando faltam até 3 dias e marca as encerradas", () => {
     const [o] = buildOpportunityFixtures(today);
-    expect(deadline(o, today)).toMatchObject({ urgent: true, closed: false, text: "Abre em 2 dias · 17/10" });
+    expect(deadline(o, today)).toMatchObject({ urgent: true, closed: false, text: "Propostas até 17/10 · faltam 2 dias" });
     const closed = buildOpportunityFixtures(today).find((x) => x.status === "Encerrada")!;
     expect(deadline(closed, today).closed).toBe(true);
   });

@@ -925,3 +925,16 @@ Documentação do cliente HTTP usado:
 - [Requests: respostas, erros e timeouts](https://requests.readthedocs.io/en/latest/user/quickstart/).
 
 Os endpoints documentados acima são as fontes de integração. O README não consulta ou altera o banco de dados e não define um esquema de persistência para a equipe.
+
+## Base local do CNPJ (dados abertos da Receita Federal)
+
+O OpenCNPJ limita as consultas por IP (HTTP 429). Para não depender dele, `cnpj_local.py` importa o cadastro de CNPJ publicado pela Receita para a tabela `cnpj_rfb` (só as UFs escolhidas, padrão CE). `buscar_dados` consulta essa tabela primeiro e só chama o OpenCNPJ para os CNPJs que não estão nela (outras UFs, empresas abertas depois do mês importado). Se a tabela não existir ou estiver vazia, tudo segue pelo OpenCNPJ, como antes.
+
+Importar ou atualizar (baixa cerca de 7 GB em pasta temporária, apagada ao fim; a tabela é substituída numa única transação). Rode em `dados/`, depois de `alembic upgrade head`:
+
+```bash
+python -m app.ingestion.cnpj_local                     # mês mais recente, UF CE
+python -m app.ingestion.cnpj_local --mes 2026-10 --uf CE --uf PI
+```
+
+A Receita publica um mês novo por vez; reimporte quando quiser o cadastro mais atual. O mês usado fica em `referencia_base_cadastral` de cada empresa e a origem em `fonte_cadastral` (`rfb_local:AAAA-MM`). Como no OpenCNPJ, a situação e o porte são os do mês da base, não os da data do pagamento.

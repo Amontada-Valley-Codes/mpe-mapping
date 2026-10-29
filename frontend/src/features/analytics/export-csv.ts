@@ -36,17 +36,19 @@ export function analyticsCsv(
       ["Mês", "Valor pago (BRL)"],
     );
     for (const r of advanced.monthly)
-      rows.push([r.mes, r.valor_total.toFixed(2).replace(".", ",")]);
+      rows.push([
+        r.mes,
+        r.valor_total.toFixed(2).replace(".", ","),
+      ]);
     rows.push(
       [],
       ["Distribuição territorial"],
-      ["Código do município", "Valor pago (BRL)", "% do valor"],
+      ["Código do município", "Valor pago (BRL)"],
     );
     for (const r of advanced.territory)
       rows.push([
         r.codigo_municipio,
         r.valor_total.toFixed(2).replace(".", ","),
-        r.percentual_financeiro.toFixed(1).replace(".", ","),
       ]);
   }
   rows.push([], [NOTA_LONGA]);

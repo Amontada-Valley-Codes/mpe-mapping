@@ -67,20 +67,27 @@ describe("Contratos reais do Atlas", () => {
     expect(monthlySchema.safeParse({}).success).toBe(false);
     expect(monthlySchema.parse({ data: [] }).data).toEqual([]);
   });
-  it("preserva MPE sem inventar divisão entre ME e EPP", () => {
+  it("soma os portes de cada mês e calcula o % do mês", () => {
+    const { data } = monthlySchema.parse({
+      data: [
+        { ano_mes: "2025-02", porte: "ME", valor_pago: 10, valor_acumulado: 40 },
+        { ano_mes: "2025-01", porte: "ME", valor_pago: 20, valor_acumulado: 30 },
+        { ano_mes: "2025-01", porte: "DEMAIS", valor_pago: 10, valor_acumulado: 30 },
+      ],
+    });
+    expect(data).toEqual([
+      { mes: "2025-01", valor_total: 30, percentual_financeiro: 75 },
+      { mes: "2025-02", valor_total: 10, percentual_financeiro: 25 },
+    ]);
+  });
+  it("mantém ME e EPP separados, sem inventar MPE", () => {
     expect(
       participationSchema.parse({
         data: [
-          {
-            tipo_empresa: "MPE",
-            valor_total: 42,
-            quantidade_itens: 2,
-            quantidade_licitacoes: 1,
-            percentual_financeiro: 100,
-          },
+          { porte: "ME", valor_pago: 42, qtd_pagamentos: 2, percentual_valor: 100 },
         ],
-      }).data[0].tipo_empresa,
-    ).toBe("MPE");
+      }).data[0],
+    ).toMatchObject({ tipo_empresa: "ME", valor_total: 42, percentual_financeiro: 100 });
   });
   it("mapeia somente os três perfis confirmados pelo backend", () => {
     expect(parseSession(user).role).toBe("gestor");

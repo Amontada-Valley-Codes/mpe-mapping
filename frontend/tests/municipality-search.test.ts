@@ -16,7 +16,16 @@ const municipalities = [
   { codigo_municipio: "005", nome_municipio: "Caucaia" },
 ];
 afterEach(cleanup);
+// A lista de municípios é um dropdown: o campo de busca só existe depois de abrir.
+function trigger() {
+  const button = screen
+    .getAllByRole("button")
+    .find((item) => item.getAttribute("aria-haspopup") === "listbox");
+  if (!button) throw new Error("Botão do seletor de município não encontrado");
+  return button as HTMLButtonElement;
+}
 function search(value: string) {
+  if (!screen.queryByRole("searchbox")) fireEvent.click(trigger());
   fireEvent.change(screen.getByRole("searchbox"), { target: { value } });
 }
 describe("Pesquisa de municípios", () => {
@@ -31,7 +40,7 @@ describe("Pesquisa de municípios", () => {
     expect(screen.getByRole("option", { name: "São Gonçalo" })).toBeTruthy();
     expect(municipalities).toHaveLength(5);
   });
-  it("preserva o código selecionado ao pesquisar outro nome, não encontrar resultados e limpar", () => {
+  it("preserva o município escolhido ao pesquisar outro nome ou não encontrar resultados", () => {
     function Harness() {
       const [value, setValue] = useState("");
       return h(MunicipalitySelect, {
@@ -42,22 +51,15 @@ describe("Pesquisa de municípios", () => {
     }
     render(h(Harness));
     search("fort");
-    fireEvent.change(screen.getByRole("combobox"), {
-      target: { value: "001" },
-    });
+    fireEvent.click(screen.getByRole("option", { name: "Fortaleza" }));
+    expect(screen.queryByRole("searchbox")).toBeNull();
+    expect(trigger().textContent).toContain("Fortaleza");
     search("inexistente");
     expect(screen.getByText("Nenhum município encontrado.")).toBeTruthy();
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(
-      "001",
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Limpar busca de município" }),
-    );
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+    expect(trigger().textContent).toContain("Fortaleza");
+    search("");
     expect(screen.getAllByRole("option")).toHaveLength(6);
-    expect((screen.getByRole("combobox") as HTMLSelectElement).value).toBe(
-      "001",
-    );
+    expect(trigger().textContent).toContain("Fortaleza");
     expect(screen.queryByText("Nenhum município encontrado.")).toBeNull();
   });
   it("busca não aplica filtros nem altera ano; aplica somente a seleção confirmada", () => {
@@ -72,12 +74,7 @@ describe("Pesquisa de municípios", () => {
     );
     search("FORT");
     expect(apply).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByRole("combobox", { name: "Município" }), {
-      target: { value: "001" },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Limpar busca de município" }),
-    );
+    fireEvent.click(screen.getByRole("option", { name: "Fortaleza" }));
     expect(apply).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
     expect(apply).toHaveBeenCalledWith({
@@ -102,29 +99,16 @@ describe("Pesquisa de municípios", () => {
     );
     for (const item of municipalities.slice(0, 4)) {
       search(item.nome_municipio);
-      fireEvent.change(
-        screen.getByRole("combobox", {
-          name: "Adicionar município à comparação",
-        }),
-        { target: { value: item.codigo_municipio } },
-      );
+      fireEvent.click(screen.getByRole("option", { name: item.nome_municipio }));
     }
-    expect((screen.getByRole("combobox") as HTMLSelectElement).disabled).toBe(
-      true,
-    );
-    fireEvent.click(
-      screen.getByRole("button", { name: "Limpar busca de município" }),
-    );
-    expect((screen.getByRole("searchbox") as HTMLInputElement).value).toBe("");
+    expect(trigger().disabled).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" }));
     expect(apply.mock.calls[0][1]).toEqual({
       mode: "comparison",
       municipalities: ["001", "002", "003", "004"],
     });
     fireEvent.click(screen.getByRole("button", { name: "Remover Fortaleza" }));
-    expect((screen.getByRole("combobox") as HTMLSelectElement).disabled).toBe(
-      false,
-    );
+    expect(trigger().disabled).toBe(false);
   });
 });
 function query<T>(data: T) {
@@ -161,7 +145,7 @@ describe("Cards do Poder Público", () => {
       ),
     ).toBeNull();
   });
-  it("distingue destaque ME da despesa de todos os portes e não mostra percentuais inventados", () => {
+  it("mostra valor pago e quantidade de ME/EPP, sem percentuais inventados", () => {
     render(
       h(PublicIndicators, {
         values: query([
@@ -176,21 +160,23 @@ describe("Cards do Poder Público", () => {
       }),
     );
     expect(
-      screen.getByRole("heading", { name: "Valor empenhado · ME" }),
+      screen.getByRole("heading", { name: "Valor total pago" }),
     ).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Empresas · ME" })).toBeTruthy();
     expect(
-      screen.getByRole("heading", {
-        name: "Valor empenhado · todos os portes",
-      }),
+      screen.getByRole("heading", { name: "Microempresas vencedoras" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Empresas de pequeno porte" }),
     ).toBeTruthy();
     expect(screen.getByText(/777,00/)).toBeTruthy();
+    expect(screen.getByText("5")).toBeTruthy();
+    expect(screen.getByText("90")).toBeTruthy();
     expect(screen.queryByText(/900,00/)).toBeNull();
     expect(screen.queryByText(/Participação percentual/)).toBeNull();
     expect(screen.queryByText(/Indisponível/)).toBeNull();
     expect(screen.queryByText(/API/)).toBeNull();
   });
-  it("omite métricas ausentes sem card técnico", () => {
+  it("mostra 'Sem dados' para métrica ausente, sem texto técnico", () => {
     render(
       h(PublicIndicators, {
         values: query([{ label: "ME", value: 0 }]),
@@ -198,8 +184,8 @@ describe("Cards do Poder Público", () => {
         expense: query(null),
       }),
     );
-    expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.getByText(/0,00/)).toBeTruthy();
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+    expect(screen.getAllByText("Sem dados")).toHaveLength(3);
     expect(screen.queryByText("Indisponível")).toBeNull();
   });
 });

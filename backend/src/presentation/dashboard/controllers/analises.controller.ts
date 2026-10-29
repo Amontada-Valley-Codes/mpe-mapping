@@ -63,6 +63,19 @@ export class AnalisesController {
     };
   }
 
+  @Get('origem-municipio')
+  @Version('1')
+  async origemMunicipio(
+    @Query() query: DashboardQueryDto,
+  ) {
+    return {
+      data:
+        await this.dashboard.analiseOrigemMunicipio(
+          query,
+        ),
+    };
+  }
+
   @Get('municipio')
   @Version('1')
   async municipio(

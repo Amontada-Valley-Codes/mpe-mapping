@@ -1,10 +1,10 @@
 import {
   BadGatewayException,
-  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
   RequestTimeoutException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 
 import {
@@ -18,16 +18,6 @@ import {
 import { AnaliseDados, GraficoDados } from './rotas-dados';
 
 type MpeMappingQuery = MpeMappingAnaliseQuery;
-
-/** Mensagem que o serviço de dados manda no erro (FastAPI: { detail }). */
-async function detalheDoErro(response: Response): Promise<string | null> {
-  try {
-    const corpo = (await response.json()) as { detail?: unknown };
-    return typeof corpo.detail === 'string' ? corpo.detail.slice(0, 300) : null;
-  } catch {
-    return null;
-  }
-}
 
 interface CacheEntry {
   value: unknown;
@@ -143,6 +133,15 @@ export class MpeMappingClient {
   ): Promise<MpeMappingAnaliseResponse> {
     return this.get<MpeMappingAnaliseResponse>(
       '/analise/origem-por-porte',
+      query,
+    );
+  }
+
+  async getAnaliseOrigemMunicipio(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.get<MpeMappingAnaliseResponse>(
+      '/analise/origem-municipio',
       query,
     );
   }
@@ -526,25 +525,26 @@ export class MpeMappingClient {
         },
       );
 
-      // Recorte sem despesa ou chave que não existe: o serviço responde 404
-      // com uma mensagem clara. Não é falha do serviço.
-      if (response.status === 404) {
-        throw new NotFoundException(
-          (await detalheDoErro(response)) ??
-            'Não há despesa para este recorte.',
-        );
-      }
-
-      if (response.status === 422) {
-        throw new BadRequestException(
-          (await detalheDoErro(response)) ?? 'Filtro inválido.',
-        );
-      }
-
       if (!response.ok) {
         this.logger.warn(
           `Serviço MPE respondeu HTTP ${response.status} em ${path}`,
         );
+
+        // 404 (recorte sem despesa) e 422 (parâmetro inválido) são respostas
+        // do próprio serviço de dados, não falha dele: seguem com o mesmo status.
+        if (response.status === 404 || response.status === 422) {
+          const body = (await response
+            .json()
+            .catch(() => null)) as { detail?: unknown } | null;
+          const detail =
+            typeof body?.detail === 'string'
+              ? body.detail
+              : 'Sem dados para o filtro informado.';
+
+          throw response.status === 404
+            ? new NotFoundException(detail)
+            : new UnprocessableEntityException(detail);
+        }
 
         throw new BadGatewayException(
           'Serviço de dados temporariamente indisponível.',
@@ -556,7 +556,7 @@ export class MpeMappingClient {
       if (
         error instanceof BadGatewayException ||
         error instanceof NotFoundException ||
-        error instanceof BadRequestException
+        error instanceof UnprocessableEntityException
       ) {
         throw error;
       }

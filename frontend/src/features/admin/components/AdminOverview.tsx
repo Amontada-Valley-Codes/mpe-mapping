@@ -170,14 +170,10 @@ function BaseDeDados() {
           </dd>
           <dt className="text-[#3d5466]">Período</dt>
           <dd className="font-bold">{periodo}</dd>
-          <dt className="text-[#3d5466]">Pagamentos na base</dt>
-          <dd className="font-bold">
-            {q.data.analisados != null ? int(q.data.analisados) : "—"}
-          </dd>
           <dt className="text-[#3d5466]">Valor sem porte</dt>
           <dd className="font-bold">
-            {q.data.semPorte != null
-              ? `${q.data.semPorte.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`
+            {q.data.semPorte != null && q.data.analisados
+              ? `${q.data.semPorte.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de ${int(q.data.analisados)} pagamentos`
               : "—"}
           </dd>
         </dl>

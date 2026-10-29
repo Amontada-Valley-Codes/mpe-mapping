@@ -26,6 +26,8 @@ jobs:
           cache-dependency-path: frontend/bun.lock
       - run: npm i -g bun
       - run: bun i
+      - run: bun run lint
+      - run: bun run test
       - run: bun run build
 
   api:

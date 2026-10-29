@@ -1,7 +1,7 @@
 "use server";
 import type { z } from "zod";
 import { getGestorAccess } from "@/features/billing/server/gestor-access";
-import { HttpError, http } from "@/shared/lib/http";
+import { http, isNotFound } from "@/shared/lib/http";
 import { publicQuery, type PublicFilters } from "../public-contracts";
 import {
   annualSchema,
@@ -42,15 +42,14 @@ async function read<S extends z.ZodTypeAny>(
       ),
     };
   } catch (error) {
-    // Recorte sem despesa: a API de dados responde 404. Lista vazia, não erro.
-    if (error instanceof HttpError && error.status === 404) {
-      const vazio = schema.safeParse({ data: [] });
-      return vazio.success
-        ? { ok: true, data: vazio.data }
-        : { ok: false, message: "Não há pagamentos neste município e período." };
-    }
-    // Gráfico de um recorte sem compras: vazio, não erro.
-    if (path.startsWith("graficos/") && (await hasNoPurchases(filters)))
+    // Recorte sem despesa nos indicadores (um objeto, não uma lista).
+    if (isNotFound(error) && !schema.safeParse({ data: [] }).success)
+      return { ok: false, message: "Não há pagamentos neste município e período." };
+    // Recorte sem despesa: vazio, não erro.
+    if (
+      isNotFound(error) ||
+      (path.startsWith("graficos/") && (await hasNoPurchases(filters)))
+    )
       // Os gráficos do Gestor viram listas; sem compras, a lista é vazia.
       return { ok: true, data: [] as unknown as z.output<S> };
     return { ok: false, message: failure };

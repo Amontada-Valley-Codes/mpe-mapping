@@ -362,3 +362,36 @@ class RefPorte(Base):
 
     porte = Column(String(20), primary_key=True)
     classificacao_mpe = Column(String(20), nullable=False)
+
+
+# ============================================================
+# Base local do CNPJ (dados abertos da Receita Federal)
+# ============================================================
+
+class CnpjRfb(Base):
+    """Cadastro de CNPJ importado dos dados abertos da RFB (só as UFs escolhidas).
+
+    Alimentada por ingestion/cnpj_local.py. A ingestão consulta aqui antes de
+    chamar o OpenCNPJ. Os valores seguem o formato do OpenCNPJ (situação por
+    extenso, porte em código, opção Simples/MEI em S/N).
+    """
+    __tablename__ = "cnpj_rfb"
+
+    cnpj = Column(String(14), primary_key=True)
+    cnpj_basico = Column(String(8), nullable=False)
+    razao_social = Column(String)
+    nome_fantasia = Column(String)
+    situacao_cadastral = Column(String)
+    municipio = Column(String)
+    uf = Column(String(2))
+    natureza_juridica = Column(String)
+    cnae_principal = Column(String)
+    porte_empresa = Column(String(2))
+    data_inicio_atividade = Column(Date)
+    opcao_simples = Column(String(1))
+    opcao_mei = Column(String(1))
+    referencia = Column(String(7), nullable=False)  # mês da base da RFB, AAAA-MM
+
+    __table_args__ = (
+        Index("ix_cnpj_rfb_basico", "cnpj_basico"),
+    )

@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { SizeRecord } from "./public-contracts";
 import { extendedChartSchema } from "./extended-contracts";
-import { naturezasNovas, origensNovas } from "./dados-novos";
 
 // Formatos das análises usadas pelas telas do Gestor Público.
 // O backend devolve { data: <resposta da API de dados> }.
@@ -9,47 +8,63 @@ import { naturezasNovas, origensNovas } from "./dados-novos";
 const amount = z.number().finite();
 const count = z.number().finite().nonnegative();
 
+// Origem: a API devolve um município sede por linha (`analise/origem-municipio`);
+// o resumo por categoria (LOCAL, CEARÁ...) a tela calcula em `groupOrigin`.
 export const originSchema = z
-  .preprocess(origensNovas, z.object({
+  .object({
     data: z.array(
       z.object({
-        municipio: z.string().nullable(),
-        uf: z.string().nullable(),
-        valor_total: amount,
-        quantidade_empresas: count.nullable().optional(),
-        percentual_financeiro: amount,
+        municipio_empresa: z.string().nullable(),
+        uf_empresa: z.string().nullable(),
+        valor_pago: amount,
+        qtd_fornecedores: count.nullable().optional(),
+        percentual_valor: amount,
       }),
     ),
-  }))
-  .transform((v) => v.data);
+  })
+  .transform((v) =>
+    v.data.map((r) => ({
+      municipio: r.municipio_empresa,
+      uf: r.uf_empresa,
+      valor_total: r.valor_pago,
+      quantidade_empresas: r.qtd_fornecedores,
+      percentual_financeiro: r.percentual_valor,
+    })),
+  );
 export type OriginRecord = z.infer<typeof originSchema>[number];
 
 export const natureSchema = z
-  .preprocess(naturezasNovas, z.object({
+  .object({
     data: z.array(
       z.object({
-        codigo_natureza: z.union([z.string(), z.number()]).nullable(),
-        descricao_natureza: z.string().nullable(),
-        valor_total: amount,
-        quantidade_licitacoes: count.nullable().optional(),
+        elemento: z.union([z.string(), z.number()]).nullable(),
+        categoria: z.string().nullable(),
+        valor_pago: amount,
+        qtd_empenhos: count.nullable().optional(),
         percentual_total: amount,
       }),
     ),
-  }))
-  .transform((v) => v.data);
+  })
+  .transform((v) =>
+    v.data.map((r) => ({
+      codigo_natureza: r.elemento,
+      descricao_natureza: r.categoria,
+      valor_total: r.valor_pago,
+      quantidade_empenhos: r.qtd_empenhos,
+      percentual_total: r.percentual_total,
+    })),
+  );
 export type NatureRecord = z.infer<typeof natureSchema>[number];
 
 export const diagnosticsSchema = z
   .object({
     data: z.array(
-      z.object({
-        indicador: z.string(),
-        // Números na API nova (alguns com casas decimais, como o %).
-        valor: z.union([z.number().finite(), z.string()]).nullable(),
-      }),
+      z.object({ indicador: z.string(), valor: z.number().finite().nullable() }),
     ),
   })
-  .transform((v) => v.data);
+  .transform((v) =>
+    v.data.map((r) => ({ indicador: r.indicador, valor: r.valor ?? 0 })),
+  );
 export type DiagnosticRecord = z.infer<typeof diagnosticsSchema>[number];
 
 export const annualSchema = z
@@ -58,9 +73,6 @@ export const annualSchema = z
       z.object({
         ano: z.number().int(),
         valor_total: amount.nullable(),
-        quantidade_itens: count.nullable().optional(),
-        quantidade_licitacoes: count.nullable().optional(),
-        // API nova (despesa paga).
         valor_mpe: amount.nullable().optional(),
         share_mpe: amount.nullable().optional(),
         fornecedores_total: count.nullable().optional(),
@@ -72,8 +84,8 @@ export type AnnualRecord = z.infer<typeof annualSchema>[number];
 
 /** Valor médio por empresa, por porte (gráfico de barras da API). */
 export const averageSchema = extendedChartSchema.transform((chart) => {
-  // Uma série por porte na API nova; uma série só na antiga.
-  const points = chart.series.flatMap((s) => s.points);
+  // Um trace por porte (barras coloridas): juntamos todos.
+  const points = chart.series.flatMap((serie) => serie.points);
   return points
     .filter((p): p is { label: string; value: number } => p.value !== null)
     .map((p) => ({ label: p.label, value: p.value })) as SizeRecord[];
@@ -207,7 +219,6 @@ export function natureName(row: NatureRecord) {
 
 // ---------------------------------------------------------------- qualidade
 
-/** Indicadores de /analise/diagnostico (base de despesa paga). */
 export type QualitySummary = {
   payments: number | null;
   paidValue: number | null;
@@ -216,15 +227,9 @@ export type QualitySummary = {
   monthsLoaded: number | null;
   monthsNoData: number | null;
   monthsFailed: number | null;
-  rejectedReports: number | null;
-  orphanPayments: number | null;
-  refundDivergences: number | null;
-  negativeTerms: number | null;
 };
-const find = (rows: DiagnosticRecord[], test: RegExp) => {
-  const v = rows.find((r) => test.test(r.indicador))?.valor;
-  return typeof v === "number" ? v : null;
-};
+const find = (rows: DiagnosticRecord[], test: RegExp) =>
+  rows.find((r) => test.test(r.indicador))?.valor ?? null;
 export function qualitySummary(rows: DiagnosticRecord[]): QualitySummary {
   return {
     payments: find(rows, /^pagamentos no recorte/i),
@@ -234,93 +239,84 @@ export function qualitySummary(rows: DiagnosticRecord[]): QualitySummary {
     monthsLoaded: find(rows, /^meses carregados/i),
     monthsNoData: find(rows, /^meses sem dados/i),
     monthsFailed: find(rows, /^meses com falha/i),
-    rejectedReports: find(rows, /reprovados/i),
-    orphanPayments: find(rows, /órfãos/i),
-    refundDivergences: find(rows, /divergências de estorno/i),
-    negativeTerms: find(rows, /prazo negativo/i),
   };
 }
 
-const QUALITY_HELP: {
-  test: RegExp;
-  title: string;
-  text: string;
-  unit?: "BRL" | "%";
-}[] = [
+const QUALITY_HELP: { test: RegExp; title: string; text: string }[] = [
   {
     test: /^pagamentos no recorte/i,
     title: "Pagamentos analisados",
-    text: "Pagamentos feitos pela prefeitura no período e município escolhidos, já sem os estornos.",
+    text: "Pagamentos a empresas (CNPJ) que sobraram depois de aplicar município e período. É sobre eles que os gráficos são calculados.",
   },
   {
     test: /^valor pago no recorte/i,
-    title: "Valor pago",
-    text: "Soma de todos os pagamentos analisados.",
-    unit: "BRL",
+    title: "Valor pago no recorte",
+    text: "Soma dos pagamentos analisados, sem os estornados.",
   },
   {
     test: /porte desconhecido/i,
-    title: "Valor sem porte conhecido",
-    text: "Parte do valor paga a empresas cujo porte não foi encontrado no cadastro. Acima de 5%, as participações de ME e EPP podem estar distorcidas.",
-    unit: "%",
+    title: "Valor sem porte da empresa",
+    text: "Parte do valor pago a fornecedores sem porte no cadastro do OpenCNPJ. Aparece como “Porte não informado” e pode distorcer os percentuais.",
   },
   {
     test: /cadastro pendente/i,
     title: "Empresas com cadastro pendente",
-    text: "Fornecedores cujo porte ainda não foi consultado no cadastro do CNPJ.",
+    text: "Fornecedores cuja consulta ao OpenCNPJ ainda não deu resposta.",
   },
   {
     test: /^meses carregados/i,
     title: "Meses carregados",
-    text: "Meses que a fonte (TCE-CE) já publicou e que estão na base.",
+    text: "Meses que já vieram do TCE-CE para a base, completos ou parciais.",
   },
   {
     test: /^meses sem dados/i,
     title: "Meses sem dados",
-    text: "Meses em que a fonte não publicou pagamentos. Ficam vazios, não viram zero.",
+    text: "Meses em que a fonte não publicou registros.",
   },
   {
     test: /^meses com falha/i,
     title: "Meses com falha na carga",
-    text: "Meses que não puderam ser carregados e precisam ser refeitos.",
+    text: "Meses que não foram carregados por erro e precisam ser repetidos.",
   },
   {
     test: /^meses em andamento/i,
-    title: "Meses sendo carregados",
-    text: "Cargas que ainda não terminaram.",
+    title: "Meses em carga",
+    text: "Meses que estão sendo carregados agora.",
   },
   {
-    test: /reprovados/i,
-    title: "Cargas reprovadas na conferência",
-    text: "Meses cuja limpeza encontrou problemas e não foram usados.",
+    test: /relatórios de limpeza reprovados/i,
+    title: "Relatórios de limpeza reprovados",
+    text: "Cargas em que a limpeza encontrou problemas e bloqueou a publicação.",
   },
   {
-    test: /órfãos/i,
+    test: /pagamentos órfãos/i,
     title: "Pagamentos sem empenho",
-    text: "Pagamentos que não puderam ser ligados a um empenho. Ficam fora das análises.",
+    text: "Pagamentos que não encontram o empenho de origem na fonte.",
   },
   {
     test: /divergências de estorno/i,
-    title: "Estornos que não fecham",
-    text: "Estornos cujo valor não bate com o pagamento original.",
+    title: "Estornos divergentes",
+    text: "Estornos que não conferem com o pagamento original.",
   },
   {
     test: /prazo negativo/i,
-    title: "Pagamentos antes do empenho",
-    text: "Pagamentos com data anterior ao empenho. Ficam fora do cálculo de prazo.",
+    title: "Pagamentos com prazo negativo",
+    text: "Pagamentos com data anterior à do empenho, o que indica erro na fonte.",
   },
 ];
-export function qualityHelp(indicador: string): {
-  title: string;
-  text: string;
-  unit?: "BRL" | "%";
-} {
+export function qualityHelp(indicador: string) {
   return (
     QUALITY_HELP.find((h) => h.test.test(indicador)) ?? {
       title: indicador.charAt(0).toUpperCase() + indicador.slice(1),
       text: "",
     }
   );
+}
+/** Valor do indicador no formato certo: R$, % ou contagem. */
+export function qualityValue(row: DiagnosticRecord) {
+  if (/\(R\$\)/.test(row.indicador)) return money(row.valor);
+  if (/^%/.test(row.indicador)) return pct(row.valor);
+  return int(row.valor);
 }
 
 // ---------------------------------------------------------------- porte

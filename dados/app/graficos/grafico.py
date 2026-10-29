@@ -169,7 +169,11 @@ def valor_por_natureza(ler):
 
 
 def percentual_por_natureza(ler):
-    return px.pie(ler("natureza").query("valor_pago > 0"), names="categoria", values="valor_pago", hole=0.35)
+    df = ler("natureza").query("valor_pago > 0").sort_values("percentual_total")
+    fig = px.bar(df, x="percentual_total", y="categoria", orientation="h",
+                 labels={"categoria": "Natureza da despesa", "percentual_total": "% do valor pago"},
+                 text=[f"{p:.1f}%".replace(".", ",") for p in df["percentual_total"]], color_discrete_sequence=[COR_DESTAQUE])
+    return fig.update_xaxes(ticksuffix="%")
 
 
 def valor_mpe_por_natureza(ler):

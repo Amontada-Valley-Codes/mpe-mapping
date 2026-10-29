@@ -290,6 +290,32 @@ describe('MpeMappingClient', () => {
     });
   });
 
+  it('repassa 404 (recorte sem despesa) e 422 sem virar Bad Gateway', async () => {
+    const detail = (status: number, mensagem: string) =>
+      new Response(JSON.stringify({ detail: mensagem }), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+    jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValueOnce(detail(404, 'Sem despesas para o filtro.'))
+      .mockResolvedValueOnce(detail(422, 'Período inválido.'));
+
+    const client = new MpeMappingClient();
+
+    await expect(client.getAnaliseAnual({})).rejects.toMatchObject({
+      status: 404,
+      message: 'Sem despesas para o filtro.',
+    });
+    await expect(
+      client.getAnaliseAnual({ ano_inicio: 2024 }),
+    ).rejects.toMatchObject({
+      status: 422,
+      message: 'Período inválido.',
+    });
+  });
+
   it('deve transformar erro HTTP externo em Bad Gateway', async () => {
     jest
       .spyOn(global, 'fetch')

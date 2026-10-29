@@ -13,10 +13,10 @@ import {
 
 const origin = originSchema.parse({
   data: [
-    { municipio: "FORTALEZA", uf: "CE", valor_total: 900, quantidade_empresas: 44, percentual_financeiro: 90 },
-    { municipio: "AQUIRAZ", uf: "CE", valor_total: 10, quantidade_empresas: 9, percentual_financeiro: 1 },
-    { municipio: "SÃO JOSÉ DE MIPIBU", uf: "RN", valor_total: 80, quantidade_empresas: 1, percentual_financeiro: 8 },
-    { municipio: null, uf: null, valor_total: 10, quantidade_empresas: 0, percentual_financeiro: 1 },
+    { ibge_empresa: "2304400", municipio_empresa: "FORTALEZA", uf_empresa: "CE", valor_pago: 900, qtd_fornecedores: 44, percentual_valor: 90 },
+    { ibge_empresa: "2301109", municipio_empresa: "AQUIRAZ", uf_empresa: "CE", valor_pago: 10, qtd_fornecedores: 9, percentual_valor: 1 },
+    { ibge_empresa: null, municipio_empresa: "SÃO JOSÉ DE MIPIBU", uf_empresa: "RN", valor_pago: 80, qtd_fornecedores: 1, percentual_valor: 8 },
+    { ibge_empresa: null, municipio_empresa: null, uf_empresa: null, valor_pago: 10, qtd_fornecedores: 0, percentual_valor: 1 },
   ],
 });
 
@@ -63,24 +63,23 @@ describe("Porte", () => {
 
 describe("Qualidade e textos", () => {
   it("lê os indicadores da fonte pelo nome", () => {
-    // Indicadores de /analise/diagnostico da base de despesa paga.
     const q = qualitySummary([
       { indicador: "pagamentos no recorte", valor: 1000 },
       { indicador: "valor pago no recorte (R$)", valor: 2500000.5 },
-      { indicador: "% do valor com porte desconhecido", valor: 3.2 },
-      { indicador: "empresas com cadastro pendente", valor: 4 },
+      { indicador: "% do valor com porte desconhecido", valor: 4.7 },
+      { indicador: "empresas com cadastro pendente", valor: 3 },
       { indicador: "meses carregados", valor: 12 },
+      { indicador: "meses sem dados", valor: 1 },
       { indicador: "meses com falha", valor: 0 },
-      { indicador: "pagamentos órfãos (último relatório de cada mês)", valor: 2 },
     ]);
     expect(q).toMatchObject({
       payments: 1000,
       paidValue: 2500000.5,
-      unknownSizePct: 3.2,
-      pendingCompanies: 4,
+      unknownSizePct: 4.7,
+      pendingCompanies: 3,
       monthsLoaded: 12,
+      monthsNoData: 1,
       monthsFailed: 0,
-      orphanPayments: 2,
     });
   });
   it("escreve o período por extenso", () => {

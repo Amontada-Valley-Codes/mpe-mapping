@@ -104,10 +104,10 @@ describe("Comparação municipal", () => {
       return {
         data: [
           {
-            municipio: "FORTALEZA",
-            uf: "CE",
-            valor_total: 12,
-            percentual_financeiro: 30,
+            municipio_empresa: "FORTALEZA",
+            uf_empresa: "CE",
+            valor_pago: 12,
+            percentual_valor: 30,
           },
         ],
       };
@@ -156,9 +156,9 @@ describe("Comparação municipal", () => {
     mocks.http.mockResolvedValue({
       data: [
         {
-          codigo_natureza: "39",
-          descricao_natureza: "Serviços",
-          valor_total: 150,
+          elemento: "39",
+          categoria: "Serviços",
+          valor_pago: 150,
           percentual_total: 25,
         },
       ],

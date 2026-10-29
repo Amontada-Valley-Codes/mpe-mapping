@@ -1,6 +1,5 @@
 import { describe, expect, it, beforeAll, afterAll } from '@jest/globals';
 import { createTestApp, closeTestApp } from '../helpers/create-test-app';
-import { JwtAccessTokenVerifier } from '../../src/infrastructure/auth/jwt-access-token-verifier';
 
 describe('ATL-0311 — CSRF protection', () => {
   let app: Awaited<ReturnType<typeof createTestApp>>;
@@ -211,5 +210,22 @@ describe('ATL-0311 — CSRF protection', () => {
     });
 
     expect(response.statusCode).toBe(204);
+  });
+
+  it('deve responder 401 (e não 500) ao renovar sem refresh token', async () => {
+    const csrf = await gerarCsrf();
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/auth/refresh',
+      headers: {
+        origin: 'http://localhost:3000',
+        cookie: csrf.cookie,
+        'x-csrf-token': csrf.token,
+      },
+    });
+
+    expect(response.statusCode).toBe(401);
+    expect(response.json().error.code).toBe('SESSAO_INVALIDA');
   });
 });

@@ -1,8 +1,8 @@
 import "dotenv/config";
 
-import argon2 from "argon2";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+import { Argon2PasswordHasher } from "../src/infrastructure/auth/argon2-password-hasher";
 import {
   Perfil,
   PrismaClient,
@@ -74,10 +74,8 @@ async function main() {
       );
     }
 
-    // Mesmo formato do login (Argon2PasswordHasher), senão a senha não confere.
-    const senhaHash = await argon2.hash(adminPassword, {
-      type: argon2.argon2id,
-    });
+    // Mesmo hasher do login: um hash de outro algoritmo nunca seria aceito em /auth/login.
+    const senhaHash = await new Argon2PasswordHasher().hash(adminPassword);
 
     await prisma.usuario.create({
       data: {

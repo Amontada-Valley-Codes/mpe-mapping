@@ -26,16 +26,15 @@
     "@fastify/cors": "^11.3.0",
     "@fastify/csrf-protection": "^8.0.1",
     "@fastify/helmet": "^13.1.1",
-    "@fastify/static": "^10.1.3",
+    "@fastify/static": "^10.1.8",
     "@nestjs/common": "^11.0.1",
     "@nestjs/core": "^11.0.1",
     "@nestjs/platform-fastify": "^11.2.3",
-    "@nestjs/throttler": "^6.6.0",
     "@nestjs/swagger": "^11.4.7",
+    "@nestjs/throttler": "^6.6.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "argon2": "^0.45.1",
-    "bcryptjs": "^3.0.3",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.15.1",
     "dotenv": "^17.4.2",
@@ -100,7 +99,7 @@
       ]
     },
     "transformIgnorePatterns": [
-      "/node_modules/(?!(jose|cookie|@fastify/cookie)/)"
+      "/node_modules/(?!(jose|cookie|@fastify/cookie|content-disposition)/)"
     ],
     "collectCoverageFrom": [
       "src/**/*.(t|j)s"

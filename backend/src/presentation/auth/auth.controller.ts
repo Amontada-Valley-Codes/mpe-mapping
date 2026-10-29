@@ -11,8 +11,8 @@ import {
 } from '@nestjs/common';
 
 import {
+  ApiBody,
   ApiOperation,
-  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -32,6 +32,8 @@ import { UNIT_OF_WORK } from '../../application/auth/auth.tokens';
 import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
+
+import { SessaoInvalidaError } from '../../domain/errors/sessao-invalida.error';
 
 import { LoginDto } from './dto/login.dto';
 import { gravarCookiesDeSessao } from './helpers/cookies-auth';
@@ -92,20 +94,7 @@ export class AuthController {
   description:
     'Autentica o usuário utilizando e-mail e senha e cria uma sessão através de cookies HttpOnly.',
 })
-@ApiQuery({
-  name: 'email',
-  required: true,
-  type: String,
-  description: 'E-mail utilizado para autenticação.',
-  example: 'usuario@exemplo.com',
-})
-@ApiQuery({
-  name: 'senha',
-  required: true,
-  type: String,
-  description: 'Senha utilizada para autenticação.',
-  example: 'Senha123!',
-})
+@ApiBody({ type: LoginDto })
 @ApiResponse({
   status: 200,
   description: 'Login realizado com sucesso.',
@@ -186,7 +175,7 @@ export class AuthController {
       request.cookies?.refresh_token;
 
     if (!refreshToken) {
-      throw new Error(
+      throw new SessaoInvalidaError(
         'Refresh token não informado.',
       );
     }

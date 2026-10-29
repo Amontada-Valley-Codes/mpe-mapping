@@ -82,10 +82,10 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
                             {natureHelp(row.codigo_natureza)}
                           </p>
                         )}
-                        {row.quantidade_licitacoes != null && (
+                        {row.quantidade_empenhos != null && (
                           <p className="mt-0.5 text-sm text-muted-foreground">
-                            {int(row.quantidade_licitacoes)}{" "}
-                            {row.quantidade_licitacoes === 1 ? "empenho" : "empenhos"}
+                            {int(row.quantidade_empenhos)}{" "}
+                            {row.quantidade_empenhos === 1 ? "empenho" : "empenhos"}
                           </p>
                         )}
                       </td>

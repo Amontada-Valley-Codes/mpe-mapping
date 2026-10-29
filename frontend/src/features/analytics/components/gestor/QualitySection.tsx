@@ -7,38 +7,29 @@ import {
   pct,
   qualityHelp,
   qualitySummary,
+  qualityValue,
 } from "../../gestor-contracts";
 import { useGestorQuery } from "../../hooks/useGestorData";
 import { Kpi, KpiSkeleton, Lead, Loadable, Panel } from "./ui";
 
 const NOTES = [
   {
-    t: "Valores são despesas pagas",
-    d: "O Atlas soma o que a prefeitura efetivamente pagou, já sem os estornos. Empenho (a reserva do dinheiro) aparece só nas análises de execução.",
+    t: "Valores são pagamentos feitos",
+    d: "Contam o que a prefeitura efetivamente pagou a empresas (CNPJ). Estornos ficam de fora e a Câmara não entra.",
   },
   {
-    t: "O porte é o cadastro atual",
-    d: "ME, EPP e demais vêm do cadastro do CNPJ hoje, não da data do pagamento. Quando não é encontrado, aparece como “Porte não informado”.",
+    t: "O porte é o do cadastro atual",
+    d: "ME, EPP e demais seguem o cadastro atual da empresa (OpenCNPJ), não o porte na data do pagamento. Sem consulta, aparece “Porte não informado”.",
   },
   {
     t: "Dado ausente não vira zero",
-    d: "Mês, ano ou município sem pagamentos publicados fica vazio nos gráficos, para não parecer que nada foi comprado.",
+    d: "Mês, ano ou município sem registros fica vazio nos gráficos, para não parecer que nada foi comprado.",
   },
   {
     t: "O ano corrente está incompleto",
-    d: "Os números do ano em andamento crescem conforme a fonte publica novos meses.",
+    d: "Os números do ano em andamento crescem conforme a fonte publica novos registros.",
   },
 ];
-
-/** Alerta acima deste % do valor sem porte conhecido. */
-const LIMITE_SEM_PORTE = 5;
-
-function formatValue(valor: number | string | null, unit?: "BRL" | "%") {
-  if (typeof valor !== "number") return valor ?? "—";
-  if (unit === "BRL") return money(valor);
-  if (unit === "%") return pct(valor);
-  return int(valor);
-}
 
 export function QualitySection({
   filters,
@@ -49,65 +40,43 @@ export function QualitySection({
 }) {
   const diagnostics = useGestorQuery("diagnostics", filters);
   const q = diagnostics.data ? qualitySummary(diagnostics.data) : null;
-  const payments = q?.payments ?? null;
-  const semPorte = q?.unknownSizePct ?? null;
+  const analyzed = q?.payments ?? null;
 
   return (
     <>
-      {q && payments === 0 && (
+      {q && analyzed === 0 && (
         <Lead>
           Não há pagamentos de {scopeName} {inPeriod(filters)} nesta base. Tente
           outro período ou município.
         </Lead>
       )}
-      {q && payments != null && payments > 0 && (
+      {q && analyzed != null && analyzed > 0 && (
         <Lead>
-          {scopeName} {inPeriod(filters)}: {int(payments)} pagamentos analisados
-          {q.paidValue != null && <>, somando {money(q.paidValue)}</>}.{" "}
-          {semPorte != null &&
-            (semPorte > LIMITE_SEM_PORTE
-              ? `${pct(semPorte)} do valor foi para empresas sem porte conhecido: leia as participações de ME e EPP com cuidado.`
-              : `Só ${pct(semPorte)} do valor está sem porte conhecido.`)}
+          {scopeName} {inPeriod(filters)}: {int(analyzed)} pagamentos
+          analisados. {pct(q.unknownSizePct ?? 0)} do valor pago foi para
+          fornecedores sem porte conhecido.
         </Lead>
       )}
 
       <section aria-label="Resumo da qualidade" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {diagnostics.isPending ? (
-          ["pagamentos", "sem porte", "meses carregados", "cadastros pendentes"].map((l) => (
+          ["pagamentos analisados", "valor sem porte", "meses carregados", "cadastros pendentes"].map((l) => (
             <KpiSkeleton key={l} label={l} />
           ))
         ) : q ? (
           <>
             <Kpi
               label="Pagamentos analisados"
-              value={payments != null ? int(payments) : "—"}
-              note={q.paidValue != null ? money(q.paidValue) : undefined}
+              value={analyzed != null ? int(analyzed) : "—"}
+              note={q.paidValue != null ? `${money(q.paidValue)} pagos` : undefined}
             />
-            <Kpi
-              label="Valor sem porte conhecido"
-              value={semPorte != null ? pct(semPorte) : "—"}
-              note={
-                semPorte != null && semPorte > LIMITE_SEM_PORTE
-                  ? "Acima de 5%: participações podem estar distorcidas"
-                  : "Abaixo de 5% do valor"
-              }
-            />
+            <Kpi label="Valor sem porte" value={pct(q.unknownSizePct ?? 0)} note="Do valor pago, sem porte no cadastro" />
             <Kpi
               label="Meses carregados"
-              value={q.monthsLoaded != null ? int(q.monthsLoaded) : "—"}
-              note={
-                q.monthsFailed
-                  ? `${int(q.monthsFailed)} com falha na carga`
-                  : q.monthsNoData
-                    ? `${int(q.monthsNoData)} sem publicação da fonte`
-                    : "Nenhuma falha de carga"
-              }
+              value={int(q.monthsLoaded ?? 0)}
+              note={`${int(q.monthsNoData ?? 0)} sem dados · ${int(q.monthsFailed ?? 0)} com falha`}
             />
-            <Kpi
-              label="Cadastros pendentes"
-              value={q.pendingCompanies != null ? int(q.pendingCompanies) : "—"}
-              note="Fornecedores com porte ainda não consultado"
-            />
+            <Kpi label="Cadastros pendentes" value={int(q.pendingCompanies ?? 0)} note="Empresas sem resposta do OpenCNPJ" />
           </>
         ) : null}
       </section>
@@ -115,7 +84,7 @@ export function QualitySection({
       <Panel
         id="t-indicadores"
         title="Indicadores da base"
-        description="Como a base está hoje, com a explicação em palavras simples"
+        description="Como a fonte informa cada um, com a explicação em palavras simples"
       >
         <Loadable
           query={diagnostics}
@@ -135,9 +104,7 @@ export function QualitySection({
                         <p className="mt-0.5 text-[15px] text-muted-foreground">{help.text}</p>
                       )}
                     </div>
-                    <p className="text-[22px] font-extrabold tabular-nums">
-                      {formatValue(row.valor, help.unit)}
-                    </p>
+                    <p className="text-[22px] font-extrabold tabular-nums">{qualityValue(row)}</p>
                   </li>
                 );
               })}

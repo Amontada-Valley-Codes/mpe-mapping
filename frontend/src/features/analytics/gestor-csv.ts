@@ -132,7 +132,7 @@ export function natureBlock(rows: NatureRecord[]): CsvBlock {
         natureName(r),
         r.valor_total,
         pct1(r.percentual_total),
-        r.quantidade_licitacoes ?? null,
+        r.quantidade_empenhos ?? null,
       ]),
   };
 }
@@ -179,19 +179,17 @@ export function monthlyBlock(rows: MonthlyRecord[]): CsvBlock {
     head: ["Mês", "Valor pago (R$)"],
     rows: [...rows]
       .sort((a, b) => a.mes.localeCompare(b.mes))
-      .map((r) => [r.mes.slice(5) + "/" + r.mes.slice(0, 4), r.valor_total]),
+      .map((r) => [
+        r.mes.slice(5) + "/" + r.mes.slice(0, 4),
+        r.valor_total,
+      ]),
   };
 }
 
 export function annualTotalsBlock(rows: AnnualRecord[]): CsvBlock {
   return {
     title: "Totais por ano",
-    head: ["Ano", "Valor pago (R$)", "Valor pago às MPEs (R$)", "Fornecedores"],
-    rows: rows.map((r) => [
-      String(r.ano),
-      r.valor_total,
-      r.valor_mpe ?? null,
-      r.fornecedores_total ?? null,
-    ]),
+    head: ["Ano", "Valor pago (R$)"],
+    rows: rows.map((r) => [String(r.ano), r.valor_total]),
   };
 }
