@@ -191,12 +191,12 @@
     ]
   },
   "percentual-por-natureza": {
-    "eixo_x": null,
-    "eixo_y": null,
+    "eixo_x": "% do valor pago",
+    "eixo_y": "Natureza da despesa",
     "separadores": ",.",
     "titulo": "Distribuição do valor pago por natureza<br><sup>Teste</sup>",
     "tracos": [
-      "pie"
+      "bar"
     ]
   },
   "percentual-por-origem": {
