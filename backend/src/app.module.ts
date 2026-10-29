@@ -14,6 +14,7 @@ import { PrismaModule } from './infrastructure/database/prisma/prisma.module';
 import { DashboardModule } from './presentation/dashboard/dashboard.module';
 import { AlertasModule } from './presentation/alertas/alertas.module';
 import { PingController } from './health/ping.controller';
+import { DocumentosModule } from './presentation/documentos/documentos.module';
 
 @Module({
   imports: [
@@ -40,6 +41,7 @@ import { PingController } from './health/ping.controller';
     EmpresasModule,
     MpeCadastroModule,
     DashboardModule,
+    DocumentosModule,
     AlertasModule,
   ],
 
@@ -56,4 +58,4 @@ import { PingController } from './health/ping.controller';
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }
