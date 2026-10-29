@@ -79,3 +79,15 @@ class CacheTTL:
             quantidade = len(self._entradas)
             self._entradas.clear()
             return quantidade
+
+
+# Cache da API (análises, gráficos e KPIs). Fica aqui, e não na rota, para a ingestão
+# poder limpá-lo depois de uma carga sem importar a camada de rotas.
+cache_api = CacheTTL(
+    ler_inteiro_env("DADOS_CACHE_TTL_SEGUNDOS", TTL_PADRAO_SEGUNDOS),
+    ler_inteiro_env("DADOS_CACHE_MAX_PREPARADOS", 64, minimo=1),
+)
+
+
+def limpar_cache_api() -> int:
+    return cache_api.limpar()

@@ -101,7 +101,7 @@ def test_cnpj_que_ja_esta_no_banco_nao_vai_ao_opencnpj(monkeypatch):
                 "dados": {"cnpj": cnpj, "razao_social": "NOVA LTDA"}}
 
     monkeypatch.setattr(ingestao, "buscar_empresa_opencnpj", consulta_falsa)
-    banco = {existente: {"cnpj": existente, "razao_social": "ANTIGA SA"}}
+    banco = {existente: {"cnpj": existente, "razao_social": "ANTIGA SA", "status_consulta": "sucesso"}}
     pedidos = []
 
     def no_banco(cnpjs):
@@ -113,7 +113,8 @@ def test_cnpj_que_ja_esta_no_banco_nao_vai_ao_opencnpj(monkeypatch):
     assert consultados == [novo]
     assert pedidos == [[novo, existente]]
     por_cnpj = {e["cnpj"]: e for e in dados["empresas"]}
-    assert por_cnpj[existente]["status_consulta"] == "ja_no_banco"
+    assert por_cnpj[existente]["status_consulta"] == "sucesso"
+    assert por_cnpj[existente]["fonte_cadastral"] == "banco_de_dados"
     assert por_cnpj[existente]["razao_social"] == "ANTIGA SA"
     assert por_cnpj[existente]["indices_empenhos"] == [1, 2]
     assert por_cnpj[novo]["status_consulta"] == "sucesso"
@@ -132,15 +133,29 @@ def test_sem_funcao_do_banco_consulta_todos(monkeypatch):
     assert consultados == [cnpj]
 
 
-@pytest.mark.parametrize("porte,mei", [
-    ("Microempresa (ME)", "N"), ("Empresa de Pequeno Porte (EPP)", "N"), ("Demais", "N"),
-    ("Demais", "S"), (None, "S"), (None, "N"), ("Outro texto", "N"),
+@pytest.mark.parametrize("porte,mei,simples", [
+    ("Microempresa (ME)", "N", "S"), ("Empresa de Pequeno Porte (EPP)", "N", "N"), ("Demais", "N", "N"),
+    ("Demais", "S", "S"), (None, "S", None), (None, "N", None), ("Outro texto", "N", "N"),
 ])
-def test_cadastro_do_banco_volta_igual_pela_limpeza(porte, mei):
+def test_cadastro_do_banco_volta_igual_pela_limpeza(porte, mei, simples):
     bruto = {"cnpj": "11222333000181", "razao_social": "Empresa  X LTDA", "nome_fantasia": None,
              "situacao_cadastral": "Ativa", "municipio": "Acaraú", "uf": "CE",
              "natureza_juridica": "Sociedade", "cnae_principal": "4711301",
-             "porte_empresa": porte, "opcao_mei": mei}
+             "porte_empresa": porte, "opcao_mei": mei, "opcao_simples": simples,
+             "data_inicio_atividade": "2019-03-04", "status_consulta": "sucesso",
+             "consultado_em": "2026-10-01T10:00:00-03:00"}
     gravado = limpar_empresa(bruto)
-    registro = SimpleNamespace(**gravado)
+    assert gravado["razao_social"] == "Empresa X LTDA"  # não virou linha em branco
+    registro = SimpleNamespace(**{**gravado, "consultado_em": gravado["consultado_em"]})
     assert limpar_empresa(empresa_bruta_do_registro(registro)) == gravado
+
+
+def test_linha_antiga_sem_status_continua_mpe_pelo_mei():
+    antiga = SimpleNamespace(
+        cnpj="11222333000181", razao_social="MEI JOAO", nome_fantasia=None, situacao_cadastral="ATIVA",
+        municipio="Acaraú", uf="CE", natureza_juridica=None, cnae_principal=None,
+        porte_empresa="DEMAIS", classificacao_mpe="MPE", opcao_simples=None, opcao_mei=None,
+        data_inicio_atividade=None, status_consulta=None, consultado_em=None)
+    limpa = limpar_empresa(empresa_bruta_do_registro(antiga))
+    assert limpa["classificacao_mpe"] == "MPE" and limpa["razao_social"] == "MEI JOAO"
+    assert limpa["status_consulta"] == "sucesso"

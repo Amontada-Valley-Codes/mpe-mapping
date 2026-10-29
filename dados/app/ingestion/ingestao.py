@@ -116,8 +116,9 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
     Os credores vêm dos empenhos; não são apresentados como vencedores de itens.
 
     empresas_no_banco: função opcional `lista_de_cnpjs -> {cnpj: cadastro}` que devolve
-    os CNPJs já gravados em `empresas`. Eles não são consultados no OpenCNPJ: entram em
-    `empresas` com o cadastro vindo do banco e status_consulta="ja_no_banco". Sem ela,
+    os CNPJs que já têm cadastro completo em `empresas`. Eles não são consultados no
+    OpenCNPJ: entram em `empresas` com o cadastro vindo do banco (fonte_cadastral=
+    "banco_de_dados", status_consulta="sucesso"), sem pendência. Sem ela,
     todos os CNPJs são consultados. O OpenCNPJ é limitado a 100 requisições por minuto
     (ver opencnpj.LIMITADOR).
     """
@@ -140,10 +141,11 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
     consultas = _buscar_empresas(a_consultar, workers_cnpj)
     for cnpj, indices in indices_por_cnpj.items():
         if cnpj in no_banco:
+            # Cadastro completo já gravado: status_consulta e consultado_em vêm do banco,
+            # para a limpeza devolver a mesma linha em vez de uma linha em branco.
             empresa = dict(no_banco[cnpj])
-            empresa.update(cnpj=cnpj, status_consulta='ja_no_banco', erro_consulta=None,
-                           indices_empenhos=indices, fonte_cadastral='banco_de_dados',
-                           consultado_em=None)
+            empresa.update(cnpj=cnpj, erro_consulta=None, indices_empenhos=indices,
+                           fonte_cadastral='banco_de_dados')
             empresas_por_cnpj[cnpj] = empresa
             continue
         consulta, consultado_em = consultas[cnpj]
@@ -155,7 +157,7 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
         empresa.setdefault('porte_empresa', None)
         empresas_por_cnpj[cnpj] = empresa
     for empresa in empresas_por_cnpj.values():
-        if empresa['status_consulta'] not in ('sucesso', 'ja_no_banco'):
+        if empresa['status_consulta'] != 'sucesso':
             pendencias.append({'cnpj': empresa['cnpj'],
                                'indices_empenhos': list(empresa['indices_empenhos']),
                                'motivo': 'consulta_cadastral_sem_sucesso',

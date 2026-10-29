@@ -312,7 +312,7 @@ O reaproveitamento de sessão reduz a necessidade de criar conexões repetidamen
 
 **Limite de 100 requisições por minuto.** Todas as chamadas ao OpenCNPJ passam por um limitador único do processo (`opencnpj.LIMITADOR`, janela deslizante de 60 s mais 1 s de margem). Ele vale para todos os trabalhadores, para todas as chamadas de `buscar_dados` e para as novas tentativas: cada tentativa HTTP conta. Ao atingir o limite, a consulta espera a vaga abrir; ela nunca ultrapassa. Por isso `workers_cnpj` não aumenta a vazão acima de 100 por minuto.
 
-**CNPJ que já está no banco não é consultado.** Passe `empresas_no_banco=buscar_empresas_no_banco` (de `app.database.empresas_existentes`) para `buscar_dados`; `fluxo_ingestao` e `fluxo_service` já fazem isso. Esses CNPJs entram em `empresas` com o cadastro vindo do banco e `status_consulta="ja_no_banco"`, e não geram pendência. Sem o parâmetro, todos os CNPJs são consultados. CNPJs que a consulta não conseguiu gravar (não encontrado, erro) não estão no banco e serão consultados de novo.
+**CNPJ que já está no banco não é consultado.** Passe `empresas_no_banco=buscar_empresas_no_banco` (de `app.database.empresas_existentes`) para `buscar_dados`; `fluxo_ingestao` já faz isso. Só conta quem tem cadastro completo em `empresas` (`status_consulta="sucesso"`, ou linha antiga sem status mas com razão social). Esses CNPJs entram em `empresas` com o cadastro vindo do banco (`fonte_cadastral="banco_de_dados"`), a limpeza devolve a mesma linha e não há pendência. Sem o parâmetro, todos os CNPJs são consultados. Consultas sem sucesso (timeout, 429, não encontrado) ficam como pendência e são tentadas de novo na próxima ingestão.
 
 ## 10. Recorte de CNPJ aplicado pela ingestão
 

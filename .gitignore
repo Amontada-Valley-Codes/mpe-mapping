@@ -10,7 +10,5 @@ logs.txt
 !.env.example
 .claude
 
-# Banco local: senhas, configuração e backups nunca vão para o git
-banco-dados/segredos/
-banco-dados/config.env
-banco-dados/backups/
+# Banco do dados em Docker: senhas e backups (ver deploy/banco-dados/README.md)
+/banco-dados/
