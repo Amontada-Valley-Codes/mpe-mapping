@@ -5,6 +5,7 @@ import { FalhaProcessamentoDocumento } from '../../application/documentos/errors
 import type { ResultadoProcessamento } from '../../application/documentos/use-cases/processar-documento.use-case';
 import type { DadosJobDocumento } from './documentos-queue.config';
 import {
+  criarOpcoesDoWorker,
   criarProcessadorDeJob,
   DocumentosWorker,
   type FabricaDeWorker,
@@ -121,6 +122,29 @@ describe('criarProcessadorDeJob', () => {
   });
 });
 
+describe('criarOpcoesDoWorker (concorrência e job travado)', () => {
+  it('limita a concorrência ao valor configurado', () => {
+    expect(criarOpcoesDoWorker({ concurrency: 2, timeoutMs: 60_000 }).concurrency).toBe(2);
+    expect(criarOpcoesDoWorker({ concurrency: 4, timeoutMs: 60_000 }).concurrency).toBe(4);
+  });
+
+  it('o lock do job é maior que o timeout de uma etapa', () => {
+    const opcoes = criarOpcoesDoWorker({ concurrency: 2, timeoutMs: 60_000 });
+
+    expect(opcoes.lockDuration).toBeGreaterThan(60_000);
+  });
+
+  it('timeout curto não reduz o lock abaixo do mínimo', () => {
+    expect(criarOpcoesDoWorker({ concurrency: 2, timeoutMs: 1_000 }).lockDuration).toBe(60_000);
+  });
+
+  it('um job travado volta para a fila uma única vez', () => {
+    expect(criarOpcoesDoWorker({ concurrency: 2, timeoutMs: 60_000 })).toEqual(
+      expect.objectContaining({ maxStalledCount: 1, stalledInterval: 30_000 }),
+    );
+  });
+});
+
 describe('DocumentosWorker', () => {
   it('cria o worker ao iniciar e fecha ao encerrar', async () => {
     const close = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
@@ -138,6 +162,42 @@ describe('DocumentosWorker', () => {
 
     await worker.onModuleDestroy();
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('espera os jobs em andamento terminarem sem forçar o fechamento', async () => {
+    const close = jest.fn<(forcar?: boolean) => Promise<void>>().mockResolvedValue(undefined);
+    const worker = new DocumentosWorker(
+      criarProcessador(),
+      () => ({ on: jest.fn(), close }) as unknown as WorkerBullmq,
+      1_000,
+    );
+
+    worker.onModuleInit();
+    await worker.onModuleDestroy();
+
+    expect(close).toHaveBeenCalledTimes(1);
+    expect(close).toHaveBeenCalledWith();
+  });
+
+  it('força o fechamento quando um job passa do tempo de graça', async () => {
+    const close = jest
+      .fn<(forcar?: boolean) => Promise<void>>()
+      .mockImplementation(async (forcar) => {
+        if (!forcar) {
+          await new Promise(() => undefined); // job que não termina
+        }
+      });
+    const worker = new DocumentosWorker(
+      criarProcessador(),
+      () => ({ on: jest.fn(), close }) as unknown as WorkerBullmq,
+      20,
+    );
+
+    worker.onModuleInit();
+    await worker.onModuleDestroy();
+
+    expect(close).toHaveBeenCalledTimes(2);
+    expect(close).toHaveBeenLastCalledWith(true);
   });
 
   it('encerrar sem ter iniciado não lança erro', async () => {
