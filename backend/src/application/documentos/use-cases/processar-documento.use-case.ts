@@ -107,7 +107,7 @@ export function montarStorageKeyDefinitiva(
 
 function limparTexto(texto: string): string {
   // O PostgreSQL não aceita o caractere NUL em colunas de texto.
-  return texto.replace(/\u0000/g, '');
+  return texto.replaceAll('\u0000', '');
 }
 
 /**

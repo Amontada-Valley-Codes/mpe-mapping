@@ -99,7 +99,7 @@ export class BullmqFilaProcessamentoDocumento
 export class FilaProcessamentoNaoConfigurada
   implements FilaProcessamentoDocumentoPort
 {
-  async enfileirar(): Promise<void> {
-    throw new FilaIndisponivelError();
+  enfileirar(): Promise<void> {
+    return Promise.reject(new FilaIndisponivelError());
   }
 }

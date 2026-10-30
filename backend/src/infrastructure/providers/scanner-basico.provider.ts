@@ -14,13 +14,15 @@ const RECURSOS_ATIVOS_PDF =
  * (#4A) escapam desta checagem. Trocar por um scanner real via DOCUMENT_SCANNER.
  */
 export class ScannerBasicoProvider implements DocumentScannerPort {
-  async verificar(buffer: Buffer): Promise<ResultadoScanDocumento> {
+  verificar(buffer: Buffer): Promise<ResultadoScanDocumento> {
     const ehPdf = buffer.subarray(0, 1024).includes('%PDF-');
 
     if (!ehPdf) {
-      return { seguro: true };
+      return Promise.resolve({ seguro: true });
     }
 
-    return { seguro: !RECURSOS_ATIVOS_PDF.test(buffer.toString('latin1')) };
+    return Promise.resolve({
+      seguro: !RECURSOS_ATIVOS_PDF.test(buffer.toString('latin1')),
+    });
   }
 }
