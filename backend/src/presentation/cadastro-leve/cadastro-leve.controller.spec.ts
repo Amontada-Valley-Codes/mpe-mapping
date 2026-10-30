@@ -13,7 +13,7 @@ function montar() {
   const cadastrar = jest.fn(() =>
     Promise.resolve({
       usuarioId: 'u1',
-      proximaEtapa: 'CONFIRMAR_EMAIL' as const,
+      proximaEtapa: 'ENTRAR' as const,
     }),
   );
   const confirmar = jest.fn(() => Promise.resolve({ usuarioId: 'u1' }));
@@ -38,7 +38,7 @@ describe('CadastroLeveController', () => {
     };
 
     await expect(controller.criar(dto, request)).resolves.toEqual({
-      data: { proximaEtapa: 'CONFIRMAR_EMAIL' },
+      data: { proximaEtapa: 'ENTRAR' },
     });
     expect(cadastrar).toHaveBeenCalledWith({ ...dto, requestId: 'req-1' });
   });

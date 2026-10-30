@@ -1,12 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import { StatusUsuario } from '../../domain/enums';
-import { FakeEnviadorDeEmail } from '../../testing/fakes/fake-enviador-de-email';
+import { Perfil, StatusUsuario } from '../../domain/enums';
 import { FakeUnitOfWork } from '../../testing/fakes/fake-unit-of-work';
 import type { PasswordHasher } from '../auth/ports/password-hasher';
-import { CadastrarUsuarioLeveUseCase } from './cadastrar-usuario-leve.use-case';
 import { ConfirmarEmailUseCase } from './confirmar-email.use-case';
 import { TokenConfirmacaoInvalidoError } from './errors/token-confirmacao-invalido.error';
+import { hashDoToken } from './hash-do-token';
 
 const passwordHasher: PasswordHasher = {
   hash: async (senha) => `hash:${senha}`,
@@ -25,25 +24,28 @@ const entrada = {
 
 describe('ConfirmarEmailUseCase', () => {
   let unitOfWork: FakeUnitOfWork;
-  let enviador: FakeEnviadorDeEmail;
   let usuarioId: string;
-  let token: string;
+  const token = 'token-de-confirmacao-123';
 
+  // O cadastro novo já nasce ativo; a confirmação continua valendo para contas
+  // PENDENTE (criadas antes da mudança ou por outro caminho).
   beforeEach(async () => {
     unitOfWork = new FakeUnitOfWork();
-    enviador = new FakeEnviadorDeEmail();
-
-    const cadastrar = new CadastrarUsuarioLeveUseCase(
-      unitOfWork,
-      passwordHasher,
-      { gerar: () => crypto.randomUUID() },
-      enviador,
-    );
-
-    const resultado = await cadastrar.execute(entrada);
-
-    usuarioId = resultado.usuarioId;
-    token = enviador.enviados[0].token;
+    const usuario = await unitOfWork.usuarios.criar({
+      nome: entrada.nome,
+      email: entrada.email,
+      emailNormalizado: entrada.email,
+      senhaHash: await passwordHasher.hash(entrada.senha),
+      perfil: Perfil.CADASTRADO,
+      status: StatusUsuario.PENDENTE,
+      codigoMunicipio: entrada.codigoMunicipio,
+    });
+    usuarioId = usuario.id;
+    await unitOfWork.tokensConfirmacaoEmail.criar({
+      usuarioId,
+      tokenHash: hashDoToken(token),
+      expiraEm: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
   });
 
   it('confirma o e-mail e ativa a conta', async () => {

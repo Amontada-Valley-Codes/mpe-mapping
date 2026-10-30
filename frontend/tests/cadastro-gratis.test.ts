@@ -1,6 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
 // O CSRF só é buscado quando há backend; no modo de exemplo não é chamado.
-vi.mock("@/features/auth/server/csrf", () => ({ csrfHeaders: async () => ({}) }));
+vi.mock("@/features/auth/server/csrf", () => ({
+  csrfHeaders: async () => ({}),
+}));
+// Depois do cadastro a pessoa já entra: no modo de exemplo, abre a sessão de exemplo.
+const sessao = vi.hoisted(() => ({ start: vi.fn(async () => ({})) }));
+vi.mock("@/features/auth/server/mock-session", () => ({
+  startMockSession: sessao.start,
+}));
+vi.mock("@/features/auth/api/auth.api", () => ({
+  authApi: { login: vi.fn() },
+}));
 import {
   confirmEmail,
   signUpFree,
@@ -18,7 +28,11 @@ const valido: SignupInput = {
 
 describe("Cadastro grátis (F2.2)", () => {
   it("aceita um cadastro completo", async () => {
-    await expect(signUpFree(valido)).resolves.toEqual({ ok: true });
+    await expect(signUpFree(valido)).resolves.toEqual({
+      ok: true,
+      entrou: true,
+    });
+    expect(sessao.start).toHaveBeenCalledWith("cadastrado");
   });
 
   it("aponta o campo com problema", async () => {
@@ -27,7 +41,9 @@ describe("Cadastro grátis (F2.2)", () => {
       message: "Informe um e-mail válido.",
       field: "email",
     });
-    await expect(signUpFree({ ...valido, senha: "123" })).resolves.toMatchObject({
+    await expect(
+      signUpFree({ ...valido, senha: "123" }),
+    ).resolves.toMatchObject({
       ok: false,
       field: "senha",
     });
