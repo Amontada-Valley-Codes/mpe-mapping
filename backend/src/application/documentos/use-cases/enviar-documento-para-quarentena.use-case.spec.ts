@@ -26,6 +26,7 @@ describe('EnviarDocumentoParaQuarentenaUseCase', () => {
             uploadQuarentena: jest.fn(),
             promoverQuarentena: jest.fn(),
             gerarUrlAssinada: jest.fn(),
+            baixar: jest.fn(),
         };
 
         const documentScanner = new FakeDocumentScanner(

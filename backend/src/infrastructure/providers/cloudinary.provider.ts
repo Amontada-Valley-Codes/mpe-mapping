@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 
 import { v2 as cloudinary } from 'cloudinary';
 
+import {
+  ArquivoGrandeDemaisError,
+  ArquivoNaoEncontradoError,
+} from '../../application/documentos/errors/documento-processamento.errors';
 import type {
+  BaixarArquivoInput,
   DocumentStoragePort,
   GerarUrlAssinadaInput,
   GerarUrlAssinadaOutput,
@@ -125,6 +130,51 @@ export class CloudinaryProvider implements DocumentStoragePort {
         },
       );
     });
+  }
+
+  async baixar(input: BaixarArquivoInput): Promise<Buffer> {
+    // A URL assinada é usada só aqui dentro, com validade curta, e nunca sai
+    // do processo (não é registrada em log nem devolvida a ninguém).
+    const { url } = await this.gerarUrlAssinada({
+      storageKey: input.storageKey,
+      mimeType: input.mimeType,
+      expiresInSeconds: 60,
+    });
+
+    const resposta = await fetch(url);
+
+    if (resposta.status === 404) {
+      throw new ArquivoNaoEncontradoError();
+    }
+
+    if (!resposta.ok || !resposta.body) {
+      throw new Error(
+        `Falha ao baixar arquivo do armazenamento (HTTP ${resposta.status}).`,
+      );
+    }
+
+    const declarado = Number(resposta.headers.get('content-length'));
+
+    if (declarado > input.tamanhoMaximoBytes) {
+      await resposta.body.cancel();
+      throw new ArquivoGrandeDemaisError();
+    }
+
+    // Lê em partes e para ao estourar o limite, em vez de carregar tudo.
+    const partes: Buffer[] = [];
+    let total = 0;
+
+    for await (const parte of resposta.body as unknown as AsyncIterable<Uint8Array>) {
+      total += parte.byteLength;
+
+      if (total > input.tamanhoMaximoBytes) {
+        throw new ArquivoGrandeDemaisError();
+      }
+
+      partes.push(Buffer.from(parte));
+    }
+
+    return Buffer.concat(partes, total);
   }
 
   async gerarUrlAssinada(
