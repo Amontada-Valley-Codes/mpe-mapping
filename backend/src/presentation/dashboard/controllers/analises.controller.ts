@@ -1,6 +1,8 @@
 import {
   Controller,
   Get,
+  NotFoundException,
+  Param,
   Query,
   Version,
 } from '@nestjs/common';
@@ -8,6 +10,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 
 import { ConsultarDashboardService } from '../../../application/dashboard/services/consultar-dashboard.service';
+import { ehAnalise } from '../../../infrastructure/external/mpe-mapping/rotas-dados';
 import { DashboardQueryDto } from '../dto/dashboard-query.dto';
 
 @ApiTags('Análises')
@@ -55,6 +58,19 @@ export class AnalisesController {
     return {
       data:
         await this.dashboard.analiseOrigemPorPorte(
+          query,
+        ),
+    };
+  }
+
+  @Get('origem-municipio')
+  @Version('1')
+  async origemMunicipio(
+    @Query() query: DashboardQueryDto,
+  ) {
+    return {
+      data:
+        await this.dashboard.analiseOrigemMunicipio(
           query,
         ),
     };
@@ -119,5 +135,24 @@ export class AnalisesController {
       data:
         await this.dashboard.analiseDiagnostico(query),
     };
+  }
+
+  /** Lista das análises com grupo, descrição, colunas e parâmetros aceitos. */
+  @Get('catalogo')
+  @Version('1')
+  async catalogo() {
+    return { data: await this.dashboard.catalogoAnalises() };
+  }
+
+  /** Qualquer outra análise do serviço de dados (órgão, fornecedores, prazo...). */
+  @Get(':nome')
+  @Version('1')
+  async porNome(
+    @Param('nome') nome: string,
+    @Query() query: DashboardQueryDto,
+  ) {
+    if (!ehAnalise(nome))
+      throw new NotFoundException(`A análise '${nome.slice(0, 40)}' não existe.`);
+    return { data: await this.dashboard.analiseNomeada(nome, query) };
   }
 }

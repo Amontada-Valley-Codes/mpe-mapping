@@ -3,6 +3,25 @@ import Link from "next/link";
 import { ArrowRight, Bookmark } from "lucide-react";
 import { brl, compatLabel, deadline, place } from "../format";
 import type { Opportunity } from "../types";
+import { highlight, matchOpportunity, matchReason } from "../search";
+
+/** Texto com as palavras buscadas marcadas. */
+export function Highlighted({ text, term }: { text: string; term?: string }) {
+  if (!term) return <>{text}</>;
+  return (
+    <>
+      {highlight(text, term).map((p, i) =>
+        p.hit ? (
+          <mark key={i} className="rounded-[3px] bg-[#fff1c2] px-0.5 text-inherit">
+            {p.text}
+          </mark>
+        ) : (
+          <span key={i}>{p.text}</span>
+        ),
+      )}
+    </>
+  );
+}
 
 /** Selo de compatibilidade (alta em verde, comum em cinza). */
 export function CompatBadge({ o }: { o: Opportunity }) {
@@ -63,13 +82,18 @@ export function OpportunityCard({
   onToggle,
   pending,
   showReason = true,
+  term,
 }: {
   o: Opportunity;
   saved: boolean;
   onToggle: () => void;
   pending?: boolean;
   showReason?: boolean;
+  /** Palavra buscada: marca no texto e explica onde apareceu. */
+  term?: string;
 }) {
+  const match = term ? matchOpportunity(o, term) : null;
+  const found = match && term ? matchReason(match, term) : null;
   return (
     <article className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:p-6 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -84,16 +108,24 @@ export function OpportunityCard({
             href={`/empresa/oportunidades/${o.id}`}
             className="underline-offset-4 hover:underline"
           >
-            {o.title}
+            <Highlighted text={o.title} term={term} />
           </Link>
         </h3>
         <p className="text-[15px] text-muted-foreground">
-          {o.agency} · {place(o)}
+          <Highlighted text={`${o.agency} · ${place(o)}`} term={term} />
         </p>
-        {showReason && o.reason && (
-          <p className="text-[15px] text-[#22394a]">
-            <strong>Por quê:</strong> {o.reason}
-          </p>
+        {showReason && (o.reason || found) && (
+          <div className="text-[15px] text-[#22394a]">
+            <strong>Por quê:</strong>
+            <ul className="mt-1 flex list-disc flex-col gap-0.5 pl-5">
+              {o.reason && <li>{o.reason}</li>}
+              {found && (
+                <li>
+                  <Highlighted text={found} term={term} />
+                </li>
+              )}
+            </ul>
+          </div>
         )}
       </div>
       <div className="flex shrink-0 flex-col gap-3 lg:items-end lg:text-right">

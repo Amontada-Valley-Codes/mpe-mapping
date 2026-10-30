@@ -157,6 +157,12 @@ describe('RefreshTokenService - ATL-0306', () => {
       consultasCnpj: {
         registrar: async () => undefined,
       },
+      
+      consentimentos: {} as never,
+
+      tokensConfirmacaoEmail: {} as never,
+
+      
     };
 
     const unitOfWork: UnitOfWork = {
@@ -256,11 +262,15 @@ describe('RefreshTokenService - ATL-0306', () => {
   it('deve rejeitar refresh token inexistente', async () => {
     buscarPorRefreshTokenHash.mockResolvedValueOnce(null);
 
-    await expect(
-      service.executar({
-        refreshToken,
-      }),
-    ).rejects.toThrow('Refresh token inválido.');
+    const falha = service.executar({
+      refreshToken,
+    });
+
+    await expect(falha).rejects.toThrow('Refresh token inválido.');
+    await expect(falha).rejects.toMatchObject({
+      code: 'SESSAO_INVALIDA',
+      statusCode: 401,
+    });
 
     expect(revogar).not.toHaveBeenCalled();
 

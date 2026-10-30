@@ -1,4 +1,5 @@
 "use client";
+import { usePrices } from "@/features/planos/hooks";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
@@ -49,13 +50,13 @@ const TITLES = [
   "Plano e pagamento",
   "Sua empresa está pronta para usar o Atlas",
 ];
-const DESCRIPTIONS = [
+const descriptions = (price: string) => [
   "Comece com os dados de quem representa a empresa.",
   "Dados cadastrais e porte do seu negócio.",
   "O que a empresa faz e onde está. É assim que achamos as oportunidades certas.",
   "Envie o comprovante para a verificação automática.",
   "Conferimos os dados e o documento enviados.",
-  `Plano ${PLAN.name}, ${currency(PLAN.monthlyPrice)} por mês. Escolha como prefere pagar.`,
+  `Plano ${PLAN.name}, ${price} por mês. Escolha como prefere pagar.`,
   "Pagamento confirmado. Sua área já está liberada.",
 ];
 const UFS =
@@ -71,6 +72,7 @@ const formatCnae = (v: string) => {
 };
 
 export function CompanyRegistrationForm() {
+  const prices = usePrices();
   const [step, setStep] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string>();
@@ -206,7 +208,7 @@ export function CompanyRegistrationForm() {
   return (
     <div className="flex flex-col gap-4">
       <Steps names={STEPS} current={step} />
-      <StepCard title={TITLES[step]} description={DESCRIPTIONS[step]}>
+      <StepCard title={TITLES[step]} description={descriptions(currency(prices.empresa))[step]}>
         {step === 0 && (
           <TestNote>
             Ambiente de teste: cadastro, análise e pagamento simulados, sem
@@ -670,7 +672,7 @@ export function CompanyRegistrationForm() {
           <div className="flex flex-col gap-5">
             <PaymentChoice
               plan={PLAN.name}
-              price={currency(PLAN.monthlyPrice)}
+              price={currency(prices.empresa)}
               method={method}
               onMethod={setMethod}
               accepted={accepted}
@@ -685,8 +687,8 @@ export function CompanyRegistrationForm() {
                 payment.isPending
                   ? "Processando…"
                   : method === "pix"
-                    ? `Gerar Pix de ${currency(PLAN.monthlyPrice)}`
-                    : `Pagar ${currency(PLAN.monthlyPrice)}`
+                    ? `Gerar Pix de ${currency(prices.empresa)}`
+                    : `Pagar ${currency(prices.empresa)}`
               }
               nextDisabled={!accepted || payment.isPending}
               onNext={() => {

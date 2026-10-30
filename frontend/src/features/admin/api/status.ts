@@ -57,7 +57,7 @@ const municipiosSchema = z.object({
 
 const porMunicipioSchema = z.object({
   data: z.array(
-    z.object({ valor_total: z.coerce.number().nullable().optional() }),
+    z.object({ valor_pago: z.coerce.number().nullable().optional() }),
   ),
 });
 
@@ -67,7 +67,9 @@ export type DataBaseSummary = {
   /** Municípios com compras registradas na base. */
   comDados: number | null;
   anos: number[];
+  /** % do valor pago a fornecedores sem porte conhecido. */
   semPorte: number | null;
+  /** Pagamentos analisados. */
   analisados: number | null;
 };
 
@@ -87,10 +89,10 @@ export async function getDataBaseSummary(): Promise<DataBaseSummary> {
   return {
     municipios: mun.data.elements.length,
     comDados: porMunicipio
-      ? porMunicipio.filter((r) => (r.valor_total ?? 0) > 0).length
+      ? porMunicipio.filter((r) => (r.valor_pago ?? 0) > 0).length
       : null,
     anos: anual.filter((r) => (r.valor_total ?? 0) > 0).map((r) => r.ano),
-    semPorte: diag?.noSize ?? null,
-    analisados: diag?.analyzed ?? null,
+    semPorte: diag?.unknownSizePct ?? null,
+    analisados: diag?.payments ?? null,
   };
 }

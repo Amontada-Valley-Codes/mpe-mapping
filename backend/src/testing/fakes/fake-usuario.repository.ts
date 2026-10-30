@@ -62,6 +62,8 @@ export class FakeUsuarioRepository implements UsuarioRepository {
       perfil: input.perfil as Perfil,
       status: input.status as StatusUsuario,
       primeiroAcessoPendente: input.primeiroAcessoPendente ?? false,
+      codigoMunicipio: input.codigoMunicipio ?? null,
+      interesse: input.interesse ?? null,
       criadoEm: agora,
       atualizadoEm: agora,
       inativadoEm: null,

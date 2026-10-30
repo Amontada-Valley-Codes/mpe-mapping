@@ -69,7 +69,7 @@ function Companies() {
             >
               Buscar
             </label>
-            <div className="flex min-h-12 items-center gap-2 rounded-[10px] border border-[#c9d5e0] bg-white px-3 focus-within:border-ink">
+            <div className="flex min-h-12 items-center gap-2 rounded-[10px] border border-[#c9d5e0] bg-white px-3 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20">
               <Search size={18} aria-hidden className="text-[#3d5466]" />
               <input
                 id="busca-empresa"

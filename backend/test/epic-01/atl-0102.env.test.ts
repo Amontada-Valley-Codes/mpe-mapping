@@ -23,6 +23,8 @@ function validEnv(overrides: Partial<NodeJS.ProcessEnv> = {}) {
     MPE_MAPPING_API_URL: "https://api-teste.local",
     MPE_MAPPING_API_TIMEOUT_MS: "15000",
 
+    UNSUBSCRIBE_SECRET: "c".repeat(32),
+
     ...overrides,
   } as NodeJS.ProcessEnv;
 }

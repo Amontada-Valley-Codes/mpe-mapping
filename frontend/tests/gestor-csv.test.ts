@@ -47,7 +47,7 @@ describe("Planilha do Gestor", () => {
           codigo_natureza: "39",
           descricao_natureza: "=HYPERLINK(1)",
           valor_total: 10,
-          quantidade_licitacoes: 1,
+          quantidade_empenhos: 1,
           percentual_total: 100,
         },
       ]),

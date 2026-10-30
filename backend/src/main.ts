@@ -1,8 +1,7 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-
-import { ValidationPipe } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
@@ -23,10 +22,13 @@ import { loadEnv } from './config/env';
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
 import { registerCors } from './common/plugins/cors.plugin';
 import { configureApiVersioning } from './common/http/api-versioning';
+import { ehRotaExterna } from './common/http/rotas-externas';
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
 export async function createApplication(): Promise<NestFastifyApplication> {
+  const env = loadEnv();
+
   const adapter = new FastifyAdapter({
     trustProxy: true,
     bodyLimit: 1024 * 1024,
@@ -54,7 +56,7 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   });
 
   await app.register(fastifyCookie, {
-    secret: process.env.COOKIE_SECRET,
+    secret: env.COOKIE_SECRET,
   });
 
   await app.register(fastifyCsrfProtection);
@@ -69,6 +71,11 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     }
 
     if (request.url === '/api/v1/auth/login') {
+      return;
+    }
+
+    // Webhooks não vêm do navegador; conferem a própria assinatura digital.
+    if (ehRotaExterna(request.url)) {
       return;
     }
 
@@ -96,13 +103,16 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
   SwaggerModule.setup('docs', app, swaggerDocument);
 
-  const env = loadEnv();
-
   const isProduction = env.NODE_ENV === 'production';
 
-  await registerSecurityHeaders(app, isProduction);
+  // JWT_SECRET e COOKIE_SECRET têm valor de desenvolvimento no schema; em produção precisam vir do ambiente.
+  if (isProduction && (!process.env.JWT_SECRET || !process.env.COOKIE_SECRET)) {
+    new Logger('Bootstrap').warn(
+      'JWT_SECRET/COOKIE_SECRET não definidos em produção: configure-os em .env.backend.',
+    );
+  }
 
-  console.log('FRONTEND_ORIGINS:', env.FRONTEND_ORIGINS);
+  await registerSecurityHeaders(app, isProduction);
 
   await registerCors(app, env.FRONTEND_ORIGINS);
 

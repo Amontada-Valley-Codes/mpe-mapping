@@ -1,7 +1,7 @@
 "use server";
 import type { z } from "zod";
 import { getGestorAccess } from "@/features/billing/server/gestor-access";
-import { http } from "@/shared/lib/http";
+import { http, isNotFound } from "@/shared/lib/http";
 import { publicQuery, type PublicFilters } from "../public-contracts";
 import {
   annualSchema,
@@ -10,6 +10,12 @@ import {
   natureSchema,
   originSchema,
 } from "../gestor-contracts";
+import {
+  fornecedoresSchema,
+  kpisSchema,
+  orgaosSchema,
+  prazoSchema,
+} from "../execucao-contracts";
 import type { ApiResult } from "./live";
 import { hasNoPurchases } from "./no-purchases";
 
@@ -18,6 +24,8 @@ async function read<S extends z.ZodTypeAny>(
   filters: PublicFilters,
   schema: S,
   failure: string,
+  /** Parâmetros a mais da análise (ex.: top=10). */
+  extra = "",
 ): Promise<ApiResult<z.output<S>>> {
   if (!(await getGestorAccess()).premium)
     return {
@@ -28,12 +36,20 @@ async function read<S extends z.ZodTypeAny>(
     return {
       ok: true,
       data: schema.parse(
-        await http(`/dashboard/${path}?${publicQuery(filters)}`),
+        await http(
+          `/dashboard/${path}?${[publicQuery(filters), extra].filter(Boolean).join("&")}`,
+        ),
       ),
     };
-  } catch {
-    // Gráfico de um recorte sem compras: vazio, não erro.
-    if (path.startsWith("graficos/") && (await hasNoPurchases(filters)))
+  } catch (error) {
+    // Recorte sem despesa nos indicadores (um objeto, não uma lista).
+    if (isNotFound(error) && !schema.safeParse({ data: [] }).success)
+      return { ok: false, message: "Não há pagamentos neste município e período." };
+    // Recorte sem despesa: vazio, não erro.
+    if (
+      isNotFound(error) ||
+      (path.startsWith("graficos/") && (await hasNoPurchases(filters)))
+    )
       // Os gráficos do Gestor viram listas; sem compras, a lista é vazia.
       return { ok: true, data: [] as unknown as z.output<S> };
     return { ok: false, message: failure };
@@ -42,7 +58,7 @@ async function read<S extends z.ZodTypeAny>(
 
 export async function getGestorOrigin(filters: PublicFilters) {
   return read(
-    "analise/origem",
+    "analise/origem-municipio",
     filters,
     originSchema,
     "Não foi possível carregar a origem dos fornecedores. Tente novamente.",
@@ -82,5 +98,42 @@ export async function getGestorAverage(filters: PublicFilters) {
     filters,
     averageSchema,
     "Não foi possível carregar o valor médio por empresa. Tente novamente.",
+  );
+}
+
+export async function getGestorKpis(filters: PublicFilters) {
+  return read(
+    "kpis",
+    filters,
+    kpisSchema,
+    "Não foi possível carregar os indicadores. Tente novamente.",
+  );
+}
+
+export async function getGestorOrgaos(filters: PublicFilters) {
+  return read(
+    "analise/orgao",
+    filters,
+    orgaosSchema,
+    "Não foi possível carregar os órgãos. Tente novamente.",
+  );
+}
+
+export async function getGestorFornecedores(filters: PublicFilters) {
+  return read(
+    "analise/fornecedores",
+    filters,
+    fornecedoresSchema,
+    "Não foi possível carregar os fornecedores. Tente novamente.",
+    "top=10",
+  );
+}
+
+export async function getGestorPrazo(filters: PublicFilters) {
+  return read(
+    "analise/prazo",
+    filters,
+    prazoSchema,
+    "Não foi possível carregar o prazo de pagamento. Tente novamente.",
   );
 }

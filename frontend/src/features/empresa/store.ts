@@ -18,8 +18,18 @@ type DemoDocument = {
   size: number;
   status: "Enviado" | "Em análise" | "Validado" | "Aguardando correção";
 };
+/** Igual a /alertas/preferencias: desligado por padrão (opt-in). */
+export type AlertPrefs = {
+  ativo: boolean;
+  frequencia: "DIARIA" | "SEMANAL";
+};
 type DemoState = {
   saved: string[];
+  clearSaved: () => void;
+  tags: string[];
+  setTags: (tags: string[]) => void;
+  alerts: AlertPrefs;
+  setAlerts: (alerts: AlertPrefs) => void;
   profile: Profile;
   documents: DemoDocument[];
   paid: boolean;
@@ -40,6 +50,11 @@ export const useDemoStore = create<DemoState>()(
   persist(
     (set) => ({
       saved: [],
+      clearSaved: () => set({ saved: [] }),
+      tags: [],
+      setTags: (tags) => set({ tags }),
+      alerts: { ativo: false, frequencia: "DIARIA" },
+      setAlerts: (alerts) => set({ alerts, digest: alerts.ativo }),
       profile: {
         name: "Horizonte Soluções Ltda.",
         cnpj: "41.882.305/0001-19",

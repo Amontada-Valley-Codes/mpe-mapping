@@ -1,13 +1,20 @@
 import { Injectable } from '@nestjs/common';
 
 import { MpeMappingClient } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.client';
+import { mesesSemPublicacaoVazios, ultimaCompetencia } from '../mensal';
 
 import {
   MpeMappingAnaliseQuery,
   MpeMappingAnaliseResponse,
   MpeMappingGraficoResponse,
+  MpeMappingKpi,
+  MpeMappingKpisResponse,
   MpeMappingMunicipiosResponse,
 } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.types';
+import {
+  AnaliseDados,
+  GraficoDados,
+} from '../../../infrastructure/external/mpe-mapping/rotas-dados';
 
 @Injectable()
 export class ConsultarDashboardService {
@@ -43,16 +50,38 @@ export class ConsultarDashboardService {
     return this.mpeMapping.getAnaliseOrigemPorPorte(query);
   }
 
+  analiseOrigemMunicipio(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.mpeMapping.getAnaliseOrigemMunicipio(query);
+  }
+
   analiseMunicipio(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
     return this.mpeMapping.getAnaliseMunicipio(query);
   }
 
-  analiseMensal(
+  async analiseMensal(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.mpeMapping.getAnaliseMensal(query);
+    return mesesSemPublicacaoVazios(
+      await this.mpeMapping.getAnaliseMensal(query),
+    );
+  }
+
+  private atualizacao: { valor: string | null; ate: number } | null = null;
+
+  /**
+   * Última competência carregada na base, para o selo "Dados até ago/2026".
+   * Fica 1 hora em memória: a base só muda quando há nova carga do TCE-CE.
+   */
+  async ultimaCompetencia(agora = Date.now()): Promise<string | null> {
+    if (this.atualizacao && this.atualizacao.ate > agora)
+      return this.atualizacao.valor;
+    const valor = ultimaCompetencia(await this.mpeMapping.getAnaliseMensal({}));
+    this.atualizacao = { valor, ate: agora + 60 * 60 * 1000 };
+    return valor;
   }
 
   analiseAnual(
@@ -183,5 +212,41 @@ export class ConsultarDashboardService {
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
     return this.mpeMapping.getGraficoValorMpePorNatureza(query);
+  }
+
+  /** Qualquer análise do catálogo do serviço de dados. */
+  async analiseNomeada(
+    nome: AnaliseDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    const resposta = await this.mpeMapping.getAnaliseNomeada(nome, query);
+    return nome === 'mensal' ? mesesSemPublicacaoVazios(resposta) : resposta;
+  }
+
+  graficoNomeado(
+    nome: GraficoDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoNomeado(nome, query);
+  }
+
+  catalogoAnalises(): Promise<unknown> {
+    return this.mpeMapping.getCatalogoAnalises();
+  }
+
+  catalogoGraficos(): Promise<unknown> {
+    return this.mpeMapping.getCatalogoGraficos();
+  }
+
+  kpis(query: MpeMappingAnaliseQuery): Promise<MpeMappingKpisResponse> {
+    return this.mpeMapping.getKpis(query);
+  }
+
+  kpi(chave: string, query: MpeMappingAnaliseQuery): Promise<MpeMappingKpi> {
+    return this.mpeMapping.getKpi(chave, query);
+  }
+
+  referencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
+    return this.mpeMapping.getReferencia(tipo);
   }
 }

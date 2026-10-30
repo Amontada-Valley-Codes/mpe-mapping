@@ -1,6 +1,6 @@
 "use server";
 import { getGestorAccess } from "@/features/billing/server/gestor-access";
-import { http } from "@/shared/lib/http";
+import { http, isNotFound } from "@/shared/lib/http";
 import {
   monthlySchema,
   territorySchema,
@@ -24,7 +24,8 @@ export async function getPremiumMonthly(
         await http("/dashboard/analise/mensal?" + publicQuery(filters)),
       ).data,
     };
-  } catch {
+  } catch (error) {
+    if (isNotFound(error)) return { ok: true, data: [] };
     return {
       ok: false,
       message: "Não foi possível carregar a evolução mensal. Tente novamente.",
@@ -46,7 +47,8 @@ export async function getPremiumTerritory(
         await http("/dashboard/analise/municipio?" + publicQuery(filters)),
       ).data,
     };
-  } catch {
+  } catch (error) {
+    if (isNotFound(error)) return { ok: true, data: [] };
     return {
       ok: false,
       message:

@@ -1,6 +1,9 @@
 import { beforeEach, it, expect, vi } from "vitest";
-const mocks = vi.hoisted(() => ({ http: vi.fn() }));
+const mocks = vi.hoisted(() => ({ http: vi.fn(), session: vi.fn() }));
 vi.mock("@/shared/lib/http", () => ({ http: mocks.http }));
+vi.mock("@/features/auth/server/session", () => ({
+  getSession: mocks.session,
+}));
 import { getPublicAnnualExpense } from "@/features/analytics/api/public";
 beforeEach(() => vi.clearAllMocks());
 it("consulta o endpoint anual existente com município e ano e preserva o valor recebido", async () => {

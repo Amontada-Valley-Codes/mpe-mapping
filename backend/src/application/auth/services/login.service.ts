@@ -3,8 +3,9 @@ import type { AccessTokenService } from '../ports/access-token-service';
 import type { PasswordHasher } from '../ports/password-hasher';
 import type { RefreshTokenGenerator } from '../ports/refresh-token-generator';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
-import { StatusUsuario } from '../../../domain/enums';
+import { Perfil, StatusUsuario } from '../../../domain/enums';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
+import { EmailNaoConfirmadoError } from '../../cadastro-leve/errors/email-nao-confirmado.error';
 import {
   ACCESS_TOKEN_SERVICE,
   PASSWORD_HASHER,
@@ -68,6 +69,15 @@ export class LoginService {
       usuario.status === StatusUsuario.BLOQUEADO
     ) {
       throw new InvalidCredentialsError();
+    }
+
+    // Conta grátis só entra depois de confirmar o e-mail (double opt-in). A
+    // senha já foi conferida, então avisar não revela se o e-mail existe.
+    if (
+      usuario.perfil === Perfil.CADASTRADO &&
+      usuario.status === StatusUsuario.PENDENTE
+    ) {
+      throw new EmailNaoConfirmadoError();
     }
 
     const refreshToken = this.refreshTokenGenerator.gerar();

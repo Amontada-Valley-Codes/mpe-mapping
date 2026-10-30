@@ -1,4 +1,5 @@
 "use client";
+import { usePrices } from "@/features/planos/hooks";
 import { useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -15,16 +16,27 @@ import {
 } from "lucide-react";
 import type { GestorAccess } from "@/features/billing/gestor-access";
 import { PremiumPrompt } from "@/features/billing/components/PremiumPrompt";
-import { PLANS, currency } from "@/shared/config/product";
-import { getPublicYearTotals, getPublicYears } from "../api/public";
+import { currency } from "@/shared/config/product";
+import {
+  getPublicLocalShare,
+  getPublicNature,
+  getPublicPurchases,
+  getPublicYearTotals,
+  getPublicYears,
+} from "../api/public";
+import { ScopeHelp, ScopeNote } from "./ScopeNote";
+import { ElementList } from "./ElementList";
+import { DataUpdateBadge } from "./DataUpdateBadge";
 import { getMunicipalities, type ApiResult } from "../api/live";
 import { usePublicAnalytics } from "../hooks/usePublicAnalytics";
 import type { PublicFilters, SizeRecord } from "../public-contracts";
-import { sizeMeta, sortSizes } from "../sizes";
+import { sizeMeta, sizeUnknown, sortSizes } from "../sizes";
+import { SizeUnknownNote } from "./SizeUnknownNote";
 import {
   int,
   money,
   pct,
+  sameName,
   sizeShares,
   titleCase,
   yearLabel,
@@ -69,7 +81,6 @@ const LOCKED = [
   },
 ];
 
-const gestorPlan = PLANS.find((plan) => plan.role === "gestor")!;
 
 async function unwrap<T>(r: Promise<ApiResult<T>>) {
   const v = await r;
@@ -118,9 +129,9 @@ function SummaryCard({
   dark = false,
   meter,
 }: {
-  title: string;
+  title: React.ReactNode;
   big: string;
-  note: string;
+  note: React.ReactNode;
   dark?: boolean;
   meter?: { value: number; color: string };
 }) {
@@ -129,7 +140,7 @@ function SummaryCard({
       className={`flex min-w-0 flex-col gap-2 rounded-2xl p-4 sm:p-6 ${dark ? "col-span-2 bg-ink text-white md:col-span-1" : "border border-line bg-white"}`}
     >
       <h2
-        className={`text-[15px] font-semibold ${dark ? "text-[#c9dbe8]" : "text-muted-foreground"}`}
+        className={`flex items-center gap-1.5 text-[15px] font-semibold ${dark ? "text-[#c9dbe8]" : "text-muted-foreground"}`}
       >
         {title}
       </h2>
@@ -139,19 +150,30 @@ function SummaryCard({
       {meter && (
         <Meter value={meter.value} color={meter.color} height="h-2.5" />
       )}
-      <p
+      <div
         className={`text-sm ${dark ? "text-[#c9dbe8]" : "text-muted-foreground"}`}
       >
         {note}
-      </p>
+      </div>
     </article>
   );
 }
 
-export function PublicAnalytics({ access }: { access: GestorAccess }) {
+export function PublicAnalytics({
+  access,
+  locked,
+}: {
+  access: GestorAccess;
+  /**
+   * Conta grátis: o painel fica preso ao município do cadastro, achado pelo
+   * código ou, se não houver, pelo nome. O Gestor Público (e o admin) não
+   * recebe este valor e vê todos os municípios.
+   */
+  locked?: { code?: string; name?: string };
+}) {
   // Quem chega da página inicial já vem com o município (e o ano) escolhidos.
   const params = useSearchParams();
-  const [chosen, setFilters] = useState<PublicFilters>(() => {
+  const [picked, setFilters] = useState<PublicFilters>(() => {
     const ano = Number(params.get("ano"));
     const year =
       Number.isInteger(ano) && ano >= 2000 && ano <= 2100 ? ano : 2025;
@@ -164,6 +186,7 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
     };
   });
   const [feature, setFeature] = useState("");
+  const prices = usePrices();
   // A lista só traz municípios com dados. Um município vindo do endereço que
   // não está nela vira "Todos os municípios", para não pedir gráficos vazios.
   const munList = useQuery({
@@ -172,7 +195,20 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
     queryKey: ["atlas-live", "municipalities"],
     queryFn: () => unwrap(getMunicipalities()),
   });
-  const listReady = !chosen.municipality || !munList.isPending;
+  const elements = munList.data?.data.elements ?? [];
+  const lockedCode = locked
+    ? (elements.find((m) => locked.code && m.codigo_municipio === locked.code) ??
+        elements.find((m) => locked.name && sameName(m.nome_municipio, locked.name)))
+        ?.codigo_municipio
+    : undefined;
+  // Conta grátis sem município reconhecido: não mostra nada, nem "todos".
+  const lockMissing = !!locked && munList.isSuccess && !lockedCode;
+  const chosen: PublicFilters = locked
+    ? { ...picked, municipality: lockedCode ?? "" }
+    : picked;
+  const listReady = locked
+    ? !!lockedCode
+    : !chosen.municipality || !munList.isPending;
   const filters: PublicFilters =
     !chosen.municipality ||
     (munList.data?.data.elements ?? []).some(
@@ -200,6 +236,18 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
     queryKey: ["atlas-public", "year-totals", filters],
     queryFn: () => unwrap(getPublicYearTotals(filters)),
   });
+  const purchases = useQuery({
+    ...opts,
+    enabled: ready,
+    queryKey: ["atlas-public", "purchases", filters],
+    queryFn: () => unwrap(getPublicPurchases(filters)),
+  });
+  const nature = useQuery({
+    ...opts,
+    enabled: ready,
+    queryKey: ["atlas-public", "nature", filters],
+    queryFn: () => unwrap(getPublicNature(filters)),
+  });
 
   const list = (queries.municipalities.data?.data.elements ?? []).map((m) => ({
     ...m,
@@ -212,6 +260,12 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
     ? (list.find((m) => m.codigo_municipio === filters.municipality)
         ?.nome_municipio ?? filters.municipality)
     : "Todos os municípios";
+  const local = useQuery({
+    ...opts,
+    enabled: ready && !!filters.municipality && list.length > 0,
+    queryKey: ["atlas-public", "local", filters, name],
+    queryFn: () => unwrap(getPublicLocalShare(filters, name)),
+  });
   const year = filters.startYear ?? 2025;
   const notYet =
     !!filters.municipality &&
@@ -238,7 +292,10 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
     ...r,
     share: totalCompanies ? (r.value / totalCompanies) * 100 : 0,
   }));
-  const get = (label: string) => values.find((v) => v.label === label);
+  // Sem porte conhecido, "ME 0%" passaria uma ideia errada: a tela avisa.
+  const unknown = sizeUnknown(queries.values.data);
+  const get = (label: string) =>
+    unknown ? undefined : values.find((v) => v.label === label);
   const count = (label: string) =>
     knownCompanies.find((r) => r.label === label)?.value ?? 0;
   const noData =
@@ -248,12 +305,18 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
   return (
     <div className="grid gap-6">
       <header className="flex flex-col gap-2">
-        <h1 className="text-[clamp(28px,3vw,36px)] leading-tight font-extrabold tracking-[-0.02em]">
-          Compras públicas municipais
-        </h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-[clamp(28px,3vw,36px)] leading-tight font-extrabold tracking-[-0.02em]">
+            {locked && lockedCode
+              ? `Compras públicas de ${name}`
+              : "Compras públicas municipais"}
+          </h1>
+          <DataUpdateBadge />
+        </div>
         <Lead>
-          Escolha um município e um ano para ver quanto foi empenhado e quanto
-          disso foi para microempresas e para empresas de pequeno porte.
+          {locked
+            ? "Escolha o ano para ver quanto foi pago e quanto disso foi para microempresas e para empresas de pequeno porte."
+            : "Escolha um município e um ano para ver quanto foi pago e quanto disso foi para microempresas e para empresas de pequeno porte."}
         </Lead>
       </header>
 
@@ -262,17 +325,40 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
         className="no-print grid grid-cols-1 items-end gap-3 rounded-2xl border border-line bg-white p-4 md:grid-cols-[minmax(0,2fr)_minmax(140px,1fr)_auto] md:p-5"
       >
         <div>
-          <MunicipalitySelect
-            municipalities={list}
-            value={filters.municipality}
-            disabled={queries.municipalities.isPending}
-            searchDisabled={queries.municipalities.isPending}
-            label="Município"
-            placeholder="Todos os municípios"
-            onChange={(municipality) =>
-              setFilters({ ...filters, municipality })
-            }
-          />
+          {locked ? (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-sm font-semibold">Município</span>
+              <button
+                type="button"
+                onClick={() => setFeature("Outros municípios")}
+                className="flex min-h-11 items-center justify-between gap-2 rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-left text-[15px]"
+              >
+                <span>
+                  {lockedCode ? name : (locked.name ?? "Seu município")}{" "}
+                  <span className="text-muted-foreground">
+                    · seu município
+                  </span>
+                </span>
+                <LockKeyhole
+                  size={15}
+                  className="text-[#a86a00]"
+                  aria-label="Outros municípios no plano Gestor Público"
+                />
+              </button>
+            </div>
+          ) : (
+            <MunicipalitySelect
+              municipalities={list}
+              value={filters.municipality}
+              disabled={queries.municipalities.isPending}
+              searchDisabled={queries.municipalities.isPending}
+              label="Município"
+              placeholder="Todos os municípios"
+              onChange={(municipality) =>
+                setFilters({ ...filters, municipality })
+              }
+            />
+          )}
         </div>
         <YearSelect
           label="Ano"
@@ -313,7 +399,7 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
             Não foi possível carregar a lista de municípios.{" "}
             <button
               type="button"
-              className="font-semibold underline"
+              className="inline-flex min-h-11 items-center font-semibold underline"
               onClick={() => void queries.municipalities.refetch()}
             >
               Tentar novamente
@@ -322,13 +408,35 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
         )}
       </section>
 
-      <DataCoverageNote municipalities={list} className="no-print" />
+      {locked && lockedCode ? (
+        <p className="no-print rounded-[10px] bg-tint px-4 py-2.5 text-[15px]">
+          Sua conta grátis mostra os dados de <strong>{name}</strong>, o
+          município do seu cadastro.{" "}
+          <Link href="/assinar" className="font-semibold underline">
+            Ver todos os municípios com o Gestor Público
+          </Link>
+        </p>
+      ) : locked ? null : (
+        <DataCoverageNote municipalities={list} className="no-print" />
+      )}
 
       <p className="hidden text-[15px] print:block">
         Município: <strong>{name}</strong> · Ano: <strong>{year}</strong>
       </p>
 
-      {years.isError ? (
+      {lockMissing ? (
+        <div role="status" className="rounded-2xl border border-line bg-white p-6">
+          <h2 className="text-xl font-bold">
+            Não encontramos os dados do município da sua conta
+          </h2>
+          <p className="mt-1 text-[15px] text-muted-foreground">
+            {locked?.name
+              ? `${locked.name} ainda não tem compras na nossa base.`
+              : "Sua conta ainda não tem um município de cadastro."}{" "}
+            Fale com a gente se achar que isso é um erro.
+          </p>
+        </div>
+      ) : years.isError || (locked && munList.isError) ? (
         <div
           role="alert"
           className="rounded-2xl border border-line bg-white p-6"
@@ -341,7 +449,9 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
             <button
               type="button"
               className="font-semibold text-ink underline"
-              onClick={() => void years.refetch()}
+              onClick={() =>
+                void (munList.isError ? munList.refetch() : years.refetch())
+              }
             >
               tente novamente
             </button>
@@ -385,14 +495,26 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
               <>
                 <SummaryCard
                   dark
-                  title="Valor total empenhado"
-                  big={totals.data ? money(totals.data.value) : "—"}
+                  title={
+                    <>
+                      Gasto com compras*
+                      <ScopeHelp tone="dark" />
+                    </>
+                  }
+                  big={purchases.data ? money(purchases.data.valor) : "—"}
                   note={
-                    totals.data
-                      ? `${name} em ${yearLabel(year)}${totals.data.tenders != null ? ` · ${int(totals.data.tenders)} licitações` : ""}`
-                      : totals.isError
-                        ? "Não foi possível carregar o total."
-                        : `Sem compras registradas de ${name} em ${year}.`
+                    purchases.data ? (
+                      <>
+                        {`${name} em ${yearLabel(year)}${purchases.data.licitacoes ? ` · ${int(purchases.data.licitacoes)} empenhos` : ""}`}
+                        <ScopeNote className="mt-1.5 [&_a]:text-[#8fbfff]" />
+                      </>
+                    ) : purchases.isError ? (
+                      "Não foi possível carregar o gasto com compras."
+                    ) : purchases.isPending ? (
+                      "Carregando…"
+                    ) : (
+                      `Sem compras registradas de ${name} em ${year}.`
+                    )
                   }
                 />
                 {(["ME", "EPP"] as const).map((label) => (
@@ -417,7 +539,9 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
                         ? `do valor${totalCompanies ? ` · ${int(count(label))} de ${int(totalCompanies)} empresas vencedoras` : ""}`
                         : queries.values.isError
                           ? "Não foi possível carregar."
-                          : "Sem compras registradas neste ano."
+                          : unknown
+                            ? "Porte das empresas ainda em consulta."
+                            : "Sem compras registradas neste ano."
                     }
                   />
                 ))}
@@ -428,7 +552,7 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
           <div className="grid gap-6 lg:grid-cols-2">
             <Panel
               id="t-valor"
-              title="Valor empenhado por porte"
+              title="Valor pago por porte"
               description="% do valor total · a barra vai de 0% a 100%"
             >
               <Loadable
@@ -436,7 +560,13 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
                 label="o valor por porte"
                 isEmpty={(d) => d.length === 0}
               >
-                {() => <PorteBars rows={values} format={money} />}
+                {() =>
+                  unknown ? (
+                    <SizeUnknownNote rows={queries.values.data} compact />
+                  ) : (
+                    <PorteBars rows={values} format={money} />
+                  )
+                }
               </Loadable>
             </Panel>
             <Panel
@@ -449,14 +579,18 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
                 label="as empresas por porte"
                 isEmpty={(d) => d.length === 0}
               >
-                {() => (
+                {() =>
+                  unknown ? (
+                    <SizeUnknownNote rows={queries.values.data} compact />
+                  ) : (
                   <PorteBars
                     rows={companyRows}
                     format={(v) =>
                       `${int(v)} ${v === 1 ? "empresa" : "empresas"}`
                     }
                   />
-                )}
+                  )
+                }
               </Loadable>
               <p className="mt-5 border-t border-line pt-4 text-sm text-muted-foreground">
                 Empresas sem porte informado não entram nesta conta, para não
@@ -464,13 +598,53 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
               </p>
             </Panel>
           </div>
+
+          {filters.municipality && (
+            <Panel
+              id="t-cidade"
+              title="Quanto fica na cidade?"
+              description="% do valor pago a fornecedores do próprio município"
+            >
+              <Loadable query={local} label="a origem dos fornecedores">
+                {(share) =>
+                  share == null ? (
+                    <p className="text-[15px] text-muted-foreground">
+                      Não há dados de origem dos fornecedores para este ano.
+                    </p>
+                  ) : (
+                    <div className="flex flex-col gap-2.5">
+                      <p className="text-[15px]">
+                        <strong className="tabular-nums">{pct(share)}</strong>{" "}
+                        foi pago a fornecedores de {name}. O restante foi para
+                        empresas de outras cidades e estados.
+                      </p>
+                      <Meter value={share} color="#001e2d" height="h-4" />
+                    </div>
+                  )
+                }
+              </Loadable>
+            </Panel>
+          )}
+
+          <Panel
+            id="t-natureza"
+            title="Em que a prefeitura gasta*"
+            description="Os 7 elementos de despesa, do maior para o menor · elemento sem gasto aparece com R$ 0"
+          >
+            <Loadable query={nature} label="em que a prefeitura gasta">
+              {(rows) => <ElementList rows={rows} />}
+            </Loadable>
+          </Panel>
         </>
       )}
 
       <p className="text-sm text-muted-foreground">
-        Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas.
+        Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas.
         Microempresas (ME) e empresas de pequeno porte (EPP) aparecem sempre
-        separadas. Empresas sem porte informado aparecem à parte.
+        separadas. Empresas sem porte informado aparecem à parte.{" "}
+        <Link href="/metodologia" className="font-semibold underline">
+          Metodologia
+        </Link>
       </p>
 
       {!access.premium && (
@@ -487,18 +661,21 @@ export function PublicAnalytics({ access }: { access: GestorAccess }) {
                 id="mais-analises"
                 className="mt-3 text-[clamp(24px,2.6vw,30px)] leading-tight font-bold"
               >
-                Seis análises a mais para o mesmo município
+                {locked
+                  ? "Todos os municípios e seis análises a mais"
+                  : "Seis análises a mais para o mesmo município"}
               </h2>
               <p className="mt-2 text-[17px] text-[#c9dbe8]">
-                Com relatórios prontos para baixar. Disponível no plano Gestor
-                Público.
+                {locked
+                  ? "Sua conta grátis continua valendo. Ao assinar, você libera os 184 municípios do Ceará e os relatórios para baixar."
+                  : "Com relatórios prontos para baixar. Disponível no plano Gestor Público."}
               </p>
             </div>
             <Link
-              href="/cadastro?perfil=gestor"
+              href="/assinar"
               className="inline-flex min-h-12 items-center rounded-[10px] bg-[#f5a623] px-5 text-[15px] font-bold text-ink hover:bg-[#ffb93f]"
             >
-              Criar conta de gestor · {currency(gestorPlan.monthlyPrice)}/mês
+              Assinar o Gestor Público · {currency(prices.gestor)}/mês
             </Link>
           </div>
           <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

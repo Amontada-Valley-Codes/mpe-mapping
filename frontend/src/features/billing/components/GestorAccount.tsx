@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { env } from "@/shared/config/env";
-import { PLAN as PLAN_EMPRESA, PLANS, currency } from "@/shared/config/product";
+import { PLAN as PLAN_EMPRESA, currency } from "@/shared/config/product";
 import { UnavailableFeature } from "@/shared/components/UnavailableFeature";
 import type { SessionUser } from "@/shared/types/auth";
 
@@ -11,10 +11,6 @@ import type { SessionUser } from "@/shared/types/auth";
 // perfil e assinatura: no ambiente de teste tudo fica só nesta página.
 
 type Plan = { name: string; monthlyPrice: number; benefits: readonly string[] };
-const GESTOR_PLAN: Plan = (() => {
-  const p = PLANS.find((x) => x.role === "gestor")!;
-  return { name: p.label, monthlyPrice: p.monthlyPrice, benefits: p.benefits };
-})();
 const EMPRESA_PLAN: Plan = { name: PLAN_EMPRESA.name, monthlyPrice: PLAN_EMPRESA.monthlyPrice, benefits: PLAN_EMPRESA.benefits };
 
 const input =
@@ -418,11 +414,6 @@ function Subscription({
 export function GestorProfile({ user }: { user: SessionUser }) {
   if (!env.USE_MOCK_AUTH) return <UnavailableFeature title="Perfil e preferências" />;
   return <Profile user={user} />;
-}
-
-export function GestorSubscription() {
-  if (!env.USE_MOCK_AUTH) return <UnavailableFeature title="Assinatura" />;
-  return <Subscription plan={GESTOR_PLAN} />;
 }
 
 export function EmpresaSubscription() {

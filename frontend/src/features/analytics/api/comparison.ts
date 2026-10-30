@@ -22,26 +22,26 @@ const annualSchema = z.object({
   data: z.array(
     z.object({
       ano: z.number().int(),
-      percentual_financeiro_mpe: amount.nullable(),
+      share_mpe: amount.nullable(),
     }),
   ),
 });
 const originSchema = z.object({
   data: z.array(
     z.object({
-      municipio: z.string().nullable(),
-      uf: z.string().nullable(),
-      valor_total: amount,
-      percentual_financeiro: amount.nullable(),
+      municipio_empresa: z.string().nullable(),
+      uf_empresa: z.string().nullable(),
+      valor_pago: amount,
+      percentual_valor: amount.nullable(),
     }),
   ),
 });
 const natureSchema = z.object({
   data: z.array(
     z.object({
-      codigo_natureza: z.string(),
-      descricao_natureza: z.string(),
-      valor_total: amount,
+      elemento: z.string(),
+      categoria: z.string(),
+      valor_pago: amount,
       percentual_total: amount.nullable(),
     }),
   ),
@@ -95,7 +95,7 @@ export async function getMunicipalComparison(
             if (section === "evolution") {
               const [monthly, annual] = await Promise.all([
                 http("/dashboard/analise/mensal?" + query),
-                http("/dashboard/analise/mpe-anual?" + query),
+                http("/dashboard/analise/anual?" + query),
               ]);
               return {
                 ok: true,
@@ -111,26 +111,26 @@ export async function getMunicipalComparison(
                     .parse(annual)
                     .data.map((r) => ({
                       category: String(r.ano),
-                      values: { annualShare: r.percentual_financeiro_mpe },
+                      values: { annualShare: r.share_mpe },
                     })),
                 ],
               };
             }
             if (section === "origin") {
               const rows = originSchema.parse(
-                await http("/dashboard/analise/origem?" + query),
+                await http("/dashboard/analise/origem-municipio?" + query),
               ).data;
               return {
                 ok: true,
                 municipality,
                 points: rows.map((r) => ({
                   category:
-                    (r.municipio ?? "Não informado") +
+                    (r.municipio_empresa ?? "Não informado") +
                     " / " +
-                    (r.uf ?? "UF não informada"),
+                    (r.uf_empresa ?? "UF não informada"),
                   values: {
-                    value: r.valor_total,
-                    share: r.percentual_financeiro,
+                    value: r.valor_pago,
+                    share: r.percentual_valor,
                   },
                 })),
               };
@@ -142,8 +142,8 @@ export async function getMunicipalComparison(
               ok: true,
               municipality,
               points: rows.map((r) => ({
-                category: r.codigo_natureza + " · " + r.descricao_natureza,
-                values: { value: r.valor_total, share: r.percentual_total },
+                category: r.elemento + " · " + r.categoria,
+                values: { value: r.valor_pago, share: r.percentual_total },
               })),
             };
           } catch {

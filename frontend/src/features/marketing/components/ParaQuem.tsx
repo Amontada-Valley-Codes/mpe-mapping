@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { CADASTRO_GESTOR } from "@/shared/config/routes";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -30,8 +31,8 @@ const PERFIS = {
         d: "Origem dos fornecedores, natureza das despesas e comparação entre municípios.",
       },
     ],
-    cta: "Criar conta de gestor",
-    href: "/cadastro?perfil=gestor",
+    cta: "Começar com a conta grátis",
+    href: CADASTRO_GESTOR,
   },
   empresa: {
     aba: "Tenho uma empresa",

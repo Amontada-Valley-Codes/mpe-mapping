@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const UNSUBSCRIBE_SECRET_DEV = 'dev-unsubscribe-secret-change-this-12345';
+
 export const envSchema = z.object({
   NODE_ENV: z
     .enum(['development', 'test', 'production'])
@@ -21,12 +23,20 @@ export const envSchema = z.object({
     .min(32)
     .default('dev-jwt-secret-change-this-123456789'),
 
+  // Assina os links de descadastro. O padrão só vale fora de produção.
+  UNSUBSCRIBE_SECRET: z
+    .string()
+    .min(32)
+    .default(UNSUBSCRIBE_SECRET_DEV),
+
   COOKIE_SECRET: z
     .string()
     .min(32)
     .default('dev-cookie-secret-change-this-123456789'),
 
-  COOKIE_SAME_SITE: z.enum(['lax', 'none']).default('lax'),
+  COOKIE_SAME_SITE: z
+    .enum(["lax", "strict", "none"])
+    .default("lax"),
 
   SUPABASE_URL: z.string().url().optional(),
 
@@ -122,6 +132,15 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
 
     throw new Error(
       `Variáveis de ambiente inválidas:\n- ${errors.join('\n- ')}`,
+    );
+  }
+
+  if (
+    result.data.NODE_ENV === 'production' &&
+    result.data.UNSUBSCRIBE_SECRET === UNSUBSCRIBE_SECRET_DEV
+  ) {
+    throw new Error(
+      'Variáveis de ambiente inválidas:\n- UNSUBSCRIBE_SECRET: obrigatória em produção.',
     );
   }
 

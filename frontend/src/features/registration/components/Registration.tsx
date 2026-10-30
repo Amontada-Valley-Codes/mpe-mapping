@@ -4,118 +4,119 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Brand } from "@/shared/components/Brand";
 import { env } from "@/shared/config/env";
+import { FreeSignup } from "@/features/cadastro-gratis/components/FreeSignup";
 import { CompanyRegistrationForm } from "./CompanyRegistrationForm";
-import { GestorRegistrationForm } from "./GestorRegistrationForm";
+
+export type SignupChoice = "gratis" | "gestor" | "empresa";
+
+const CHOICES: { k: SignupChoice; label: string; note: string; free?: boolean }[] = [
+  {
+    k: "gratis",
+    label: "Acompanhar o meu município",
+    note: "Quanto a prefeitura compra, de quem, quanto fica na cidade e em quê.",
+    free: true,
+  },
+  {
+    k: "gestor",
+    label: "Sou gestor público",
+    note: "Começa grátis com o seu município. Depois, assina o Gestor Público para ver todos.",
+  },
+  {
+    k: "empresa",
+    label: "Tenho uma empresa",
+    note: "Licitações para o seu negócio. Cadastro com CNPJ, plano Empresa.",
+  },
+];
+
+/**
+ * Cadastro único: a escolha fica na parte azul. Conta grátis e Gestor usam o
+ * mesmo formulário (o Gestor assina depois); Empresa desliza para o outro lado.
+ */
 export function Registration({
-  initialRole = "gestor",
+  initialRole = "gratis",
 }: {
-  initialRole?: "gestor" | "empresa";
+  initialRole?: SignupChoice;
 }) {
   const [role, setRole] = useState(initialRole);
+  const company = role === "empresa";
   const enabled = env.USE_MOCK_AUTH && env.USE_MOCK_REGISTRATION;
+  const panels = [
+    { k: "conta", active: !company, label: "Criar conta grátis" },
+    { k: "empresa", active: company, label: "Cadastrar empresa" },
+  ] as const;
+
   return (
-    <main className={`signup-shell ${role === "empresa" ? "is-company" : ""}`}>
+    <main className={`signup-shell ${company ? "is-company" : ""}`}>
       <aside className="signup-intro">
         <Brand dark />
         <div className="signup-intro-content">
-          <p className="eyebrow">DADOS, EMPRESAS E DECISÕES CONECTADAS</p>
           <div className="signup-copy-stack">
-            <div
-              className={`signup-copy ${role === "gestor" ? "active" : ""}`}
-              aria-hidden={role !== "gestor"}
-            >
+            <div className={`signup-copy ${company ? "" : "active"}`} aria-hidden={company}>
               <h2>
-                Transforme dados públicos em <em>decisões melhores.</em>
+                Acompanhe as compras do seu município, <em>de graça.</em>
               </h2>
-              <p>
-                Uma visão mais clara das contratações públicas para orientar as
-                decisões do seu território.
-              </p>
+              <p>Crie uma conta em menos de 1 minuto, sem documentos.</p>
             </div>
-            <div
-              className={`signup-copy ${role === "empresa" ? "active" : ""}`}
-              aria-hidden={role !== "empresa"}
-            >
+            <div className={`signup-copy ${company ? "active" : ""}`} aria-hidden={!company}>
               <h2>
-                Seu negócio.
-                <br />
-                Um novo <em>horizonte.</em>
+                Encontre licitações para a <em>sua empresa.</em>
               </h2>
-              <p>
-                Organize o perfil da sua empresa e encontre as licitações certas
-                para o seu negócio.
-              </p>
+              <p>Cadastro com CNPJ. Depois você escolhe o plano Empresa.</p>
             </div>
           </div>
-          <div
-            className="signup-selector"
-            role="group"
-            aria-label="Tipo de cadastro"
-          >
-            {(["gestor", "empresa"] as const).map((profile) => (
-              <button
-                key={profile}
-                type="button"
-                aria-pressed={role === profile}
-                onClick={() => setRole(profile)}
-              >
-                {profile === "gestor" ? "Gestor Público" : "Empresa"}
-              </button>
+          <fieldset className="signup-choices">
+            <legend>Como você quer usar o Atlas?</legend>
+            {CHOICES.map((c) => (
+              <label key={c.k} className="signup-choice">
+                <input
+                  type="radio"
+                  name="perfil"
+                  checked={role === c.k}
+                  onChange={() => setRole(c.k)}
+                />
+                <span>
+                  <b>{c.label}</b>
+                  {c.free && <span className="signup-free">Grátis</span>}
+                  <small>{c.note}</small>
+                </span>
+              </label>
             ))}
-          </div>
-          <p className="signup-switch-hint">
-            Escolha o perfil que representa você.
-          </p>
-          <div className="signup-brand-grid" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
+          </fieldset>
         </div>
-        <footer className="signup-intro-footer">
-          <span>ATLAS / INTELIGÊNCIA TERRITORIAL</span>
-          <span>DO DADO À DECISÃO</span>
-        </footer>
       </aside>
-      {(["gestor", "empresa"] as const).map((profile) => (
+      {panels.map((p) => (
         <section
-          key={profile}
-          className={`signup-form-panel signup-form-${profile} ${role === profile ? "active" : ""}`}
-          inert={role !== profile}
-          aria-hidden={role !== profile}
-          aria-label={`Cadastro de ${profile === "gestor" ? "Gestor Público" : "Empresa"}`}
+          key={p.k}
+          className={`signup-form-panel ${p.k === "empresa" ? "signup-form-empresa" : "signup-form-gestor"} ${p.active ? "active" : ""}`}
+          inert={!p.active}
+          aria-hidden={!p.active}
+          aria-label={p.label}
         >
-          <nav
-            className="signup-form-nav"
-            aria-label={`Navegação do cadastro ${profile}`}
-          >
+          <nav className="signup-form-nav" aria-label="Voltar ao início">
             <Link href="/">
               <ArrowLeft size={16} aria-hidden />
               Início
             </Link>
-            <span>
-              CADASTRO / {profile === "gestor" ? "GESTOR PÚBLICO" : "EMPRESA"}
-            </span>
           </nav>
           <div className="signup-form-body">
-            {!enabled && (
-              <p className="mb-6 rounded-xl bg-[#fef3c7] px-4 py-3 text-[15px] text-[#6b4e00]">
-                O cadastro estará disponível quando a integração for concluída.{" "}
-                <Link href="/login" className="font-bold underline">
-                  Entrar com uma conta existente
-                </Link>
-              </p>
+            {p.k === "conta" ? (
+              <FreeSignup plano={role === "gestor" ? "gestor" : undefined} />
+            ) : (
+              <>
+                {!enabled && (
+                  <p className="mb-6 rounded-xl bg-[#fef3c7] px-4 py-3 text-[15px] text-[#6b4e00]">
+                    O cadastro de empresa estará disponível quando a integração
+                    for concluída.{" "}
+                    <Link href="/login" className="font-bold underline">
+                      Entrar com uma conta existente
+                    </Link>
+                  </p>
+                )}
+                <fieldset disabled={!enabled} className="min-w-0">
+                  <CompanyRegistrationForm />
+                </fieldset>
+              </>
             )}
-            <fieldset disabled={!enabled} className="min-w-0">
-              {profile === "gestor" ? (
-                <GestorRegistrationForm />
-              ) : (
-                <CompanyRegistrationForm />
-              )}
-            </fieldset>
           </div>
         </section>
       ))}

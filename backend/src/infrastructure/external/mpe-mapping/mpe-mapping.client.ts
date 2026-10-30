@@ -2,23 +2,22 @@ import {
   BadGatewayException,
   Injectable,
   Logger,
+  NotFoundException,
   RequestTimeoutException,
+  UnprocessableEntityException,
 } from '@nestjs/common';
 
 import {
   MpeMappingAnaliseQuery,
   MpeMappingAnaliseResponse,
   MpeMappingGraficoResponse,
+  MpeMappingKpi,
+  MpeMappingKpisResponse,
   MpeMappingMunicipiosResponse,
 } from './mpe-mapping.types';
+import { AnaliseDados, GraficoDados } from './rotas-dados';
 
-type QueryValue = string | number | undefined;
-
-interface MpeMappingQuery {
-  municipio_codigo?: QueryValue;
-  ano_inicio?: QueryValue;
-  ano_fim?: QueryValue;
-}
+type MpeMappingQuery = MpeMappingAnaliseQuery;
 
 interface CacheEntry {
   value: unknown;
@@ -134,6 +133,15 @@ export class MpeMappingClient {
   ): Promise<MpeMappingAnaliseResponse> {
     return this.get<MpeMappingAnaliseResponse>(
       '/analise/origem-por-porte',
+      query,
+    );
+  }
+
+  async getAnaliseOrigemMunicipio(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.get<MpeMappingAnaliseResponse>(
+      '/analise/origem-municipio',
       query,
     );
   }
@@ -336,6 +344,47 @@ export class MpeMappingClient {
     );
   }
 
+  /** Qualquer análise do catálogo (ver rotas-dados.ts). */
+  async getAnaliseNomeada(
+    nome: AnaliseDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    return this.get<MpeMappingAnaliseResponse>(`/analise/${nome}`, query);
+  }
+
+  /** Qualquer gráfico do catálogo (ver rotas-dados.ts). */
+  async getGraficoNomeado(
+    nome: GraficoDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.get<MpeMappingGraficoResponse>(`/graficos/${nome}`, query);
+  }
+
+  async getCatalogoAnalises(): Promise<unknown> {
+    return this.get('/analise/catalogo');
+  }
+
+  async getCatalogoGraficos(): Promise<unknown> {
+    return this.get('/graficos');
+  }
+
+  async getKpis(query: MpeMappingAnaliseQuery): Promise<MpeMappingKpisResponse> {
+    return this.get<MpeMappingKpisResponse>('/kpis', query);
+  }
+
+  async getKpi(
+    chave: string,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingKpi> {
+    return this.get<MpeMappingKpi>(`/kpis/${encodeURIComponent(chave)}`, query);
+  }
+
+  async getReferencia(
+    tipo: 'naturezas' | 'portes',
+  ): Promise<unknown> {
+    return this.get(`/referencias/${tipo}`);
+  }
+
   private async get<T>(
     path: string,
     query?: MpeMappingQuery,
@@ -347,14 +396,18 @@ export class MpeMappingClient {
 
     if (query) {
       for (const [key, value] of Object.entries(query)) {
-        if (
-          value !== undefined &&
-          value !== ''
-        ) {
-          url.searchParams.set(
-            key,
-            String(value),
-          );
+        // Filtros repetíveis (elemento, orgao, porte) viram ?k=a&k=b.
+        for (const item of Array.isArray(value) ? value : [value]) {
+          if (
+            item !== undefined &&
+            item !== null &&
+            item !== ''
+          ) {
+            url.searchParams.append(
+              key,
+              String(item),
+            );
+          }
         }
       }
     }
@@ -477,6 +530,22 @@ export class MpeMappingClient {
           `Serviço MPE respondeu HTTP ${response.status} em ${path}`,
         );
 
+        // 404 (recorte sem despesa) e 422 (parâmetro inválido) são respostas
+        // do próprio serviço de dados, não falha dele: seguem com o mesmo status.
+        if (response.status === 404 || response.status === 422) {
+          const body = (await response
+            .json()
+            .catch(() => null)) as { detail?: unknown } | null;
+          const detail =
+            typeof body?.detail === 'string'
+              ? body.detail
+              : 'Sem dados para o filtro informado.';
+
+          throw response.status === 404
+            ? new NotFoundException(detail)
+            : new UnprocessableEntityException(detail);
+        }
+
         throw new BadGatewayException(
           'Serviço de dados temporariamente indisponível.',
         );
@@ -485,8 +554,9 @@ export class MpeMappingClient {
       return (await response.json()) as T;
     } catch (error) {
       if (
-        error instanceof
-        BadGatewayException
+        error instanceof BadGatewayException ||
+        error instanceof NotFoundException ||
+        error instanceof UnprocessableEntityException
       ) {
         throw error;
       }

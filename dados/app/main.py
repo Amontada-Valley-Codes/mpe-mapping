@@ -1,12 +1,16 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routes.apresentacao import dashboard_router
+from app.routes.analises import analises_router
+from app.routes.comum import GUIA_API, TAGS
+from app.routes.graficos import graficos_router, legado_router
 from app.routes.ingestao_router import ingestao_router
-from app.database.db import Base, engine
-import app.models.model   # garante que sejam registrados no Base.metadata
+from app.routes.kpis import kpis_router
+from app.routes.pncp_router import pncp_router
+from app.routes.referencias import referencias_router
 
-Base.metadata.create_all(bind=engine)
+# As tabelas são criadas e alteradas pelas migrações, não aqui:
+#   cd dados && .venv/bin/python -m app.database.migrar
 
 
 # Rodar (a partir de dados/): uvicorn app.main:app --reload --port 8000
@@ -14,8 +18,9 @@ Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Projeto MPE Mapping",
-    description="API criada com FastAPI",
-    version="1.0.0",
+    description=GUIA_API,
+    version="2.0.0",
+    openapi_tags=TAGS,
 )
 
 
@@ -42,6 +47,11 @@ app.add_middleware(
 # ROTAS
 # ==============================
 
-app.include_router(dashboard_router)
+app.include_router(kpis_router)
+app.include_router(analises_router)
+app.include_router(graficos_router)
+app.include_router(legado_router)
+app.include_router(referencias_router)
 app.include_router(ingestao_router)
+app.include_router(pncp_router)
 

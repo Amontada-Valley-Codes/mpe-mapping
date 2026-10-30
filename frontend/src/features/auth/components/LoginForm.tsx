@@ -17,7 +17,14 @@ import type { Role } from "@/shared/types/auth";
 const field =
   "min-h-[54px] w-full rounded-xl border-[1.5px] bg-white px-4 text-[17px] text-ink outline-none focus:border-ink focus:ring-2 focus:ring-[#91b9e7]";
 
-export function LoginForm({ initialRole = "empresa" }: { initialRole?: Role }) {
+export function LoginForm({
+  initialRole = "empresa",
+  next,
+}: {
+  initialRole?: Role;
+  /** Página para voltar depois do login (validada no servidor). */
+  next?: string;
+}) {
   const [state, action, pending] = useActionState(loginAction, undefined);
   const client = useQueryClient();
   const [visible, setVisible] = useState(false);
@@ -45,6 +52,7 @@ export function LoginForm({ initialRole = "empresa" }: { initialRole?: Role }) {
         action={action}
         className="flex flex-col gap-4"
       >
+        {next && <input type="hidden" name="next" value={next} />}
         {error && (
           <div
             role="alert"
@@ -139,17 +147,17 @@ export function LoginForm({ initialRole = "empresa" }: { initialRole?: Role }) {
         </p>
       </form>
 
-      <div className="flex items-center gap-3 text-[15px] text-[#3d5466]">
+{/*       <div className="flex items-center gap-3 text-[15px] text-[#3d5466]">
         <span aria-hidden className="h-px flex-1 bg-line" />
         ou
         <span aria-hidden className="h-px flex-1 bg-line" />
-      </div>
-      <Link
-        href="/poder-publico"
+      </div> */}
+{/*       <Link
+        href="/#busca"
         className="inline-flex min-h-[52px] items-center justify-center rounded-xl border-[1.5px] border-[#c9d5e0] text-base font-bold hover:border-ink"
       >
-        Ver dados públicos sem entrar
-      </Link>
+        Consultar um município sem entrar
+      </Link> */}
 
       {env.USE_MOCK_AUTH && (
         <details className="group rounded-[14px] border border-line bg-[#f6f9fb]">
@@ -165,7 +173,7 @@ export function LoginForm({ initialRole = "empresa" }: { initialRole?: Role }) {
             <div className="flex flex-wrap gap-2">
               {[
                 initialRole,
-                ...(["empresa", "gestor", "admin"] as Role[]).filter(
+                ...(["empresa", "gestor", "admin", "cadastrado"] as Role[]).filter(
                   (r) => r !== initialRole,
                 ),
               ].map((role) => (
@@ -175,6 +183,7 @@ export function LoginForm({ initialRole = "empresa" }: { initialRole?: Role }) {
                   key={role}
                 >
                   <input type="hidden" name="role" value={role} />
+                  {next && <input type="hidden" name="next" value={next} />}
                   <button
                     type="submit"
                     className="inline-flex min-h-11 items-center rounded-[10px] border-[1.5px] border-[#c9d5e0] bg-white px-3.5 text-[15px] font-bold hover:border-ink"
@@ -185,7 +194,8 @@ export function LoginForm({ initialRole = "empresa" }: { initialRole?: Role }) {
               ))}
             </div>
             <p className="text-sm text-[#3d5466]">
-              Ou digite empresa@, gestor@ ou admin@atlas.com com a senha 123456.
+              Ou digite empresa@, gestor@, admin@ ou gratis@atlas.com com a
+              senha 123456.
             </p>
           </div>
         </details>

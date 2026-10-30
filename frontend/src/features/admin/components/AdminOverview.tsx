@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { env } from "@/shared/config/env";
+import { TOTAL_MUNICIPIOS_CE } from "@/shared/config/municipios";
 import { int } from "@/features/analytics/gestor-contracts";
 import {
   getDataBaseSummary,
@@ -153,7 +154,7 @@ function BaseDeDados() {
           Não foi possível consultar a base.{" "}
           <button
             type="button"
-            className="font-semibold underline"
+            className="inline-flex min-h-11 items-center font-semibold underline"
             onClick={() => void q.refetch()}
           >
             Tentar novamente
@@ -164,15 +165,15 @@ function BaseDeDados() {
           <dt className="text-[#3d5466]">Municípios com dados</dt>
           <dd className="font-bold">
             {q.data.comDados != null
-              ? `${int(q.data.comDados)} de ${int(q.data.municipios)}`
-              : int(q.data.municipios)}
+              ? `${int(q.data.comDados)} de ${int(TOTAL_MUNICIPIOS_CE)}`
+              : int(TOTAL_MUNICIPIOS_CE)}
           </dd>
           <dt className="text-[#3d5466]">Período</dt>
           <dd className="font-bold">{periodo}</dd>
-          <dt className="text-[#3d5466]">Itens sem porte</dt>
+          <dt className="text-[#3d5466]">Valor sem porte</dt>
           <dd className="font-bold">
             {q.data.semPorte != null && q.data.analisados
-              ? `${int(q.data.semPorte)} de ${int(q.data.analisados)}`
+              ? `${q.data.semPorte.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de ${int(q.data.analisados)} pagamentos`
               : "—"}
           </dd>
         </dl>

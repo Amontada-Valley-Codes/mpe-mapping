@@ -1,0 +1,1 @@
+export const VERSAO_TERMO_COMUNICACOES = '2026-10';

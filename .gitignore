@@ -9,3 +9,6 @@ logs.txt
 .env.*
 !.env.example
 .claude
+
+# Banco do dados em Docker: senhas e backups (ver deploy/banco-dados/README.md)
+/banco-dados/

@@ -9,6 +9,8 @@ export type CriarUsuarioInput = {
   perfil: Perfil;
   status: StatusUsuario;
   primeiroAcessoPendente?: boolean;
+    codigoMunicipio?: string | null;
+  interesse?: string | null;
 };
 
 export type UsuarioParaAutenticacao = {

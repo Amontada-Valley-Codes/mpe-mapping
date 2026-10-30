@@ -3,7 +3,10 @@ import { useState } from "react";
 import { useGestorFilters } from "../GestorFiltersContext";
 import { currency } from "@/shared/config/product";
 import type { PublicFilters } from "../../public-contracts";
-import { sizeMeta, sortSizes } from "../../sizes";
+import { sizeMeta, sizeUnknown, sortSizes } from "../../sizes";
+import { KPIS_EM_DESTAQUE } from "../../execucao-contracts";
+import { SizeUnknownNote } from "../SizeUnknownNote";
+import { KpiCards } from "./KpiCards";
 import {
   groupOrigin,
   inPeriod,
@@ -302,17 +305,30 @@ export function OverviewSection({
     ? sizeShares(sortSizes(values.data ?? []), companies.data)
     : [];
   const total = shares.reduce((s, r) => s + r.value, 0);
+  const unknown = sizeUnknown(values.data);
 
   return (
     <>
-      {shares.length > 0 && (
+      {shares.length > 0 && unknown && (
         <Lead>
-          Compras públicas {inPeriod(filters)}. Demais empresas ficaram com{" "}
+          Pagamentos da prefeitura {inPeriod(filters)}: {money(total)}. A divisão
+          por porte das empresas aparece quando a consulta ao cadastro terminar.
+        </Lead>
+      )}
+      {shares.length > 0 && !unknown && (
+        <Lead>
+          Pagamentos da prefeitura {inPeriod(filters)}. Demais empresas ficaram com{" "}
           {pct(share(shares, "DEMAIS"))} do valor; microempresas, com{" "}
           {pct(share(shares, "ME"))}, e pequeno porte, com{" "}
           {pct(share(shares, "EPP"))}.
         </Lead>
       )}
+
+      <KpiCards
+        filters={filters}
+        chaves={KPIS_EM_DESTAQUE}
+        label="Indicadores principais"
+      />
 
       <section
         aria-labelledby="t-dinheiro"
@@ -326,7 +342,7 @@ export function OverviewSection({
             <Glossary />
           </div>
           <p className="-mt-2 text-[15px] text-muted-foreground">
-            Valor empenhado por porte da empresa fornecedora
+            Valor pago por porte da empresa fornecedora
             {total > 0 && ` · ${money(total)} ${inPeriod(filters)}`}
           </p>
           <Loadable
@@ -335,7 +351,10 @@ export function OverviewSection({
             isEmpty={(rows) => rows.length === 0}
             height="h-72"
           >
-            {() => (
+            {() =>
+              unknown ? (
+                <SizeUnknownNote rows={values.data} />
+              ) : (
               <>
                 <div
                   role="img"
@@ -390,7 +409,8 @@ export function OverviewSection({
                   })}
                 </ul>
               </>
-            )}
+              )
+            }
           </Loadable>
         </div>
         <YearByYear
@@ -406,10 +426,10 @@ export function OverviewSection({
         className="grid gap-4 md:grid-cols-3"
       >
         {annual.isPending ? (
-          <KpiSkeleton label="valor empenhado" />
+          <KpiSkeleton label="valor pago" />
         ) : (
           <Kpi
-            label="Valor empenhado"
+            label="Valor pago"
             value={
               annual.data
                 ? money(
@@ -419,7 +439,14 @@ export function OverviewSection({
             }
             note={
               annual.data
-                ? `${int(annual.data.reduce((s, r) => s + (r.quantidade_licitacoes ?? 0), 0))} licitações · ${int(annual.data.reduce((s, r) => s + (r.quantidade_itens ?? 0), 0))} itens`
+                ? `${pct(
+                    (annual.data.reduce((s, r) => s + (r.valor_mpe ?? 0), 0) /
+                      Math.max(
+                        annual.data.reduce((s, r) => s + (r.valor_total ?? 0), 0),
+                        1,
+                      )) *
+                      100,
+                  )} foi para MPEs`
                 : "Não foi possível carregar."
             }
           />

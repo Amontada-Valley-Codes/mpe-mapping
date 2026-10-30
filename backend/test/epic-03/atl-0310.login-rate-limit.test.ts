@@ -1,4 +1,5 @@
 import { jest } from '@jest/globals';
+import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
 import { Test } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -80,7 +81,10 @@ describe('ATL-0310 — Login Rate Limiting', () => {
           useValue: refreshTokenService,
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     app = moduleRef.createNestApplication<NestFastifyApplication>(
       new FastifyAdapter({
@@ -384,7 +388,10 @@ describe('ATL-0310 — Login Rate Limiting', () => {
           useValue: refreshTokenService,
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     const testApp =
       moduleRef.createNestApplication<NestFastifyApplication>(

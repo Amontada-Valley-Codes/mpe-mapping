@@ -15,6 +15,7 @@ import {
 } from "@/features/billing/components/GestorAccount";
 import { PLAN, currency } from "@/shared/config/product";
 import { useDemoStore, type Profile } from "../store";
+import { AlertasCard, EtiquetasCard } from "./ContaPreferencias";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 const PORTES: { k: Profile["size"]; name: string; note: string }[] = [
@@ -34,8 +35,6 @@ export function formatCnae(value: string) {
 function DemoProfile() {
   const profile = useDemoStore((s) => s.profile);
   const update = useDemoStore((s) => s.updateProfile);
-  const digest = useDemoStore((s) => s.digest);
-  const setDigest = useDemoStore((s) => s.setDigest);
 
   const [form, setForm] = useState(profile);
   const [cnaes, setCnaes] = useState(
@@ -226,43 +225,22 @@ function DemoProfile() {
         </div>
       </form>
 
-      <Card id="t-pref" title="Preferências">
-        <label className="flex cursor-pointer items-start justify-between gap-4">
-          <span>
-            <span className="block text-[15px] font-semibold">Resumo de novidades por e-mail</span>
-            <span className="mt-0.5 block text-[15px] text-muted-foreground">
-              Receba as novas oportunidades compatíveis em {profile.email}.
-            </span>
-          </span>
-          <span className="relative mt-1 inline-flex shrink-0">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={digest}
-              onChange={(e) => {
-                setDigest(e.target.checked);
-                toast.success(
-                  e.target.checked
-                    ? "Você vai receber o resumo por e-mail."
-                    : "Você não vai mais receber o resumo.",
-                );
-              }}
-              className="peer sr-only"
-            />
-            <span className="h-8 w-14 rounded-full bg-[#c9d5e0] transition-colors peer-checked:bg-[#17603f] peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2" />
-            <span className="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-6" />
-          </span>
-        </label>
-        <p className={`text-sm font-semibold ${digest ? "text-[#17603f]" : "text-muted-foreground"}`} aria-live="polite">
-          {digest ? "Ligado" : "Desligado"}
-        </p>
-      </Card>
+      <EtiquetasCard />
+      <AlertasCard email={profile.email} />
     </div>
   );
 }
 
 export function EmpresaProfile() {
-  if (!env.USE_MOCK_AUTH) return <UnavailableFeature title="Perfil e preferências" />;
+  // Fora do modo de exemplo, etiquetas e alertas já vêm da API; o perfil ainda não.
+  if (!env.USE_MOCK_AUTH)
+    return (
+      <div className="flex flex-col gap-6">
+        <UnavailableFeature title="Perfil da empresa" />
+        <EtiquetasCard />
+        <AlertasCard />
+      </div>
+    );
   return <DemoProfile />;
 }
 

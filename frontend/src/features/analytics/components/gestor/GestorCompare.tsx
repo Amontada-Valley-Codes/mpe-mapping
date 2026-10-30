@@ -85,7 +85,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
 
   const rows: Row[] = [
     {
-      label: "Valor empenhado",
+      label: "Valor pago",
       help: "Soma de todos os portes no período.",
       values: codes.map((_, i) =>
         hasData(i) ? shares[i].reduce((s, r) => s + r.value, 0) : null,
@@ -95,7 +95,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
     },
     ...(["ME", "EPP", "DEMAIS"] as const).map((label) => ({
       label: `% do valor para ${label === "ME" ? "microempresas" : label === "EPP" ? "pequeno porte" : "demais empresas"}`,
-      help: `Parte do valor empenhado que foi para ${label === "ME" ? "microempresas (ME)" : label === "EPP" ? "empresas de pequeno porte (EPP)" : "as demais empresas"}.`,
+      help: `Parte do valor pago que foi para ${label === "ME" ? "microempresas (ME)" : label === "EPP" ? "empresas de pequeno porte (EPP)" : "as demais empresas"}.`,
       values: codes.map((_, i) =>
         hasData(i) ? (get(i, label)?.share ?? 0) : null,
       ),
@@ -122,14 +122,14 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
     },
     {
       label: "Microempresas vencedoras",
-      help: "Quantas ME venceram licitações.",
+      help: "Quantas ME receberam pagamentos.",
       values: codes.map((_, i) => get(i, "ME")?.companies ?? null),
       format: int,
       highlight: true,
     },
     {
       label: "Empresas de pequeno porte vencedoras",
-      help: "Quantas EPP venceram licitações.",
+      help: "Quantas EPP receberam pagamentos.",
       values: codes.map((_, i) => get(i, "EPP")?.companies ?? null),
       format: int,
       highlight: true,
@@ -318,7 +318,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
           <Panel
             id="t-quem"
             title="Quem destina mais a cada porte?"
-            description={`% do valor empenhado ${inPeriod(filters)} · a barra vai de 0% a 100%`}
+            description={`% do valor pago ${inPeriod(filters)} · a barra vai de 0% a 100%`}
             action={
               <TableToggle
                 table={rankTable}
@@ -536,7 +536,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
       )}
 
       <p className="text-sm text-muted-foreground">
-        Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas.
+        Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas.
         ME e EPP aparecem sempre separados.
       </p>
     </div>

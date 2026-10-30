@@ -1,4 +1,5 @@
 "use client";
+import { usePrices } from "@/features/planos/hooks";
 import Link from "next/link";
 import { Dialog } from "@base-ui/react/dialog";
 import { Check, LockKeyhole, X } from "lucide-react";
@@ -16,6 +17,7 @@ export function PremiumPrompt({
   onOpenChange: (open: boolean) => void;
   feature?: string;
 }) {
+  const prices = usePrices();
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -29,7 +31,7 @@ export function PremiumPrompt({
           </Dialog.Title>
           <Dialog.Description className="mt-3 text-muted-foreground">
             Com a assinatura você libera este recurso e todas as análises do
-            Atlas. Os indicadores deste painel continuam gratuitos.
+            Atlas. O painel do município da sua conta continua grátis.
           </Dialog.Description>
           <ul className="mt-5 grid gap-2 text-[15px]">
             {gestorPlan.benefits.map((benefit) => (
@@ -45,16 +47,13 @@ export function PremiumPrompt({
           </ul>
           <p className="mt-5 rounded-xl bg-canvas px-4 py-3 text-[15px]">
             <span className="ds-display text-xl font-semibold tabular-nums">
-              {currency(gestorPlan.monthlyPrice)}
+              {currency(prices.gestor)}
             </span>{" "}
             por mês
           </p>
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <Link className="ds-btn ds-btn-primary" href="/cadastro?perfil=gestor">
+            <Link className="ds-btn ds-btn-primary" href="/assinar">
               Assinar o plano Gestor
-            </Link>
-            <Link className="ds-btn ds-btn-outline" href="/login?perfil=gestor">
-              Já tenho conta
             </Link>
             <Dialog.Close className="ds-btn text-muted-foreground hover:text-ink">
               Agora não
@@ -80,15 +79,15 @@ export function PremiumNotice() {
       </h1>
       <p className="my-4 max-w-xl text-muted-foreground">
         Análises detalhadas, gráficos adicionais e downloads exigem uma
-        assinatura ativa. Os indicadores principais e a consulta por município e
-        ano continuam gratuitos no painel aberto.
+        assinatura ativa. O painel do município da sua conta continua
+        grátis.
       </p>
       <div className="flex flex-wrap gap-3">
         <Link className="btn-primary" href="/#planos">
           Ver plano
         </Link>
         <Link className="btn-secondary" href="/poder-publico">
-          Continuar no painel aberto
+          Continuar no painel do município
         </Link>
       </div>
     </div>

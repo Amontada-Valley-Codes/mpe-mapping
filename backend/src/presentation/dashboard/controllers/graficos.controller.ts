@@ -1,6 +1,8 @@
 import {
   Controller,
   Get,
+  NotFoundException,
+  Param,
   Query,
   Version,
 } from '@nestjs/common';
@@ -8,6 +10,7 @@ import {
 import { ApiTags } from '@nestjs/swagger';
 
 import { ConsultarDashboardService } from '../../../application/dashboard/services/consultar-dashboard.service';
+import { ehGrafico } from '../../../infrastructure/external/mpe-mapping/rotas-dados';
 import { DashboardQueryDto } from '../dto/dashboard-query.dto';
 
 @ApiTags('Gráficos')
@@ -221,5 +224,24 @@ export class GraficosController {
           query,
         ),
     };
+  }
+
+  /** Catálogo dos gráficos, por grupo. */
+  @Get()
+  @Version('1')
+  async catalogo() {
+    return { data: await this.dashboard.catalogoGraficos() };
+  }
+
+  /** Qualquer outro gráfico do serviço de dados (ranking de órgãos, Pareto...). */
+  @Get(':nome')
+  @Version('1')
+  async porNome(
+    @Param('nome') nome: string,
+    @Query() query: DashboardQueryDto,
+  ) {
+    if (!ehGrafico(nome))
+      throw new NotFoundException(`O gráfico '${nome.slice(0, 40)}' não existe.`);
+    return { data: await this.dashboard.graficoNomeado(nome, query) };
   }
 }

@@ -5,6 +5,7 @@ import { DocumentoFileTypeService } from '../../application/documentos/services/
 import { DocumentoHashService } from '../../application/documentos/services/documento-hash.service';
 import { DocumentoPdfService } from '../../application/documentos/services/documento-pdf.service';
 import { loadEnv } from '../../config/env';
+import { ArmazenamentoNaoConfiguradoProvider } from '../../infrastructure/providers/armazenamento-nao-configurado.provider';
 import { CloudinaryProvider } from '../../infrastructure/providers/cloudinary.provider';
 import { AuthModule } from '../auth/auth.module';
 import { DocumentosController } from './documentos.controller';
@@ -57,9 +58,16 @@ const cloudinaryConfigurado =
           provide: DOCUMENT_STORAGE,
           useExisting: CloudinaryProvider,
         },
-        GerarUrlAssinadaDocumentoUseCase,
       ]
-      : []),
+      : [
+        // Sem Cloudinary a aplicação sobe; só as rotas de documento respondem 503.
+        {
+          provide: DOCUMENT_STORAGE,
+          useClass: ArmazenamentoNaoConfiguradoProvider,
+        },
+      ]),
+
+    GerarUrlAssinadaDocumentoUseCase,
   ],
 
   exports: [
@@ -68,7 +76,7 @@ const cloudinaryConfigurado =
     DocumentoPdfService,
     DocumentoTextoPdfService,
 
-    ...(cloudinaryConfigurado ? [DOCUMENT_STORAGE] : []),
+    DOCUMENT_STORAGE,
   ],
 })
 export class DocumentosModule { }

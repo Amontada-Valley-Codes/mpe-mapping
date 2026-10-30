@@ -19,6 +19,7 @@ enum Perfil {
   ADMIN
   GESTOR
   MPE
+  CADASTRADO
 
   @@map("perfil")
 }
@@ -135,12 +136,21 @@ model Usuario {
   status StatusUsuario @default(PENDENTE)
 
   primeiroAcessoPendente Boolean @default(false)
+  codigoMunicipio String? @db.VarChar(10)
+  interesse       String? @db.VarChar(80)
 
   // Relações
   empresa                 Empresa?
   sessoes                 Sessao[]
+  consentimentos Consentimento[]
+  tokensConfirmacaoEmail TokenConfirmacaoEmail[]
   auditorias              Auditoria[]       @relation("AutorAuditoria")
   decisoesAdministrativas DecisaoCadastro[] @relation("AutorDecisao")
+  etiquetas               EtiquetaEmpresa[]
+  chamados                Chamado[]
+  mensagensChamado        MensagemChamado[]
+  alteracoesPreco         AlteracaoPreco[]
+  assinaturas             Assinatura[]
 
   // Controle temporal
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
@@ -471,6 +481,208 @@ model Auditoria {
   @@index([requestId], map: "auditoria_request_id_idx")
 }
 
+// ======================================================
+// CONSENTIMENTOS E CONFIRMAÇÃO DE E-MAIL
+// ======================================================
+
+enum TipoConsentimento {
+  NEWSLETTER
+  ALERTAS
+
+  @@map("tipo_consentimento")
+}
+
+model Consentimento {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  tipo        TipoConsentimento
+  versaoTermo String            @db.VarChar(20)
+
+  concedidoEm DateTime  @default(now()) @db.Timestamptz(3)
+  revogadoEm  DateTime? @db.Timestamptz(3)
+
+  @@index([usuarioId, tipo], map: "consentimento_usuario_tipo_idx")
+}
+
+model TokenConfirmacaoEmail {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  tokenHash String @unique(map: "token_confirmacao_email_hash_uq") @db.Char(64)
+
+  expiraEm DateTime  @db.Timestamptz(3)
+  usadoEm  DateTime? @db.Timestamptz(3)
+  criadoEm DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([usuarioId], map: "token_confirmacao_email_usuario_idx")
+}
+
+// ======================================================
+// ETIQUETAS DA EMPRESA (E3)
+// ======================================================
+
+model EtiquetaEmpresa {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  // Valor da lista controlada (ver application/empresa-conta/etiquetas.ts).
+  etiqueta String @db.VarChar(60)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([usuarioId, etiqueta], map: "etiqueta_usuario_valor_uq")
+}
+
+// ======================================================
+// CHAMADOS (E5)
+// ======================================================
+
+enum StatusChamado {
+  ABERTO
+  EM_ANDAMENTO
+  RESOLVIDO
+}
+
+model Chamado {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  assunto String        @db.VarChar(150)
+  status  StatusChamado @default(ABERTO)
+
+  mensagens MensagemChamado[]
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([status, atualizadoEm], map: "chamado_status_data_idx")
+  @@index([usuarioId, criadoEm], map: "chamado_usuario_data_idx")
+}
+
+model MensagemChamado {
+  id String @id @default(cuid())
+
+  chamadoId String
+  chamado   Chamado @relation(fields: [chamadoId], references: [id], onDelete: Cascade)
+
+  autorId String
+  autor   Usuario @relation(fields: [autorId], references: [id], onDelete: Restrict)
+
+  // Se a mensagem é da equipe Atlas (admin) ou de quem abriu o chamado.
+  daEquipe Boolean @default(false)
+
+  texto String @db.VarChar(4000)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([chamadoId, criadoEm], map: "mensagem_chamado_data_idx")
+}
+
+// ======================================================
+// PLANOS E PREÇOS (E5)
+// ======================================================
+
+enum CodigoPlano {
+  GESTOR
+  EMPRESA
+}
+
+enum TipoAlteracaoPreco {
+  REDUCAO
+  AUMENTO
+}
+
+enum StatusGateway {
+  CONFIRMADO
+  NAO_CONFIGURADO
+}
+
+model Plano {
+  codigo CodigoPlano @id
+
+  nome        String  @db.VarChar(80)
+  precoMensal Decimal @db.Decimal(10, 2)
+
+  // Plano de assinatura (preapproval_plan) no Mercado Pago.
+  mercadoPagoPlanoId String? @db.VarChar(80)
+
+  alteracoes AlteracaoPreco[]
+  assinaturas Assinatura[]
+
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AlteracaoPreco {
+  id String @id @default(cuid())
+
+  planoCodigo CodigoPlano
+  plano       Plano       @relation(fields: [planoCodigo], references: [codigo], onDelete: Restrict)
+
+  precoAnterior Decimal            @db.Decimal(10, 2)
+  precoNovo     Decimal            @db.Decimal(10, 2)
+  tipo          TipoAlteracaoPreco
+
+  // Quando o novo preço passa a valer para quem já assina.
+  // Redução: na hora. Aumento: na cobrança seguinte ao aviso por e-mail.
+  aplicaAssinantesEm DateTime @db.Timestamptz(3)
+
+  statusGateway StatusGateway
+
+  autorId String
+  autor   Usuario @relation(fields: [autorId], references: [id], onDelete: Restrict)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([planoCodigo, criadoEm], map: "alteracao_preco_plano_data_idx")
+}
+
+// ======================================================
+// ASSINATURAS (upgrade da conta grátis para Gestor Público)
+// ======================================================
+
+enum StatusAssinatura {
+  // Criada; esperando o pagamento no Mercado Pago.
+  PENDENTE
+  // Pagamento autorizado: a conta é GESTOR.
+  ATIVA
+  // Cobrança pausada no Mercado Pago: a conta volta a ser grátis.
+  PAUSADA
+  // Cancelada: a conta volta a ser grátis.
+  CANCELADA
+}
+
+model Assinatura {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  planoCodigo CodigoPlano
+  plano       Plano       @relation(fields: [planoCodigo], references: [codigo], onDelete: Restrict)
+
+  status StatusAssinatura @default(PENDENTE)
+
+  // Preço no momento da assinatura.
+  precoMensal Decimal @db.Decimal(10, 2)
+
+  // Assinatura (preapproval) no Mercado Pago.
+  mercadoPagoId String? @unique(map: "assinatura_mercado_pago_uq") @db.VarChar(80)
+
+  ativadaEm   DateTime? @db.Timestamptz(3)
+  encerradaEm DateTime? @db.Timestamptz(3)
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([usuarioId, criadoEm], map: "assinatura_usuario_data_idx")
+}
 
 // ======================================================
 // ALERTAS POR E-MAIL

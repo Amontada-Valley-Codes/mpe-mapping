@@ -5,6 +5,7 @@ import type { PublicFilters } from "../../public-contracts";
 import { useAvailableYears } from "../../hooks/useGestorData";
 import { MunicipalitySelect } from "../MunicipalitySelect";
 import { DataCoverageNote } from "../DataCoverageNote";
+import { DataUpdateBadge } from "../DataUpdateBadge";
 import { YearSelect } from "./YearSelect";
 import { titleCase } from "../../gestor-contracts";
 
@@ -120,6 +121,7 @@ export function GestorFilterBar({
           }
         />
       </div>
+      <DataUpdateBadge />
       {showMunicipality && <DataCoverageNote municipalities={list} dismissible />}
       {municipalities.isError && (
         <p role="alert" className="text-[15px] text-[#b42318]">
