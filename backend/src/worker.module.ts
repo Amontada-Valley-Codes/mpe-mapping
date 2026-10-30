@@ -32,6 +32,7 @@ const env = loadEnv();
           criarFabricaBullmq({
             redisUrl: env.REDIS_URL,
             concurrency: env.DOCUMENTOS_WORKER_CONCURRENCY,
+            timeoutMs: env.DOCUMENTO_OCR_TIMEOUT_MS,
           }),
         );
       },

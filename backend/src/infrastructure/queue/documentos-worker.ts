@@ -1,5 +1,5 @@
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { UnrecoverableError, Worker, type Job } from 'bullmq';
+import { UnrecoverableError, Worker, type Job, type WorkerOptions } from 'bullmq';
 
 import { FalhaProcessamentoDocumento } from '../../application/documentos/errors/documento-processamento.errors';
 import { montarJobIdDocumento } from '../../application/documentos/processamento/job-id';
@@ -56,8 +56,37 @@ export function criarProcessadorDeJob(
 
 export type OpcoesWorkerBullmq = {
   redisUrl: string;
+  /** DOCUMENTOS_WORKER_CONCURRENCY. */
   concurrency: number;
+  /** DOCUMENTO_OCR_TIMEOUT_MS: limite de cada etapa de leitura/OCR. */
+  timeoutMs: number;
 };
+
+/**
+ * Limites do consumo (ATL-0806).
+ *
+ * - concurrency: quantos documentos ao mesmo tempo neste processo. Renderizar
+ *   PDF (canvas) e fazer OCR consomem centenas de MB, então o padrão é 2.
+ * - lockDuration: por quanto tempo o job é considerado "vivo" sem renovação.
+ *   Precisa ser maior que uma etapa lenta (o timeout por etapa), senão o
+ *   BullMQ acharia que o job travou e o entregaria a outro worker.
+ * - stalledInterval/maxStalledCount: um job que travou volta para a fila uma
+ *   vez; se travar de novo, falha. Reexecutar é seguro porque o processamento
+ *   é idempotente.
+ */
+export function criarOpcoesDoWorker(
+  opcoes: Pick<OpcoesWorkerBullmq, 'concurrency' | 'timeoutMs'>,
+): Pick<
+  WorkerOptions,
+  'concurrency' | 'lockDuration' | 'stalledInterval' | 'maxStalledCount'
+> {
+  return {
+    concurrency: opcoes.concurrency,
+    lockDuration: Math.max(60_000, opcoes.timeoutMs * 2),
+    stalledInterval: 30_000,
+    maxStalledCount: 1,
+  };
+}
 
 export function criarFabricaBullmq(
   opcoes: OpcoesWorkerBullmq,
@@ -65,9 +94,12 @@ export function criarFabricaBullmq(
   return (processador) =>
     new Worker<DadosJobDocumento>(NOME_FILA_DOCUMENTOS, processador, {
       connection: criarOpcoesRedis(opcoes.redisUrl, 'worker'),
-      concurrency: opcoes.concurrency,
+      ...criarOpcoesDoWorker(opcoes),
     });
 }
+
+/** Quanto esperar os jobs em andamento antes de forçar o fechamento. */
+export const TEMPO_DE_GRACA_ENCERRAMENTO_MS = 90_000;
 
 /** Consome a fila `documentos` enquanto o processo estiver de pé. */
 export class DocumentosWorker implements OnModuleInit, OnModuleDestroy {
@@ -76,14 +108,40 @@ export class DocumentosWorker implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly processador: ProcessadorDeDocumento,
     private readonly criarWorker: FabricaDeWorker,
+    private readonly tempoDeGracaMs = TEMPO_DE_GRACA_ENCERRAMENTO_MS,
   ) {}
 
   onModuleInit(): void {
     this.worker = this.criarWorker(criarProcessadorDeJob(this.processador));
   }
 
-  /** close() espera os jobs em andamento terminarem antes de soltar a conexão. */
+  /**
+   * Encerramento gracioso: para de pegar jobs novos e espera os em andamento
+   * terminarem. Passado o tempo de graça, força o fechamento; o job interrompido
+   * fica "travado" e volta para a fila, e a nova execução é idempotente.
+   */
   async onModuleDestroy(): Promise<void> {
-    await this.worker?.close();
+    const worker = this.worker;
+
+    if (!worker) {
+      return;
+    }
+
+    let timer: NodeJS.Timeout | undefined;
+
+    const terminouAGraca = await Promise.race([
+      worker.close().then(() => true),
+      new Promise<false>((resolve) => {
+        timer = setTimeout(() => resolve(false), this.tempoDeGracaMs);
+      }),
+    ]);
+
+    if (timer) {
+      clearTimeout(timer);
+    }
+
+    if (!terminouAGraca) {
+      await worker.close(true);
+    }
   }
 }
