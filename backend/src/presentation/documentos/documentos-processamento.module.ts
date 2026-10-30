@@ -20,6 +20,7 @@ import { DocumentoRenderizadorPdfService } from '../../application/documentos/se
 import { DocumentoTextoPdfService } from '../../application/documentos/services/documento-texto-pdf.service';
 import { DocumentoTimeoutService } from '../../application/documentos/services/documento-timeout.service';
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
+import { ConsultarProcessamentoDocumentoUseCase } from '../../application/documentos/use-cases/consultar-processamento-documento.use-case';
 import {
   ProcessarDocumentoUseCase,
   type ProcessamentoDocumentoConfig,
@@ -131,6 +132,7 @@ const TAMANHO_MAXIMO_ARQUIVO_BYTES = 10 * 1024 * 1024;
     GerarUrlAssinadaDocumentoUseCase,
     ReceberDocumentoUseCase,
     ProcessarDocumentoUseCase,
+    ConsultarProcessamentoDocumentoUseCase,
     ReenfileirarProcessamentosPendentesUseCase,
   ],
 
@@ -146,6 +148,7 @@ const TAMANHO_MAXIMO_ARQUIVO_BYTES = 10 * 1024 * 1024;
     GerarUrlAssinadaDocumentoUseCase,
     ReceberDocumentoUseCase,
     ProcessarDocumentoUseCase,
+    ConsultarProcessamentoDocumentoUseCase,
     ReenfileirarProcessamentosPendentesUseCase,
   ],
 })
