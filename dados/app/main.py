@@ -1,3 +1,5 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -8,6 +10,7 @@ from app.routes.ingestao_router import ingestao_router
 from app.routes.kpis import kpis_router
 from app.routes.pncp_router import pncp_router
 from app.routes.referencias import referencias_router
+from app.service.ingestao_automatica import ingestao_automatica_do_ambiente
 
 # As tabelas são criadas e alteradas pelas migrações, não aqui:
 #   cd dados && .venv/bin/python -m app.database.migrar
@@ -16,11 +19,23 @@ from app.routes.referencias import referencias_router
 # Rodar (a partir de dados/): uvicorn app.main:app --reload --port 8000
 # Porta 8000 = a que o backend usa em MPE_MAPPING_API_URL. O backend fica na 3001 e o frontend na 3000.
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Ligada só com DADOS_INGESTAO_AUTOMATICA=1 (ver .env.example e app/service/ingestao_automatica.py).
+    automatica = ingestao_automatica_do_ambiente()
+    if automatica:
+        automatica.start()
+    yield
+    if automatica:
+        automatica.stop()
+
+
 app = FastAPI(
     title="Projeto MPE Mapping",
     description=GUIA_API,
     version="2.0.0",
     openapi_tags=TAGS,
+    lifespan=lifespan,
 )
 
 

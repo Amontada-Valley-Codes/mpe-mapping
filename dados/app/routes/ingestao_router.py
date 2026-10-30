@@ -20,7 +20,10 @@ ingestao_router = APIRouter(
         "e o relatório fica em `relatorios_limpeza` (visível em `/analise/diagnostico`).\n"
         "- **A chamada é síncrona e demorada** (minutos por município). Sem `codigo_municipio`, roda os 184 municípios.\n"
         "- O OpenCNPJ limita as consultas por IP (HTTP 429). Quando isso acontece a ingestão espera o tempo "
-        "pedido por ele, que pode passar de 40 minutos. Prefira poucos municípios por vez.\n\n"
+        "pedido por ele, que pode passar de 40 minutos. Prefira poucos municípios por vez.\n"
+        "- Se o OpenCNPJ bloquear as consultas (HTTP 403, desafio anti-bot do Cloudflare), a ingestão **para na "
+        "hora**: o mês em curso entra em `falhas`, os seguintes não são tentados e `interrompida` traz o motivo. "
+        "Espere o bloqueio passar e rode de novo; meses já concluídos são ignorados.\n\n"
         "Não é uma rota do painel: é operação administrativa."
     ),
 )
