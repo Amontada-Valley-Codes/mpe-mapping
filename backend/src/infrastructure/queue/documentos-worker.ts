@@ -1,4 +1,4 @@
-import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { UnrecoverableError, Worker, type Job, type WorkerOptions } from 'bullmq';
 
 import { FalhaProcessamentoDocumento } from '../../application/documentos/errors/documento-processamento.errors';
@@ -11,15 +11,20 @@ import {
   NOME_FILA_DOCUMENTOS,
   type DadosJobDocumento,
 } from './documentos-queue.config';
+import { registrarEventosDoWorker, type EmissorDeEventosDoWorker } from './documentos-worker-eventos';
 import { criarOpcoesRedis } from './redis.config';
 
-export type ProcessadorDeDocumento = Pick<ProcessarDocumentoUseCase, 'executar'>;
+export type ProcessadorDeDocumento = Pick<
+  ProcessarDocumentoUseCase,
+  'executar' | 'registrarFalhaFinal'
+>;
 
 export type ProcessadorDeJob = (
   job: Job<DadosJobDocumento>,
 ) => Promise<ResultadoProcessamento>;
 
-export type WorkerBullmq = Pick<Worker<DadosJobDocumento>, 'on' | 'close'>;
+export type WorkerBullmq = Pick<Worker<DadosJobDocumento>, 'close'> &
+  EmissorDeEventosDoWorker;
 
 export type FabricaDeWorker = (processador: ProcessadorDeJob) => WorkerBullmq;
 
@@ -104,6 +109,7 @@ export const TEMPO_DE_GRACA_ENCERRAMENTO_MS = 90_000;
 /** Consome a fila `documentos` enquanto o processo estiver de pé. */
 export class DocumentosWorker implements OnModuleInit, OnModuleDestroy {
   private worker?: WorkerBullmq;
+  private readonly logger = new Logger('DocumentosWorker');
 
   constructor(
     private readonly processador: ProcessadorDeDocumento,
@@ -113,6 +119,12 @@ export class DocumentosWorker implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit(): void {
     this.worker = this.criarWorker(criarProcessadorDeJob(this.processador));
+
+    registrarEventosDoWorker(this.worker, {
+      logger: this.logger,
+      fecharDocumento: (alvo, classificacao, contexto) =>
+        this.processador.registrarFalhaFinal(alvo, classificacao, contexto),
+    });
   }
 
   /**

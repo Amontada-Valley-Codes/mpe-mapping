@@ -74,6 +74,8 @@ const MENSAGENS_SEGURAS: Record<string, string> = {
   ARQUIVO_INDISPONIVEL: 'O arquivo não está mais disponível.',
   ARQUIVO_MUITO_GRANDE: 'O arquivo excede o tamanho permitido.',
   TIMEOUT_PROCESSAMENTO: 'A leitura do documento demorou mais que o limite.',
+  ARQUIVO_REJEITADO: 'O arquivo foi recusado pela verificação de segurança.',
+  JOB_TRAVADO: 'O processamento foi interrompido. Envie o documento novamente.',
   ERRO_TRANSITORIO:
     'Não foi possível ler o documento agora. Envie novamente ou aguarde.',
 };
