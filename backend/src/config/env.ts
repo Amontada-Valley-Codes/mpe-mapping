@@ -78,7 +78,18 @@ export const envSchema = z.object({
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])
     .default('info'),
 
+  // Fila de processamento de documentos (BullMQ). Sem ela o upload continua
+  // funcionando e o documento fica pendente até a fila voltar.
   REDIS_URL: z.string().url().optional(),
+
+  // Quantos documentos o worker processa ao mesmo tempo. OCR e renderização
+  // de PDF usam bastante memória, por isso o teto é baixo.
+  DOCUMENTOS_WORKER_CONCURRENCY: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(8)
+    .default(2),
 
   OPEN_CNPJ_API_URL: z.string().url().min(1).optional(),
 
