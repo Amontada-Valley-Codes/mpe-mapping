@@ -70,12 +70,15 @@ descreverComRedis('ATL-0805/0806 — fila real (Redis)', () => {
   }
 
   function criarWorker(
-    processador: ProcessadorDeDocumento,
+    processador: Pick<ProcessadorDeDocumento, 'executar'>,
     concurrency = 2,
   ) {
     const worker = new Worker<DadosJobDocumento>(
       NOME_FILA_DOCUMENTOS,
-      criarProcessadorDeJob(processador),
+      criarProcessadorDeJob({
+        executar: processador.executar,
+        registrarFalhaFinal: async () => undefined,
+      }),
       {
         connection: conexaoWorker(),
         prefix,

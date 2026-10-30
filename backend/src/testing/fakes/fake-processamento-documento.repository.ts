@@ -5,6 +5,7 @@ import type {
 } from '../../domain/entities/processamento-documento.entity';
 import type {
   CriarProcessamentoInput,
+  FiltroFalhasProcessamento,
   ProcessamentoDocumentoRepository,
   SalvarResultadoProcessamentoInput,
 } from '../../domain/repositories/processamento-documento.repository';
@@ -130,6 +131,19 @@ export class FakeProcessamentoDocumentoRepository
 
   async listarPaginas(documentoId: string): Promise<PaginaProcessadaEntity[]> {
     return this.paginas.get(documentoId) ?? [];
+  }
+
+  async listarComFalha(
+    filtro: FiltroFalhasProcessamento,
+  ): Promise<ProcessamentoDocumentoEntity[]> {
+    return this.processamentos
+      .filter(
+        (item) =>
+          item.tipoFalha !== null &&
+          (!filtro.apenasEncerrados || item.concluidoEm !== null),
+      )
+      .sort((a, b) => b.atualizadoEm.getTime() - a.atualizadoEm.getTime())
+      .slice(0, filtro.limite);
   }
 
   async listarPendentesDeEnfileiramento(

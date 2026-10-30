@@ -68,6 +68,11 @@ describe('mensagemSegura', () => {
     expect(mensagemSegura('PDF_INVALIDO')).toContain('PDF');
   });
 
+  it('traduz os códigos de rejeição e de job travado', () => {
+    expect(mensagemSegura('ARQUIVO_REJEITADO')).toContain('segurança');
+    expect(mensagemSegura('JOB_TRAVADO')).toContain('interrompido');
+  });
+
   it('códigos desconhecidos viram a mensagem genérica, sem vazar o código', () => {
     const mensagem = mensagemSegura('DETALHE_INTERNO_XYZ');
 

@@ -29,7 +29,10 @@ function criarProcessador() {
   const executar = jest.fn<ProcessadorDeDocumento['executar']>();
   executar.mockResolvedValue({ resultado: 'DESCARTADO' } as ResultadoProcessamento);
 
-  return { executar };
+  const registrarFalhaFinal = jest.fn<ProcessadorDeDocumento['registrarFalhaFinal']>();
+  registrarFalhaFinal.mockResolvedValue(undefined);
+
+  return { executar, registrarFalhaFinal };
 }
 
 describe('criarProcessadorDeJob', () => {
@@ -198,6 +201,23 @@ describe('DocumentosWorker', () => {
 
     expect(close).toHaveBeenCalledTimes(2);
     expect(close).toHaveBeenLastCalledWith(true);
+  });
+
+  it('liga o monitoramento aos eventos do worker ao iniciar', () => {
+    const on = jest.fn();
+    const worker = new DocumentosWorker(
+      criarProcessador(),
+      () => ({ on, close: jest.fn() }) as unknown as WorkerBullmq,
+    );
+
+    worker.onModuleInit();
+
+    expect(on.mock.calls.map(([evento]) => evento).sort()).toEqual([
+      'completed',
+      'error',
+      'failed',
+      'stalled',
+    ]);
   });
 
   it('encerrar sem ter iniciado não lança erro', async () => {
