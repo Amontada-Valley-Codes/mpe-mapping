@@ -8,7 +8,7 @@ import {
   averageSchema,
   groupOrigin,
   natureSchema,
-  originSchema,
+  originKindSchema,
 } from "@/features/analytics/gestor-contracts";
 import {
   companyChartSchema,
@@ -71,12 +71,12 @@ describe("Formato novo da API de dados", () => {
     });
   });
 
-  it("origem por cidade: separa o próprio município do resto do Ceará", () => {
-    const rows = originSchema.parse({
+  it("origem: o próprio município vem da categoria LOCAL (código IBGE)", () => {
+    const rows = originKindSchema.parse({
       data: [
-        { ibge_empresa: "2301000", municipio_empresa: "AQUIRAZ", uf_empresa: "CE", valor_pago: 60, qtd_fornecedores: 2, percentual_valor: 60 },
-        { ibge_empresa: "2304400", municipio_empresa: "FORTALEZA", uf_empresa: "CE", valor_pago: 30, qtd_fornecedores: 5, percentual_valor: 30 },
-        { ibge_empresa: "3550308", municipio_empresa: "SÃO PAULO", uf_empresa: "SP", valor_pago: 10, qtd_fornecedores: 1, percentual_valor: 10 },
+        { origem: "LOCAL", valor_pago: 60, percentual_valor: 60, qtd_fornecedores: 2 },
+        { origem: "CEARÁ", valor_pago: 30, percentual_valor: 30, qtd_fornecedores: 5 },
+        { origem: "OUTRA UF", valor_pago: 10, percentual_valor: 10, qtd_fornecedores: 1 },
       ],
     });
     const grupos = groupOrigin(rows, "Aquiraz");

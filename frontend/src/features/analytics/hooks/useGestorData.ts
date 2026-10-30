@@ -12,6 +12,7 @@ import {
   getGestorNature,
   getGestorOrgaos,
   getGestorOrigin,
+  getGestorOriginKinds,
   getGestorPrazo,
 } from "../api/gestor";
 import type { PublicFilters } from "../public-contracts";
@@ -35,6 +36,7 @@ const loaders = {
   annual: getGestorAnnual,
   monthly: getPremiumMonthly,
   origin: getGestorOrigin,
+  originKinds: getGestorOriginKinds,
   nature: getGestorNature,
   diagnostics: getGestorDiagnostics,
   kpis: getGestorKpis,

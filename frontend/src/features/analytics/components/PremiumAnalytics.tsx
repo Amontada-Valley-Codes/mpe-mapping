@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { GestorAccess } from "@/features/billing/gestor-access";
@@ -46,8 +45,10 @@ export function PremiumAnalytics({
       m.nome_municipio,
     ]),
   );
+  // Enquanto a lista não chega, nada de mostrar o código do TCE no lugar do nome.
+  const scopeReady = !filters.municipality || names.has(filters.municipality);
   const scopeName = filters.municipality
-    ? (names.get(filters.municipality) ?? filters.municipality)
+    ? (names.get(filters.municipality) ?? "Município selecionado")
     : "Todos os municípios";
   const title = section === "overview" ? scopeName : sections[section].title;
 
@@ -68,19 +69,8 @@ export function PremiumAnalytics({
     .filter((r) => (r.valor_total ?? 0) > 0)
     .map((r) => r.ano);
 
-  // Evolução com um ano só não mostra evolução: ao abrir a página, amplia
-  // para todos os anos com dados. Uma vez só, para respeitar a escolha depois.
-  const widened = useRef(false);
-  useEffect(() => {
-    if (section !== "evolution" || widened.current || span.length < 2) return;
-    widened.current = true;
-    if (filters.startYear === filters.endYear)
-      setFilters({
-        ...filters,
-        startYear: span[0],
-        endYear: span[span.length - 1],
-      });
-  }, [section, span, filters, setFilters]);
+  // A Evolução com um ano só oferece ampliar o período (botão na própria
+  // seção); o filtro nunca muda sozinho, porque vale para todas as telas.
 
   return (
     <div className="grid gap-6">
@@ -95,15 +85,13 @@ export function PremiumAnalytics({
             <strong>{periodLabel(filters)}</strong>
           </p>
         </div>
-        {section !== "execution" && (
-          <GestorExport
-            key={section + JSON.stringify(filters)}
-            access={access}
-            build={() =>
-              exportGestorSection(section as GestorExportSection, filters)
-            }
-          />
-        )}
+        <GestorExport
+          key={section + JSON.stringify(filters)}
+          access={access}
+          build={() =>
+            exportGestorSection(section as GestorExportSection, filters)
+          }
+        />
       </header>
 
       <GestorFilterBar filters={filters} onChange={setFilters} />
@@ -153,6 +141,7 @@ export function PremiumAnalytics({
         <OverviewSection
           filters={filters}
           scopeName={scopeName}
+          scopeReady={scopeReady}
           onCompare={() => {
             setSelection({
               mode: "comparison",
@@ -166,7 +155,11 @@ export function PremiumAnalytics({
       )}
       {section === "evolution" && <EvolutionSection filters={filters} />}
       {section === "origin" && (
-        <OriginSection filters={filters} scopeName={scopeName} />
+        <OriginSection
+          filters={filters}
+          scopeName={scopeName}
+          scopeReady={scopeReady}
+        />
       )}
       {section === "nature" && <NatureSection filters={filters} />}
       {section === "execution" && <ExecucaoSection filters={filters} />}

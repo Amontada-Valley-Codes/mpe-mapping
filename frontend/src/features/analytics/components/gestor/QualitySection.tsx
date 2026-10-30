@@ -53,8 +53,9 @@ export function QualitySection({
       {q && analyzed != null && analyzed > 0 && (
         <Lead>
           {scopeName} {inPeriod(filters)}: {int(analyzed)} pagamentos
-          analisados. {pct(q.unknownSizePct ?? 0)} do valor pago foi para
-          fornecedores sem porte conhecido.
+          analisados.
+          {q.unknownSizePct != null &&
+            ` ${pct(q.unknownSizePct)} do valor pago foi para fornecedores sem porte conhecido.`}
         </Lead>
       )}
 
@@ -70,13 +71,13 @@ export function QualitySection({
               value={analyzed != null ? int(analyzed) : "—"}
               note={q.paidValue != null ? `${money(q.paidValue)} pagos` : undefined}
             />
-            <Kpi label="Valor sem porte" value={pct(q.unknownSizePct ?? 0)} note="Do valor pago, sem porte no cadastro" />
+            <Kpi label="Valor sem porte" value={q.unknownSizePct != null ? pct(q.unknownSizePct) : "Sem dado"} note="Do valor pago, sem porte no cadastro" />
             <Kpi
               label="Meses carregados"
-              value={int(q.monthsLoaded ?? 0)}
-              note={`${int(q.monthsNoData ?? 0)} sem dados · ${int(q.monthsFailed ?? 0)} com falha`}
+              value={q.monthsLoaded != null ? int(q.monthsLoaded) : "Sem dado"}
+              note={`${q.monthsNoData != null ? int(q.monthsNoData) : "?"} sem dados · ${q.monthsFailed != null ? int(q.monthsFailed) : "?"} com falha`}
             />
-            <Kpi label="Cadastros pendentes" value={int(q.pendingCompanies ?? 0)} note="Empresas sem resposta do OpenCNPJ" />
+            <Kpi label="Cadastros pendentes" value={q.pendingCompanies != null ? int(q.pendingCompanies) : "Sem dado"} note="Empresas sem resposta do OpenCNPJ" />
           </>
         ) : null}
       </section>

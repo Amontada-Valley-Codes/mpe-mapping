@@ -1,15 +1,17 @@
 "use client";
 import type { PublicFilters } from "../../public-contracts";
-import { KPIS_EXECUCAO } from "../../execucao-contracts";
+import { KPIS_EXECUCAO, metaOrgaos } from "../../execucao-contracts";
+import { useMunicipalities } from "./GestorFilterBar";
 import { inPeriod, int, money, pct, titleCase } from "../../gestor-contracts";
+
+/** "25" ou "27,5": a meta sem casas desnecessárias. */
+const dec = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 import { useGestorQuery } from "../../hooks/useGestorData";
 import { sizeMeta } from "../../sizes";
 import { KpiCards } from "./KpiCards";
 import { Loadable, Meter, Panel, Swatch } from "./ui";
 
 const COR_MPE = "#1677ff";
-/** Meta de share MPE por órgão usada no KPI-17. */
-const META = 25;
 
 const nome = (v: string | null) => (v ? titleCase(v) : "Não informado");
 
@@ -18,6 +20,20 @@ export function ExecucaoSection({ filters }: { filters: PublicFilters }) {
   const orgaos = useGestorQuery("orgaos", filters);
   const fornecedores = useGestorQuery("fornecedores", filters);
   const prazo = useGestorQuery("prazo", filters);
+  // A meta vem do KPI-17 (o serviço de dados lê KPI_META_SHARE_MPE).
+  const kpis = useGestorQuery("kpis", filters);
+  const META = metaOrgaos(kpis.data ?? undefined);
+  // Com todos os municípios, cada linha diz de que cidade é o órgão.
+  const allCities = !filters.municipality;
+  const municipalities = useMunicipalities();
+  const cityName = new Map(
+    (municipalities.data?.data.elements ?? []).map((m) => [
+      m.codigo_municipio,
+      m.nome_municipio,
+    ]),
+  );
+  const cityOf = (code: string | null) =>
+    code ? (cityName.get(code) ?? code) : "Município não informado";
 
   return (
     <>
@@ -29,8 +45,12 @@ export function ExecucaoSection({ filters }: { filters: PublicFilters }) {
 
       <Panel
         id="t-orgaos"
-        title="Quanto cada órgão paga às MPEs"
-        description={`Valor pago ${inPeriod(filters)} e a parte que foi para ME e EPP. A linha marca a meta de ${META}%.`}
+        title={
+          allCities
+            ? "Quanto cada órgão das prefeituras paga às MPEs"
+            : "Quanto cada órgão paga às MPEs"
+        }
+        description={`Valor pago ${inPeriod(filters)} e a parte que foi para ME e EPP. A linha marca a meta de ${dec(META)}%.`}
       >
         <Loadable
           query={orgaos}
@@ -56,9 +76,17 @@ export function ExecucaoSection({ filters }: { filters: PublicFilters }) {
                     .sort((a, b) => b.valor_pago - a.valor_pago)
                     .slice(0, 15)
                     .map((r) => (
-                      <tr key={r.codigo_orgao} className="border-b border-[#eef2f6] last:border-0">
+                      <tr
+                        key={`${r.codigo_municipio ?? ""}:${r.codigo_orgao}`}
+                        className="border-b border-[#eef2f6] last:border-0"
+                      >
                         <th scope="row" className="py-3.5 pr-4 font-semibold">
                           {nome(r.orgao)}
+                          {allCities && (
+                            <span className="block text-sm font-normal text-muted-foreground">
+                              {cityOf(r.codigo_municipio)}
+                            </span>
+                          )}
                         </th>
                         <td className="py-3.5 pr-4 text-right tabular-nums">
                           {money(r.valor_pago)}

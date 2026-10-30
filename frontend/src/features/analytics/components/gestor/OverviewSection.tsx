@@ -132,10 +132,23 @@ function YearByYear({
         Não foi possível carregar a comparação entre anos.
       </p>
     );
-  const rows = years.map((year, i) => ({
-    year,
-    shares: sizeShares(byYear[i].data ?? []),
-  }));
+  // Ano em que menos da metade do valor tem porte conhecido: as participações
+  // não dizem nada (a mesma regra da divisão por porte acima). Fica de fora.
+  const unknownYears = years.filter((_, i) => sizeUnknown(byYear[i].data));
+  const rows = years
+    .map((year, i) => ({ year, shares: sizeShares(byYear[i].data ?? []) }))
+    .filter((r) => !unknownYears.includes(r.year));
+  if (rows.length < 2)
+    return (
+      <p
+        role="note"
+        className="rounded-xl bg-canvas p-5 text-[15px] text-muted-foreground"
+      >
+        Não dá para comparar os anos: em{" "}
+        {unknownYears.join(", ")} o porte das empresas ainda está em consulta
+        para a maior parte do valor.
+      </p>
+    );
   const first = rows[0];
   const last = rows[rows.length - 1];
   const portes = ["ME", "EPP", "DEMAIS"];
@@ -180,6 +193,13 @@ function YearByYear({
           );
         })}
       </ul>
+      {unknownYears.length > 0 && (
+        <p role="note" className="text-sm text-muted-foreground">
+          {unknownYears.join(", ")} {unknownYears.length === 1 ? "ficou" : "ficaram"}{" "}
+          de fora: o porte das empresas ainda está em consulta para a maior
+          parte do valor.
+        </p>
+      )}
       <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
         Microempresas{" "}
         {verb(share(first.shares, "ME"), share(last.shares, "ME"))}{" "}
@@ -207,8 +227,11 @@ function CompaniesVsValue({ filters }: { filters: PublicFilters }) {
       />
     );
   if (!values.data?.length || !companies.data?.length) return null;
-  const valueShares = sizeShares(sortSizes(values.data));
-  // A fonte junta todos os fornecedores sem porte como "1"; ficam de fora.
+  // As duas barras usam a mesma base: só empresas com porte informado. A
+  // fonte junta todos os fornecedores sem porte como "1"; ficam de fora.
+  const valueShares = sizeShares(
+    sortSizes(values.data.filter((r) => r.label !== "NÃO INFORMADO")),
+  );
   const known = companies.data.filter((r) => r.label !== "NÃO INFORMADO");
   const totalCompanies = known.reduce((t, r) => t + r.value, 0);
   const rows = (["ME", "EPP", "DEMAIS"] as const).map((label) => ({
@@ -227,7 +250,8 @@ function CompaniesVsValue({ filters }: { filters: PublicFilters }) {
           Empresas x valor
         </h3>
         <p className="text-[15px] text-muted-foreground">
-          % das empresas vencedoras e % do valor de cada porte
+          % das empresas vencedoras e % do valor de cada porte, entre as
+          empresas com porte informado
         </p>
       </div>
       <ul
@@ -288,18 +312,24 @@ const verb = (a: number, b: number) =>
 export function OverviewSection({
   filters,
   scopeName,
+  scopeReady = true,
   onCompare,
 }: {
   filters: PublicFilters;
   scopeName: string;
+  scopeReady?: boolean;
   onCompare: () => void;
 }) {
+  const scoped = !!filters.municipality;
+  const own = scoped && scopeReady ? scopeName : undefined;
+  // "da prefeitura" só com um município escolhido; com todos, "das prefeituras".
+  const payer = scoped ? (own ? `de ${own}` : "do município") : "das prefeituras";
   const { setFilters } = useGestorFilters();
   const values = useGestorQuery("values", filters);
   const companies = useGestorQuery("companies", filters);
   const annual = useGestorQuery("annual", filters);
   const average = useGestorQuery("average", filters);
-  const origin = useGestorQuery("origin", filters);
+  const origin = useGestorQuery("originKinds", filters);
   const nature = useGestorQuery("nature", filters);
   const shares = sortSizes(values.data ?? []).length
     ? sizeShares(sortSizes(values.data ?? []), companies.data)
@@ -311,13 +341,13 @@ export function OverviewSection({
     <>
       {shares.length > 0 && unknown && (
         <Lead>
-          Pagamentos da prefeitura {inPeriod(filters)}: {money(total)}. A divisão
+          Pagamentos {payer} {inPeriod(filters)}: {money(total)}. A divisão
           por porte das empresas aparece quando a consulta ao cadastro terminar.
         </Lead>
       )}
       {shares.length > 0 && !unknown && (
         <Lead>
-          Pagamentos da prefeitura {inPeriod(filters)}. Demais empresas ficaram com{" "}
+          Pagamentos {payer} {inPeriod(filters)}. Demais empresas ficaram com{" "}
           {pct(share(shares, "DEMAIS"))} do valor; microempresas, com{" "}
           {pct(share(shares, "ME"))}, e pequeno porte, com{" "}
           {pct(share(shares, "EPP"))}.
@@ -514,7 +544,11 @@ export function OverviewSection({
               ? "Quanto ficou na cidade?"
               : "Quanto ficou no Ceará?"
           }
-          description="% do valor por local do fornecedor"
+          description={
+            scoped
+              ? `% do que ${own ?? "o município"} pagou, pelo local do fornecedor`
+              : "% do que as prefeituras pagaram, pelo local do fornecedor"
+          }
         >
           <Loadable
             query={origin}
@@ -523,10 +557,7 @@ export function OverviewSection({
           >
             {(rows) => (
               <ul className="flex flex-col gap-3.5">
-                {groupOrigin(
-                  rows,
-                  filters.municipality ? scopeName : undefined,
-                ).map((g) => (
+                {groupOrigin(rows, own, scoped).map((g) => (
                   <li key={g.key} className="flex flex-col gap-1.5">
                     <p className="flex justify-between gap-3 text-[15px]">
                       <span>{g.label}</span>
@@ -589,7 +620,7 @@ export function OverviewSection({
         <div>
           <h2 id="t-comparar" className="text-xl font-bold">
             {filters.municipality
-              ? `Como ${scopeName} se compara?`
+              ? `Como ${own ?? "o município"} se compara?`
               : "Compare municípios"}
           </h2>
           <p className="mt-1 text-[15px] text-[#c9dbe8]">

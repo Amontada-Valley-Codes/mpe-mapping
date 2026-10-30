@@ -13,9 +13,9 @@ import { hasNoPurchases } from "./no-purchases";
 import type { SizeRecord } from "../public-contracts";
 import {
   annualSchema,
-  groupOrigin,
+  localShare,
   natureSchema,
-  originSchema,
+  originKindSchema,
 } from "../gestor-contracts";
 import {
   seteElementos,
@@ -214,17 +214,19 @@ export async function getPublicNature(
 /** Parte do valor que ficou com fornecedores da cidade. Aberto a todos, como o gasto com compras. */
 export async function getPublicLocalShare(
   filters: PublicFilters,
-  name: string,
+  /** Mantido por compatibilidade: a cidade é identificada pelo código IBGE. */
+  _name?: string,
 ): Promise<GatedResult<number | null>> {
+  void _name;
   try {
     const input = publicFiltersSchema.parse(filters);
     if (!input.municipality) return { ok: true, data: null };
-    const rows = originSchema.parse(
-      await http("/dashboard/analise/origem-municipio?" + publicQuery(input)),
+    // LOCAL vem do serviço de dados (código IBGE da sede = o do município),
+    // a mesma regra do KPI "Participação de MPEs locais".
+    const rows = originKindSchema.parse(
+      await http("/dashboard/analise/origem?" + publicQuery(input)),
     );
-    if (!rows.length) return { ok: true, data: null };
-    const local = groupOrigin(rows, name).find((g) => g.key === "local");
-    return { ok: true, data: local ? local.share : 0 };
+    return { ok: true, data: localShare(rows) };
   } catch (error) {
     if (isNotFound(error)) return { ok: true, data: null };
     return {

@@ -173,6 +173,21 @@ export class MpeMappingClient {
     );
   }
 
+  /**
+   * Série mensal sem passar pelo cache: usada para descobrir se a base
+   * ganhou uma competência nova (e então limpar o cache).
+   */
+  async getAnaliseMensalAtual(): Promise<MpeMappingAnaliseResponse> {
+    return this.get<MpeMappingAnaliseResponse>('/analise/mensal', {}, true);
+  }
+
+  /** Descarta todas as respostas guardadas. Devolve quantas eram. */
+  limparCache(): number {
+    const quantidade = this.cache.size;
+    this.cache.clear();
+    return quantidade;
+  }
+
   async getAnaliseMpeAnual(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
@@ -388,6 +403,8 @@ export class MpeMappingClient {
   private async get<T>(
     path: string,
     query?: MpeMappingQuery,
+    /** true = consulta direto o serviço, sem ler nem gravar o cache. */
+    semCache = false,
   ): Promise<T> {
     const url = new URL(
       path,
@@ -415,6 +432,10 @@ export class MpeMappingClient {
     // A URL completa (caminho + filtros) identifica a consulta.
     url.searchParams.sort();
     const key = url.toString();
+
+    if (semCache) {
+      return this.withSlot(() => this.request<T>(url, path));
+    }
 
     const cached = this.cache.get(key);
 

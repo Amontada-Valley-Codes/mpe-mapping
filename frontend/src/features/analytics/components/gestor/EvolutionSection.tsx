@@ -4,7 +4,7 @@ import { currency } from "@/shared/config/product";
 import type { PublicFilters } from "../../public-contracts";
 import type { MonthlyRecord } from "../../contracts";
 import { emptyTrailingMonths } from "../../atualizacao";
-import { compactCurrency, sizeMeta, sortSizes } from "../../sizes";
+import { compactCurrency, sizeMeta, sizeUnknown, sortSizes } from "../../sizes";
 import {
   dec1,
   inPeriod,
@@ -204,10 +204,15 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
 
   const pending = available.isPending || byYear.some((q) => q.isPending);
   const failed = byYear.find((q) => q.isError);
+  // Ano em que menos da metade do valor tem porte conhecido: as participações
+  // de ME e EPP não dizem nada (mesma regra da Visão geral) e ficam de fora.
+  const unknownYears = years.filter(
+    (_, i) => !byYear[i]?.isPending && sizeUnknown(byYear[i]?.data),
+  );
   const rows = years
     .map((year, i) => ({ year, shares: sortSizes(byYear[i]?.data ?? []) }))
     .map((r) => ({ ...r, shares: sizeShares(r.shares) }))
-    .filter((r) => r.shares.length > 0);
+    .filter((r) => r.shares.length > 0 && !unknownYears.includes(r.year));
   const yearsQuery = {
     isPending: pending,
     isError: !!failed,
@@ -250,6 +255,18 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
             </>
           )}
         </Lead>
+      )}
+
+      {unknownYears.length > 0 && (
+        <p
+          role="note"
+          className="max-w-[760px] rounded-xl bg-[#fff4e5] px-4 py-3 text-[15px] text-[#5c3a00]"
+        >
+          {unknownYears.join(", ")}{" "}
+          {unknownYears.length === 1 ? "ficou" : "ficaram"} de fora da divisão
+          por porte: o porte das empresas ainda está em consulta para a maior
+          parte do valor.
+        </p>
       )}
 
       {single && span && (
