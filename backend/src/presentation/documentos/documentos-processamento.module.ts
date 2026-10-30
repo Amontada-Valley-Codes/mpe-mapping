@@ -3,9 +3,11 @@ import { Queue } from 'bullmq';
 
 import { UNIT_OF_WORK } from '../../application/auth/auth.tokens';
 import {
+  DOCUMENT_SCANNER,
   DOCUMENT_STORAGE,
   FILA_PROCESSAMENTO_DOCUMENTO,
   OCR_PROVIDER,
+  PROCESSAMENTO_DOCUMENTO_CONFIG,
 } from '../../application/documentos/documentos.tokens';
 import { DocumentoConfiancaService } from '../../application/documentos/services/documento-confianca.service';
 import { DocumentoFileTypeService } from '../../application/documentos/services/documento-file-type.service';
@@ -18,6 +20,10 @@ import { DocumentoRenderizadorPdfService } from '../../application/documentos/se
 import { DocumentoTextoPdfService } from '../../application/documentos/services/documento-texto-pdf.service';
 import { DocumentoTimeoutService } from '../../application/documentos/services/documento-timeout.service';
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
+import {
+  ProcessarDocumentoUseCase,
+  type ProcessamentoDocumentoConfig,
+} from '../../application/documentos/use-cases/processar-documento.use-case';
 import { ReceberDocumentoUseCase } from '../../application/documentos/use-cases/receber-documento.use-case';
 import { ReenfileirarProcessamentosPendentesUseCase } from '../../application/documentos/use-cases/reenfileirar-processamentos-pendentes.use-case';
 import { loadEnv } from '../../config/env';
@@ -25,6 +31,7 @@ import { PrismaModule } from '../../infrastructure/database/prisma/prisma.module
 import { PrismaUnitOfWork } from '../../infrastructure/database/prisma/prisma-unit-of-work';
 import { ArmazenamentoNaoConfiguradoProvider } from '../../infrastructure/providers/armazenamento-nao-configurado.provider';
 import { CloudinaryProvider } from '../../infrastructure/providers/cloudinary.provider';
+import { ScannerBasicoProvider } from '../../infrastructure/providers/scanner-basico.provider';
 import { TesseractOcrProvider } from '../../infrastructure/providers/tesseract-ocr.provider';
 import {
   BullmqFilaProcessamentoDocumento,
@@ -39,6 +46,8 @@ const cloudinaryConfigurado =
   !!env.CLOUDINARY_CLOUD_NAME &&
   !!env.CLOUDINARY_API_KEY &&
   !!env.CLOUDINARY_API_SECRET;
+
+const TAMANHO_MAXIMO_ARQUIVO_BYTES = 10 * 1024 * 1024;
 
 /**
  * Tudo o que a API e o worker compartilham sobre documentos: armazenamento,
@@ -67,6 +76,17 @@ const cloudinaryConfigurado =
     {
       provide: DocumentoPdfService,
       useFactory: () => new DocumentoPdfService(env.DOCUMENTO_PDF_MAX_PAGES),
+    },
+
+    // Verificação mínima até existir antivírus real: troque aqui pelo scanner definitivo.
+    { provide: DOCUMENT_SCANNER, useClass: ScannerBasicoProvider },
+
+    {
+      provide: PROCESSAMENTO_DOCUMENTO_CONFIG,
+      useValue: {
+        timeoutMs: env.DOCUMENTO_OCR_TIMEOUT_MS,
+        tamanhoMaximoBytes: TAMANHO_MAXIMO_ARQUIVO_BYTES,
+      } satisfies ProcessamentoDocumentoConfig,
     },
 
     ...(cloudinaryConfigurado
@@ -110,6 +130,7 @@ const cloudinaryConfigurado =
 
     GerarUrlAssinadaDocumentoUseCase,
     ReceberDocumentoUseCase,
+    ProcessarDocumentoUseCase,
     ReenfileirarProcessamentosPendentesUseCase,
   ],
 
@@ -124,6 +145,7 @@ const cloudinaryConfigurado =
     FILA_PROCESSAMENTO_DOCUMENTO,
     GerarUrlAssinadaDocumentoUseCase,
     ReceberDocumentoUseCase,
+    ProcessarDocumentoUseCase,
     ReenfileirarProcessamentosPendentesUseCase,
   ],
 })
