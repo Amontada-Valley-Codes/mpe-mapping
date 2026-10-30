@@ -579,6 +579,21 @@ describe('ProcessarDocumentoUseCase', () => {
     });
   });
 
+  describe('limpeza do texto', () => {
+    it('remove o caractere NUL, mas preserva outros zeros do texto', async () => {
+      const c = await criarCenario({ mimeType: 'image/png' });
+      c.ocr.extrair.mockResolvedValue({
+        texto: 'protocolo 0000123  fim',
+        confianca: 0.9,
+      });
+
+      await c.useCase.executar(c.entrada());
+
+      const paginas = await c.unitOfWork.processamentos.listarPaginas(c.documento.id);
+      expect(paginas[0]?.texto).toBe('protocolo 0000123 fim');
+    });
+  });
+
   describe('registrarFalhaFinal', () => {
     it('fecha como FALHOU um documento cujo job foi abandonado e é idempotente', async () => {
       const c = await criarCenario();
