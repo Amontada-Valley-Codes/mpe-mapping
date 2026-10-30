@@ -20,6 +20,12 @@ export type SalvarResultadoProcessamentoInput = {
   processadoEm: Date;
 };
 
+export type FiltroFalhasProcessamento = {
+  /** true: só os que não serão mais repetidos (FALHOU ou rejeitados). */
+  apenasEncerrados: boolean;
+  limite: number;
+};
+
 export interface ProcessamentoDocumentoRepository {
   /** Idempotente: se o documento já tem processamento, devolve o existente. */
   criar(
@@ -54,6 +60,14 @@ export interface ProcessamentoDocumentoRepository {
   salvarResultado(input: SalvarResultadoProcessamentoInput): Promise<void>;
 
   listarPaginas(documentoId: string): Promise<PaginaProcessadaEntity[]>;
+
+  /**
+   * Processamentos com falha registrada, do mais recente para o mais antigo.
+   * Serve para localizar e diagnosticar jobs falhos sem depender do Redis.
+   */
+  listarComFalha(
+    filtro: FiltroFalhasProcessamento,
+  ): Promise<ProcessamentoDocumentoEntity[]>;
 
   /** Outbox: processamentos salvos que ainda não entraram na fila. */
   listarPendentesDeEnfileiramento(

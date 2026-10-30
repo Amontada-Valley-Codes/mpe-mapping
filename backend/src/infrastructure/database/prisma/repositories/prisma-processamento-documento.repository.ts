@@ -10,6 +10,7 @@ import type {
 } from '../../../../domain/entities/processamento-documento.entity';
 import type {
   CriarProcessamentoInput,
+  FiltroFalhasProcessamento,
   ProcessamentoDocumentoRepository,
   SalvarResultadoProcessamentoInput,
 } from '../../../../domain/repositories/processamento-documento.repository';
@@ -172,6 +173,21 @@ export class PrismaProcessamentoDocumentoRepository
       texto: pagina.texto,
       confianca: pagina.confianca,
     }));
+  }
+
+  async listarComFalha(
+    filtro: FiltroFalhasProcessamento,
+  ): Promise<ProcessamentoDocumentoEntity[]> {
+    const registros = await this.prisma.processamentoDocumento.findMany({
+      where: {
+        tipoFalha: { not: null },
+        ...(filtro.apenasEncerrados ? { concluidoEm: { not: null } } : {}),
+      },
+      orderBy: { atualizadoEm: 'desc' },
+      take: filtro.limite,
+    });
+
+    return registros.map(paraDominio);
   }
 
   async listarPendentesDeEnfileiramento(
