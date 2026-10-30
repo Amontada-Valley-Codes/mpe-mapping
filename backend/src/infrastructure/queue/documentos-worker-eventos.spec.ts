@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 import { UnrecoverableError, type Job } from 'bullmq';
 
+import { ProcessamentoEncerradoError } from './processamento-encerrado.error';
 import type { ResultadoProcessamento } from '../../application/documentos/use-cases/processar-documento.use-case';
 import type { DadosJobDocumento } from './documentos-queue.config';
 import {
@@ -121,6 +122,29 @@ describe('registrarEventosDoWorker', () => {
     expect(c.fecharDocumento).not.toHaveBeenCalled();
   });
 
+  it('temporária com tentativas esgotadas continua "temporária" no log (não vira definitiva)', () => {
+    const c = criar();
+
+    c.emitir(
+      'failed',
+      criarJob({ attemptsMade: 3 }),
+      new ProcessamentoEncerradoError('TEMPORARIA', 'ERRO_TRANSITORIO'),
+    );
+
+    expect(c.logs[0]).toEqual(
+      expect.objectContaining({
+        nivel: 'error',
+        json: expect.objectContaining({
+          evento: 'job_falhou_definitivamente',
+          tipoFalha: 'TEMPORARIA',
+          codigo: 'ERRO_TRANSITORIO',
+        }),
+      }),
+    );
+    // o orquestrador já fechou o documento: não fecha de novo
+    expect(c.fecharDocumento).not.toHaveBeenCalled();
+  });
+
   it('job travado que o BullMQ abandonou fecha o documento como falha temporária esgotada', async () => {
     const c = criar();
 
@@ -237,6 +261,17 @@ describe('registrarEventosDoWorker', () => {
 });
 
 describe('classificarFalhaDoJob', () => {
+  it('ProcessamentoEncerradoError preserva o tipo original', () => {
+    expect(classificarFalhaDoJob(new ProcessamentoEncerradoError('TEMPORARIA', 'TIMEOUT_PROCESSAMENTO'))).toEqual({
+      tipo: 'TEMPORARIA',
+      codigo: 'TIMEOUT_PROCESSAMENTO',
+    });
+    expect(classificarFalhaDoJob(new ProcessamentoEncerradoError('DEFINITIVA', 'PDF_INVALIDO'))).toEqual({
+      tipo: 'DEFINITIVA',
+      codigo: 'PDF_INVALIDO',
+    });
+  });
+
   it('UnrecoverableError carrega o código escolhido pelo orquestrador', () => {
     expect(classificarFalhaDoJob(new UnrecoverableError('HASH_DIVERGENTE'))).toEqual({
       tipo: 'DEFINITIVA',

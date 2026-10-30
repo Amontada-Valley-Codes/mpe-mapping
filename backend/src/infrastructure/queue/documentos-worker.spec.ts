@@ -4,6 +4,7 @@ import { UnrecoverableError, type Job } from 'bullmq';
 import { FalhaProcessamentoDocumento } from '../../application/documentos/errors/documento-processamento.errors';
 import type { ResultadoProcessamento } from '../../application/documentos/use-cases/processar-documento.use-case';
 import type { DadosJobDocumento } from './documentos-queue.config';
+import { ProcessamentoEncerradoError } from './processamento-encerrado.error';
 import {
   criarOpcoesDoWorker,
   criarProcessadorDeJob,
@@ -83,7 +84,9 @@ describe('criarProcessadorDeJob', () => {
     const erro = await criarProcessadorDeJob(processador)(criarJob()).catch((e: unknown) => e);
 
     expect(erro).toBeInstanceOf(UnrecoverableError);
+    expect(erro).toBeInstanceOf(ProcessamentoEncerradoError);
     expect((erro as Error).message).toBe('PDF_INVALIDO');
+    expect((erro as ProcessamentoEncerradoError).tipo).toBe('DEFINITIVA');
   });
 
   it('falha temporária com tentativas restantes é relançada para o BullMQ repetir', async () => {
@@ -99,6 +102,23 @@ describe('criarProcessadorDeJob', () => {
 
     expect(erro).toBe(falha);
     expect(erro).not.toBeInstanceOf(UnrecoverableError);
+  });
+
+  it('a última tentativa temporária guarda o tipo "temporária" no erro final', async () => {
+    const processador = criarProcessador();
+    processador.executar.mockRejectedValue(
+      new FalhaProcessamentoDocumento(
+        { tipo: 'TEMPORARIA', codigo: 'TIMEOUT_PROCESSAMENTO' },
+        true,
+        new Error('x'),
+      ),
+    );
+
+    const erro = await criarProcessadorDeJob(processador)(criarJob({ attemptsMade: 2 })).catch((e: unknown) => e);
+
+    expect(erro).toBeInstanceOf(ProcessamentoEncerradoError);
+    expect((erro as ProcessamentoEncerradoError).tipo).toBe('TEMPORARIA');
+    expect((erro as Error).message).toBe('TIMEOUT_PROCESSAMENTO');
   });
 
   it('última tentativa temporária encerra sem novo retry', async () => {
