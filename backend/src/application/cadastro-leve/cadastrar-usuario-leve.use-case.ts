@@ -1,21 +1,14 @@
 import { AuditAction, AuditResource } from '../../domain/audit/audit-event';
 import { VERSAO_TERMO_COMUNICACOES } from '../../domain/consentimento/versao-termo';
-import {
-  Perfil,
-  StatusUsuario,
-  TipoConsentimento,
-} from '../../domain/enums';
+import { Perfil, StatusUsuario, TipoConsentimento } from '../../domain/enums';
 import { RegistroDuplicadoError } from '../../domain/errors/persistence.errors';
 import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
 import type { PasswordHasher } from '../auth/ports/password-hasher';
-import type { RefreshTokenGenerator } from '../auth/ports/refresh-token-generator';
 import { AuditService } from '../auth/services/audit.service';
 import { EmailAlreadyRegisteredError } from '../empresas/errors/email-already-registered.error';
-import { TOKEN_CONFIRMACAO_EMAIL_EXPIRATION_MS } from './constantes';
-import { hashDoToken } from './hash-do-token';
-import type { EnviadorDeEmail } from './ports/enviador-de-email';
 
-export const PROXIMA_ETAPA_CONFIRMAR_EMAIL = 'CONFIRMAR_EMAIL';
+/** A conta grátis nasce ativa: depois do cadastro, a pessoa já entra. */
+export const PROXIMA_ETAPA_ENTRAR = 'ENTRAR';
 
 export type CadastrarUsuarioLeveInput = {
   nome: string;
@@ -29,15 +22,13 @@ export type CadastrarUsuarioLeveInput = {
 
 export type CadastrarUsuarioLeveOutput = {
   usuarioId: string;
-  proximaEtapa: typeof PROXIMA_ETAPA_CONFIRMAR_EMAIL;
+  proximaEtapa: typeof PROXIMA_ETAPA_ENTRAR;
 };
 
 export class CadastrarUsuarioLeveUseCase {
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly passwordHasher: PasswordHasher,
-    private readonly tokenGenerator: RefreshTokenGenerator,
-    private readonly enviadorDeEmail: EnviadorDeEmail,
   ) {}
 
   async execute(
@@ -57,8 +48,6 @@ export class CadastrarUsuarioLeveUseCase {
       tiposAceitos.push(TipoConsentimento.ALERTAS);
     }
 
-    const token = this.tokenGenerator.gerar();
-
     let usuarioId: string;
 
     try {
@@ -69,7 +58,8 @@ export class CadastrarUsuarioLeveUseCase {
           emailNormalizado,
           senhaHash,
           perfil: Perfil.CADASTRADO,
-          status: StatusUsuario.PENDENTE,
+          // Sem confirmação por e-mail: a conta já nasce ativa.
+          status: StatusUsuario.ATIVO,
           codigoMunicipio: input.codigoMunicipio,
           interesse: input.interesse ?? null,
         });
@@ -82,14 +72,6 @@ export class CadastrarUsuarioLeveUseCase {
           });
         }
 
-        await repositorios.tokensConfirmacaoEmail.criar({
-          usuarioId: usuario.id,
-          tokenHash: hashDoToken(token),
-          expiraEm: new Date(
-            Date.now() + TOKEN_CONFIRMACAO_EMAIL_EXPIRATION_MS,
-          ),
-        });
-
         await new AuditService(repositorios.auditorias).registrar({
           autorId: usuario.id,
           acao: AuditAction.CADASTRO_LEVE_CRIADO,
@@ -98,7 +80,7 @@ export class CadastrarUsuarioLeveUseCase {
           requestId: input.requestId,
           depois: {
             perfil: Perfil.CADASTRADO,
-            statusUsuario: StatusUsuario.PENDENTE,
+            statusUsuario: StatusUsuario.ATIVO,
             consentimentos: tiposAceitos,
           },
           metadados: {
@@ -116,15 +98,9 @@ export class CadastrarUsuarioLeveUseCase {
       throw error;
     }
 
-    await this.enviadorDeEmail.enviarConfirmacaoDeEmail({
-      para: email,
-      nome,
-      token,
-    });
-
     return {
       usuarioId,
-      proximaEtapa: PROXIMA_ETAPA_CONFIRMAR_EMAIL,
+      proximaEtapa: PROXIMA_ETAPA_ENTRAR,
     };
   }
 

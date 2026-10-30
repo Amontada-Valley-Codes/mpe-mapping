@@ -35,6 +35,13 @@ export const orgaosSchema = z
     data: z.array(
       z.object({
         posicao: talvez,
+        // Com todos os municípios, o mesmo código de órgão ("02") se repete em
+        // várias cidades: a chave de cada linha é município + órgão.
+        codigo_municipio: z
+          .union([z.string(), z.number()])
+          .nullable()
+          .optional()
+          .transform((v) => (v == null ? null : String(v))),
         codigo_orgao: z.union([z.string(), z.number()]).transform(String),
         orgao: z.string().nullable(),
         valor_pago: numero,
@@ -137,3 +144,10 @@ export const KPI_AJUDA: Record<string, string> = {
   share_mpe_ate_80_mil: "Nos empenhos de até R$ 80 mil (faixa reservada a MPEs pela LC 123/2006), quanto foi para MPEs.",
   taxa_estorno: "Parte do valor pago que foi devolvida (estornada) depois.",
 };
+
+/** Meta de share MPE por órgão (KPI-17); o serviço de dados é quem define. */
+export const META_PADRAO = 25;
+export function metaOrgaos(r: KpisResposta | undefined) {
+  const meta = kpiPorChave(r, "orgaos_acima_da_meta")?.detalhes?.meta;
+  return typeof meta === "number" && Number.isFinite(meta) ? meta : META_PADRAO;
+}

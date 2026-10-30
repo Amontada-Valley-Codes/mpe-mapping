@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { Eye, EyeOff, MailCheck } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { getMunicipalities } from "@/features/analytics/api/live";
 import { MunicipalitySelect } from "@/features/analytics/components/MunicipalitySelect";
 import { titleCase } from "@/features/analytics/gestor-contracts";
@@ -13,6 +13,11 @@ const field =
 
 /** Depois de confirmar o e-mail, quem veio pelo Gestor Público segue para assinar. */
 export const DESTINO_DEPOIS_DE_CONFIRMAR = "atlas-destino-confirmacao";
+
+/** Para onde vai quem acabou de criar a conta grátis. */
+function destino(plano?: "gestor") {
+  return plano === "gestor" ? "/assinar" : "/poder-publico";
+}
 
 /** Conta grátis: nome, e-mail, senha e o município que a pessoa vai acompanhar. */
 export function FreeSignup({ plano }: { plano?: "gestor" }) {
@@ -25,23 +30,31 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
   });
   const [showPassword, setShowPassword] = useState(false);
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState<{ message: string; field?: keyof SignupInput }>();
-  const [sentTo, setSentTo] = useState<string>();
+  const [error, setError] = useState<{
+    message: string;
+    field?: keyof SignupInput;
+  }>();
 
+  // Mesma chave da página inicial e do painel: o cache guarda a resposta da
+  // API como veio ({ data: { elements } }) e cada tela adapta com `select`.
+  // Guardar aqui uma lista já pronta quebrava quem chegava pela página
+  // inicial (o cache trazia o outro formato) e vice-versa.
   const municipalities = useQuery({
     queryKey: ["atlas-live", "municipalities"],
     staleTime: 3_600_000,
     queryFn: async () => {
       const r = await getMunicipalities();
       if (!r.ok) throw new Error(r.message);
-      return r.data.data.elements.map((m) => ({
+      return r.data;
+    },
+    select: (d) =>
+      d.data.elements.map((m) => ({
         ...m,
         nome_municipio:
           m.nome_municipio === m.nome_municipio.toUpperCase()
             ? titleCase(m.nome_municipio)
             : m.nome_municipio,
-      }));
-    },
+      })),
   });
 
   const set = <K extends keyof SignupInput>(k: K, v: SignupInput[K]) => {
@@ -49,35 +62,6 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
     if (error?.field === k) setError(undefined);
   };
   const invalid = (k: keyof SignupInput) => error?.field === k || undefined;
-
-  if (sentTo)
-    return (
-      <div role="status" className="flex flex-col items-start gap-3">
-        <span className="grid size-12 place-items-center rounded-full bg-tint text-[#084aa8]">
-          <MailCheck size={24} aria-hidden />
-        </span>
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
-          Confira o seu e-mail
-        </h1>
-        <p className="text-[17px] text-[#22394a]">
-          Enviamos um link para <strong>{sentTo}</strong>. Abra o link para
-          confirmar e ativar a conta. Ele vale por 24 horas.
-          {plano === "gestor" &&
-            " Depois de confirmar, você segue para a assinatura do Gestor Público."}
-        </p>
-        <p className="text-[15px] text-muted-foreground">
-          Não chegou? Veja a caixa de spam ou{" "}
-          <button
-            type="button"
-            className="inline-flex min-h-11 items-center font-semibold underline"
-            onClick={() => setSentTo(undefined)}
-          >
-            corrija o e-mail
-          </button>
-          .
-        </p>
-      </div>
-    );
 
   return (
     <form
@@ -88,18 +72,17 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
         setSending(true);
         setError(undefined);
         const r = await signUpFree(form);
-        setSending(false);
         if (r.ok) {
-          try {
-            if (plano === "gestor")
-              localStorage.setItem(DESTINO_DEPOIS_DE_CONFIRMAR, "/assinar");
-            else localStorage.removeItem(DESTINO_DEPOIS_DE_CONFIRMAR);
-          } catch {
-            // Sem armazenamento local: depois de confirmar, vai para o painel.
-          }
-          setSentTo(form.email.trim());
+          // Navegação completa: o cabeçalho e o painel já leem a sessão nova.
+          window.location.assign(
+            r.entrou
+              ? destino(plano)
+              : `/login?next=${encodeURIComponent(destino(plano))}`,
+          );
+          return;
         }
-        else setError({ message: r.message, field: r.field });
+        setSending(false);
+        setError({ message: r.message, field: r.field });
       }}
     >
       <header className="flex flex-col gap-1.5">
@@ -108,12 +91,15 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
         </h1>
         <p className="text-[17px] text-[#22394a]">
           {plano === "gestor"
-            ? "Começa grátis com o seu município. Depois de confirmar o e-mail, você assina e libera todos os municípios."
+            ? "Começa grátis com o seu município. Logo depois do cadastro, você assina e libera todos os municípios."
             : "Valor por porte, quanto fica na cidade e em que a prefeitura gasta. Sem custo."}
         </p>
         <p className="text-[15px] text-[#3d5466]">
           Já tem conta?{" "}
-          <Link href="/login" className="inline-flex min-h-11 items-center font-bold text-ink underline">
+          <Link
+            href="/login"
+            className="inline-flex min-h-11 items-center font-bold text-ink underline"
+          >
             Entrar
           </Link>
         </p>
@@ -162,7 +148,11 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
             onClick={() => setShowPassword((v) => !v)}
             className="absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-[10px] text-[#3d5466] hover:text-ink"
           >
-            {showPassword ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}
+            {showPassword ? (
+              <EyeOff size={18} aria-hidden />
+            ) : (
+              <Eye size={18} aria-hidden />
+            )}
           </button>
         </div>
         <p id="senha-ajuda" className="text-sm text-muted-foreground">
@@ -177,7 +167,9 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
           onChange={(v) => set("codigoMunicipio", v)}
           disabled={municipalities.isPending}
           label="Seu município"
-          placeholder={municipalities.isPending ? "Carregando…" : "Escolha o município"}
+          placeholder={
+            municipalities.isPending ? "Carregando…" : "Escolha o município"
+          }
         />
         {municipalities.isError ? (
           <p role="alert" className="text-sm text-[#b42318]">
@@ -217,7 +209,10 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
       </div>
 
       {error && (
-        <p role="alert" className="rounded-xl bg-[#fdecec] p-3 text-[15px] font-semibold text-[#9b1c1c]">
+        <p
+          role="alert"
+          className="rounded-xl bg-[#fdecec] p-3 text-[15px] font-semibold text-[#9b1c1c]"
+        >
           {error.message}
           {error.field === "email" && (
             <>
@@ -230,12 +225,17 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
         </p>
       )}
 
-      <button type="submit" disabled={sending} className="ds-btn ds-btn-primary min-h-12">
-        {sending ? "Criando a conta…" : "Criar conta grátis"}
+      <button
+        type="submit"
+        disabled={sending}
+        className="ds-btn ds-btn-primary min-h-12"
+      >
+        {sending
+          ? "Criando a conta…"
+          : plano === "gestor"
+            ? "Criar conta e assinar"
+            : "Criar conta grátis"}
       </button>
-      <p className="text-center text-sm text-muted-foreground">
-        Enviaremos um link para confirmar o seu e-mail.
-      </p>
     </form>
   );
 }

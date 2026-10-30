@@ -8,6 +8,7 @@ import {
   averageSchema,
   diagnosticsSchema,
   natureSchema,
+  originKindSchema,
   originSchema,
 } from "../gestor-contracts";
 import {
@@ -62,6 +63,16 @@ export async function getGestorOrigin(filters: PublicFilters) {
     filters,
     originSchema,
     "Não foi possível carregar a origem dos fornecedores. Tente novamente.",
+  );
+}
+
+/** Origem por categoria (LOCAL pelo código IBGE, CEARÁ, OUTRA UF, NÃO INFORMADO). */
+export async function getGestorOriginKinds(filters: PublicFilters) {
+  return read(
+    "analise/origem",
+    filters,
+    originKindSchema,
+    "Não foi possível carregar quanto ficou na cidade. Tente novamente.",
   );
 }
 

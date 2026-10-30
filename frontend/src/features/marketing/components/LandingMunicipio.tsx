@@ -681,7 +681,8 @@ export function LandingMunicipio() {
                       />
                     </div>
                     <span className="text-[15px] text-[#3d5466]">
-                      O restante foi para empresas de outras cidades e estados.
+                      O restante foi para empresas de outras cidades e estados ou
+                      para fornecedores sem local informado.
                     </span>
                   </div>
                 )}

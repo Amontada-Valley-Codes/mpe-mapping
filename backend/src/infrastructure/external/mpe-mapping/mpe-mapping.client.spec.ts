@@ -257,6 +257,39 @@ describe('MpeMappingClient', () => {
       expect(fetchMock).toHaveBeenCalledTimes(2);
     });
 
+    it('limparCache descarta as respostas guardadas', async () => {
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(json({ total: 1 })),
+        );
+
+      const client = new MpeMappingClient();
+
+      await client.getAnaliseAnual({ ano_inicio: 2025 });
+      expect(client.limparCache()).toBe(1);
+      await client.getAnaliseAnual({ ano_inicio: 2025 });
+
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    });
+
+    it('a série mensal atual não lê nem grava o cache', async () => {
+      const fetchMock = jest
+        .spyOn(global, 'fetch')
+        .mockImplementation(() =>
+          Promise.resolve(json({ data: [] })),
+        );
+
+      const client = new MpeMappingClient();
+
+      await client.getAnaliseMensal({});
+      await client.getAnaliseMensalAtual();
+      await client.getAnaliseMensalAtual();
+
+      expect(fetchMock).toHaveBeenCalledTimes(3);
+      expect(client.limparCache()).toBe(1);
+    });
+
     it('respeita o limite de consultas simultâneas', async () => {
       process.env.MPE_MAPPING_MAX_CONCURRENCY = '1';
 

@@ -44,6 +44,7 @@ import {
 import { MunicipalitySelect } from "./MunicipalitySelect";
 import { DataCoverageNote, NoDataYet } from "./DataCoverageNote";
 import { YearSelect } from "./gestor/YearSelect";
+import { lastFullYear } from "./GestorFiltersContext";
 import { Lead, Loadable, Meter, Panel } from "./gestor/ui";
 import { PublicExport } from "./PublicExport";
 
@@ -176,7 +177,7 @@ export function PublicAnalytics({
   const [picked, setFilters] = useState<PublicFilters>(() => {
     const ano = Number(params.get("ano"));
     const year =
-      Number.isInteger(ano) && ano >= 2000 && ano <= 2100 ? ano : 2025;
+      Number.isInteger(ano) && ano >= 2000 && ano <= 2100 ? ano : lastFullYear();
     return {
       municipality: /^[\w-]{1,20}$/.test(params.get("municipio") ?? "")
         ? params.get("municipio")!
@@ -266,7 +267,7 @@ export function PublicAnalytics({
     queryKey: ["atlas-public", "local", filters, name],
     queryFn: () => unwrap(getPublicLocalShare(filters, name)),
   });
-  const year = filters.startYear ?? 2025;
+  const year = filters.startYear ?? lastFullYear();
   const notYet =
     !!filters.municipality &&
     list.find((m) => m.codigo_municipio === filters.municipality)?.com_dados ===
@@ -616,7 +617,8 @@ export function PublicAnalytics({
                       <p className="text-[15px]">
                         <strong className="tabular-nums">{pct(share)}</strong>{" "}
                         foi pago a fornecedores de {name}. O restante foi para
-                        empresas de outras cidades e estados.
+                        empresas de outras cidades e estados ou para
+                        fornecedores sem local informado.
                       </p>
                       <Meter value={share} color="#001e2d" height="h-4" />
                     </div>
@@ -628,7 +630,11 @@ export function PublicAnalytics({
 
           <Panel
             id="t-natureza"
-            title="Em que a prefeitura gasta*"
+            title={
+              filters.municipality
+                ? "Em que a prefeitura gasta*"
+                : "Em que as prefeituras gastam*"
+            }
             description="Os 7 elementos de despesa, do maior para o menor · elemento sem gasto aparece com R$ 0"
           >
             <Loadable query={nature} label="em que a prefeitura gasta">

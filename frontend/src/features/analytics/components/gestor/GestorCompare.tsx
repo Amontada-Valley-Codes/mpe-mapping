@@ -2,9 +2,9 @@
 import { X } from "lucide-react";
 import { currency } from "@/shared/config/product";
 import type { GestorAccess } from "@/features/billing/gestor-access";
-import { sizeMeta } from "../../sizes";
+import { sizeMeta, sizeUnknown } from "../../sizes";
 import {
-  groupOrigin,
+  localShare,
   inPeriod,
   int,
   money,
@@ -53,7 +53,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
   const values = useGestorQueriesFor("values", codes, period);
   const companies = useGestorQueriesFor("companies", codes, period);
   const average = useGestorQueriesFor("average", codes, period);
-  const origin = useGestorQueriesFor("origin", codes, period);
+  const origin = useGestorQueriesFor("originKinds", codes, period);
 
   const setCodes = (next: string[]) =>
     setSelection({ mode: "comparison", municipalities: next });
@@ -73,15 +73,16 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
     shares[i]?.find((s) => s.label === label);
   const avg = (i: number, label: string) =>
     average[i]?.data?.find((r) => r.label === label)?.value ?? null;
+  // LOCAL pelo código IBGE (serviço de dados), como no KPI de MPEs locais.
   const local = (i: number) => {
     const rows = origin[i]?.data;
-    if (!rows) return null;
-    return (
-      groupOrigin(rows, name(codes[i])).find((g) => g.key === "local")?.share ??
-      null
-    );
+    return rows ? localShare(rows) : null;
   };
   const hasData = (i: number) => (values[i]?.data?.length ?? 0) > 0;
+  // Menos da metade do valor com porte conhecido: a divisão por porte não
+  // diz nada (mesma regra da Visão geral). Vira "sem dado", nunca "ME 0%".
+  const sizeKnown = (i: number) => hasData(i) && !sizeUnknown(values[i]?.data);
+  const unknownSize = codes.filter((_, i) => hasData(i) && !sizeKnown(i));
 
   const rows: Row[] = [
     {
@@ -97,7 +98,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
       label: `% do valor para ${label === "ME" ? "microempresas" : label === "EPP" ? "pequeno porte" : "demais empresas"}`,
       help: `Parte do valor pago que foi para ${label === "ME" ? "microempresas (ME)" : label === "EPP" ? "empresas de pequeno porte (EPP)" : "as demais empresas"}.`,
       values: codes.map((_, i) =>
-        hasData(i) ? (get(i, label)?.share ?? 0) : null,
+        sizeKnown(i) ? (get(i, label)?.share ?? 0) : null,
       ),
       format: pct,
       highlight: true,
@@ -106,7 +107,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
       label: "Valor para microempresas",
       help: "Quanto as ME receberam, em reais.",
       values: codes.map((_, i) =>
-        hasData(i) ? (get(i, "ME")?.value ?? 0) : null,
+        sizeKnown(i) ? (get(i, "ME")?.value ?? 0) : null,
       ),
       format: money,
       highlight: true,
@@ -115,7 +116,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
       label: "Valor para pequeno porte",
       help: "Quanto as EPP receberam, em reais.",
       values: codes.map((_, i) =>
-        hasData(i) ? (get(i, "EPP")?.value ?? 0) : null,
+        sizeKnown(i) ? (get(i, "EPP")?.value ?? 0) : null,
       ),
       format: money,
       highlight: true,
@@ -161,7 +162,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
   const meShares = codes
     .map((code, i) => ({
       code,
-      v: hasData(i) ? (get(i, "ME")?.share ?? 0) : null,
+      v: sizeKnown(i) ? (get(i, "ME")?.share ?? 0) : null,
     }))
     .filter((x): x is { code: string; v: number } => x.v !== null)
     .sort((a, b) => b.v - a.v);
@@ -218,6 +219,16 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
         </Lead>
       ) : (
         <Lead>Coloque de 2 a 4 municípios lado a lado, no mesmo período.</Lead>
+      )}
+      {unknownSize.length > 0 && (
+        <p
+          role="note"
+          className="-mt-2 max-w-[760px] rounded-xl bg-[#fff4e5] px-4 py-3 text-[15px] text-[#5c3a00]"
+        >
+          Em {unknownSize.map(name).join(", ")}, o porte das empresas ainda
+          está em consulta para a maior parte do valor. A divisão por porte
+          aparece como “sem dado” até a consulta terminar.
+        </p>
       )}
 
       <Panel
@@ -337,7 +348,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
                     cells: [
                       name(code),
                       ...(["ME", "EPP", "DEMAIS"] as const).map((l) =>
-                        hasData(i) ? pct(get(i, l)?.share ?? 0) : "sem dado",
+                        sizeKnown(i) ? pct(get(i, l)?.share ?? 0) : "sem dado",
                       ),
                     ],
                   }))}
@@ -349,7 +360,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
                     const ranked = codes
                       .map((code, i) => ({
                         code,
-                        v: hasData(i) ? (get(i, label)?.share ?? 0) : null,
+                        v: sizeKnown(i) ? (get(i, label)?.share ?? 0) : null,
                       }))
                       .sort((a, b) => (b.v ?? -1) - (a.v ?? -1));
                     return (

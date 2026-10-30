@@ -3,6 +3,8 @@ import { z } from "zod";
 import { env } from "@/shared/config/env";
 import { HttpError, http } from "@/shared/lib/http";
 import { csrfHeaders } from "@/features/auth/server/csrf";
+import { authApi } from "@/features/auth/api/auth.api";
+import { startMockSession } from "@/features/auth/server/mock-session";
 
 const signupSchema = z.object({
   nome: z.string().trim().min(2, "Informe o seu nome.").max(150),
@@ -19,12 +21,18 @@ const signupSchema = z.object({
 
 export type SignupInput = z.infer<typeof signupSchema>;
 export type Result =
-  | { ok: true }
+  { ok: true } | { ok: false; message: string; field?: keyof SignupInput };
+/** Cadastro feito; `entrou` diz se a sessão já foi aberta. */
+export type SignupResult =
+  | { ok: true; entrou: boolean }
   | { ok: false; message: string; field?: keyof SignupInput };
 
 const tokenSchema = z.string().min(10).max(512);
 
-function failure(error: unknown, fallback: string): Result {
+function failure(
+  error: unknown,
+  fallback: string,
+): Extract<Result, { ok: false }> {
   if (error instanceof HttpError) {
     if (error.status === 429)
       return {
@@ -38,8 +46,8 @@ function failure(error: unknown, fallback: string): Result {
   return { ok: false, message: fallback };
 }
 
-/** Cria a conta grátis. Depois, a pessoa confirma o e-mail pelo link. */
-export async function signUpFree(input: SignupInput): Promise<Result> {
+/** Cria a conta grátis (já ativa) e abre a sessão: a pessoa entra direto. */
+export async function signUpFree(input: SignupInput): Promise<SignupResult> {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
@@ -49,17 +57,29 @@ export async function signUpFree(input: SignupInput): Promise<Result> {
       field: issue.path[0] as keyof SignupInput,
     };
   }
-  // Modo de exemplo: não há backend; o fluxo segue até "confira seu e-mail".
-  if (env.USE_MOCK_AUTH) return { ok: true };
+  // Modo de exemplo: não há backend; entra com a conta grátis de exemplo.
+  if (env.USE_MOCK_AUTH) {
+    await startMockSession("cadastrado");
+    return { ok: true, entrou: true };
+  }
   try {
     await http("/cadastro-leve", {
       method: "POST",
       body: parsed.data,
       headers: await csrfHeaders(),
     });
-    return { ok: true };
   } catch (error) {
-    return failure(error, "Não foi possível criar a conta agora. Tente novamente.");
+    return failure(
+      error,
+      "Não foi possível criar a conta agora. Tente novamente.",
+    );
+  }
+  try {
+    await authApi.login(parsed.data.email, parsed.data.senha);
+    return { ok: true, entrou: true };
+  } catch {
+    // A conta foi criada; se o login automático falhar, a pessoa entra pela tela de login.
+    return { ok: true, entrou: false };
   }
 }
 
@@ -91,6 +111,9 @@ export async function unsubscribe(token: string): Promise<Result> {
     });
     return { ok: true };
   } catch (error) {
-    return failure(error, "Não foi possível descadastrar agora. Tente novamente.");
+    return failure(
+      error,
+      "Não foi possível descadastrar agora. Tente novamente.",
+    );
   }
 }

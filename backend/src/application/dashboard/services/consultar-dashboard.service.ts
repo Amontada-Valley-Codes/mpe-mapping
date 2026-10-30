@@ -16,6 +16,9 @@ import {
   GraficoDados,
 } from '../../../infrastructure/external/mpe-mapping/rotas-dados';
 
+/** De quanto em quanto tempo conferir se a base ganhou uma competência nova. */
+export const VALIDADE_COMPETENCIA_MS = 5 * 60 * 1000;
+
 @Injectable()
 export class ConsultarDashboardService {
   constructor(
@@ -74,13 +77,19 @@ export class ConsultarDashboardService {
 
   /**
    * Última competência carregada na base, para o selo "Dados até ago/2026".
-   * Fica 1 hora em memória: a base só muda quando há nova carga do TCE-CE.
+   * Conferida a cada 5 minutos direto no serviço de dados. Quando muda (nova
+   * carga do TCE-CE), o cache de respostas do backend é descartado, para os
+   * painéis não mostrarem números de antes da carga.
    */
   async ultimaCompetencia(agora = Date.now()): Promise<string | null> {
     if (this.atualizacao && this.atualizacao.ate > agora)
       return this.atualizacao.valor;
-    const valor = ultimaCompetencia(await this.mpeMapping.getAnaliseMensal({}));
-    this.atualizacao = { valor, ate: agora + 60 * 60 * 1000 };
+    const valor = ultimaCompetencia(
+      await this.mpeMapping.getAnaliseMensalAtual(),
+    );
+    if (this.atualizacao && this.atualizacao.valor !== valor)
+      this.mpeMapping.limparCache();
+    this.atualizacao = { valor, ate: agora + VALIDADE_COMPETENCIA_MS };
     return valor;
   }
 
@@ -249,4 +258,4 @@ export class ConsultarDashboardService {
   referencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
     return this.mpeMapping.getReferencia(tipo);
   }
-}
+}

@@ -52,20 +52,21 @@ describe('Meses sem publicação (F3.3)', () => {
 });
 
 describe('ConsultarDashboardService.ultimaCompetencia', () => {
-  it('consulta a base uma vez por hora', async () => {
-    const getAnaliseMensal = jest
+  it('consulta a base (sem cache) a cada 5 minutos', async () => {
+    const getAnaliseMensalAtual = jest
       .fn()
       .mockResolvedValue(resposta([['2026-08', 1]]));
     const service = new ConsultarDashboardService({
-      getAnaliseMensal,
+      getAnaliseMensalAtual,
+      limparCache: jest.fn(),
     } as unknown as MpeMappingClient);
 
     expect(await service.ultimaCompetencia(0)).toBe('2026-08');
-    expect(await service.ultimaCompetencia(59 * 60 * 1000)).toBe('2026-08');
-    expect(getAnaliseMensal).toHaveBeenCalledTimes(1);
+    expect(await service.ultimaCompetencia(4 * 60 * 1000)).toBe('2026-08');
+    expect(getAnaliseMensalAtual).toHaveBeenCalledTimes(1);
 
-    await service.ultimaCompetencia(61 * 60 * 1000);
-    expect(getAnaliseMensal).toHaveBeenCalledTimes(2);
+    await service.ultimaCompetencia(5 * 60 * 1000);
+    expect(getAnaliseMensalAtual).toHaveBeenCalledTimes(2);
   });
 
   it('a série mensal entregue ao front já vem sem os zeros do fim', async () => {

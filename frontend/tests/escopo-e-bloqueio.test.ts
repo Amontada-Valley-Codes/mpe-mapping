@@ -108,12 +108,13 @@ describe("Bloqueio das perguntas 03 e 04 (camadas)", () => {
     mocks.session.mockResolvedValue(null);
     mocks.http.mockResolvedValue({
       data: [
-        { municipio_empresa: "AQUIRAZ", uf_empresa: "CE", valor_pago: 30, percentual_valor: 30 },
-        { municipio_empresa: "FORTALEZA", uf_empresa: "CE", valor_pago: 70, percentual_valor: 70 },
+        { origem: "LOCAL", valor_pago: 30, percentual_valor: 30 },
+        { origem: "CEARÁ", valor_pago: 70, percentual_valor: 70 },
       ],
     });
     const r = await getPublicLocalShare(filtros, "Aquiraz");
     expect(r.ok && r.data).toBeCloseTo(30);
+    expect(mocks.http.mock.calls.at(-1)?.[0]).toMatch(/^\/dashboard\/analise\/origem\?/);
     expect(mocks.session).not.toHaveBeenCalled();
   });
 

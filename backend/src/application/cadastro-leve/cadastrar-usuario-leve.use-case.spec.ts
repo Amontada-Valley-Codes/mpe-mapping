@@ -1,17 +1,11 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { VERSAO_TERMO_COMUNICACOES } from '../../domain/consentimento/versao-termo';
-import {
-  Perfil,
-  StatusUsuario,
-  TipoConsentimento,
-} from '../../domain/enums';
-import { FakeEnviadorDeEmail } from '../../testing/fakes/fake-enviador-de-email';
+import { Perfil, StatusUsuario, TipoConsentimento } from '../../domain/enums';
 import { FakeUnitOfWork } from '../../testing/fakes/fake-unit-of-work';
 import type { PasswordHasher } from '../auth/ports/password-hasher';
 import { EmailAlreadyRegisteredError } from '../empresas/errors/email-already-registered.error';
 import { CadastrarUsuarioLeveUseCase } from './cadastrar-usuario-leve.use-case';
-import { hashDoToken } from './hash-do-token';
 
 const passwordHasher: PasswordHasher = {
   hash: async (senha) => `hash:${senha}`,
@@ -30,32 +24,25 @@ const entrada = {
 
 describe('CadastrarUsuarioLeveUseCase', () => {
   let unitOfWork: FakeUnitOfWork;
-  let enviador: FakeEnviadorDeEmail;
   let useCase: CadastrarUsuarioLeveUseCase;
 
   beforeEach(() => {
     unitOfWork = new FakeUnitOfWork();
-    enviador = new FakeEnviadorDeEmail();
-    useCase = new CadastrarUsuarioLeveUseCase(
-      unitOfWork,
-      passwordHasher,
-      { gerar: () => crypto.randomUUID() },
-      enviador,
-    );
+    useCase = new CadastrarUsuarioLeveUseCase(unitOfWork, passwordHasher);
   });
 
-  it('cria o usuário CADASTRADO como PENDENTE, com e-mail normalizado', async () => {
+  it('cria o usuário CADASTRADO já ATIVO, com e-mail normalizado', async () => {
     const resultado = await useCase.execute(entrada);
 
     const usuario = await unitOfWork.usuarios.buscarPorId(resultado.usuarioId);
 
     expect(usuario).toMatchObject({
       perfil: Perfil.CADASTRADO,
-      status: StatusUsuario.PENDENTE,
+      status: StatusUsuario.ATIVO,
       emailNormalizado: 'maria@exemplo.com',
       codigoMunicipio: '2301000',
     });
-    expect(resultado.proximaEtapa).toBe('CONFIRMAR_EMAIL');
+    expect(resultado.proximaEtapa).toBe('ENTRAR');
   });
 
   it('não guarda a senha em texto', async () => {
@@ -119,20 +106,9 @@ describe('CadastrarUsuarioLeveUseCase', () => {
     expect(registro).not.toContain(entrada.senha);
   });
 
-  it('envia o e-mail de confirmação e guarda só o hash do token', async () => {
-    const resultado = await useCase.execute(entrada);
+  it('não cria token de confirmação: a conta já nasce ativa', async () => {
+    await useCase.execute(entrada);
 
-    expect(enviador.enviados).toHaveLength(1);
-
-    const { token, para } = enviador.enviados[0];
-
-    expect(para).toBe('Maria@Exemplo.com');
-
-    const registros = unitOfWork.tokensConfirmacaoEmail.tokens;
-
-    expect(registros).toHaveLength(1);
-    expect(registros[0].usuarioId).toBe(resultado.usuarioId);
-    expect(registros[0].tokenHash).toBe(hashDoToken(token));
-    expect(registros[0].tokenHash).not.toBe(token);
+    expect(unitOfWork.tokensConfirmacaoEmail.tokens).toHaveLength(0);
   });
 });

@@ -147,12 +147,12 @@ export function LoginForm({
         </p>
       </form>
 
-{/*       <div className="flex items-center gap-3 text-[15px] text-[#3d5466]">
+      {/*       <div className="flex items-center gap-3 text-[15px] text-[#3d5466]">
         <span aria-hidden className="h-px flex-1 bg-line" />
         ou
         <span aria-hidden className="h-px flex-1 bg-line" />
       </div> */}
-{/*       <Link
+      {/*       <Link
         href="/#busca"
         className="inline-flex min-h-[52px] items-center justify-center rounded-xl border-[1.5px] border-[#c9d5e0] text-base font-bold hover:border-ink"
       >
@@ -173,9 +173,9 @@ export function LoginForm({
             <div className="flex flex-wrap gap-2">
               {[
                 initialRole,
-                ...(["empresa", "gestor", "admin", "cadastrado"] as Role[]).filter(
-                  (r) => r !== initialRole,
-                ),
+                ...(
+                  ["empresa", "gestor", "admin", "cadastrado"] as Role[]
+                ).filter((r) => r !== initialRole),
               ].map((role) => (
                 <form
                   onSubmit={() => client.clear()}
