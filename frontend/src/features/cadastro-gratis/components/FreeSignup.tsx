@@ -35,20 +35,26 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
     field?: keyof SignupInput;
   }>();
 
+  // Mesma chave da página inicial e do painel: o cache guarda a resposta da
+  // API como veio ({ data: { elements } }) e cada tela adapta com `select`.
+  // Guardar aqui uma lista já pronta quebrava quem chegava pela página
+  // inicial (o cache trazia o outro formato) e vice-versa.
   const municipalities = useQuery({
     queryKey: ["atlas-live", "municipalities"],
     staleTime: 3_600_000,
     queryFn: async () => {
       const r = await getMunicipalities();
       if (!r.ok) throw new Error(r.message);
-      return r.data.data.elements.map((m) => ({
+      return r.data;
+    },
+    select: (d) =>
+      d.data.elements.map((m) => ({
         ...m,
         nome_municipio:
           m.nome_municipio === m.nome_municipio.toUpperCase()
             ? titleCase(m.nome_municipio)
             : m.nome_municipio,
-      }));
-    },
+      })),
   });
 
   const set = <K extends keyof SignupInput>(k: K, v: SignupInput[K]) => {
