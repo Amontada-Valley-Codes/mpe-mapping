@@ -5,6 +5,7 @@ import { DocumentoFileTypeService } from '../../application/documentos/services/
 import { DocumentosController } from './documentos.controller';
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
 import { jest } from '@jest/globals';
+import { ConsultarProcessamentoDocumentoUseCase } from '../../application/documentos/use-cases/consultar-processamento-documento.use-case';
 import { ReceberDocumentoUseCase } from '../../application/documentos/use-cases/receber-documento.use-case';
 
 describe('DocumentosController', () => {
@@ -26,6 +27,7 @@ describe('DocumentosController', () => {
             documentoFileTypeService,
             gerarUrlAssinadaDocumentoUseCase,
             receberDocumentoUseCase as unknown as ReceberDocumentoUseCase,
+            { executar: jest.fn() } as unknown as ConsultarProcessamentoDocumentoUseCase,
         );
     });
 
