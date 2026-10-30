@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Controller,
   Get,
+  HttpCode,
   Param,
   Post,
   Req,
@@ -12,7 +13,10 @@ import type { FastifyRequest } from 'fastify';
 
 import { DocumentoFileTypeService } from '../../application/documentos/services/documento-file-type.service';
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
+import { ReceberDocumentoUseCase } from '../../application/documentos/use-cases/receber-documento.use-case';
+import { AppError } from '../../common/errors/app-error';
 import { Perfil, TipoDocumento } from '../../domain/enums';
+import { PermitirSessaoCadastro } from '../../infrastructure/auth/decorators/permitir-sessao-cadastro.decorator';
 import { Roles } from '../../infrastructure/auth/decorators/roles.decorator';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
@@ -26,12 +30,23 @@ export class DocumentosController {
   constructor(
     private readonly documentoFileTypeService: DocumentoFileTypeService,
     private readonly gerarUrlAssinadaDocumentoUseCase: GerarUrlAssinadaDocumentoUseCase,
+    private readonly receberDocumentoUseCase: ReceberDocumentoUseCase,
   ) {}
 
   @Post(':tipo')
+  @HttpCode(202)
+  @UseGuards(AuthGuard, RolesGuard)
+  @Roles(Perfil.MPE)
+  // O envio dos documentos faz parte do cadastro, que usa sessão limitada.
+  @PermitirSessaoCadastro()
   @ApiOperation({
     summary: 'Enviar documento',
-    description: 'Recebe um documento identificado pelo tipo.',
+    description:
+      'Recebe o documento, guarda em quarentena e agenda a leitura. Responde sem esperar o OCR; acompanhe pelo endpoint de processamento.',
+  })
+  @ApiResponse({
+    status: 202,
+    description: 'Documento recebido e agendado para processamento.',
   })
   @ApiResponse({
     status: 400,
@@ -61,15 +76,29 @@ export class DocumentosController {
 
       const buffer = await part.toBuffer();
 
-      const mimeType = await this.documentoFileTypeService.validar(
-        buffer,
-        part.filename,
-      );
+      let mimeType: string;
 
-      return {
+      try {
+        mimeType = await this.documentoFileTypeService.validar(
+          buffer,
+          part.filename,
+        );
+      } catch (erro) {
+        throw new AppError(
+          'ARQUIVO_INVALIDO',
+          400,
+          erro instanceof Error ? erro.message : 'Arquivo inválido.',
+        );
+      }
+
+      return this.receberDocumentoUseCase.executar({
+        usuarioId: request.user.id,
         tipo: tipo as TipoDocumento,
+        nomeOriginal: part.filename,
         mimeType,
-      };
+        buffer,
+        requestId: request.id,
+      });
     }
 
     throw new BadRequestException('Arquivo não enviado.');
