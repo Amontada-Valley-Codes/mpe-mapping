@@ -1,5 +1,5 @@
 import { Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { UnrecoverableError, Worker, type Job, type WorkerOptions } from 'bullmq';
+import { Worker, type Job, type WorkerOptions } from 'bullmq';
 
 import { FalhaProcessamentoDocumento } from '../../application/documentos/errors/documento-processamento.errors';
 import { montarJobIdDocumento } from '../../application/documentos/processamento/job-id';
@@ -12,6 +12,7 @@ import {
   type DadosJobDocumento,
 } from './documentos-queue.config';
 import { registrarEventosDoWorker, type EmissorDeEventosDoWorker } from './documentos-worker-eventos';
+import { ProcessamentoEncerradoError } from './processamento-encerrado.error';
 import { criarOpcoesRedis } from './redis.config';
 
 export type ProcessadorDeDocumento = Pick<
@@ -51,7 +52,10 @@ export function criarProcessadorDeJob(
       });
     } catch (erro) {
       if (erro instanceof FalhaProcessamentoDocumento && erro.encerrada) {
-        throw new UnrecoverableError(erro.classificacao.codigo);
+        throw new ProcessamentoEncerradoError(
+          erro.classificacao.tipo,
+          erro.classificacao.codigo,
+        );
       }
 
       throw erro;

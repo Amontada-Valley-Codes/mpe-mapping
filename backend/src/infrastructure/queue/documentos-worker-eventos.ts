@@ -6,6 +6,7 @@ import {
 } from '../../application/documentos/processamento/classificar-erro';
 import type { ResultadoProcessamento } from '../../application/documentos/use-cases/processar-documento.use-case';
 import type { DadosJobDocumento } from './documentos-queue.config';
+import { ProcessamentoEncerradoError } from './processamento-encerrado.error';
 import { descreverErroRedis } from './redis.config';
 
 export type LoggerDoWorker = {
@@ -43,6 +44,11 @@ function identificar(job: Job<DadosJobDocumento>) {
 
 /** Código seguro da falha, sem expor a mensagem original do erro. */
 export function classificarFalhaDoJob(erro: Error): ClassificacaoErro {
+  if (erro instanceof ProcessamentoEncerradoError) {
+    // Mantém o tipo original: temporária esgotada não vira "definitiva".
+    return { tipo: erro.tipo, codigo: erro.message };
+  }
+
   if (erro instanceof UnrecoverableError) {
     // O orquestrador usa o código como mensagem.
     return { tipo: 'DEFINITIVA', codigo: erro.message };
