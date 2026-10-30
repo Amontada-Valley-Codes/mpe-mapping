@@ -161,6 +161,7 @@ describe('RefreshTokenService - ATL-0306', () => {
       consentimentos: {} as never,
 
       tokensConfirmacaoEmail: {} as never,
+      processamentos: {} as never,
 
       
     };

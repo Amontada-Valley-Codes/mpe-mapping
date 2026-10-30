@@ -12,6 +12,7 @@ import { FakeSessaoRepository } from './fake-sessao.repository';
 import { FakeConsultaCnpjRepository } from './fake-consulta-cnpj.repository';
 import { FakeConsentimentoRepository } from './fake-consentimento.repository';
 import { FakeTokenConfirmacaoEmailRepository } from './fake-token-confirmacao-email.repository';
+import { FakeProcessamentoDocumentoRepository } from './fake-processamento-documento.repository';
 
 export class FakeUnitOfWork implements UnitOfWork {
   public readonly usuarios = new FakeUsuarioRepository();
@@ -30,9 +31,21 @@ export class FakeUnitOfWork implements UnitOfWork {
 
   public readonly tokensConfirmacaoEmail = new FakeTokenConfirmacaoEmailRepository();
 
+  public readonly processamentos = new FakeProcessamentoDocumentoRepository();
+
   async executar<T>(
     operacao: (repositorios: RepositoriosTransacionais) => Promise<T>,
   ): Promise<T> {
+
+    const documentosAntes = structuredClone(this.documentos.documentos);
+
+    const processamentosAntes = structuredClone(
+      this.processamentos.processamentos,
+    );
+
+    const analisesAntes = structuredClone(this.processamentos.analises);
+
+    const paginasAntes = structuredClone(this.processamentos.paginas);
 
     const tokensAntes = structuredClone(
     this.tokensConfirmacaoEmail.tokens,
@@ -60,8 +73,23 @@ export class FakeUnitOfWork implements UnitOfWork {
         consultasCnpj: this.consultasCnpj,
         consentimentos: this.consentimentos,
         tokensConfirmacaoEmail: this.tokensConfirmacaoEmail,
+        processamentos: this.processamentos,
       });
     } catch (error) {
+      this.documentos.documentos.splice(
+        0,
+        this.documentos.documentos.length,
+        ...documentosAntes,
+      );
+
+      this.processamentos.processamentos.splice(
+        0,
+        this.processamentos.processamentos.length,
+        ...processamentosAntes,
+      );
+      this.processamentos.analises = analisesAntes;
+      this.processamentos.paginas = paginasAntes;
+
       this.empresas.empresas.splice(
         0,
         this.empresas.empresas.length,

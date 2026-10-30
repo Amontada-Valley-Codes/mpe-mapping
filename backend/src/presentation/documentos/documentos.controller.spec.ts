@@ -5,9 +5,11 @@ import { DocumentoFileTypeService } from '../../application/documentos/services/
 import { DocumentosController } from './documentos.controller';
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
 import { jest } from '@jest/globals';
+import { ReceberDocumentoUseCase } from '../../application/documentos/use-cases/receber-documento.use-case';
 
 describe('DocumentosController', () => {
     let controller: DocumentosController;
+    let receberDocumentoUseCase: { executar: jest.Mock<(input: unknown) => Promise<unknown>> };
 
     beforeEach(() => {
         const documentoFileTypeService = new DocumentoFileTypeService();
@@ -16,9 +18,14 @@ describe('DocumentosController', () => {
             executar: jest.fn(),
         } as unknown as GerarUrlAssinadaDocumentoUseCase;
 
+        receberDocumentoUseCase = {
+            executar: jest.fn<(input: unknown) => Promise<unknown>>(),
+        };
+
         controller = new DocumentosController(
             documentoFileTypeService,
             gerarUrlAssinadaDocumentoUseCase,
+            receberDocumentoUseCase as unknown as ReceberDocumentoUseCase,
         );
     });
 
@@ -37,6 +44,8 @@ describe('DocumentosController', () => {
         );
 
         const request = {
+            id: 'req-12345678',
+            user: { id: 'usuario-1' },
             isMultipart: () => true,
             parts: async function* () {
                 yield {
@@ -48,11 +57,26 @@ describe('DocumentosController', () => {
             },
         } as unknown as FastifyRequest;
 
+        const saida = {
+            documentoId: 'doc-1',
+            tipo: 'CARTAO_CNPJ',
+            versao: 1,
+            status: 'EM_QUARENTENA',
+        };
+
+        receberDocumentoUseCase.executar.mockResolvedValue(saida);
+
         await expect(
             controller.enviar('CARTAO_CNPJ', request),
-        ).resolves.toEqual({
+        ).resolves.toEqual(saida);
+
+        expect(receberDocumentoUseCase.executar).toHaveBeenCalledWith({
+            usuarioId: 'usuario-1',
             tipo: 'CARTAO_CNPJ',
+            nomeOriginal: 'documento.pdf',
             mimeType: 'application/pdf',
+            buffer: pdf,
+            requestId: 'req-12345678',
         });
     });
 
@@ -79,5 +103,40 @@ describe('DocumentosController', () => {
         ).rejects.toThrow(
             'Tipo de arquivo não corresponde à extensão.',
         );
+
+        expect(receberDocumentoUseCase.executar).not.toHaveBeenCalled();
+    });
+
+    it('arquivo inválido vira erro 400 com código ARQUIVO_INVALIDO', async () => {
+        const request = {
+            isMultipart: () => true,
+            parts: async function* () {
+                yield {
+                    type: 'file',
+                    filename: 'script.pdf',
+                    toBuffer: async () => Buffer.from('nao e um pdf'),
+                };
+            },
+        } as unknown as FastifyRequest;
+
+        await expect(
+            controller.enviar('CARTAO_CNPJ', request),
+        ).rejects.toMatchObject({
+            statusCode: 400,
+            code: 'ARQUIVO_INVALIDO',
+        });
+    });
+
+    it('deve exigir um arquivo no multipart', async () => {
+        const request = {
+            isMultipart: () => true,
+            parts: async function* () {
+                yield { type: 'field' };
+            },
+        } as unknown as FastifyRequest;
+
+        await expect(
+            controller.enviar('CARTAO_CNPJ', request),
+        ).rejects.toBeInstanceOf(BadRequestException);
     });
 });
