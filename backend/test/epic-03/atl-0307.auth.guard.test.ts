@@ -88,6 +88,7 @@ describe('AuthGuard - ATL-0307', () => {
         processamentos: {} as never,
         consultasCnpj: {
           registrar: async () => undefined,
+          buscarUltimaPorEmpresa: async () => null,
         },
       });
     },

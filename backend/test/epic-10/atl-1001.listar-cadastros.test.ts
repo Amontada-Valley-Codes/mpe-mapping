@@ -5,6 +5,7 @@ import { jest } from '@jest/globals';
 import { StatusCadastro } from '../../src/domain/enums';
 import { ListarCadastrosService } from '../../src/application/auth/services/listar-cadastros.service';
 import { AdminCadastrosController } from '../../src/presentation/admin/admin-cadastros.controller';
+import { BuscarDetalheCadastroService } from '../../src/application/auth/services/buscar-detalhe-cadastro.service';
 
 describe('ATL-1001 — Listar cadastros', () => {
     describe('controller', () => {
@@ -23,6 +24,9 @@ describe('ATL-1001 — Listar cadastros', () => {
 
             controller = new AdminCadastrosController(
                 serviceMock as unknown as ListarCadastrosService,
+                {
+                    executar: jest.fn(),
+                } as unknown as BuscarDetalheCadastroService,
             );
         });
 

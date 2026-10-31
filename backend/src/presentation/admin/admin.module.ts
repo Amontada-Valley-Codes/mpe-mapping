@@ -11,6 +11,7 @@ import { AdminController } from './admin.controller';
 import { ConfigurarLimiteDiarioService } from '../../application/auth/services/configurar-limite-diario.service';
 import { ListarCadastrosService } from '../../application/auth/services/listar-cadastros.service';
 import { AdminCadastrosController } from './admin-cadastros.controller';
+import { BuscarDetalheCadastroService } from '../../application/auth/services/buscar-detalhe-cadastro.service';
 
 @Module({
     controllers: [AdminController, AdminCadastrosController],
@@ -22,6 +23,7 @@ import { AdminCadastrosController } from './admin-cadastros.controller';
         AuthGuard,
         RolesGuard,
         ConfigurarLimiteDiarioService,
+        BuscarDetalheCadastroService,
 
         {
             provide: UNIT_OF_WORK,
