@@ -12,9 +12,11 @@ import { ConfigurarLimiteDiarioService } from '../../application/auth/services/c
 import { ListarCadastrosService } from '../../application/auth/services/listar-cadastros.service';
 import { AdminCadastrosController } from './admin-cadastros.controller';
 import { BuscarDetalheCadastroService } from '../../application/auth/services/buscar-detalhe-cadastro.service';
+import { AdminDocumentosController } from './admin-documentos.controller';
+import { DocumentosProcessamentoModule } from '../documentos/documentos-processamento.module';
 
 @Module({
-    controllers: [AdminController, AdminCadastrosController],
+    controllers: [AdminController, AdminCadastrosController, AdminDocumentosController],
     providers: [
         ListarCadastrosService,
         LiberarEmpresaService,
@@ -35,5 +37,6 @@ import { BuscarDetalheCadastroService } from '../../application/auth/services/bu
             useClass: JwtAccessTokenVerifier,
         },
     ],
+    imports: [DocumentosProcessamentoModule],
 })
 export class AdminModule { }
