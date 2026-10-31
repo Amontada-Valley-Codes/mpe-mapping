@@ -137,6 +137,26 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     return empresa;
   }
 
+  async atualizarLocalizacao(
+    id: string,
+    latitude: number,
+    longitude: number,
+  ): Promise<EmpresaEntity> {
+    const empresa = await this.buscarPorId(id);
+
+    if (!empresa) {
+      throw new Error(
+        'Empresa não encontrada no FakeEmpresaRepository.',
+      );
+    }
+
+    empresa.latitude = latitude;
+    empresa.longitude = longitude;
+    empresa.atualizadoEm = new Date();
+
+    return empresa;
+  }
+
   async atualizarEstadoAcesso(
     id: string,
     estadoAcesso: EstadoAcesso,

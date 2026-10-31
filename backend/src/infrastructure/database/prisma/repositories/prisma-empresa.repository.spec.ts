@@ -6,6 +6,7 @@ describe('PrismaEmpresaRepository - listarCadastros', () => {
         empresa: {
             findMany: jest.fn(),
             count: jest.fn(),
+            update: jest.fn(),
         },
         $transaction: jest.fn(),
     };
@@ -126,6 +127,55 @@ describe('PrismaEmpresaRepository - listarCadastros', () => {
             limite: 100,
             total: 0,
             totalPaginas: 0,
+        });
+    });
+
+    it('deve atualizar latitude e longitude da empresa', async () => {
+        const empresa = {
+            id: 'empresa-1',
+            usuarioId: 'usuario-1',
+            cnpj: '12345678000199',
+            razaoSocial: 'Empresa Teste',
+            nomeFantasia: null,
+            situacaoCadastral: null,
+            statusCadastro: StatusCadastro.EM_ANALISE,
+            estadoAcesso: 'PENDENTE',
+            limiteDiario: 0,
+            cep: null,
+            logradouro: null,
+            numero: null,
+            complemento: null,
+            bairro: null,
+            municipio: null,
+            codigoMunicipio: null,
+            uf: null,
+            latitude: {
+                toNumber: () => -3.494,
+            },
+            longitude: {
+                toNumber: () => -39.578,
+            },
+            criadoEm: new Date(),
+            atualizadoEm: new Date(),
+            inativadoEm: null,
+        };
+
+        prisma.empresa.update = jest.fn().mockResolvedValue(empresa);
+
+        await repository.atualizarLocalizacao(
+            'empresa-1',
+            -3.494,
+            -39.578,
+        );
+
+        expect(prisma.empresa.update).toHaveBeenCalledWith({
+            where: {
+                id: 'empresa-1',
+            },
+            data: {
+                latitude: -3.494,
+                longitude: -39.578,
+            },
         });
     });
 });

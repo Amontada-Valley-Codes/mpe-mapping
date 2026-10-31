@@ -59,6 +59,12 @@ export interface EmpresaRepository {
 
   atualizarStatus(id: string, status: StatusCadastro): Promise<EmpresaEntity>;
 
+  atualizarLocalizacao(
+  id: string,
+  latitude: number,
+  longitude: number,
+): Promise<EmpresaEntity>;
+
   atualizarEstadoAcesso(
     id: string,
     estadoAcesso: EstadoAcesso,

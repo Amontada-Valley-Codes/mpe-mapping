@@ -202,6 +202,24 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
     });
   }
 
+  async atualizarLocalizacao(
+    id: string,
+    latitude: number,
+    longitude: number,
+  ): Promise<EmpresaEntity> {
+    return executarComTratamentoPrisma(async () => {
+      const empresa = await this.prisma.empresa.update({
+        where: { id },
+        data: {
+          latitude,
+          longitude,
+        },
+      });
+
+      return EmpresaPrismaMapper.paraDominio(empresa);
+    });
+  }
+
   async atualizarEstadoAcesso(
     id: string,
     estadoAcesso: EstadoAcesso,

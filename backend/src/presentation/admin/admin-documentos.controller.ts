@@ -1,13 +1,6 @@
-import {
-    Controller,
-    Get,
-    Param,
-    Req,
-    UseGuards,
-} from '@nestjs/common';
+import {Controller, Get, Post, Query, UseGuards, Param, Req, } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import type { FastifyRequest } from 'fastify';
-
 import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
 import { Perfil } from '../../domain/enums';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';

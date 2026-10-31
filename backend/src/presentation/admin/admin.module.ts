@@ -14,6 +14,11 @@ import { AdminCadastrosController } from './admin-cadastros.controller';
 import { BuscarDetalheCadastroService } from '../../application/auth/services/buscar-detalhe-cadastro.service';
 import { AdminDocumentosController } from './admin-documentos.controller';
 import { DocumentosProcessamentoModule } from '../documentos/documentos-processamento.module';
+import { loadEnv } from '../../config/env';
+import { FetchHttpClient } from '../../infrastructure/providers/fetch-http.client';
+import { GoogleGeocodingProvider } from '../../infrastructure/providers/google-geocoding.provider';
+import { AprovarCadastroService } from '../../application/auth/services/aprovar-cadastro.service';
+import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
 
 @Module({
     controllers: [AdminController, AdminCadastrosController, AdminDocumentosController],
@@ -26,6 +31,38 @@ import { DocumentosProcessamentoModule } from '../documentos/documentos-processa
         RolesGuard,
         ConfigurarLimiteDiarioService,
         BuscarDetalheCadastroService,
+
+        {
+            provide: AprovarCadastroService,
+            useFactory: (
+                unitOfWork: UnitOfWork,
+                geocodingProvider: GoogleGeocodingProvider,
+            ) =>
+                new AprovarCadastroService(
+                    unitOfWork,
+                    geocodingProvider,
+                ),
+            inject: [UNIT_OF_WORK, GoogleGeocodingProvider],
+        },
+
+        FetchHttpClient,
+
+        {
+            provide: GoogleGeocodingProvider,
+            useFactory: (httpClient: FetchHttpClient) => {
+                const env = loadEnv();
+
+                if (!env.GOOGLE_MAPS_API_KEY) {
+                    throw new Error('A variável GOOGLE_MAPS_API_KEY não foi configurada.');
+                }
+
+                return new GoogleGeocodingProvider(
+                    httpClient,
+                    env.GOOGLE_MAPS_API_KEY,
+                );
+            },
+            inject: [FetchHttpClient],
+        },
 
         {
             provide: UNIT_OF_WORK,

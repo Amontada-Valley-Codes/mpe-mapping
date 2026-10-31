@@ -4,8 +4,9 @@ import { jest } from '@jest/globals';
 
 import { StatusCadastro } from '../../src/domain/enums';
 import { ListarCadastrosService } from '../../src/application/auth/services/listar-cadastros.service';
-import { AdminCadastrosController } from '../../src/presentation/admin/admin-cadastros.controller';
 import { BuscarDetalheCadastroService } from '../../src/application/auth/services/buscar-detalhe-cadastro.service';
+import { AprovarCadastroService } from '../../src/application/auth/services/aprovar-cadastro.service';
+import { AdminCadastrosController } from '../../src/presentation/admin/admin-cadastros.controller';
 
 describe('ATL-1001 — Listar cadastros', () => {
     describe('controller', () => {
@@ -27,6 +28,9 @@ describe('ATL-1001 — Listar cadastros', () => {
                 {
                     executar: jest.fn(),
                 } as unknown as BuscarDetalheCadastroService,
+                {
+                    executar: jest.fn(),
+                } as unknown as AprovarCadastroService,
             );
         });
 
