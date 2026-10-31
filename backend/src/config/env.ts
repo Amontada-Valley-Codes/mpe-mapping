@@ -45,28 +45,40 @@ export const envSchema = z.object({
   STORAGE_BUCKET_PRIVATE: z.string().min(1).default('private'),
 
   DOCUMENTO_PDF_MAX_PAGES: z.coerce
-  .number()
-  .int()
-  .positive()
-  .default(100),
+    .number()
+    .int()
+    .positive()
+    .default(100),
 
   DOCUMENT_SIGNED_URL_EXPIRES_IN_SECONDS: z.coerce
-  .number()
-  .int()
-  .positive()
-  .default(120),
+    .number()
+    .int()
+    .positive()
+    .default(120),
 
   DOCUMENTO_OCR_TIMEOUT_MS: z.coerce
-  .number()
-  .int()
-  .positive()
-  .default(60000),
+    .number()
+    .int()
+    .positive()
+    .default(60000),
 
   DOCUMENTO_OCR_MAX_TENTATIVAS: z.coerce
-  .number()
-  .int()
-  .positive()
-  .default(3),
+    .number()
+    .int()
+    .positive()
+    .default(3),
+
+  CONFERENCIA_CONFIANCA_MINIMA: z.coerce
+    .number()
+    .min(0)
+    .max(1)
+    .default(0.7),
+
+  CONFERENCIA_CONFIANCA_ALTA: z.coerce
+    .number()
+    .min(0)
+    .max(1)
+    .default(0.9),
 
   CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
 
