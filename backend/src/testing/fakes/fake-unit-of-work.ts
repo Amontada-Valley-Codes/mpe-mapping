@@ -13,6 +13,7 @@ import { FakeConsultaCnpjRepository } from './fake-consulta-cnpj.repository';
 import { FakeConsentimentoRepository } from './fake-consentimento.repository';
 import { FakeTokenConfirmacaoEmailRepository } from './fake-token-confirmacao-email.repository';
 import { FakeProcessamentoDocumentoRepository } from './fake-processamento-documento.repository';
+import { FakeConferenciaRepository } from './fake-conferencia.repository';
 
 export class FakeUnitOfWork implements UnitOfWork {
   public readonly usuarios = new FakeUsuarioRepository();
@@ -32,6 +33,8 @@ export class FakeUnitOfWork implements UnitOfWork {
   public readonly tokensConfirmacaoEmail = new FakeTokenConfirmacaoEmailRepository();
 
   public readonly processamentos = new FakeProcessamentoDocumentoRepository();
+
+  public readonly conferencias = new FakeConferenciaRepository();
 
   async executar<T>(
     operacao: (repositorios: RepositoriosTransacionais) => Promise<T>,
@@ -74,6 +77,7 @@ export class FakeUnitOfWork implements UnitOfWork {
         consentimentos: this.consentimentos,
         tokensConfirmacaoEmail: this.tokensConfirmacaoEmail,
         processamentos: this.processamentos,
+        conferencias: this.conferencias,
       });
     } catch (error) {
       this.documentos.documentos.splice(

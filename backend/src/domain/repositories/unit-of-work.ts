@@ -7,6 +7,7 @@ import type { ConsultaCnpjRepository } from './consulta-cnpj.repository';
 import type { ConsentimentoRepository } from "./consentimento.repository";
 import type { TokenConfirmacaoEmailRepository } from "./token-confirmacao-email.repository";
 import type { ProcessamentoDocumentoRepository } from "./processamento-documento.repository";
+import type { ConferenciaRepository } from "./conferencia.repository";
 
 
 export type RepositoriosTransacionais = {
@@ -19,6 +20,7 @@ export type RepositoriosTransacionais = {
   consentimentos: ConsentimentoRepository;
   tokensConfirmacaoEmail: TokenConfirmacaoEmailRepository;
   processamentos: ProcessamentoDocumentoRepository;
+  conferencias: ConferenciaRepository;
 };
 
 export interface UnitOfWork {

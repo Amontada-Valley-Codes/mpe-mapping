@@ -1,6 +1,11 @@
 import type { EmpresaEntity } from '../../../domain/entities/empresa.entity';
 import type { DocumentoEntity } from '../../../domain/entities/documento.entity';
 import type { DadosCnpj } from '../../../domain/empresas/dados-cnpj';
+import {
+    gerarRelatorioConferencia,
+    type ConferenciaRelatorioItem,
+    type RelatorioConferencia,
+} from '../../../domain/conferencia/relatorio-conferencia';
 import { RegistroNaoEncontradoError } from '../../../domain/errors/persistence.errors';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
 
@@ -19,6 +24,7 @@ export type DetalheCadastro = {
     empresa: EmpresaEntity;
     consultaCnpj: ConsultaCnpjDetalhe | null;
     documentos: DocumentoDetalheCadastro[];
+    conferencia: RelatorioConferencia;
 };
 
 export class BuscarDetalheCadastroService {
@@ -34,14 +40,27 @@ export class BuscarDetalheCadastroService {
                 );
             }
 
-            const [documentos, consultaCnpj] = await Promise.all([
+            const [documentos, consultaCnpj, conferencias] = await Promise.all([
                 repositorios.documentos.listarPorEmpresa(empresaId),
                 repositorios.consultasCnpj.buscarUltimaPorEmpresa(empresaId),
+                repositorios.conferencias.listarPorEmpresa(empresaId),
             ]);
 
             const documentosSemStorageKey = documentos.map(
                 ({ storageKey: _storageKey, ...documento }) => documento,
             );
+
+            const camposConferencia: ConferenciaRelatorioItem[] =
+                conferencias.map((conferencia) => ({
+                    campo: conferencia.campo,
+                    fonteReferencia: conferencia.fonteReferencia,
+                    fonteDocumento: conferencia.fonteDocumento,
+                    valorReferencia:
+                        conferencia.valorReferencia ?? undefined,
+                    valorExtraido: conferencia.valorExtraido ?? undefined,
+                    resultado: conferencia.resultado,
+                    confianca: conferencia.confianca ?? undefined,
+                }));
 
             return {
                 empresa,
@@ -57,6 +76,10 @@ export class BuscarDetalheCadastroService {
                     }
                     : null,
                 documentos: documentosSemStorageKey,
+                conferencia: gerarRelatorioConferencia(
+                    empresaId,
+                    camposConferencia,
+                ),
             };
         });
     }
