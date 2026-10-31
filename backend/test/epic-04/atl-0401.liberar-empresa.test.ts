@@ -12,6 +12,8 @@ import { LiberarEmpresaService } from '../../src/application/auth/services/liber
 
 import { ListarEmpresasService } from '../../src/application/auth/services/listar-empresas.service';
 
+import { ListarCadastrosService } from '../../src/application/auth/services/listar-cadastros.service';
+
 import { AdminController } from '../../src/presentation/admin/admin.controller';
 
 import { RegistroNaoEncontradoError } from '../../src/domain/errors/persistence.errors';
@@ -194,6 +196,12 @@ describe('ATL-0401 — Liberar empresa', () => {
             >;
         };
 
+        let listarCadastrosServiceMock: {
+            executar: jest.MockedFunction<
+                ListarCadastrosService['executar']
+            >;
+        };
+
         let configurarLimiteDiarioServiceMock: {
             executar: jest.MockedFunction<
                 ConfigurarLimiteDiarioService['executar']
@@ -213,6 +221,10 @@ describe('ATL-0401 — Liberar empresa', () => {
                 executar: jest.fn(),
             };
 
+            listarCadastrosServiceMock = {
+                executar: jest.fn(),
+            };
+
             configurarLimiteDiarioServiceMock = {
                 executar: jest.fn(),
             };
@@ -222,6 +234,7 @@ describe('ATL-0401 — Liberar empresa', () => {
                 suspenderServiceMock as unknown as SuspenderEmpresaService,
                 listarEmpresasServiceMock as unknown as ListarEmpresasService,
                 configurarLimiteDiarioServiceMock as unknown as ConfigurarLimiteDiarioService,
+                listarCadastrosServiceMock as unknown as ListarCadastrosService,
             );
         });
 

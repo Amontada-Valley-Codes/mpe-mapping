@@ -1,0 +1,131 @@
+import { StatusCadastro } from '../../../../domain/enums';
+import { PrismaEmpresaRepository } from './prisma-empresa.repository';
+
+describe('PrismaEmpresaRepository - listarCadastros', () => {
+    const prisma = {
+        empresa: {
+            findMany: jest.fn(),
+            count: jest.fn(),
+        },
+        $transaction: jest.fn(),
+    };
+
+    const repository = new PrismaEmpresaRepository(prisma as never);
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+
+        prisma.empresa.findMany.mockResolvedValue([]);
+        prisma.empresa.count.mockResolvedValue(0);
+
+        prisma.$transaction.mockImplementation(
+            async (queries: Promise<unknown>[]) => Promise.all(queries),
+        );
+    });
+
+    it('deve listar cadastros paginados com filtros', async () => {
+        prisma.empresa.count.mockResolvedValue(25);
+
+        const resultado = await repository.listarCadastros({
+            pagina: 2,
+            limite: 10,
+            status: StatusCadastro.EM_ANALISE,
+            busca: '12345678000199',
+        });
+
+        expect(prisma.empresa.findMany).toHaveBeenCalledWith({
+            skip: 10,
+            take: 10,
+            orderBy: {
+                criadoEm: 'desc',
+            },
+            where: {
+                statusCadastro: StatusCadastro.EM_ANALISE,
+                OR: [
+                    {
+                        cnpj: {
+                            contains: '12345678000199',
+                        },
+                    },
+                    {
+                        razaoSocial: {
+                            contains: '12345678000199',
+                            mode: 'insensitive',
+                        },
+                    },
+                    {
+                        nomeFantasia: {
+                            contains: '12345678000199',
+                            mode: 'insensitive',
+                        },
+                    },
+                ],
+            },
+        });
+
+        expect(prisma.empresa.count).toHaveBeenCalledWith({
+            where: {
+                statusCadastro: StatusCadastro.EM_ANALISE,
+                OR: [
+                    {
+                        cnpj: {
+                            contains: '12345678000199',
+                        },
+                    },
+                    {
+                        razaoSocial: {
+                            contains: '12345678000199',
+                            mode: 'insensitive',
+                        },
+                    },
+                    {
+                        nomeFantasia: {
+                            contains: '12345678000199',
+                            mode: 'insensitive',
+                        },
+                    },
+                ],
+            },
+        });
+
+        expect(resultado).toEqual({
+            itens: [],
+            pagina: 2,
+            limite: 10,
+            total: 25,
+            totalPaginas: 3,
+        });
+    });
+
+    it('deve normalizar valores de paginação inválidos', async () => {
+        const resultado = await repository.listarCadastros({
+            pagina: 0,
+            limite: 500,
+        });
+
+        expect(prisma.empresa.findMany).toHaveBeenCalledWith({
+            skip: 0,
+            take: 100,
+            orderBy: {
+                criadoEm: 'desc',
+            },
+            where: {
+                statusCadastro: undefined,
+            },
+        });
+
+        expect(prisma.empresa.count).toHaveBeenCalledWith({
+            where: {
+                statusCadastro: undefined,
+            },
+        });
+
+        expect(resultado).toEqual({
+            itens: [],
+            pagina: 1,
+            limite: 100,
+            total: 0,
+            totalPaginas: 0,
+        });
+    });
+});

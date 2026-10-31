@@ -24,6 +24,24 @@ export type CriarEmpresaInput = {
   longitude?: number | null;
 };
 
+export type ListarCadastrosInput = {
+  pagina: number;
+  limite: number;
+
+  status?: StatusCadastro;
+  busca?: string;
+};
+
+export type PaginaCadastro = {
+  itens: EmpresaEntity[];
+
+  pagina: number;
+  limite: number;
+
+  total: number;
+  totalPaginas: number;
+};
+
 export interface EmpresaRepository {
   buscarPorId(id: string): Promise<EmpresaEntity | null>;
 
@@ -32,6 +50,10 @@ export interface EmpresaRepository {
   buscarPorUsuarioId(usuarioId: string): Promise<EmpresaEntity | null>;
 
   listar(estadoAcesso?: EstadoAcesso): Promise<EmpresaEntity[]>;
+
+  listarCadastros(
+    input: ListarCadastrosInput,
+  ): Promise<PaginaCadastro>;
 
   criar(input: CriarEmpresaInput): Promise<EmpresaEntity>;
 

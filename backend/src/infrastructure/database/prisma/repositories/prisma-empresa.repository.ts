@@ -8,6 +8,7 @@ import type { EmpresaEntity } from "../../../../domain/entities/empresa.entity";
 import {
   type CriarEmpresaInput,
   type EmpresaRepository,
+  type ListarCadastrosInput,
 } from "../../../../domain/repositories/empresa.repository";
 
 import { PrismaService } from "../prisma.service";
@@ -79,6 +80,67 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
     return empresas.map((empresa) =>
       EmpresaPrismaMapper.paraDominio(empresa),
     );
+  }
+
+  async listarCadastros(
+    input: ListarCadastrosInput,
+  ) {
+    const pagina = Math.max(input.pagina, 1);
+    const limite = Math.min(Math.max(input.limite, 1), 100);
+
+    const busca = input.busca?.trim();
+
+    const where = {
+      statusCadastro: input.status,
+      ...(busca
+        ? {
+          OR: [
+            {
+              cnpj: {
+                contains: busca,
+              },
+            },
+            {
+              razaoSocial: {
+                contains: busca,
+                mode: 'insensitive' as const,
+              },
+            },
+            {
+              nomeFantasia: {
+                contains: busca,
+                mode: 'insensitive' as const,
+              },
+            },
+          ],
+        }
+        : {}),
+    };
+
+    const [empresas, total] =
+      await this.prisma.$transaction([
+        this.prisma.empresa.findMany({
+          where,
+          orderBy: {
+            criadoEm: 'desc',
+          },
+          skip: (pagina - 1) * limite,
+          take: limite,
+        }),
+        this.prisma.empresa.count({
+          where,
+        }),
+      ]);
+
+    return {
+      itens: empresas.map((empresa) =>
+        EmpresaPrismaMapper.paraDominio(empresa),
+      ),
+      pagina,
+      limite,
+      total,
+      totalPaginas: Math.ceil(total / limite),
+    };
   }
 
   async criar(

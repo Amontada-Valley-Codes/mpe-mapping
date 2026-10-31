@@ -9,10 +9,13 @@ import { SuspenderEmpresaService } from '../../application/auth/services/suspend
 import { ListarEmpresasService } from '../../application/auth/services/listar-empresas.service';
 import { AdminController } from './admin.controller';
 import { ConfigurarLimiteDiarioService } from '../../application/auth/services/configurar-limite-diario.service';
+import { ListarCadastrosService } from '../../application/auth/services/listar-cadastros.service';
+import { AdminCadastrosController } from './admin-cadastros.controller';
 
 @Module({
-    controllers: [AdminController],
+    controllers: [AdminController, AdminCadastrosController],
     providers: [
+        ListarCadastrosService,
         LiberarEmpresaService,
         SuspenderEmpresaService,
         ListarEmpresasService,

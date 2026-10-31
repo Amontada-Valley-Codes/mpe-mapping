@@ -5,6 +5,7 @@ import type { EmpresaEntity } from '../../domain/entities/empresa.entity';
 import type {
   CriarEmpresaInput,
   EmpresaRepository,
+  ListarCadastrosInput,
 } from '../../domain/repositories/empresa.repository';
 
 export class FakeEmpresaRepository implements EmpresaRepository {
@@ -32,6 +33,48 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     return this.empresas.filter(
       (empresa) => empresa.estadoAcesso === estadoAcesso,
     );
+  }
+
+  async listarCadastros(
+    input: ListarCadastrosInput,
+  ) {
+    const pagina = Math.max(input.pagina, 1);
+    const limite = Math.min(Math.max(input.limite, 1), 100);
+
+    let empresas = [...this.empresas];
+
+    if (input.status) {
+      empresas = empresas.filter(
+        (empresa) => empresa.statusCadastro === input.status,
+      );
+    }
+
+    if (input.busca?.trim()) {
+      const busca = input.busca.trim().toLowerCase();
+
+      empresas = empresas.filter(
+        (empresa) =>
+          empresa.cnpj.includes(busca) ||
+          empresa.razaoSocial?.toLowerCase().includes(busca) ||
+          empresa.nomeFantasia?.toLowerCase().includes(busca),
+      );
+    }
+
+    empresas.sort(
+      (a, b) => b.criadoEm.getTime() - a.criadoEm.getTime(),
+    );
+
+    const total = empresas.length;
+    const inicio = (pagina - 1) * limite;
+    const itens = empresas.slice(inicio, inicio + limite);
+
+    return {
+      itens,
+      pagina,
+      limite,
+      total,
+      totalPaginas: Math.ceil(total / limite),
+    };
   }
 
   async criar(input: CriarEmpresaInput): Promise<EmpresaEntity> {
