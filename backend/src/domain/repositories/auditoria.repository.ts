@@ -38,11 +38,7 @@ export type PaginaAuditoria = {
 };
 
 export interface AuditoriaRepository {
-  registrar(
-    input: CriarAuditoriaInput,
-  ): Promise<AuditoriaEntity>;
+  registrar(input: CriarAuditoriaInput): Promise<AuditoriaEntity>;
 
-  listar(
-    input: ListarAuditoriasInput,
-  ): Promise<PaginaAuditoria>;
+  listar(input: ListarAuditoriasInput): Promise<PaginaAuditoria>;
 }

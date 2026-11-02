@@ -35,13 +35,9 @@ export class DocumentosController {
   })
   @ApiResponse({
     status: 400,
-    description:
-      'Tipo de documento inválido ou arquivo não permitido.',
+    description: 'Tipo de documento inválido ou arquivo não permitido.',
   })
-  async enviar(
-    @Param('tipo') tipo: string,
-    @Req() request: FastifyRequest,
-  ) {
+  async enviar(@Param('tipo') tipo: string, @Req() request: FastifyRequest) {
     if (!Object.values(TipoDocumento).includes(tipo as TipoDocumento)) {
       throw new BadRequestException('Tipo de documento inválido.');
     }

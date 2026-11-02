@@ -1,13 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
-import {
-  AuditAction,
-  AuditResource,
-} from '../../../domain/audit/audit-event';
-import {
-  TipoDocumento,
-  StatusCadastro,
-} from '../../../domain/enums';
+import { AuditAction, AuditResource } from '../../../domain/audit/audit-event';
+import { TipoDocumento, StatusCadastro } from '../../../domain/enums';
 import { FakeUnitOfWork } from '../../../testing/fakes/fake-unit-of-work';
 import type { DocumentStoragePort } from '../ports/document-storage.port';
 import { GerarUrlAssinadaDocumentoUseCase } from './gerar-url-assinada-documento.use-case';

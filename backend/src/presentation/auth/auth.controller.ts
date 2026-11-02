@@ -10,19 +10,11 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import {
-  ApiBody,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 
 import { Throttle } from '@nestjs/throttler';
 
-import type {
-  FastifyReply,
-  FastifyRequest,
-} from 'fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 
 import { LoginService } from '../../application/auth/services/login.service';
 import { LogoutService } from '../../application/auth/services/logout.service';
@@ -69,9 +61,7 @@ export class AuthController {
       },
     },
   })
-  async csrf(
-    @Res({ passthrough: true }) reply: FastifyReply,
-  ) {
+  async csrf(@Res({ passthrough: true }) reply: FastifyReply) {
     const csrfToken = await reply.generateCsrf();
 
     return {
@@ -81,57 +71,54 @@ export class AuthController {
     };
   }
 
-@UseGuards(LoginThrottlerGuard)
-@Throttle({
-  default: {
-    limit: 5,
-    ttl: 60_000,
-  },
-})
-@Post('login')
-@ApiOperation({
-  summary: 'Realizar login',
-  description:
-    'Autentica o usuário utilizando e-mail e senha e cria uma sessão através de cookies HttpOnly.',
-})
-@ApiBody({ type: LoginDto })
-@ApiResponse({
-  status: 200,
-  description: 'Login realizado com sucesso.',
-  schema: {
-    type: 'object',
-    example: {
-      data: {
-        id: 'cm123456789',
-        perfil: 'ADMIN',
-        status: 'ATIVO',
+  @UseGuards(LoginThrottlerGuard)
+  @Throttle({
+    default: {
+      limit: 5,
+      ttl: 60_000,
+    },
+  })
+  @Post('login')
+  @ApiOperation({
+    summary: 'Realizar login',
+    description:
+      'Autentica o usuário utilizando e-mail e senha e cria uma sessão através de cookies HttpOnly.',
+  })
+  @ApiBody({ type: LoginDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Login realizado com sucesso.',
+    schema: {
+      type: 'object',
+      example: {
+        data: {
+          id: 'cm123456789',
+          perfil: 'ADMIN',
+          status: 'ATIVO',
+        },
       },
     },
-  },
-})
-@ApiResponse({
-  status: 400,
-  description: 'Dados enviados são inválidos.',
-})
-@ApiResponse({
-  status: 401,
-  description:
-    'Credenciais inválidas ou usuário não autorizado.',
-})
-@ApiResponse({
-  status: 429,
-  description:
-    'Limite de tentativas de login excedido.',
-})
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Dados enviados são inválidos.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Credenciais inválidas ou usuário não autorizado.',
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Limite de tentativas de login excedido.',
+  })
   async login(
     @Body() body: LoginDto,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const resultado =
-      await this.loginService.executar({
-        email: body.email,
-        senha: body.senha,
-      });
+    const resultado = await this.loginService.executar({
+      email: body.email,
+      senha: body.senha,
+    });
 
     gravarCookiesDeSessao(reply, resultado);
 
@@ -164,33 +151,27 @@ export class AuthController {
   })
   @ApiResponse({
     status: 401,
-    description:
-      'Refresh token inválido, expirado ou não informado.',
+    description: 'Refresh token inválido, expirado ou não informado.',
   })
   async refresh(
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const refreshToken =
-      request.cookies?.refresh_token;
+    const refreshToken = request.cookies?.refresh_token;
 
     if (!refreshToken) {
-      throw new SessaoInvalidaError(
-        'Refresh token não informado.',
-      );
+      throw new SessaoInvalidaError('Refresh token não informado.');
     }
 
-    const resultado =
-      await this.refreshTokenService.executar({
-        refreshToken,
-      });
+    const resultado = await this.refreshTokenService.executar({
+      refreshToken,
+    });
 
     gravarCookiesDeSessao(reply, resultado);
 
     return {
       data: {
-        message:
-          'Sessão renovada com sucesso.',
+        message: 'Sessão renovada com sucesso.',
       },
     };
   }
@@ -203,14 +184,12 @@ export class AuthController {
   })
   @ApiResponse({
     status: 200,
-    description:
-      'Logout realizado com sucesso.',
+    description: 'Logout realizado com sucesso.',
     schema: {
       type: 'object',
       example: {
         data: {
-          message:
-            'Logout realizado com sucesso.',
+          message: 'Logout realizado com sucesso.',
         },
       },
     },
@@ -219,8 +198,7 @@ export class AuthController {
     @Req() request: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply,
   ) {
-    const refreshToken =
-      request.cookies?.refresh_token;
+    const refreshToken = request.cookies?.refresh_token;
 
     if (refreshToken) {
       await this.logoutService.executar({
@@ -240,8 +218,7 @@ export class AuthController {
 
     return {
       data: {
-        message:
-          'Logout realizado com sucesso.',
+        message: 'Logout realizado com sucesso.',
       },
     };
   }
@@ -255,8 +232,7 @@ export class AuthController {
   })
   @ApiResponse({
     status: 200,
-    description:
-      'Dados do usuário autenticado retornados com sucesso.',
+    description: 'Dados do usuário autenticado retornados com sucesso.',
     schema: {
       type: 'object',
       example: {
@@ -272,9 +248,7 @@ export class AuthController {
     status: 401,
     description: 'Usuário não autenticado.',
   })
-  async me(
-    @Req() request: FastifyRequest,
-  ) {
+  async me(@Req() request: FastifyRequest) {
     return {
       data: { ...request.user, ...(await this.perfilPublico(request.user.id)) },
     };

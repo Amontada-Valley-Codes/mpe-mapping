@@ -18,7 +18,11 @@ type Resposta = { statusCode: number };
 /** Uma linha curta por requisição: método, URL (com os filtros), status e tempo; sem os headers. */
 export const logCompacto = {
   serializers: {
-    req: (req: Requisicao) => ({ id: req.id, method: req.method, url: req.url }),
+    req: (req: Requisicao) => ({
+      id: req.id,
+      method: req.method,
+      url: req.url,
+    }),
     res: (res: Resposta) => ({ statusCode: res.statusCode }),
   },
   customSuccessMessage: (req: Requisicao, res: Resposta, ms: number) =>

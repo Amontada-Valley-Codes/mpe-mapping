@@ -1,7 +1,7 @@
-import Fastify from "fastify";
-import fastifyHelmet from "@fastify/helmet";
+import Fastify from 'fastify';
+import fastifyHelmet from '@fastify/helmet';
 
-describe("ATL-0107 — Helmet", () => {
+describe('ATL-0107 — Helmet', () => {
   async function createApp(isProduction: boolean) {
     const app = Fastify();
 
@@ -15,9 +15,9 @@ describe("ATL-0107 — Helmet", () => {
         : false,
     });
 
-    app.get("/health", async () => {
+    app.get('/health', async () => {
       return {
-        status: "ok",
+        status: 'ok',
       };
     });
 
@@ -30,88 +30,86 @@ describe("ATL-0107 — Helmet", () => {
     // Ensure that all Fastify instances are closed after each test
   });
 
-  it("não deve emitir X-Powered-By", async () => {
+  it('não deve emitir X-Powered-By', async () => {
     const app = await createApp(false);
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
-    expect(response.headers["x-powered-by"]).toBeUndefined();
+    expect(response.headers['x-powered-by']).toBeUndefined();
 
     await app.close();
   });
 
-  it("deve emitir X-Content-Type-Options", async () => {
+  it('deve emitir X-Content-Type-Options', async () => {
     const app = await createApp(false);
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
-    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
 
     await app.close();
   });
 
-  it("deve emitir Content-Security-Policy", async () => {
+  it('deve emitir Content-Security-Policy', async () => {
     const app = await createApp(false);
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
-    expect(response.headers["content-security-policy"]).toBeDefined();
+    expect(response.headers['content-security-policy']).toBeDefined();
 
     await app.close();
   });
 
-  it("não deve emitir HSTS em desenvolvimento", async () => {
+  it('não deve emitir HSTS em desenvolvimento', async () => {
     const app = await createApp(false);
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
-    expect(
-      response.headers["strict-transport-security"],
-    ).toBeUndefined();
+    expect(response.headers['strict-transport-security']).toBeUndefined();
 
     await app.close();
   });
 
-  it("deve emitir HSTS em produção", async () => {
+  it('deve emitir HSTS em produção', async () => {
     const app = await createApp(true);
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
-    expect(response.headers["strict-transport-security"]).toBe(
-      "max-age=31536000; includeSubDomains",
+    expect(response.headers['strict-transport-security']).toBe(
+      'max-age=31536000; includeSubDomains',
     );
 
     await app.close();
   });
 
-  it("deve continuar respondendo JSON normalmente", async () => {
+  it('deve continuar respondendo JSON normalmente', async () => {
     const app = await createApp(false);
 
     const response = await app.inject({
-      method: "GET",
-      url: "/health",
+      method: 'GET',
+      url: '/health',
     });
 
     expect(response.statusCode).toBe(200);
-    expect(response.headers["content-type"]).toContain("application/json");
+    expect(response.headers['content-type']).toContain('application/json');
 
     expect(response.json()).toEqual({
-      status: "ok",
+      status: 'ok',
     });
 
     await app.close();

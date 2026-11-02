@@ -1,9 +1,6 @@
-import {
-  StatusDocumento,
-  TipoDocumento,
-} from "../enums";
+import { StatusDocumento, TipoDocumento } from '../enums';
 
-import type { DocumentoEntity } from "../entities/documento.entity";
+import type { DocumentoEntity } from '../entities/documento.entity';
 
 export type CriarDocumentoInput = {
   empresaId: string;
@@ -27,20 +24,14 @@ export interface DocumentoRepository {
     tipo: TipoDocumento,
   ): Promise<DocumentoEntity | null>;
 
-  listarPorEmpresa(
-    empresaId: string,
-  ): Promise<DocumentoEntity[]>;
+  listarPorEmpresa(empresaId: string): Promise<DocumentoEntity[]>;
 
-  criar(
-    input: CriarDocumentoInput,
-  ): Promise<DocumentoEntity>;
+  criar(input: CriarDocumentoInput): Promise<DocumentoEntity>;
 
   atualizarStatus(
     id: string,
     status: StatusDocumento,
   ): Promise<DocumentoEntity>;
 
-  marcarComoNaoAtual(
-    id: string,
-  ): Promise<void>;
+  marcarComoNaoAtual(id: string): Promise<void>;
 }

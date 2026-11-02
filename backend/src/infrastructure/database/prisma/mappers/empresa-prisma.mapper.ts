@@ -1,12 +1,10 @@
-import type { Empresa as PrismaEmpresa } from "../../../../generated/prisma/client";
+import type { Empresa as PrismaEmpresa } from '../../../../generated/prisma/client';
 
-import { EstadoAcesso, StatusCadastro } from "../../../../domain/enums";
-import type { EmpresaEntity } from "../../../../domain/entities/empresa.entity";
+import { EstadoAcesso, StatusCadastro } from '../../../../domain/enums';
+import type { EmpresaEntity } from '../../../../domain/entities/empresa.entity';
 
 export class EmpresaPrismaMapper {
-  static paraDominio(
-    empresa: PrismaEmpresa,
-  ): EmpresaEntity {
+  static paraDominio(empresa: PrismaEmpresa): EmpresaEntity {
     return {
       id: empresa.id,
       usuarioId: empresa.usuarioId,
@@ -19,11 +17,9 @@ export class EmpresaPrismaMapper {
 
       cnaeSelecionado: empresa.cnaeSelecionado,
 
-      statusCadastro:
-        empresa.statusCadastro as StatusCadastro,
+      statusCadastro: empresa.statusCadastro as StatusCadastro,
 
-      estadoAcesso:
-        empresa.estadoAcesso as EstadoAcesso,
+      estadoAcesso: empresa.estadoAcesso,
 
       limiteDiario: empresa.limiteDiario,
 
@@ -36,11 +32,9 @@ export class EmpresaPrismaMapper {
       codigoMunicipio: empresa.codigoMunicipio,
       uf: empresa.uf,
 
-      latitude:
-        empresa.latitude?.toNumber() ?? null,
+      latitude: empresa.latitude?.toNumber() ?? null,
 
-      longitude:
-        empresa.longitude?.toNumber() ?? null,
+      longitude: empresa.longitude?.toNumber() ?? null,
 
       criadoEm: empresa.criadoEm,
       atualizadoEm: empresa.atualizadoEm,

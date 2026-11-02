@@ -37,8 +37,7 @@ export interface MpeMappingMunicipiosResponse {
 
 /** Análises novas devolvem uma lista de linhas; as antigas, um objeto. */
 export type MpeMappingAnaliseResponse =
-  | Array<Record<string, unknown>>
-  | { [key: string]: unknown };
+  Array<Record<string, unknown>> | { [key: string]: unknown };
 
 export interface MpeMappingGraficoResponse {
   data?: unknown[];

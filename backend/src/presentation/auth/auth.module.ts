@@ -27,7 +27,8 @@ import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 
 @Module({
-  imports: [PrismaModule,
+  imports: [
+    PrismaModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60_000,

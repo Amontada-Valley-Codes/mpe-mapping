@@ -3,11 +3,11 @@ import { createHash } from 'node:crypto';
 import { describe, expect, it, jest } from '@jest/globals';
 
 import {
-    Perfil,
-    StatusCadastro,
-    StatusDocumento,
-    StatusUsuario,
-    TipoDocumento,
+  Perfil,
+  StatusCadastro,
+  StatusDocumento,
+  StatusUsuario,
+  TipoDocumento,
 } from '../../../domain/enums';
 import { FakeUnitOfWork } from '../../../testing/fakes/fake-unit-of-work';
 import type { DocumentStoragePort } from '../ports/document-storage.port';
@@ -16,332 +16,311 @@ import { EnviarDocumentoParaQuarentenaUseCase } from './enviar-documento-para-qu
 import { FakeDocumentScanner } from '../../../testing/fakes/fake-document-scanner';
 
 describe('EnviarDocumentoParaQuarentenaUseCase', () => {
-    function criarCenario(
-        resultadoScan = { seguro: true },
-    ) {
-        const unitOfWork = new FakeUnitOfWork();
+  function criarCenario(resultadoScan = { seguro: true }) {
+    const unitOfWork = new FakeUnitOfWork();
 
-        const documentStorage: jest.Mocked<DocumentStoragePort> = {
-            uploadPrivado: jest.fn(),
-            uploadQuarentena: jest.fn(),
-            promoverQuarentena: jest.fn(),
-            gerarUrlAssinada: jest.fn(),
-        };
+    const documentStorage: jest.Mocked<DocumentStoragePort> = {
+      uploadPrivado: jest.fn(),
+      uploadQuarentena: jest.fn(),
+      promoverQuarentena: jest.fn(),
+      gerarUrlAssinada: jest.fn(),
+    };
 
-        const documentScanner = new FakeDocumentScanner(
-            resultadoScan,
-        );
+    const documentScanner = new FakeDocumentScanner(resultadoScan);
 
-        const documentoHashService = new DocumentoHashService();
+    const documentoHashService = new DocumentoHashService();
 
-        const useCase = new EnviarDocumentoParaQuarentenaUseCase(
-            unitOfWork,
-            documentStorage,
-            documentScanner,
-            documentoHashService,
-        );
+    const useCase = new EnviarDocumentoParaQuarentenaUseCase(
+      unitOfWork,
+      documentStorage,
+      documentScanner,
+      documentoHashService,
+    );
 
-        return {
-            unitOfWork,
-            documentStorage,
-            documentScanner,
-            useCase,
-        };
-    }
-    async function criarEmpresa(
-        unitOfWork: FakeUnitOfWork,
-        usuarioId = 'usuario-1',
-    ) {
-        const usuario = await unitOfWork.usuarios.criar({
-            nome: 'Maria da Silva',
-            email: `${usuarioId}@empresa.com`,
-            emailNormalizado: `${usuarioId}@empresa.com`,
-            senhaHash: 'hash',
-            perfil: Perfil.MPE,
-            status: StatusUsuario.ATIVO,
-        });
-
-        const empresa = await unitOfWork.empresas.criar({
-            usuarioId: usuario.id,
-            cnpj: '11222333000181',
-            razaoSocial: 'Empresa Teste LTDA',
-            nomeFantasia: 'Empresa Teste',
-            situacaoCadastral: 'Ativa',
-            cep: '60000000',
-            logradouro: 'Rua Teste',
-            numero: '100',
-            bairro: 'Centro',
-            municipio: 'Fortaleza',
-            uf: 'CE',
-            statusCadastro: StatusCadastro.RASCUNHO,
-        });
-
-        return {
-            usuario,
-            empresa,
-        };
-    }
-
-    it('deve enviar o arquivo para a quarentena e validar o documento quando o scanner considerar o arquivo seguro', async () => {
-        const { unitOfWork, documentStorage, useCase } =
-            criarCenario();
-
-        const { usuario, empresa } = await criarEmpresa(unitOfWork);
-
-        documentStorage.uploadQuarentena.mockResolvedValue({
-            storageKey: 'quarantine/arquivo-123',
-        });
-
-        const buffer = Buffer.from('conteudo do documento');
-
-        const resultado = await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'cartao-cnpj.pdf',
-            mimeType: 'application/pdf',
-            buffer,
-        });
-
-        expect(documentStorage.uploadQuarentena).toHaveBeenCalledWith({
-            buffer,
-            mimeType: 'application/pdf',
-        });
-
-        expect(documentStorage.promoverQuarentena).not.toHaveBeenCalled();
-
-        expect(resultado).toEqual(
-            expect.objectContaining({
-                empresaId: empresa.id,
-                tipo: TipoDocumento.CARTAO_CNPJ,
-                storageKey: 'quarantine/arquivo-123',
-                nomeOriginal: 'cartao-cnpj.pdf',
-                mimeType: 'application/pdf',
-                tamanhoBytes: buffer.length,
-                sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
-                versao: 1,
-                atual: true,
-                status: StatusDocumento.VALIDADO,
-            }),
-        );
+    return {
+      unitOfWork,
+      documentStorage,
+      documentScanner,
+      useCase,
+    };
+  }
+  async function criarEmpresa(
+    unitOfWork: FakeUnitOfWork,
+    usuarioId = 'usuario-1',
+  ) {
+    const usuario = await unitOfWork.usuarios.criar({
+      nome: 'Maria da Silva',
+      email: `${usuarioId}@empresa.com`,
+      emailNormalizado: `${usuarioId}@empresa.com`,
+      senhaHash: 'hash',
+      perfil: Perfil.MPE,
+      status: StatusUsuario.ATIVO,
     });
 
-    it('deve calcular e salvar o SHA-256 do arquivo', async () => {
-        const { unitOfWork, documentStorage, useCase } =
-            criarCenario();
-
-        const { usuario } = await criarEmpresa(unitOfWork);
-
-        documentStorage.uploadQuarentena.mockResolvedValue({
-            storageKey: 'quarantine/arquivo-456',
-        });
-
-        const buffer = Buffer.from('arquivo para hash');
-
-        const resultado = await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'documento.pdf',
-            mimeType: 'application/pdf',
-            buffer,
-        });
-
-        const esperado = createHash('sha256')
-            .update(buffer)
-            .digest('hex');
-
-        expect(resultado.sha256).toBe(esperado);
+    const empresa = await unitOfWork.empresas.criar({
+      usuarioId: usuario.id,
+      cnpj: '11222333000181',
+      razaoSocial: 'Empresa Teste LTDA',
+      nomeFantasia: 'Empresa Teste',
+      situacaoCadastral: 'Ativa',
+      cep: '60000000',
+      logradouro: 'Rua Teste',
+      numero: '100',
+      bairro: 'Centro',
+      municipio: 'Fortaleza',
+      uf: 'CE',
+      statusCadastro: StatusCadastro.RASCUNHO,
     });
 
-    it('deve criar uma nova versão sem destruir a versão anterior', async () => {
-        const { unitOfWork, documentStorage, useCase } =
-            criarCenario();
+    return {
+      usuario,
+      empresa,
+    };
+  }
 
-        const { usuario } = await criarEmpresa(unitOfWork);
+  it('deve enviar o arquivo para a quarentena e validar o documento quando o scanner considerar o arquivo seguro', async () => {
+    const { unitOfWork, documentStorage, useCase } = criarCenario();
 
-        documentStorage.uploadQuarentena
-            .mockResolvedValueOnce({
-                storageKey: 'quarantine/arquivo-v1',
-            })
-            .mockResolvedValueOnce({
-                storageKey: 'quarantine/arquivo-v2',
-            });
+    const { usuario, empresa } = await criarEmpresa(unitOfWork);
 
-        const primeiraVersao = await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'cartao-v1.pdf',
-            mimeType: 'application/pdf',
-            buffer: Buffer.from('documento versao 1'),
-        });
-
-        const segundaVersao = await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'cartao-v2.pdf',
-            mimeType: 'application/pdf',
-            buffer: Buffer.from('documento versao 2'),
-        });
-
-        expect(primeiraVersao.versao).toBe(1);
-        expect(primeiraVersao.atual).toBe(false);
-        expect(primeiraVersao.substituidoEm).toBeInstanceOf(Date);
-
-        expect(segundaVersao.versao).toBe(2);
-        expect(segundaVersao.atual).toBe(true);
-        expect(segundaVersao.substituidoEm).toBeNull();
-
-        expect(
-            await unitOfWork.documentos.buscarPorId(primeiraVersao.id),
-        ).toEqual(
-            expect.objectContaining({
-                storageKey: 'quarantine/arquivo-v1',
-                versao: 1,
-                atual: false,
-                substituidoEm: expect.any(Date),
-            }),
-        );
-
-        expect(
-            await unitOfWork.documentos.buscarPorId(segundaVersao.id),
-        ).toEqual(
-            expect.objectContaining({
-                storageKey: 'quarantine/arquivo-v2',
-                versao: 2,
-                atual: true,
-                substituidoEm: null,
-            }),
-        );
+    documentStorage.uploadQuarentena.mockResolvedValue({
+      storageKey: 'quarantine/arquivo-123',
     });
 
-    it('não deve promover o arquivo enquanto ele estiver em quarentena', async () => {
-        const { unitOfWork, documentStorage, useCase } =
-            criarCenario();
+    const buffer = Buffer.from('conteudo do documento');
 
-        const { usuario } = await criarEmpresa(unitOfWork);
-
-        documentStorage.uploadQuarentena.mockResolvedValue({
-            storageKey: 'quarantine/arquivo-789',
-        });
-
-        await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'documento.pdf',
-            mimeType: 'application/pdf',
-            buffer: Buffer.from('arquivo suspeito'),
-        });
-
-        expect(documentStorage.promoverQuarentena).not.toHaveBeenCalled();
+    const resultado = await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'cartao-cnpj.pdf',
+      mimeType: 'application/pdf',
+      buffer,
     });
 
-    it('deve rejeitar quando o usuário não possui empresa', async () => {
-        const { documentStorage, useCase } = criarCenario();
-
-        await expect(
-            useCase.execute({
-                usuarioId: 'usuario-inexistente',
-                tipo: TipoDocumento.CARTAO_CNPJ,
-                nomeOriginal: 'documento.pdf',
-                mimeType: 'application/pdf',
-                buffer: Buffer.from('arquivo'),
-            }),
-        ).rejects.toThrow(
-            'Empresa não encontrada para o usuário.',
-        );
-
-        expect(
-            documentStorage.uploadQuarentena,
-        ).not.toHaveBeenCalled();
+    expect(documentStorage.uploadQuarentena).toHaveBeenCalledWith({
+      buffer,
+      mimeType: 'application/pdf',
     });
 
-    it('não deve criar documento quando o upload para quarentena falha', async () => {
-        const { unitOfWork, documentStorage, useCase } =
-            criarCenario();
+    expect(documentStorage.promoverQuarentena).not.toHaveBeenCalled();
 
-        const { usuario } = await criarEmpresa(unitOfWork);
+    expect(resultado).toEqual(
+      expect.objectContaining({
+        empresaId: empresa.id,
+        tipo: TipoDocumento.CARTAO_CNPJ,
+        storageKey: 'quarantine/arquivo-123',
+        nomeOriginal: 'cartao-cnpj.pdf',
+        mimeType: 'application/pdf',
+        tamanhoBytes: buffer.length,
+        sha256: expect.stringMatching(/^[0-9a-f]{64}$/),
+        versao: 1,
+        atual: true,
+        status: StatusDocumento.VALIDADO,
+      }),
+    );
+  });
 
-        const falha = new Error('Falha no armazenamento');
+  it('deve calcular e salvar o SHA-256 do arquivo', async () => {
+    const { unitOfWork, documentStorage, useCase } = criarCenario();
 
-        documentStorage.uploadQuarentena.mockRejectedValue(falha);
+    const { usuario } = await criarEmpresa(unitOfWork);
 
-        await expect(
-            useCase.execute({
-                usuarioId: usuario.id,
-                tipo: TipoDocumento.CARTAO_CNPJ,
-                nomeOriginal: 'documento.pdf',
-                mimeType: 'application/pdf',
-                buffer: Buffer.from('arquivo'),
-            }),
-        ).rejects.toBe(falha);
-
-        expect(unitOfWork.documentos.documentos).toHaveLength(0);
+    documentStorage.uploadQuarentena.mockResolvedValue({
+      storageKey: 'quarantine/arquivo-456',
     });
 
-    it('deve marcar o documento como VALIDADO quando o scanner considerar o arquivo seguro', async () => {
-        const { unitOfWork, documentStorage, useCase } =
-            criarCenario({
-                seguro: true,
-            });
+    const buffer = Buffer.from('arquivo para hash');
 
-        const { usuario } = await criarEmpresa(unitOfWork);
-
-        documentStorage.uploadQuarentena.mockResolvedValue({
-            storageKey: 'quarantine/arquivo-seguro',
-        });
-
-        const resultado = await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'documento.pdf',
-            mimeType: 'application/pdf',
-            buffer: Buffer.from('arquivo seguro'),
-        });
-
-        expect(resultado.status).toBe(StatusDocumento.VALIDADO);
+    const resultado = await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'documento.pdf',
+      mimeType: 'application/pdf',
+      buffer,
     });
 
-    it('deve marcar o documento como REJEITADO quando o scanner considerar o arquivo suspeito', async () => {
-        const { unitOfWork, documentStorage, useCase } =
-            criarCenario({
-                seguro: false,
-            });
+    const esperado = createHash('sha256').update(buffer).digest('hex');
 
-        const { usuario } = await criarEmpresa(unitOfWork);
+    expect(resultado.sha256).toBe(esperado);
+  });
 
-        documentStorage.uploadQuarentena.mockResolvedValue({
-            storageKey: 'quarantine/arquivo-suspeito',
-        });
+  it('deve criar uma nova versão sem destruir a versão anterior', async () => {
+    const { unitOfWork, documentStorage, useCase } = criarCenario();
 
-        const resultado = await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'documento.pdf',
-            mimeType: 'application/pdf',
-            buffer: Buffer.from('arquivo suspeito'),
-        });
+    const { usuario } = await criarEmpresa(unitOfWork);
 
-        expect(resultado.status).toBe(StatusDocumento.REJEITADO);
+    documentStorage.uploadQuarentena
+      .mockResolvedValueOnce({
+        storageKey: 'quarantine/arquivo-v1',
+      })
+      .mockResolvedValueOnce({
+        storageKey: 'quarantine/arquivo-v2',
+      });
+
+    const primeiraVersao = await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'cartao-v1.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('documento versao 1'),
     });
 
-    it('não deve promover o arquivo quando o scanner considerar o arquivo suspeito', async () => {
-        const { unitOfWork, useCase, documentStorage } = criarCenario({
-            seguro: false,
-        });
-
-        const { usuario } = await criarEmpresa(unitOfWork);
-
-        documentStorage.uploadQuarentena.mockResolvedValue({
-            storageKey: 'quarantine/arquivo-suspeito',
-        });
-
-        await useCase.execute({
-            usuarioId: usuario.id,
-            tipo: TipoDocumento.CARTAO_CNPJ,
-            nomeOriginal: 'documento.pdf',
-            mimeType: 'application/pdf',
-            buffer: Buffer.from('arquivo suspeito'),
-        });
-
-        expect(documentStorage.promoverQuarentena).not.toHaveBeenCalled();
+    const segundaVersao = await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'cartao-v2.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('documento versao 2'),
     });
+
+    expect(primeiraVersao.versao).toBe(1);
+    expect(primeiraVersao.atual).toBe(false);
+    expect(primeiraVersao.substituidoEm).toBeInstanceOf(Date);
+
+    expect(segundaVersao.versao).toBe(2);
+    expect(segundaVersao.atual).toBe(true);
+    expect(segundaVersao.substituidoEm).toBeNull();
+
+    expect(await unitOfWork.documentos.buscarPorId(primeiraVersao.id)).toEqual(
+      expect.objectContaining({
+        storageKey: 'quarantine/arquivo-v1',
+        versao: 1,
+        atual: false,
+        substituidoEm: expect.any(Date),
+      }),
+    );
+
+    expect(await unitOfWork.documentos.buscarPorId(segundaVersao.id)).toEqual(
+      expect.objectContaining({
+        storageKey: 'quarantine/arquivo-v2',
+        versao: 2,
+        atual: true,
+        substituidoEm: null,
+      }),
+    );
+  });
+
+  it('não deve promover o arquivo enquanto ele estiver em quarentena', async () => {
+    const { unitOfWork, documentStorage, useCase } = criarCenario();
+
+    const { usuario } = await criarEmpresa(unitOfWork);
+
+    documentStorage.uploadQuarentena.mockResolvedValue({
+      storageKey: 'quarantine/arquivo-789',
+    });
+
+    await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'documento.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('arquivo suspeito'),
+    });
+
+    expect(documentStorage.promoverQuarentena).not.toHaveBeenCalled();
+  });
+
+  it('deve rejeitar quando o usuário não possui empresa', async () => {
+    const { documentStorage, useCase } = criarCenario();
+
+    await expect(
+      useCase.execute({
+        usuarioId: 'usuario-inexistente',
+        tipo: TipoDocumento.CARTAO_CNPJ,
+        nomeOriginal: 'documento.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('arquivo'),
+      }),
+    ).rejects.toThrow('Empresa não encontrada para o usuário.');
+
+    expect(documentStorage.uploadQuarentena).not.toHaveBeenCalled();
+  });
+
+  it('não deve criar documento quando o upload para quarentena falha', async () => {
+    const { unitOfWork, documentStorage, useCase } = criarCenario();
+
+    const { usuario } = await criarEmpresa(unitOfWork);
+
+    const falha = new Error('Falha no armazenamento');
+
+    documentStorage.uploadQuarentena.mockRejectedValue(falha);
+
+    await expect(
+      useCase.execute({
+        usuarioId: usuario.id,
+        tipo: TipoDocumento.CARTAO_CNPJ,
+        nomeOriginal: 'documento.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('arquivo'),
+      }),
+    ).rejects.toBe(falha);
+
+    expect(unitOfWork.documentos.documentos).toHaveLength(0);
+  });
+
+  it('deve marcar o documento como VALIDADO quando o scanner considerar o arquivo seguro', async () => {
+    const { unitOfWork, documentStorage, useCase } = criarCenario({
+      seguro: true,
+    });
+
+    const { usuario } = await criarEmpresa(unitOfWork);
+
+    documentStorage.uploadQuarentena.mockResolvedValue({
+      storageKey: 'quarantine/arquivo-seguro',
+    });
+
+    const resultado = await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'documento.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('arquivo seguro'),
+    });
+
+    expect(resultado.status).toBe(StatusDocumento.VALIDADO);
+  });
+
+  it('deve marcar o documento como REJEITADO quando o scanner considerar o arquivo suspeito', async () => {
+    const { unitOfWork, documentStorage, useCase } = criarCenario({
+      seguro: false,
+    });
+
+    const { usuario } = await criarEmpresa(unitOfWork);
+
+    documentStorage.uploadQuarentena.mockResolvedValue({
+      storageKey: 'quarantine/arquivo-suspeito',
+    });
+
+    const resultado = await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'documento.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('arquivo suspeito'),
+    });
+
+    expect(resultado.status).toBe(StatusDocumento.REJEITADO);
+  });
+
+  it('não deve promover o arquivo quando o scanner considerar o arquivo suspeito', async () => {
+    const { unitOfWork, useCase, documentStorage } = criarCenario({
+      seguro: false,
+    });
+
+    const { usuario } = await criarEmpresa(unitOfWork);
+
+    documentStorage.uploadQuarentena.mockResolvedValue({
+      storageKey: 'quarantine/arquivo-suspeito',
+    });
+
+    await useCase.execute({
+      usuarioId: usuario.id,
+      tipo: TipoDocumento.CARTAO_CNPJ,
+      nomeOriginal: 'documento.pdf',
+      mimeType: 'application/pdf',
+      buffer: Buffer.from('arquivo suspeito'),
+    });
+
+    expect(documentStorage.promoverQuarentena).not.toHaveBeenCalled();
+  });
 });

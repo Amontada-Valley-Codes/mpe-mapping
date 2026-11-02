@@ -11,9 +11,7 @@ import type { PrismaDatabaseClient } from '../prisma-database-client';
 import { executarComTratamentoPrisma } from '../prisma-error-translator';
 
 @Injectable()
-export class PrismaTokenConfirmacaoEmailRepository
-  implements TokenConfirmacaoEmailRepository
-{
+export class PrismaTokenConfirmacaoEmailRepository implements TokenConfirmacaoEmailRepository {
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaDatabaseClient,

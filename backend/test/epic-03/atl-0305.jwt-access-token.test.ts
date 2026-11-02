@@ -124,13 +124,9 @@ describe('JwtAccessTokenService - ATL-0305', () => {
 
     expect(payload.exp! - payload.iat!).toBe(15 * 60);
 
-    expect(payload.exp).toBeGreaterThanOrEqual(
-      agora + 15 * 60 - 1,
-    );
+    expect(payload.exp).toBeGreaterThanOrEqual(agora + 15 * 60 - 1);
 
-    expect(payload.exp).toBeLessThanOrEqual(
-      agora + 15 * 60 + 1,
-    );
+    expect(payload.exp).toBeLessThanOrEqual(agora + 15 * 60 + 1);
   });
 
   it('deve usar o algoritmo HS256', async () => {
@@ -170,13 +166,9 @@ describe('JwtAccessTokenService - ATL-0305', () => {
 
     const { jwtVerify } = await getJose();
 
-    const wrongSecret = new TextEncoder().encode(
-      'wrong-jwt-secret-123456789',
-    );
+    const wrongSecret = new TextEncoder().encode('wrong-jwt-secret-123456789');
 
-    await expect(
-      jwtVerify(token, wrongSecret),
-    ).rejects.toThrow();
+    await expect(jwtVerify(token, wrongSecret)).rejects.toThrow();
   });
 
   it('deve rejeitar um JWT expirado', async () => {
@@ -200,9 +192,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
       .setExpirationTime(agora - 60)
       .sign(secretKey);
 
-    await expect(
-      jwtVerify(tokenExpirado, secretKey),
-    ).rejects.toThrow();
+    await expect(jwtVerify(tokenExpirado, secretKey)).rejects.toThrow();
   });
 
   it('deve rejeitar um JWT com assinatura adulterada', async () => {
@@ -228,20 +218,15 @@ describe('JwtAccessTokenService - ATL-0305', () => {
     expect(partes).toHaveLength(3);
 
     const assinaturaAdulterada =
-      partes[2].slice(0, -1) +
-      (partes[2].slice(-1) === 'A' ? 'B' : 'A');
+      partes[2].slice(0, -1) + (partes[2].slice(-1) === 'A' ? 'B' : 'A');
 
-    const tokenAdulterado = [
-      partes[0],
-      partes[1],
-      assinaturaAdulterada,
-    ].join('.');
+    const tokenAdulterado = [partes[0], partes[1], assinaturaAdulterada].join(
+      '.',
+    );
 
     const verifier = new JwtAccessTokenVerifier();
 
-    await expect(
-      verifier.verificar(tokenAdulterado),
-    ).rejects.toThrow();
+    await expect(verifier.verificar(tokenAdulterado)).rejects.toThrow();
   });
 
   it('deve rejeitar um JWT com issuer incorreto', async () => {
@@ -265,9 +250,7 @@ describe('JwtAccessTokenService - ATL-0305', () => {
 
     const verifier = new JwtAccessTokenVerifier();
 
-    await expect(
-      verifier.verificar(token),
-    ).rejects.toThrow();
+    await expect(verifier.verificar(token)).rejects.toThrow();
   });
 
   it('deve rejeitar um JWT com audience incorreta', async () => {

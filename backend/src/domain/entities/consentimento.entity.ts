@@ -1,4 +1,4 @@
-import { TipoConsentimento } from "../enums/tipo-consentimento.enum";
+import { TipoConsentimento } from '../enums/tipo-consentimento.enum';
 
 export type ConsentimentoEntity = {
   id: string;

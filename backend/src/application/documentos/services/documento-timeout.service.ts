@@ -2,10 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class DocumentoTimeoutService {
-  async executar<T>(
-    promise: Promise<T>,
-    timeoutMs: number,
-  ): Promise<T> {
+  async executar<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
     let timer: NodeJS.Timeout | undefined;
 
     try {
@@ -13,7 +10,9 @@ export class DocumentoTimeoutService {
         promise,
         new Promise<T>((_, reject) => {
           timer = setTimeout(() => {
-            reject(new Error('Processamento do documento excedeu o tempo limite'));
+            reject(
+              new Error('Processamento do documento excedeu o tempo limite'),
+            );
           }, timeoutMs);
         }),
       ]);

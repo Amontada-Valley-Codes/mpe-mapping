@@ -1,4 +1,4 @@
-import { Perfil, StatusUsuario } from "../enums";
+import { Perfil, StatusUsuario } from '../enums';
 
 export type UsuarioEntity = {
   id: string;
@@ -13,4 +13,4 @@ export type UsuarioEntity = {
   criadoEm: Date;
   atualizadoEm: Date;
   inativadoEm: Date | null;
-};    
+};

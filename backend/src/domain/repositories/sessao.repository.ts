@@ -1,4 +1,4 @@
-import type { SessaoEntity } from "../entities/sessao.entity";
+import type { SessaoEntity } from '../entities/sessao.entity';
 
 export type CriarSessaoInput = {
   usuarioId: string;

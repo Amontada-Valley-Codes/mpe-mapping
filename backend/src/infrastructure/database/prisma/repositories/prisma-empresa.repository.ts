@@ -1,89 +1,71 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable } from '@nestjs/common';
 
-import { StatusCadastro as PrismaStatusCadastro } from "../../../../generated/prisma/client";
+import { StatusCadastro as PrismaStatusCadastro } from '../../../../generated/prisma/client';
 
-import { EstadoAcesso, StatusCadastro } from "../../../../domain/enums";
-import type { EmpresaEntity } from "../../../../domain/entities/empresa.entity";
+import { EstadoAcesso, StatusCadastro } from '../../../../domain/enums';
+import type { EmpresaEntity } from '../../../../domain/entities/empresa.entity';
 
 import {
   type CriarEmpresaInput,
   type EmpresaRepository,
-} from "../../../../domain/repositories/empresa.repository";
+} from '../../../../domain/repositories/empresa.repository';
 
-import { PrismaService } from "../prisma.service";
-import type { PrismaDatabaseClient } from "../prisma-database-client";
-import { executarComTratamentoPrisma } from "../prisma-error-translator";
+import { PrismaService } from '../prisma.service';
+import type { PrismaDatabaseClient } from '../prisma-database-client';
+import { executarComTratamentoPrisma } from '../prisma-error-translator';
 
-import { EmpresaPrismaMapper } from "../mappers/empresa-prisma.mapper";
+import { EmpresaPrismaMapper } from '../mappers/empresa-prisma.mapper';
 
 @Injectable()
 export class PrismaEmpresaRepository implements EmpresaRepository {
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaDatabaseClient,
-  ) { }
+  ) {}
 
-  async buscarPorId(
-    id: string,
-  ): Promise<EmpresaEntity | null> {
+  async buscarPorId(id: string): Promise<EmpresaEntity | null> {
     const empresa = await this.prisma.empresa.findUnique({
       where: {
         id,
       },
     });
 
-    return empresa
-      ? EmpresaPrismaMapper.paraDominio(empresa)
-      : null;
+    return empresa ? EmpresaPrismaMapper.paraDominio(empresa) : null;
   }
 
-  async buscarPorCnpj(
-    cnpj: string,
-  ): Promise<EmpresaEntity | null> {
+  async buscarPorCnpj(cnpj: string): Promise<EmpresaEntity | null> {
     const empresa = await this.prisma.empresa.findUnique({
       where: {
         cnpj,
       },
     });
 
-    return empresa
-      ? EmpresaPrismaMapper.paraDominio(empresa)
-      : null;
+    return empresa ? EmpresaPrismaMapper.paraDominio(empresa) : null;
   }
 
-  async buscarPorUsuarioId(
-    usuarioId: string,
-  ): Promise<EmpresaEntity | null> {
+  async buscarPorUsuarioId(usuarioId: string): Promise<EmpresaEntity | null> {
     const empresa = await this.prisma.empresa.findUnique({
       where: {
         usuarioId,
       },
     });
 
-    return empresa
-      ? EmpresaPrismaMapper.paraDominio(empresa)
-      : null;
+    return empresa ? EmpresaPrismaMapper.paraDominio(empresa) : null;
   }
 
-  async listar(
-    estadoAcesso?: EstadoAcesso,
-  ): Promise<EmpresaEntity[]> {
+  async listar(estadoAcesso?: EstadoAcesso): Promise<EmpresaEntity[]> {
     const empresas = await this.prisma.empresa.findMany({
       where: estadoAcesso
         ? {
-          estadoAcesso,
-        }
+            estadoAcesso,
+          }
         : undefined,
     });
 
-    return empresas.map((empresa) =>
-      EmpresaPrismaMapper.paraDominio(empresa),
-    );
+    return empresas.map((empresa) => EmpresaPrismaMapper.paraDominio(empresa));
   }
 
-  async criar(
-    input: CriarEmpresaInput,
-  ): Promise<EmpresaEntity> {
+  async criar(input: CriarEmpresaInput): Promise<EmpresaEntity> {
     return executarComTratamentoPrisma(async () => {
       const empresa = await this.prisma.empresa.create({
         data: {
@@ -92,14 +74,11 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
           cnpj: input.cnpj,
 
           // Quando não informado, vale o padrão definido no schema.
-          statusCadastro: input.statusCadastro as
-            | PrismaStatusCadastro
-            | undefined,
+          statusCadastro: input.statusCadastro,
 
           razaoSocial: input.razaoSocial,
           nomeFantasia: input.nomeFantasia ?? null,
-          situacaoCadastral:
-            input.situacaoCadastral ?? null,
+          situacaoCadastral: input.situacaoCadastral ?? null,
 
           cep: input.cep ?? null,
           logradouro: input.logradouro ?? null,
@@ -107,8 +86,7 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
           complemento: input.complemento ?? null,
           bairro: input.bairro ?? null,
           municipio: input.municipio ?? null,
-          codigoMunicipio:
-            input.codigoMunicipio ?? null,
+          codigoMunicipio: input.codigoMunicipio ?? null,
           uf: input.uf ?? null,
 
           latitude: input.latitude ?? null,
@@ -131,8 +109,7 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
         },
 
         data: {
-          statusCadastro:
-            status as PrismaStatusCadastro,
+          statusCadastro: status,
         },
       });
 

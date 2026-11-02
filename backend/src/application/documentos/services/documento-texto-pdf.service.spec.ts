@@ -48,21 +48,13 @@ describe('DocumentoTextoPdfService', () => {
 
     expect(resultado.paginas).toHaveLength(1);
 
-    expect(resultado.paginas[0]).toContain(
-      'Cartão CNPJ - Empresa Teste',
-    );
+    expect(resultado.paginas[0]).toContain('Cartão CNPJ - Empresa Teste');
 
-    expect(resultado.paginas[0]).toContain(
-      'CNPJ: 11.222.333/0001-81',
-    );
+    expect(resultado.paginas[0]).toContain('CNPJ: 11.222.333/0001-81');
 
-    expect(resultado.texto).toContain(
-      'Cartão CNPJ - Empresa Teste',
-    );
+    expect(resultado.texto).toContain('Cartão CNPJ - Empresa Teste');
 
-    expect(resultado.texto).toContain(
-      'CNPJ: 11.222.333/0001-81',
-    );
+    expect(resultado.texto).toContain('CNPJ: 11.222.333/0001-81');
 
     expect(getDocumentMock).toHaveBeenCalledWith({
       data: expect.any(Uint8Array),

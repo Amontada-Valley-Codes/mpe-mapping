@@ -1,23 +1,10 @@
-import {
-  describe,
-  expect,
-  it,
-} from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
-import {
-  AuditAction,
-  AuditResource,
-  type AuditEvent,
-} from './audit-event';
+import { AuditAction, AuditResource, type AuditEvent } from './audit-event';
 
-import {
-  AuditEventInvalidoError,
-  validarAuditEvent,
-} from './audit-rules';
+import { AuditEventInvalidoError, validarAuditEvent } from './audit-rules';
 
-function criarEvento(
-  overrides: Partial<AuditEvent> = {},
-): AuditEvent {
+function criarEvento(overrides: Partial<AuditEvent> = {}): AuditEvent {
   return {
     autorId: 'admin-1',
     acao: AuditAction.CADASTRO_MPE_APROVADO,
@@ -30,9 +17,7 @@ function criarEvento(
 
 describe('validarAuditEvent', () => {
   it('deve aceitar um evento válido', () => {
-    expect(() =>
-      validarAuditEvent(criarEvento()),
-    ).not.toThrow();
+    expect(() => validarAuditEvent(criarEvento())).not.toThrow();
   });
 
   it('deve aceitar o início de cadastro sem motivo e sem autor', () => {
@@ -67,8 +52,7 @@ describe('validarAuditEvent', () => {
     expect(() =>
       validarAuditEvent(
         criarEvento({
-          acao:
-            AuditAction.CADASTRO_MPE_REJEITADO,
+          acao: AuditAction.CADASTRO_MPE_REJEITADO,
         }),
       ),
     ).toThrow(AuditEventInvalidoError);
@@ -78,10 +62,8 @@ describe('validarAuditEvent', () => {
     expect(() =>
       validarAuditEvent(
         criarEvento({
-          acao:
-            AuditAction.CADASTRO_MPE_REJEITADO,
-          motivo:
-            'Documentação incompatível.',
+          acao: AuditAction.CADASTRO_MPE_REJEITADO,
+          motivo: 'Documentação incompatível.',
         }),
       ),
     ).not.toThrow();
@@ -91,13 +73,10 @@ describe('validarAuditEvent', () => {
     expect(() =>
       validarAuditEvent(
         criarEvento({
-          acao:
-            AuditAction.EMPRESA_BLOQUEADA,
+          acao: AuditAction.EMPRESA_BLOQUEADA,
         }),
       ),
-    ).toThrow(
-      'Motivo é obrigatório para esta ação.',
-    );
+    ).toThrow('Motivo é obrigatório para esta ação.');
   });
 
   it('deve recusar requestId vazio', () => {

@@ -7,9 +7,7 @@ export type ConfiancaPagina = {
 
 @Injectable()
 export class DocumentoConfiancaService {
-  montar(
-    resultados: ConfiancaPagina[],
-  ): ConfiancaPagina[] {
+  montar(resultados: ConfiancaPagina[]): ConfiancaPagina[] {
     return resultados.map((resultado) => ({
       numeroPagina: resultado.numeroPagina,
       confianca: resultado.confianca,

@@ -13,10 +13,7 @@ import {
   type UsuarioParaAutenticacao,
 } from '../../../../domain/repositories/usuario.repository';
 
-import {
-  Perfil,
-  StatusUsuario,
-} from '../../../../domain/enums';
+import { Perfil, StatusUsuario } from '../../../../domain/enums';
 
 import { PrismaService } from '../prisma.service';
 import type { PrismaDatabaseClient } from '../prisma-database-client';
@@ -35,9 +32,7 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
     private readonly prisma: PrismaDatabaseClient,
   ) {}
 
-  async buscarPorId(
-    id: string,
-  ): Promise<UsuarioEntity | null> {
+  async buscarPorId(id: string): Promise<UsuarioEntity | null> {
     const usuario = await this.prisma.usuario.findUnique({
       where: {
         id,
@@ -45,9 +40,7 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
       select: usuarioSeguroSelect,
     });
 
-    return usuario
-      ? UsuarioPrismaMapper.paraDominio(usuario)
-      : null;
+    return usuario ? UsuarioPrismaMapper.paraDominio(usuario) : null;
   }
 
   async buscarPorEmailNormalizado(
@@ -60,9 +53,7 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
       select: usuarioSeguroSelect,
     });
 
-    return usuario
-      ? UsuarioPrismaMapper.paraDominio(usuario)
-      : null;
+    return usuario ? UsuarioPrismaMapper.paraDominio(usuario) : null;
   }
 
   async buscarParaAutenticacao(
@@ -90,9 +81,7 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
       : null;
   }
 
-  async criar(
-    input: CriarUsuarioInput,
-  ): Promise<UsuarioEntity> {
+  async criar(input: CriarUsuarioInput): Promise<UsuarioEntity> {
     return executarComTratamentoPrisma(async () => {
       const usuario = await this.prisma.usuario.create({
         data: {
@@ -100,10 +89,9 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
           email: input.email,
           emailNormalizado: input.emailNormalizado,
           senhaHash: input.senhaHash,
-          perfil: input.perfil as PrismaPerfil,
-          status: input.status as PrismaStatusUsuario,
-          primeiroAcessoPendente:
-            input.primeiroAcessoPendente ?? false,
+          perfil: input.perfil,
+          status: input.status,
+          primeiroAcessoPendente: input.primeiroAcessoPendente ?? false,
           codigoMunicipio: input.codigoMunicipio ?? null,
           interesse: input.interesse ?? null,
         },
@@ -124,11 +112,8 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
           id,
         },
         data: {
-          status: status as PrismaStatusUsuario,
-          inativadoEm:
-            status === StatusUsuario.INATIVO
-              ? new Date()
-              : null,
+          status: status,
+          inativadoEm: status === StatusUsuario.INATIVO ? new Date() : null,
         },
         select: usuarioSeguroSelect,
       });

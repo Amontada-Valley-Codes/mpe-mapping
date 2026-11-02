@@ -32,9 +32,7 @@ export class DocumentoPdfService {
         throw error;
       }
 
-      throw new Error(
-        'PDF inválido, corrompido ou protegido por senha.',
-      );
+      throw new Error('PDF inválido, corrompido ou protegido por senha.');
     }
   }
 }

@@ -45,7 +45,7 @@ describe('OpenCnpjApiProvider', () => {
     baseUrl = 'https://api.teste.com/',
   ) => {
     const httpClient = createHttpClientMock();
-    httpClient.get.mockResolvedValue({ data: resposta } as never);
+    httpClient.get.mockResolvedValue({ data: resposta });
 
     return {
       httpClient,
@@ -92,9 +92,7 @@ describe('OpenCnpjApiProvider', () => {
         municipio: 'Fortaleza',
         uf: 'CE',
       },
-      socios: [
-        { nome: 'Maria da Silva', qualificacao: 'Sócio-Administrador' },
-      ],
+      socios: [{ nome: 'Maria da Silva', qualificacao: 'Sócio-Administrador' }],
       consultadoEm: AGORA,
     });
   });
@@ -138,8 +136,11 @@ describe('OpenCnpjApiProvider', () => {
 
   it('deve usar o relógio padrão para registrar a data da consulta', async () => {
     const httpClient = createHttpClientMock();
-    httpClient.get.mockResolvedValue({ data: respostaValida() } as never);
-    const provider = new OpenCnpjApiProvider(httpClient, 'https://api.teste.com');
+    httpClient.get.mockResolvedValue({ data: respostaValida() });
+    const provider = new OpenCnpjApiProvider(
+      httpClient,
+      'https://api.teste.com',
+    );
 
     const antes = Date.now();
     const resultado = await provider.findByCnpj(CNPJ);

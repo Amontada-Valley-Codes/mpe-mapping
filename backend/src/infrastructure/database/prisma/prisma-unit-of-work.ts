@@ -32,14 +32,16 @@ export class PrismaUnitOfWork implements UnitOfWork {
           documentos: new PrismaDocumentoRepository(transaction),
 
           auditorias: new PrismaAuditoriaRepository(transaction),
-          
+
           sessoes: new PrismaSessaoRepository(transaction),
 
           consultasCnpj: new PrismaConsultaCnpjRepository(transaction),
 
           consentimentos: new PrismaConsentimentoRepository(transaction),
 
-         tokensConfirmacaoEmail: new PrismaTokenConfirmacaoEmailRepository(transaction),
+          tokensConfirmacaoEmail: new PrismaTokenConfirmacaoEmailRepository(
+            transaction,
+          ),
         };
 
         return operacao(repositorios);

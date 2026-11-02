@@ -36,18 +36,14 @@ export class EnviarDocumentoParaQuarentenaUseCase {
         throw new Error('Empresa não encontrada para o usuário.');
       }
 
-      const sha256 = this.documentoHashService.calcularSha256(
-        input.buffer,
-      );
+      const sha256 = this.documentoHashService.calcularSha256(input.buffer);
 
       const upload = await this.documentStorage.uploadQuarentena({
         buffer: input.buffer,
         mimeType: input.mimeType,
       });
 
-      const resultadoScan = await this.documentScanner.verificar(
-        input.buffer,
-      );
+      const resultadoScan = await this.documentScanner.verificar(input.buffer);
 
       const status = resultadoScan.seguro
         ? StatusDocumento.VALIDADO
@@ -59,14 +55,10 @@ export class EnviarDocumentoParaQuarentenaUseCase {
       );
 
       if (documentoAtual) {
-        await repositorios.documentos.marcarComoNaoAtual(
-          documentoAtual.id,
-        );
+        await repositorios.documentos.marcarComoNaoAtual(documentoAtual.id);
       }
 
-      const versao = documentoAtual
-        ? documentoAtual.versao + 1
-        : 1;
+      const versao = documentoAtual ? documentoAtual.versao + 1 : 1;
 
       const documento = await repositorios.documentos.criar({
         empresaId: empresa.id,
@@ -80,10 +72,7 @@ export class EnviarDocumentoParaQuarentenaUseCase {
         atual: true,
       });
 
-      return repositorios.documentos.atualizarStatus(
-        documento.id,
-        status,
-      );
+      return repositorios.documentos.atualizarStatus(documento.id, status);
     });
   }
 }

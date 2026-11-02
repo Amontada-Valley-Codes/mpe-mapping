@@ -4,11 +4,7 @@ import { jest } from '@jest/globals';
 
 import { Reflector } from '@nestjs/core';
 
-import {
-  EstadoAcesso,
-  Perfil,
-  StatusCadastro,
-} from '../../src/domain/enums';
+import { EstadoAcesso, Perfil, StatusCadastro } from '../../src/domain/enums';
 
 import { SuspenderEmpresaService } from '../../src/application/auth/services/suspender-empresa.service';
 
@@ -52,9 +48,7 @@ describe('ATL-0402 — Suspender empresa', () => {
 
       empresa.estadoAcesso = EstadoAcesso.LIBERADO;
 
-      expect(empresa.estadoAcesso).toBe(
-        EstadoAcesso.LIBERADO,
-      );
+      expect(empresa.estadoAcesso).toBe(EstadoAcesso.LIBERADO);
 
       const resultado = await service.executar(
         empresa.cnpj,
@@ -62,9 +56,7 @@ describe('ATL-0402 — Suspender empresa', () => {
         requestId,
       );
 
-      expect(resultado.estadoAcesso).toBe(
-        EstadoAcesso.SUSPENSO,
-      );
+      expect(resultado.estadoAcesso).toBe(EstadoAcesso.SUSPENSO);
     });
 
     it('deve suspender uma empresa pendente', async () => {
@@ -74,9 +66,7 @@ describe('ATL-0402 — Suspender empresa', () => {
         razaoSocial: 'Empresa Teste LTDA',
       });
 
-      expect(empresa.estadoAcesso).toBe(
-        EstadoAcesso.PENDENTE,
-      );
+      expect(empresa.estadoAcesso).toBe(EstadoAcesso.PENDENTE);
 
       const resultado = await service.executar(
         empresa.cnpj,
@@ -84,9 +74,7 @@ describe('ATL-0402 — Suspender empresa', () => {
         requestId,
       );
 
-      expect(resultado.estadoAcesso).toBe(
-        EstadoAcesso.SUSPENSO,
-      );
+      expect(resultado.estadoAcesso).toBe(EstadoAcesso.SUSPENSO);
     });
 
     it('deve buscar a empresa pelo CNPJ', async () => {
@@ -108,14 +96,8 @@ describe('ATL-0402 — Suspender empresa', () => {
 
     it('deve lançar erro quando a empresa não existe', async () => {
       await expect(
-        service.executar(
-          '99999999000199',
-          autorId,
-          requestId,
-        ),
-      ).rejects.toBeInstanceOf(
-        RegistroNaoEncontradoError,
-      );
+        service.executar('99999999000199', autorId, requestId),
+      ).rejects.toBeInstanceOf(RegistroNaoEncontradoError);
     });
 
     it('não deve alterar uma empresa que já está suspensa', async () => {
@@ -135,13 +117,9 @@ describe('ATL-0402 — Suspender empresa', () => {
         requestId,
       );
 
-      expect(resultado.estadoAcesso).toBe(
-        EstadoAcesso.SUSPENSO,
-      );
+      expect(resultado.estadoAcesso).toBe(EstadoAcesso.SUSPENSO);
 
-      expect(resultado.atualizadoEm).toBe(
-        atualizadoEmAntes,
-      );
+      expect(resultado.atualizadoEm).toBe(atualizadoEmAntes);
     });
 
     it('não deve alterar o status do cadastro ao suspender a empresa', async () => {
@@ -159,9 +137,7 @@ describe('ATL-0402 — Suspender empresa', () => {
         requestId,
       );
 
-      expect(resultado.statusCadastro).toBe(
-        statusAntes,
-      );
+      expect(resultado.statusCadastro).toBe(statusAntes);
 
       expect(resultado.statusCadastro).toBe(
         StatusCadastro.DOCUMENTOS_PENDENTES,
@@ -177,23 +153,14 @@ describe('ATL-0402 — Suspender empresa', () => {
 
       empresa.estadoAcesso = EstadoAcesso.LIBERADO;
 
-      await service.executar(
-        empresa.cnpj,
-        autorId,
-        requestId,
-      );
+      await service.executar(empresa.cnpj, autorId, requestId);
 
-      expect(
-        unitOfWork.auditorias.auditorias,
-      ).toHaveLength(1);
+      expect(unitOfWork.auditorias.auditorias).toHaveLength(1);
 
-      const auditoria =
-        unitOfWork.auditorias.auditorias[0];
+      const auditoria = unitOfWork.auditorias.auditorias[0];
 
       expect(auditoria.autorId).toBe(autorId);
-      expect(auditoria.acao).toBe(
-        'SUSPENDER_EMPRESA',
-      );
+      expect(auditoria.acao).toBe('SUSPENDER_EMPRESA');
       expect(auditoria.entidade).toBe('Empresa');
       expect(auditoria.entidadeId).toBe(empresa.id);
       expect(auditoria.requestId).toBe(requestId);
@@ -216,15 +183,9 @@ describe('ATL-0402 — Suspender empresa', () => {
 
       empresa.estadoAcesso = EstadoAcesso.SUSPENSO;
 
-      await service.executar(
-        empresa.cnpj,
-        autorId,
-        requestId,
-      );
+      await service.executar(empresa.cnpj, autorId, requestId);
 
-      expect(
-        unitOfWork.auditorias.auditorias,
-      ).toHaveLength(0);
+      expect(unitOfWork.auditorias.auditorias).toHaveLength(0);
     });
   });
 
@@ -232,27 +193,19 @@ describe('ATL-0402 — Suspender empresa', () => {
     let controller: AdminController;
 
     let liberarServiceMock: {
-      executar: jest.MockedFunction<
-        LiberarEmpresaService['executar']
-      >;
+      executar: jest.MockedFunction<LiberarEmpresaService['executar']>;
     };
 
     let suspenderServiceMock: {
-      executar: jest.MockedFunction<
-        SuspenderEmpresaService['executar']
-      >;
+      executar: jest.MockedFunction<SuspenderEmpresaService['executar']>;
     };
 
     let listarEmpresasServiceMock: {
-      executar: jest.MockedFunction<
-        ListarEmpresasService['executar']
-      >;
+      executar: jest.MockedFunction<ListarEmpresasService['executar']>;
     };
 
     let configurarLimiteDiarioServiceMock: {
-      executar: jest.MockedFunction<
-        ConfigurarLimiteDiarioService['executar']
-      >;
+      executar: jest.MockedFunction<ConfigurarLimiteDiarioService['executar']>;
     };
 
     beforeEach(() => {
@@ -289,9 +242,7 @@ describe('ATL-0402 — Suspender empresa', () => {
 
       empresa.estadoAcesso = EstadoAcesso.SUSPENSO;
 
-      suspenderServiceMock.executar.mockResolvedValue(
-        empresa,
-      );
+      suspenderServiceMock.executar.mockResolvedValue(empresa);
 
       const request = {
         id: requestId,
@@ -301,15 +252,12 @@ describe('ATL-0402 — Suspender empresa', () => {
         },
       } as any;
 
-      const resultado =
-        await controller.suspenderEmpresa(
-          '12345678000199',
-          request,
-        );
+      const resultado = await controller.suspenderEmpresa(
+        '12345678000199',
+        request,
+      );
 
-      expect(
-        suspenderServiceMock.executar,
-      ).toHaveBeenCalledWith(
+      expect(suspenderServiceMock.executar).toHaveBeenCalledWith(
         '12345678000199',
         autorId,
         requestId,
@@ -320,9 +268,7 @@ describe('ATL-0402 — Suspender empresa', () => {
 
     it('deve propagar o erro quando a empresa não existe', async () => {
       suspenderServiceMock.executar.mockRejectedValue(
-        new RegistroNaoEncontradoError(
-          'Empresa não encontrada.',
-        ),
+        new RegistroNaoEncontradoError('Empresa não encontrada.'),
       );
 
       const request = {
@@ -334,13 +280,8 @@ describe('ATL-0402 — Suspender empresa', () => {
       } as any;
 
       await expect(
-        controller.suspenderEmpresa(
-          '99999999000199',
-          request,
-        ),
-      ).rejects.toBeInstanceOf(
-        RegistroNaoEncontradoError,
-      );
+        controller.suspenderEmpresa('99999999000199', request),
+      ).rejects.toBeInstanceOf(RegistroNaoEncontradoError);
     });
   });
 
@@ -348,30 +289,19 @@ describe('ATL-0402 — Suspender empresa', () => {
     const reflector = new Reflector();
 
     it('deve exigir AuthGuard e RolesGuard', () => {
-      const guards =
-        reflector.getAllAndOverride<Function[]>(
-          '__guards__',
-          [
-            AdminController,
-            AdminController.prototype.suspenderEmpresa,
-          ],
-        );
-
-      expect(guards).toEqual([
-        AuthGuard,
-        RolesGuard,
+      const guards = reflector.getAllAndOverride<Function[]>('__guards__', [
+        AdminController,
+        AdminController.prototype.suspenderEmpresa,
       ]);
+
+      expect(guards).toEqual([AuthGuard, RolesGuard]);
     });
 
     it('deve permitir somente o perfil ADMIN', () => {
-      const roles =
-        reflector.getAllAndOverride<Perfil[]>(
-          ROLES_KEY,
-          [
-            AdminController,
-            AdminController.prototype.suspenderEmpresa,
-          ],
-        );
+      const roles = reflector.getAllAndOverride<Perfil[]>(ROLES_KEY, [
+        AdminController,
+        AdminController.prototype.suspenderEmpresa,
+      ]);
 
       expect(roles).toEqual([Perfil.ADMIN]);
     });

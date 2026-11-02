@@ -1,11 +1,11 @@
-import { Injectable } from "@nestjs/common";
-import { PrismaService } from "../infrastructure/database/prisma/prisma.service";
+import { Injectable } from '@nestjs/common';
+import { PrismaService } from '../infrastructure/database/prisma/prisma.service';
 
 export interface HealthResponse {
-  service: "atlas";
-  status: "ok" | "degraded";
+  service: 'atlas';
+  status: 'ok' | 'degraded';
   checks: {
-    database: "up" | "down";
+    database: 'up' | 'down';
   };
   timestamp: string;
 }
@@ -20,25 +20,22 @@ export class HealthService {
     const timestamp = new Date().toISOString();
 
     try {
-      await this.withTimeout(
-        this.prisma.checkConnection(),
-        this.timeoutMs,
-      );
+      await this.withTimeout(this.prisma.checkConnection(), this.timeoutMs);
 
       return {
-        service: "atlas",
-        status: "ok",
+        service: 'atlas',
+        status: 'ok',
         checks: {
-          database: "up",
+          database: 'up',
         },
         timestamp,
       };
     } catch {
       return {
-        service: "atlas",
-        status: "degraded",
+        service: 'atlas',
+        status: 'degraded',
         checks: {
-          database: "down",
+          database: 'down',
         },
         timestamp,
       };
@@ -56,7 +53,7 @@ export class HealthService {
         promise,
         new Promise<T>((_, reject) => {
           timer = setTimeout(() => {
-            reject(new Error("Health check timeout"));
+            reject(new Error('Health check timeout'));
           }, timeoutMs);
         }),
       ]);

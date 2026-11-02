@@ -90,7 +90,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -118,7 +118,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -143,7 +143,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -171,7 +171,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -194,7 +194,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -217,7 +217,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -242,7 +242,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -270,7 +270,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -300,7 +300,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -338,7 +338,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -376,7 +376,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 
@@ -412,7 +412,7 @@ describe('AuthController', () => {
         {
           email: 'usuario@email.com',
           senha: 'senha-secreta',
-        } as any,
+        },
         reply as any,
       );
 

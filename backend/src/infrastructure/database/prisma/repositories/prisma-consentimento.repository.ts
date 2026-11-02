@@ -22,9 +22,7 @@ type ConsentimentoPersistencia = {
   revogadoEm: Date | null;
 };
 
-function paraDominio(
-  registro: ConsentimentoPersistencia,
-): ConsentimentoEntity {
+function paraDominio(registro: ConsentimentoPersistencia): ConsentimentoEntity {
   return {
     id: registro.id,
     usuarioId: registro.usuarioId,
@@ -36,9 +34,7 @@ function paraDominio(
 }
 
 @Injectable()
-export class PrismaConsentimentoRepository
-  implements ConsentimentoRepository
-{
+export class PrismaConsentimentoRepository implements ConsentimentoRepository {
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaDatabaseClient,
@@ -51,7 +47,7 @@ export class PrismaConsentimentoRepository
       const registro = await this.prisma.consentimento.create({
         data: {
           usuarioId: input.usuarioId,
-          tipo: input.tipo as PrismaTipoConsentimento,
+          tipo: input.tipo,
           versaoTermo: input.versaoTermo,
         },
       });

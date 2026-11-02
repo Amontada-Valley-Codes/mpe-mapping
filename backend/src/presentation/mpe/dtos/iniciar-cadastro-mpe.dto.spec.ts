@@ -47,7 +47,11 @@ describe('IniciarCadastroMpeDto', () => {
 
   it.each([
     ['nome vazio', { responsavelNome: '   ' }, 'responsavelNome'],
-    ['nome muito longo', { responsavelNome: 'A'.repeat(151) }, 'responsavelNome'],
+    [
+      'nome muito longo',
+      { responsavelNome: 'A'.repeat(151) },
+      'responsavelNome',
+    ],
     ['e-mail inválido', { email: 'nao-e-email' }, 'email'],
     ['senha curta', { senha: '1234567' }, 'senha'],
     ['senha longa demais', { senha: 'a'.repeat(129) }, 'senha'],

@@ -16,15 +16,11 @@ import { DashboardQueryDto } from '../dto/dashboard-query.dto';
 @ApiTags('Análises')
 @Controller('dashboard/analise')
 export class AnalisesController {
-  constructor(
-    private readonly dashboard: ConsultarDashboardService,
-  ) {}
+  constructor(private readonly dashboard: ConsultarDashboardService) {}
 
   @Get()
   @Version('1')
-  async analise(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async analise(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analise(query),
     };
@@ -32,9 +28,7 @@ export class AnalisesController {
 
   @Get('porte')
   @Version('1')
-  async porte(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async porte(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analisePorte(query),
     };
@@ -42,9 +36,7 @@ export class AnalisesController {
 
   @Get('origem')
   @Version('1')
-  async origem(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async origem(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analiseOrigem(query),
     };
@@ -52,35 +44,23 @@ export class AnalisesController {
 
   @Get('origem-por-porte')
   @Version('1')
-  async origemPorPorte(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async origemPorPorte(@Query() query: DashboardQueryDto) {
     return {
-      data:
-        await this.dashboard.analiseOrigemPorPorte(
-          query,
-        ),
+      data: await this.dashboard.analiseOrigemPorPorte(query),
     };
   }
 
   @Get('origem-municipio')
   @Version('1')
-  async origemMunicipio(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async origemMunicipio(@Query() query: DashboardQueryDto) {
     return {
-      data:
-        await this.dashboard.analiseOrigemMunicipio(
-          query,
-        ),
+      data: await this.dashboard.analiseOrigemMunicipio(query),
     };
   }
 
   @Get('municipio')
   @Version('1')
-  async municipio(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async municipio(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analiseMunicipio(query),
     };
@@ -88,9 +68,7 @@ export class AnalisesController {
 
   @Get('mensal')
   @Version('1')
-  async mensal(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async mensal(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analiseMensal(query),
     };
@@ -98,9 +76,7 @@ export class AnalisesController {
 
   @Get('anual')
   @Version('1')
-  async anual(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async anual(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analiseAnual(query),
     };
@@ -108,9 +84,7 @@ export class AnalisesController {
 
   @Get('mpe-anual')
   @Version('1')
-  async mpeAnual(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async mpeAnual(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analiseMpeAnual(query),
     };
@@ -118,9 +92,7 @@ export class AnalisesController {
 
   @Get('natureza')
   @Version('1')
-  async natureza(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async natureza(@Query() query: DashboardQueryDto) {
     return {
       data: await this.dashboard.analiseNatureza(query),
     };
@@ -128,12 +100,9 @@ export class AnalisesController {
 
   @Get('diagnostico')
   @Version('1')
-  async diagnostico(
-    @Query() query: DashboardQueryDto,
-  ) {
+  async diagnostico(@Query() query: DashboardQueryDto) {
     return {
-      data:
-        await this.dashboard.analiseDiagnostico(query),
+      data: await this.dashboard.analiseDiagnostico(query),
     };
   }
 
@@ -152,7 +121,9 @@ export class AnalisesController {
     @Query() query: DashboardQueryDto,
   ) {
     if (!ehAnalise(nome))
-      throw new NotFoundException(`A análise '${nome.slice(0, 40)}' não existe.`);
+      throw new NotFoundException(
+        `A análise '${nome.slice(0, 40)}' não existe.`,
+      );
     return { data: await this.dashboard.analiseNomeada(nome, query) };
   }
 }

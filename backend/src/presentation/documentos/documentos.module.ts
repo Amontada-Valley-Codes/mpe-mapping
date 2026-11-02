@@ -39,33 +39,32 @@ const cloudinaryConfigurado =
 
     {
       provide: DocumentoPdfService,
-      useFactory: () =>
-        new DocumentoPdfService(env.DOCUMENTO_PDF_MAX_PAGES),
+      useFactory: () => new DocumentoPdfService(env.DOCUMENTO_PDF_MAX_PAGES),
     },
 
     ...(cloudinaryConfigurado
       ? [
-        {
-          provide: CloudinaryProvider,
-          useFactory: () =>
-            new CloudinaryProvider(
-              env.CLOUDINARY_CLOUD_NAME!,
-              env.CLOUDINARY_API_KEY!,
-              env.CLOUDINARY_API_SECRET!,
-            ),
-        },
-        {
-          provide: DOCUMENT_STORAGE,
-          useExisting: CloudinaryProvider,
-        },
-      ]
+          {
+            provide: CloudinaryProvider,
+            useFactory: () =>
+              new CloudinaryProvider(
+                env.CLOUDINARY_CLOUD_NAME!,
+                env.CLOUDINARY_API_KEY!,
+                env.CLOUDINARY_API_SECRET!,
+              ),
+          },
+          {
+            provide: DOCUMENT_STORAGE,
+            useExisting: CloudinaryProvider,
+          },
+        ]
       : [
-        // Sem Cloudinary a aplicação sobe; só as rotas de documento respondem 503.
-        {
-          provide: DOCUMENT_STORAGE,
-          useClass: ArmazenamentoNaoConfiguradoProvider,
-        },
-      ]),
+          // Sem Cloudinary a aplicação sobe; só as rotas de documento respondem 503.
+          {
+            provide: DOCUMENT_STORAGE,
+            useClass: ArmazenamentoNaoConfiguradoProvider,
+          },
+        ]),
 
     GerarUrlAssinadaDocumentoUseCase,
   ],
@@ -79,4 +78,4 @@ const cloudinaryConfigurado =
     DOCUMENT_STORAGE,
   ],
 })
-export class DocumentosModule { }
+export class DocumentosModule {}

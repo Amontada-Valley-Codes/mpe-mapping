@@ -4,4 +4,4 @@ export type ResultadoScanDocumento = {
 
 export interface DocumentScannerPort {
   verificar(buffer: Buffer): Promise<ResultadoScanDocumento>;
-}   
+}

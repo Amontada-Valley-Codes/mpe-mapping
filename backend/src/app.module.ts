@@ -28,10 +28,7 @@ import { DocumentosModule } from './presentation/documentos/documentos.module';
     PrismaModule,
     LoggerModule.forRoot({
       pinoHttp: {
-        level:
-          process.env.NODE_ENV === 'production'
-            ? 'info'
-            : 'debug',
+        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
         redact: logRedaction,
         ...logCompacto,
       },
@@ -59,10 +56,7 @@ import { DocumentosModule } from './presentation/documentos/documentos.module';
     AlertasModule,
   ],
 
-  controllers: [
-    AppController,
-    PingController,
-  ],
+  controllers: [AppController, PingController],
 
   providers: [
     AppService,
@@ -72,4 +66,4 @@ import { DocumentosModule } from './presentation/documentos/documentos.module';
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}

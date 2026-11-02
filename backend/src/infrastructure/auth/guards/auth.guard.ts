@@ -97,9 +97,7 @@ export class AuthGuard implements CanActivate {
         );
 
         if (rotaDoCadastro !== true) {
-          throw new ForbiddenException(
-            'Sessão limitada ao fluxo de cadastro.',
-          );
+          throw new ForbiddenException('Sessão limitada ao fluxo de cadastro.');
         }
       }
 
