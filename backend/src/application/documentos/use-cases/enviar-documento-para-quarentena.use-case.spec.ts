@@ -19,12 +19,13 @@ describe('EnviarDocumentoParaQuarentenaUseCase', () => {
   function criarCenario(resultadoScan = { seguro: true }) {
     const unitOfWork = new FakeUnitOfWork();
 
-    const documentStorage: jest.Mocked<DocumentStoragePort> = {
-      uploadPrivado: jest.fn(),
-      uploadQuarentena: jest.fn(),
-      promoverQuarentena: jest.fn(),
-      gerarUrlAssinada: jest.fn(),
-    };
+        const documentStorage: jest.Mocked<DocumentStoragePort> = {
+            uploadPrivado: jest.fn(),
+            uploadQuarentena: jest.fn(),
+            promoverQuarentena: jest.fn(),
+            gerarUrlAssinada: jest.fn(),
+            baixar: jest.fn(),
+        };
 
     const documentScanner = new FakeDocumentScanner(resultadoScan);
 

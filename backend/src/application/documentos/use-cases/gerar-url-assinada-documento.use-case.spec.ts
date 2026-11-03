@@ -21,6 +21,7 @@ describe('GerarUrlAssinadaDocumentoUseCase', () => {
       uploadQuarentena: jest.fn(),
       promoverQuarentena: jest.fn(),
       gerarUrlAssinada: jest.fn(),
+      baixar: jest.fn(),
     };
 
     documentStorage.gerarUrlAssinada.mockResolvedValue({
@@ -88,6 +89,7 @@ describe('GerarUrlAssinadaDocumentoUseCase', () => {
       uploadQuarentena: jest.fn(),
       promoverQuarentena: jest.fn(),
       gerarUrlAssinada: jest.fn(),
+      baixar: jest.fn(),
     };
 
     const useCase = new GerarUrlAssinadaDocumentoUseCase(

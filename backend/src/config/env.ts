@@ -39,7 +39,11 @@ export const envSchema = z.object({
 
   STORAGE_BUCKET_PRIVATE: z.string().min(1).default('private'),
 
-  DOCUMENTO_PDF_MAX_PAGES: z.coerce.number().int().positive().default(100),
+  DOCUMENTO_PDF_MAX_PAGES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(100),
 
   DOCUMENT_SIGNED_URL_EXPIRES_IN_SECONDS: z.coerce
     .number()
@@ -47,9 +51,29 @@ export const envSchema = z.object({
     .positive()
     .default(120),
 
-  DOCUMENTO_OCR_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
+  DOCUMENTO_OCR_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60000),
 
-  DOCUMENTO_OCR_MAX_TENTATIVAS: z.coerce.number().int().positive().default(3),
+  DOCUMENTO_OCR_MAX_TENTATIVAS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(3),
+
+  CONFERENCIA_CONFIANCA_MINIMA: z.coerce
+    .number()
+    .min(0)
+    .max(1)
+    .default(0.7),
+
+  CONFERENCIA_CONFIANCA_ALTA: z.coerce
+    .number()
+    .min(0)
+    .max(1)
+    .default(0.9),
 
   CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
 
@@ -61,7 +85,18 @@ export const envSchema = z.object({
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])
     .default('info'),
 
+  // Fila de processamento de documentos (BullMQ). Sem ela o upload continua
+  // funcionando e o documento fica pendente até a fila voltar.
   REDIS_URL: z.string().url().optional(),
+
+  // Quantos documentos o worker processa ao mesmo tempo. OCR e renderização
+  // de PDF usam bastante memória, por isso o teto é baixo.
+  DOCUMENTOS_WORKER_CONCURRENCY: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(8)
+    .default(2),
 
   OPEN_CNPJ_API_URL: z.string().url().min(1).optional(),
 

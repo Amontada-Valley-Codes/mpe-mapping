@@ -28,4 +28,8 @@ export class ArmazenamentoNaoConfiguradoProvider implements DocumentStoragePort 
   gerarUrlAssinada(): never {
     return this.falhar();
   }
+
+  baixar(): never {
+    return this.falhar();
+  }
 }

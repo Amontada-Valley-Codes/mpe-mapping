@@ -26,6 +26,14 @@ export const DOCUMENTO_TRANSITIONS: readonly TransicaoDocumento[] = [
     responsaveis: ['ANTIVIRUS', 'VALIDADOR'],
   },
   {
+    // Falha definitiva durante a verificação de segurança (arquivo ausente ou
+    // corrompido, scanner indisponível após todas as tentativas). O documento
+    // continua em quarentena e nunca avança para leitura sem passar pelo scan.
+    de: StatusDocumento.EM_QUARENTENA,
+    para: StatusDocumento.FALHOU,
+    responsaveis: ["WORKER"],
+  },
+  {
     de: StatusDocumento.VALIDADO,
     para: StatusDocumento.AGUARDANDO_PROCESSAMENTO,
     responsaveis: ['SISTEMA'],

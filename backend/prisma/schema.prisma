@@ -250,8 +250,9 @@ model Documento {
   status StatusDocumento @default(RECEBIDO)
 
   // Relações
-  analise      AnaliseDocumento?
-  conferencias Conferencia[]
+  analise       AnaliseDocumento?
+  processamento ProcessamentoDocumento?
+  conferencias  Conferencia[]
 
   // Controle temporal
   criadoEm      DateTime  @default(now()) @db.Timestamptz(3)
@@ -289,6 +290,62 @@ model AnaliseDocumento {
   processadoEm DateTime? @db.Timestamptz(3)
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
   atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+// ======================================================
+// PROCESSAMENTO ASSÍNCRONO DE DOCUMENTO
+// ======================================================
+
+// Um registro por versão de documento (documentoId é único). Serve de outbox:
+// enfileiradoEm nulo significa "salvo no banco, ainda sem job na fila".
+// O estado do documento continua em Documento.status.
+model ProcessamentoDocumento {
+  id String @id @default(cuid())
+
+  documentoId String    @unique(map: "processamento_documento_uq")
+  documento   Documento @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  versao Int
+
+  // documento:{documentoId}:v{versao}
+  jobId String @unique(map: "processamento_job_id_uq") @db.VarChar(120)
+
+  tentativas Int @default(0)
+
+  enfileiradoEm DateTime? @db.Timestamptz(3)
+  iniciadoEm    DateTime? @db.Timestamptz(3)
+  concluidoEm   DateTime? @db.Timestamptz(3)
+
+  // TEMPORARIA | DEFINITIVA, e um código seguro (nunca texto do documento).
+  tipoFalha  String? @db.VarChar(20)
+  erroCodigo String? @db.VarChar(80)
+
+  paginas PaginaProcessamentoDocumento[]
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([enfileiradoEm, criadoEm], map: "processamento_pendente_idx")
+  @@index([tipoFalha, atualizadoEm], map: "processamento_falha_idx")
+}
+
+model PaginaProcessamentoDocumento {
+  id String @id @default(cuid())
+
+  processamentoId String
+  processamento   ProcessamentoDocumento @relation(fields: [processamentoId], references: [id], onDelete: Restrict)
+
+  numeroPagina Int
+
+  // TEXTO_NATIVO | OCR
+  origem String @db.VarChar(20)
+
+  texto String
+
+  // Só existe para páginas lidas por OCR.
+  confianca Float?
+
+  @@unique([processamentoId, numeroPagina], map: "pagina_processamento_uq")
 }
 
 // ======================================================

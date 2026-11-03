@@ -4,8 +4,10 @@ import type { EmpresaRepository } from './empresa.repository';
 import type { SessaoRepository } from './sessao.repository';
 import type { UsuarioRepository } from './usuario.repository';
 import type { ConsultaCnpjRepository } from './consulta-cnpj.repository';
-import type { ConsentimentoRepository } from './consentimento.repository';
-import type { TokenConfirmacaoEmailRepository } from './token-confirmacao-email.repository';
+import type { ConsentimentoRepository } from "./consentimento.repository";
+import type { TokenConfirmacaoEmailRepository } from "./token-confirmacao-email.repository";
+import type { ProcessamentoDocumentoRepository } from "./processamento-documento.repository";
+
 
 export type RepositoriosTransacionais = {
   usuarios: UsuarioRepository;
@@ -16,6 +18,7 @@ export type RepositoriosTransacionais = {
   consultasCnpj: ConsultaCnpjRepository;
   consentimentos: ConsentimentoRepository;
   tokensConfirmacaoEmail: TokenConfirmacaoEmailRepository;
+  processamentos: ProcessamentoDocumentoRepository;
 };
 
 export interface UnitOfWork {

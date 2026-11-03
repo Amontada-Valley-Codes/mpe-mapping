@@ -39,7 +39,14 @@ import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-thro
 
   controllers: [AuthController],
 
-  exports: [UNIT_OF_WORK, ACCESS_TOKEN_VERIFIER],
+  // Os readers de propriedade são exportados para que outros módulos usem o
+  // OwnershipGuard (ex.: consulta de processamento de documentos).
+  exports: [
+    UNIT_OF_WORK,
+    ACCESS_TOKEN_VERIFIER,
+    EMPRESA_OWNERSHIP_READER,
+    DOCUMENTO_OWNERSHIP_READER,
+  ],
 
   providers: [
     LoginService,

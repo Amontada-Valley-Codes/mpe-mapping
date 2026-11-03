@@ -32,6 +32,13 @@ export type GerarUrlAssinadaOutput = {
   url: string;
 };
 
+export type BaixarArquivoInput = {
+  storageKey: string;
+  mimeType: string;
+  /** Interrompe o download se o arquivo passar disso (proteção de memória). */
+  tamanhoMaximoBytes: number;
+};
+
 export interface DocumentStoragePort {
   uploadPrivado(input: UploadPrivadoInput): Promise<UploadPrivadoOutput>;
 
@@ -44,4 +51,11 @@ export interface DocumentStoragePort {
   gerarUrlAssinada(
     input: GerarUrlAssinadaInput,
   ): Promise<GerarUrlAssinadaOutput>;
+
+  /**
+   * Lê o arquivo privado dentro do servidor (uso do worker). Lança
+   * ArquivoNaoEncontradoError se a chave não existir e ArquivoGrandeDemaisError
+   * se passar de tamanhoMaximoBytes.
+   */
+  baixar(input: BaixarArquivoInput): Promise<Buffer>;
 }

@@ -113,7 +113,45 @@ export class PrismaDocumentoRepository implements DocumentoRepository {
     });
   }
 
-  async marcarComoNaoAtual(id: string): Promise<void> {
+  async transicionarStatus(input: {
+    id: string;
+    versao: number;
+    de: readonly StatusDocumento[];
+    para: StatusDocumento;
+  }): Promise<boolean> {
+    return executarComTratamentoPrisma(async () => {
+      const resultado = await this.prisma.documento.updateMany({
+        where: {
+          id: input.id,
+          versao: input.versao,
+          atual: true,
+          status: { in: input.de as PrismaStatusDocumento[] },
+        },
+
+        data: {
+          status: input.para as PrismaStatusDocumento,
+        },
+      });
+
+      return resultado.count === 1;
+    });
+  }
+
+  async atualizarStorageKey(
+    id: string,
+    storageKey: string,
+  ): Promise<void> {
+    return executarComTratamentoPrisma(async () => {
+      await this.prisma.documento.update({
+        where: { id },
+        data: { storageKey },
+      });
+    });
+  }
+
+  async marcarComoNaoAtual(
+    id: string,
+  ): Promise<void> {
     return executarComTratamentoPrisma(async () => {
       await this.prisma.documento.update({
         where: {

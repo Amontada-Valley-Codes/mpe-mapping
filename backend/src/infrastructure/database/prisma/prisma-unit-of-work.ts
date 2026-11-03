@@ -14,6 +14,7 @@ import { PrismaEmpresaRepository } from './repositories/prisma-empresa.repositor
 import { PrismaSessaoRepository } from './repositories/prisma-sessao.repository';
 import { PrismaUsuarioRepository } from './repositories/prisma-usuario.repository';
 import { PrismaTokenConfirmacaoEmailRepository } from './repositories/prisma-token-confirmacao-email.repository';
+import { PrismaProcessamentoDocumentoRepository } from './repositories/prisma-processamento-documento.repository';
 
 @Injectable()
 export class PrismaUnitOfWork implements UnitOfWork {
@@ -39,9 +40,9 @@ export class PrismaUnitOfWork implements UnitOfWork {
 
           consentimentos: new PrismaConsentimentoRepository(transaction),
 
-          tokensConfirmacaoEmail: new PrismaTokenConfirmacaoEmailRepository(
-            transaction,
-          ),
+         tokensConfirmacaoEmail: new PrismaTokenConfirmacaoEmailRepository(transaction),
+
+          processamentos: new PrismaProcessamentoDocumentoRepository(transaction),
         };
 
         return operacao(repositorios);
