@@ -51,7 +51,7 @@ export const comparisonMetrics: Record<ComparisonSection, ComparisonMetric[]> =
     overview: ["ME", "EPP", "Outros", "DEMAIS"].flatMap((porte) => [
       {
         key: porte + ".value",
-        label: "Valor empenhado · " + porte,
+        label: "Valor pago · " + porte,
         unit: "BRL" as const,
         description: "Valor do porte retornado pela API, sem somas.",
       },
@@ -65,7 +65,7 @@ export const comparisonMetrics: Record<ComparisonSection, ComparisonMetric[]> =
     evolution: [
       {
         key: "monthlyValue",
-        label: "Valor empenhado mensal",
+        label: "Valor pago mensal",
         unit: "BRL",
         description:
           "Mesmos meses e período para os municípios selecionados. Meses ausentes não são considerados zero.",

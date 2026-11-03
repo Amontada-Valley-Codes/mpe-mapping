@@ -171,7 +171,7 @@ export function PremiumAnalytics({
       )}
 
       <p className="text-sm text-muted-foreground">
-        Fonte: despesas empenhadas municipais (TCE-CE), organizadas pelo Atlas.
+        Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas.
         Dado ausente na fonte não é tratado como zero.
         {section !== "diagnostics" && (
           <>

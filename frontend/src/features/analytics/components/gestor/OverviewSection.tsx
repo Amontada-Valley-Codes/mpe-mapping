@@ -326,7 +326,7 @@ export function OverviewSection({
             <Glossary />
           </div>
           <p className="-mt-2 text-[15px] text-muted-foreground">
-            Valor empenhado por porte da empresa fornecedora
+            Valor pago por porte da empresa fornecedora
             {total > 0 && ` · ${money(total)} ${inPeriod(filters)}`}
           </p>
           <Loadable
@@ -406,10 +406,10 @@ export function OverviewSection({
         className="grid gap-4 md:grid-cols-3"
       >
         {annual.isPending ? (
-          <KpiSkeleton label="valor empenhado" />
+          <KpiSkeleton label="valor pago" />
         ) : (
           <Kpi
-            label="Valor empenhado"
+            label="Valor pago"
             value={
               annual.data
                 ? money(
@@ -419,7 +419,14 @@ export function OverviewSection({
             }
             note={
               annual.data
-                ? `${int(annual.data.reduce((s, r) => s + (r.quantidade_licitacoes ?? 0), 0))} licitações · ${int(annual.data.reduce((s, r) => s + (r.quantidade_itens ?? 0), 0))} itens`
+                ? `${pct(
+                    (annual.data.reduce((s, r) => s + (r.valor_mpe ?? 0), 0) /
+                      Math.max(
+                        annual.data.reduce((s, r) => s + (r.valor_total ?? 0), 0),
+                        1,
+                      )) *
+                      100,
+                  )} foi para MPEs`
                 : "Não foi possível carregar."
             }
           />

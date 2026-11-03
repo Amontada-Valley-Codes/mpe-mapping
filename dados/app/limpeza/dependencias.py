@@ -1,118 +1,142 @@
 """
-Orquestrador do pipeline de limpeza (dependencias.py).
+Orquestrador da limpeza (nova ingestão): retorno de buscar_dados -> banco.
 
-Chama, em ordem:
-    1. Busca dados reais da ingestão (buscar_dados, da colega)
-    2. Analisa a estrutura recebida
-    3. Limpa itens
-    4. Limpa dotações (+ classifica as 7 despesas)
-    5. Limpa empresas (+ classifica MPE)
-    6. Valida relacionamentos
-    7. Prepara os dados finais pro Supabase
-    8. Gera o relatório de validação final
+Fluxo único (RN-09): ingestão -> limpeza -> banco. A limpeza não devolve
+dados para a análise; o único destino é o banco, e só se o mês passar na
+validação (RN-10).
 
-Rodar com:
-    python -m limpeza.dependencias
+    limpar(dados_brutos)             puro, sem banco: (dados_limpos, relatorio)
+    executar_pipeline(dados_brutos)  limpa, valida e grava (ou grava só o relatório)
+
+Rodar com dados reais de um mês (precisa do banco migrado):
+    cd dados && .venv/bin/python -m app.limpeza.dependencias 004 2025 1
 """
+import logging
 
-from app.ingestion.ingestao import buscar_dados
-
-from app.limpeza.analise_ingestao import analisar_campos, CAMPOS_ITENS
-from app.limpeza.limpar_itens import limpar_itens
-from app.limpeza.limpar_dotacoes import limpar_dotacoes_com_diagnostico
+from app.limpeza.limpar_despesas import (
+    conciliar_estornos,
+    limpar_empenhos,
+    limpar_orgaos,
+    limpar_pagamentos,
+    limpar_unidades,
+    validar_relacionamentos,
+)
 from app.limpeza.limpar_empresas import limpar_empresas
-from app.limpeza.relacionamentos import validar_relacionamentos
-from app.limpeza.preparar_banco import preparar_dados_para_banco
-from app.limpeza.validar_final import validar_dados_finais, imprimir_relatorio
+from app.limpeza.validar_final import gerar_relatorio, imprimir_relatorio
+
+logger = logging.getLogger(__name__)
+
+# As 7 chaves que buscar_dados entrega (LIM-01).
+COLECOES_ENTRADA = (
+    "empenhos", "pagamentos", "estornos", "orgaos", "unidades_orcamentarias", "empresas", "pendencias",
+)
 
 
-def executar_pipeline(dados_brutos):
-    """Executa o pipeline completo, da ingestão real até o relatório final."""
+def validar_entrada(dados_brutos: dict) -> None:
+    """Chave ausente ou de tipo errado gera erro claro, em vez de KeyError no meio da limpeza."""
+    if not isinstance(dados_brutos, dict):
+        raise ValueError("O retorno da ingestão deve ser um dict com as 7 coleções.")
+    faltando = [c for c in COLECOES_ENTRADA if c not in dados_brutos]
+    if faltando:
+        raise ValueError(f"O retorno da ingestão não trouxe: {faltando}")
+    invalidas = [c for c in COLECOES_ENTRADA if not isinstance(dados_brutos[c], list)]
+    if invalidas:
+        raise ValueError(f"Coleções que deveriam ser listas: {invalidas}")
 
-    itens_brutos = dados_brutos["itens"]
-    dotacoes_brutas = dados_brutos["dotacoes"]
-    empresas_brutas = dados_brutos["empresas"]
 
-    print(
-        f"Recebido: {len(itens_brutos)} itens, "
-        f"{len(dotacoes_brutas)} dotações, "
-        f"{len(empresas_brutas)} empresas."
+def limpar(dados_brutos: dict, parametros: dict | None = None) -> tuple[dict, dict]:
+    """
+    Limpa o retorno da ingestão. Devolve (dados_limpos, relatorio), com os
+    dados no formato de salvar_despesas_no_banco (uma lista de dicts por tabela).
+    """
+    validar_entrada(dados_brutos)
+    logger.info("Limpeza | recebido: %s", {c: len(dados_brutos[c]) for c in COLECOES_ENTRADA})
+
+    empresas, pendencias = limpar_empresas(dados_brutos["empresas"])
+    orgaos, descartes_orgaos = limpar_orgaos(dados_brutos["orgaos"])
+    unidades, descartes_unidades = limpar_unidades(dados_brutos["unidades_orcamentarias"])
+    empenhos, descartes_empenhos, conflitos_empenhos, descartados = limpar_empenhos(dados_brutos["empenhos"])
+    pagamentos, descartes_pagamentos, conflitos_pagamentos, orfaos = limpar_pagamentos(
+        dados_brutos["pagamentos"], empenhos, descartados
     )
+    estornos, descartes_estornos, divergencias = conciliar_estornos(dados_brutos["estornos"], pagamentos)
 
-    # Passo 1: análise de campos (valida contra o 1º item real, se existir)
-    if itens_brutos:
-        analise = analisar_campos(itens_brutos[0], CAMPOS_ITENS["uteis"])
-        if analise["campos_faltando"]:
-            print(f"AVISO: campos esperados não vieram: {analise['campos_faltando']}")
-
-    # Passos 2-4: limpeza de cada dataset
-    print("Limpando itens...")
-    itens_limpos = limpar_itens(itens_brutos)
-
-    print("Limpando dotações...")
-    dotacoes_limpas, motivos_descarte_dotacoes = limpar_dotacoes_com_diagnostico(
-        dotacoes_brutas
+    limpos = {
+        "empresas": empresas,
+        "orgaos": orgaos,
+        "unidades_orcamentarias": unidades,
+        "empenhos": empenhos,
+        "pagamentos": pagamentos,
+        "estornos": estornos,
+        "pendencias_cadastrais": pendencias,
+    }
+    relatorio = gerar_relatorio(
+        brutos=dados_brutos,
+        limpos=limpos,
+        descartes={
+            "orgaos": descartes_orgaos, "unidades": descartes_unidades, "empenhos": descartes_empenhos,
+            "pagamentos": descartes_pagamentos, "estornos": descartes_estornos,
+        },
+        conflitos=conflitos_empenhos + conflitos_pagamentos,
+        orfaos=orfaos,
+        divergencias_estorno=divergencias,
+        relacionamentos=validar_relacionamentos(empresas, orgaos, unidades, empenhos),
+        parametros=parametros,
     )
+    return limpos, relatorio
 
-    if motivos_descarte_dotacoes:
-        print(f"\n{len(motivos_descarte_dotacoes)} dotação(ões) descartada(s):")
-        for entrada in motivos_descarte_dotacoes:
-            numero_licitacao = entrada["dotacao"].get("numero_licitacao")
-            print(f"  - licitação {numero_licitacao}: {entrada['motivo']}")
-        print()
 
-    print("Limpando empresas...")
-    empresas_limpas = limpar_empresas(empresas_brutas)
+def executar_pipeline(dados_brutos: dict, *, controle: dict | None = None, imprimir: bool = False) -> dict:
+    """
+    Limpa, valida e grava o mês no banco. `controle` ({"codigo_municipio",
+    "ano", "mes", "status"}) exige iniciar_controle antes, como no fluxo da
+    ingestão. Retorna só o relatório e as contagens gravadas:
 
-    # Passo 5: relacionamentos
-    print("Validando relacionamentos...")
-    relacionamentos = validar_relacionamentos(
-        itens_limpos, dotacoes_limpas, empresas_limpas
-    )
-    itens_validados = relacionamentos["itens_validados"]
+        {"status": ..., "relatorio": {...}, "gravado": {tabela: n} | None}
 
-    if relacionamentos["itens_sem_dotacao"]:
-        print(
-            f"AVISO: {len(relacionamentos['itens_sem_dotacao'])} item(ns) sem dotação vinculada."
-        )
-    if relacionamentos["itens_sem_empresa"]:
-        print(
-            f"AVISO: {len(relacionamentos['itens_sem_empresa'])} item(ns) sem empresa vinculada."
-        )
-    if relacionamentos["dotacoes_sem_item"]:
-        print(
-            f"AVISO: {len(relacionamentos['dotacoes_sem_item'])} dotação(ões) sem item correspondente."
-        )
+    Mês reprovado não grava nada nas tabelas de dados; só o relatório
+    (aprovado=False) e `gravado` volta None.
+    """
+    from app.database.loader import registrar_relatorio_limpeza, salvar_despesas_no_banco
 
-    # Passo 6: preparação final pro banco
-    print("Preparando dados para o banco...")
-    dados_para_banco = preparar_dados_para_banco(
-        itens_validados, dotacoes_limpas, empresas_limpas
-    )
+    parametros = None
+    if controle is not None:
+        parametros = {k: controle[k] for k in ("codigo_municipio", "ano", "mes")}
 
-    # Passo 7: relatório de validação final
-    relatorio = validar_dados_finais(
-        itens_brutos,
-        itens_limpos,
-        dotacoes_brutas,
-        dotacoes_limpas,
-        empresas_brutas,
-        empresas_limpas,
-    )
+    limpos, relatorio = limpar(dados_brutos, parametros)
+    if imprimir:
+        imprimir_relatorio(relatorio)
 
-    imprimir_relatorio(relatorio)
+    if controle is not None and controle["status"] == "concluido" and not (limpos["empenhos"] or limpos["pagamentos"]):
+        controle = {**controle, "status": "sem_dados"}
+    status = controle["status"] if controle else None
 
-    return dados_para_banco, relatorio
+    if not relatorio["pronto_para_persistencia"]:
+        logger.warning("Mês reprovado na validação: %s", relatorio["bloqueios"])
+        if controle is not None:
+            registrar_relatorio_limpeza(relatorio, **parametros, aprovado=False)
+        return {"status": status, "relatorio": relatorio, "gravado": None}
+
+    gravado = salvar_despesas_no_banco(limpos, controle=controle, relatorio=relatorio if controle else None)
+    return {"status": status, "relatorio": relatorio, "gravado": gravado}
 
 
 if __name__ == "__main__":
-    dados_para_banco, relatorio = executar_pipeline()
+    import sys
+    from datetime import date
+    from calendar import monthrange
 
-    if relatorio["pronto_para_persistencia"]:
-        print(
-            "\nDados prontos! Próximo passo seria enviar `dados_para_banco` ao Supabase."
-        )
-    else:
-        print(
-            "\nAtenção: algum dataset ficou vazio após a limpeza. Revise antes de persistir."
-        )
+    from app.database.referencias import NATUREZAS
+    from app.ingestion.ingestao import buscar_dados
+    from app.utils.controle_ingestao import iniciar_controle
+
+    municipio, ano, mes = sys.argv[1], int(sys.argv[2]), int(sys.argv[3])
+    inicio, fim = date(ano, mes, 1), date(ano, mes, monthrange(ano, mes)[1])
+    iniciar_controle(municipio, ano, mes, inicio, fim, forcar_reprocessamento=True)
+    brutos = buscar_dados(municipio, inicio.strftime("%Y%m%d"), fim.strftime("%Y%m%d"),
+                          ano_orcamento=ano, elementos_despesa=list(NATUREZAS))
+    resultado = executar_pipeline(
+        brutos, controle={"codigo_municipio": municipio, "ano": ano, "mes": mes, "status": "concluido"},
+        imprimir=True,
+    )
+    print("gravado:", resultado["gravado"])

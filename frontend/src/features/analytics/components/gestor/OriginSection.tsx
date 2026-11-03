@@ -64,7 +64,7 @@ export function OriginSection({
         <Panel
           id="t-grupos"
           title={own ? "Quanto ficou na cidade?" : "Quanto ficou no Ceará?"}
-          description="Valor empenhado agrupado pelo local do fornecedor"
+          description="Valor pago agrupado pelo local do fornecedor"
         >
           <Loadable
             query={origin}

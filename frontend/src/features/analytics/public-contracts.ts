@@ -84,21 +84,30 @@ const pieTrace = z
       v.labels.length === v.values.length && v.values.every(Number.isInteger),
     "Contagem de empresas inválida.",
   );
+// Os gráficos por porte saem em barras coloridas por porte: o Plotly cria um
+// trace por cor, cada um com a sua barra. Juntamos todos numa lista só.
+const barPoints = (traces: z.infer<typeof barTrace>[]): SizeRecord[] =>
+  traces.flatMap((t) => t.x.map((label, i) => ({ label, value: t.y[i] })));
 export const valueChartSchema = z
-  .object({ data: z.object({ data: z.array(barTrace).max(1) }) })
-  .transform((v) => {
-    const trace = v.data.data[0];
-    return trace
-      ? trace.x.map((label, i) => ({ label, value: trace.y[i] }))
-      : [];
-  });
+  .object({ data: z.object({ data: z.array(barTrace) }) })
+  .transform((v) => barPoints(v.data.data));
 export const companyChartSchema = z
-  .object({ data: z.object({ data: z.array(pieTrace).max(1) }) })
-  .transform((v) => {
-    const trace = v.data.data[0];
-    return trace
-      ? trace.labels.map((label, i) => ({ label, value: trace.values[i] }))
-      : [];
+  .object({
+    data: z.object({
+      data: z.array(z.union([barTrace, pieTrace])),
+    }),
+  })
+  .transform((v, ctx) => {
+    const points = v.data.data.flatMap((t) =>
+      t.type === "pie"
+        ? t.labels.map((label, i) => ({ label, value: t.values[i] }))
+        : barPoints([t]),
+    );
+    if (!points.every((p) => Number.isInteger(p.value))) {
+      ctx.addIssue({ code: "custom", message: "Contagem de empresas inválida." });
+      return z.NEVER;
+    }
+    return points;
   });
 export function selectSizeValue(
   rows: SizeRecord[],

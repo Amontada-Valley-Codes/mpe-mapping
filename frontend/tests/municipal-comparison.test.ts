@@ -77,8 +77,8 @@ describe("Comparação municipal", () => {
     const result = await getMunicipalComparison("origin", input);
     expect(result.ok).toBe(true);
     expect(mocks.http.mock.calls.map(([path]) => path).sort()).toEqual([
-      "/dashboard/analise/origem?municipio_codigo=013&ano_inicio=2024&ano_fim=2025",
-      "/dashboard/analise/origem?municipio_codigo=014&ano_inicio=2024&ano_fim=2025",
+      "/dashboard/analise/origem-municipio?municipio_codigo=013&ano_inicio=2024&ano_fim=2025",
+      "/dashboard/analise/origem-municipio?municipio_codigo=014&ano_inicio=2024&ano_fim=2025",
     ]);
   });
   it("preserva valores por porte e não deriva MPE, totais ou percentuais", () => {
@@ -104,10 +104,10 @@ describe("Comparação municipal", () => {
       return {
         data: [
           {
-            municipio: "FORTALEZA",
-            uf: "CE",
-            valor_total: 12,
-            percentual_financeiro: 30,
+            municipio_empresa: "FORTALEZA",
+            uf_empresa: "CE",
+            valor_pago: 12,
+            percentual_valor: 30,
           },
         ],
       };
@@ -156,9 +156,9 @@ describe("Comparação municipal", () => {
     mocks.http.mockResolvedValue({
       data: [
         {
-          codigo_natureza: "39",
-          descricao_natureza: "Serviços",
-          valor_total: 150,
+          elemento: "39",
+          categoria: "Serviços",
+          valor_pago: 150,
           percentual_total: 25,
         },
       ],

@@ -1,5 +1,6 @@
 from app.ingestion.tce import buscar_documentos_tce
-from app.ingestion.opencnpj import BASE_URL_OPENCNPJ, buscar_empresa_opencnpj, normalizar_cnpj
+from app.ingestion.opencnpj import (BASE_URL_OPENCNPJ, OpenCNPJBloqueado, buscar_empresa_opencnpj,
+                                    normalizar_cnpj)
 from datetime import datetime
 from concurrent.futures import CancelledError, ThreadPoolExecutor, as_completed
 from threading import Event
@@ -90,6 +91,9 @@ def _buscar_empresas(cnpjs, workers):
                     raise CancelledError('Consultas cadastrais interrompidas')
                 print(f'Consultando cadastro do credor: {cnpj}', flush=True)
                 consulta = buscar_empresa_opencnpj(cnpj, detalhar=True, sessao=sessao)
+                if consulta['status'] == 'bloqueado':
+                    parar.set()  # os demais trabalhadores não fazem nova consulta
+                    raise OpenCNPJBloqueado(f'{consulta["erro"]} | CNPJ {cnpj}')
                 resultados[cnpj] = (consulta, datetime.now().astimezone().isoformat())
         return resultados
 
@@ -108,12 +112,20 @@ def _buscar_empresas(cnpjs, workers):
 
 
 def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
-                 workers=1, workers_cnpj=2, elementos_despesa=None):
+                 workers=1, workers_cnpj=2, elementos_despesa=None, empresas_no_banco=None):
     """Entrega documentos e cadastros de credores CNPJ, em memória, para a limpeza.
 
     O período seleciona meses de referência documental. Informe explicitamente
     ano_orcamento para consultar pagamentos posteriores de um orçamento antigo.
     Os credores vêm dos empenhos; não são apresentados como vencedores de itens.
+
+    empresas_no_banco: função opcional `lista_de_cnpjs -> {cnpj: cadastro}` que devolve
+    os CNPJs que já têm cadastro completo em `empresas`. Eles não são consultados no
+    OpenCNPJ: entram em `empresas` com o cadastro vindo do banco (fonte_cadastral=
+    "banco_de_dados", status_consulta="sucesso"), sem pendência. Sem ela,
+    todos os CNPJs são consultados. Se o OpenCNPJ responder 403 (bloqueio anti-bot), a coleta
+    é interrompida com OpenCNPJBloqueado e nada do mês é devolvido. O OpenCNPJ é limitado a 100 requisições por minuto
+    (ver opencnpj.LIMITADOR).
     """
     if isinstance(workers_cnpj, bool) or not isinstance(workers_cnpj, int) or not 1 <= workers_cnpj <= 4:
         raise ValueError('workers_cnpj deve ser um inteiro de 1 a 4')
@@ -127,8 +139,20 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
     for indice, empenho in enumerate(dados['empenhos']):
         cnpj = normalizar_cnpj(empenho.get('numero_documento_negociante'))
         indices_por_cnpj.setdefault(cnpj, []).append(indice)
-    consultas = _buscar_empresas(list(indices_por_cnpj), workers_cnpj)
+    no_banco = empresas_no_banco(list(indices_por_cnpj)) if empresas_no_banco else {}
+    a_consultar = [cnpj for cnpj in indices_por_cnpj if cnpj not in no_banco]
+    print(f'CNPJs: {len(indices_por_cnpj)} no total | {len(no_banco)} já no banco | '
+          f'{len(a_consultar)} a consultar no OpenCNPJ', flush=True)
+    consultas = _buscar_empresas(a_consultar, workers_cnpj)
     for cnpj, indices in indices_por_cnpj.items():
+        if cnpj in no_banco:
+            # Cadastro completo já gravado: status_consulta e consultado_em vêm do banco,
+            # para a limpeza devolver a mesma linha em vez de uma linha em branco.
+            empresa = dict(no_banco[cnpj])
+            empresa.update(cnpj=cnpj, erro_consulta=None, indices_empenhos=indices,
+                           fonte_cadastral='banco_de_dados')
+            empresas_por_cnpj[cnpj] = empresa
+            continue
         consulta, consultado_em = consultas[cnpj]
         empresa = dict(consulta['dados'] or {})
         empresa.update(cnpj=cnpj, status_consulta=consulta['status'],

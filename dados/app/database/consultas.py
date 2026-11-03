@@ -21,13 +21,24 @@ from sqlalchemy import (
     String,
     Table,
     and_,
+    extract,
     func,
     select,
     true,
 )
 
 from app.database.db import engine_leitura
-from app.models.model import ControleIngestao, Empresa, Orgao, PendenciaCadastral, RelatorioLimpeza
+from app.models.model import (
+    ControleIngestao,
+    Empenho,
+    Empresa,
+    LicitacaoPNCP,
+    Orgao,
+    Pagamento,
+    PendenciaCadastral,
+    RefNatureza,
+    RelatorioLimpeza,
+)
 
 # Views ficam num MetaData próprio: não são tabelas e as migrações é que as criam.
 _views = MetaData()
@@ -74,7 +85,7 @@ DIMENSOES = (
     "codigo_municipio", "exercicio_orcamento", "ano_pagamento", "mes_pagamento",
     "codigo_orgao", "nome_orgao", "codigo_unidade", "nome_unidade", "elemento",
     "categoria_despesa", "porte", "classificacao_mpe", "origem", "uf_empresa",
-    "municipio_empresa", "cnae_divisao", "restos_a_pagar",
+    "municipio_empresa", "cnae_divisao", "restos_a_pagar", "cnpj", "razao_social", "ibge_empresa",
 )
 
 
@@ -184,6 +195,74 @@ def resumir_despesa(por: list[str], filtro: FiltroDespesa | None = None) -> pd.D
     return _consultar(query)
 
 
+def existe_despesa(filtro: FiltroDespesa | None = None) -> bool:
+    """True se há ao menos um pagamento líquido no recorte (para responder 404 sem calcular nada)."""
+    filtro = filtro or FiltroDespesa()
+    query = select(vw_fato_despesa.c.id_pagamento).where(and_(true(), *_condicoes_fato(filtro))).limit(1)
+    with engine_leitura.connect() as conexao:
+        return conexao.execute(query).first() is not None
+
+
+# Dimensões de resumir_pagamentos: pagamentos lidos direto das tabelas, porque a
+# vw_fato_despesa não tem os estornados nem a função de governo do empenho.
+_DIMENSOES_PAGAMENTO = {
+    "porte": func.coalesce(Empresa.porte_empresa, "NÃO INFORMADO"),
+    "classificacao_mpe": func.coalesce(Empresa.classificacao_mpe, "NÃO INFORMADO"),
+    "elemento": Empenho.elemento,
+    "categoria_despesa": func.coalesce(RefNatureza.categoria_despesa, "OUTRA"),
+    "codigo_funcao": func.coalesce(Empenho.codigo_funcao, "NÃO INFORMADO"),
+    "ano_pagamento": extract("year", Pagamento.data_nota_pagamento),
+}
+
+
+def resumir_pagamentos(por: list[str], filtro: FiltroDespesa | None = None, estornado: bool = False) -> pd.DataFrame:
+    """
+    Como resumir_despesa, mas lendo pagamentos e empenhos direto das tabelas
+    e escolhendo os estornados (estornado=True) ou os líquidos. Usado nas
+    análises de estorno e de função de governo. O filtro de origem não se aplica aqui.
+    """
+    invalidas = set(por) - set(_DIMENSOES_PAGAMENTO)
+    if invalidas or not por:
+        raise ValueError(f"Dimensões inválidas: {sorted(invalidas) or por}; use {sorted(_DIMENSOES_PAGAMENTO)}")
+    filtro = filtro or FiltroDespesa()
+    grupos = [_DIMENSOES_PAGAMENTO[nome].label(nome) for nome in por]
+    condicoes = [Pagamento.estornado.is_(estornado)]
+    if filtro.municipio:
+        condicoes.append(Empenho.codigo_municipio == str(filtro.municipio).zfill(3))
+    if filtro.exercicio is not None:
+        condicoes.append(Empenho.exercicio_orcamento == int(filtro.exercicio))
+    for coluna, valores in (
+        (Empenho.elemento, filtro.elementos),
+        (Empenho.codigo_orgao, filtro.orgaos),
+        (_DIMENSOES_PAGAMENTO["porte"], filtro.portes),
+        (_DIMENSOES_PAGAMENTO["classificacao_mpe"], filtro.classificacoes),
+    ):
+        if valores:
+            condicoes.append(coluna.in_([str(v) for v in valores]))
+    inicio, fim = _data(filtro.data_inicio), _data(filtro.data_fim)
+    if inicio:
+        condicoes.append(Pagamento.data_nota_pagamento >= inicio)
+    if fim:
+        condicoes.append(Pagamento.data_nota_pagamento < fim + timedelta(days=1))
+    query = (
+        select(
+            *grupos,
+            func.sum(Pagamento.valor_pago).label("valor_pago"),
+            func.count().label("quantidade_pagamentos"),
+            func.count(func.distinct(Pagamento.id_empenho)).label("quantidade_empenhos"),
+            func.count(func.distinct(Empenho.cnpj)).label("quantidade_fornecedores"),
+        )
+        .select_from(Pagamento)
+        .join(Empenho, Empenho.id_empenho == Pagamento.id_empenho)
+        .outerjoin(Empresa, Empresa.cnpj == Empenho.cnpj)
+        .outerjoin(RefNatureza, RefNatureza.elemento == Empenho.elemento)
+        .where(and_(*condicoes))
+        .group_by(*grupos)
+        .order_by(*grupos)
+    )
+    return _consultar(query)
+
+
 def get_despesa_mensal(filtro: FiltroDespesa | None = None, por: list[str] | None = None) -> pd.DataFrame:
     """
     Lê mv_despesa_mensal (rápida; atualizada após cada carga). Com `por`,
@@ -273,3 +352,68 @@ def get_ultimos_relatorios(municipio: str | None = None, ano: int | None = None)
     if ano is not None:
         query = query.where(r.ano == int(ano))
     return _consultar(query)
+
+
+# ------------------------------------------------------------ PNCP
+
+@dataclass
+class FiltroLicitacao:
+    """
+    Filtros das licitações do PNCP. Datas (AAAA-MM-DD ou date) valem para a
+    data de publicação, com fim inclusivo. None não filtra.
+    """
+    codigo_ibge: str | None = None
+    data_inicio: date | str | None = None
+    data_fim: date | str | None = None
+    modalidade: int | None = None
+    situacao: int | None = None
+    orgao_cnpj: str | None = None
+    esfera: str | None = None  # M municipal, E estadual, F federal, D distrital
+
+
+def _condicoes_licitacao(filtro: FiltroLicitacao) -> list:
+    t = LicitacaoPNCP
+    condicoes = []
+    if filtro.codigo_ibge:
+        condicoes.append(t.codigo_ibge == str(filtro.codigo_ibge))
+    if filtro.modalidade is not None:
+        condicoes.append(t.modalidade_id == int(filtro.modalidade))
+    if filtro.situacao is not None:
+        condicoes.append(t.situacao_id == int(filtro.situacao))
+    if filtro.orgao_cnpj:
+        condicoes.append(t.orgao_cnpj == str(filtro.orgao_cnpj))
+    if filtro.esfera:
+        condicoes.append(t.esfera == str(filtro.esfera))
+    inicio, fim = _data(filtro.data_inicio), _data(filtro.data_fim)
+    if inicio:
+        condicoes.append(t.data_publicacao >= inicio)
+    if fim:
+        condicoes.append(t.data_publicacao < fim + timedelta(days=1))
+    return condicoes
+
+
+def get_licitacoes_pncp(
+    filtro: FiltroLicitacao | None = None,
+    limite: int | None = None,
+    deslocamento: int = 0,
+) -> pd.DataFrame:
+    """Licitações do PNCP, das mais recentes para as mais antigas. Sem limite, traz todas."""
+    filtro = filtro or FiltroLicitacao()
+    query = (
+        select(LicitacaoPNCP)
+        .where(and_(true(), *_condicoes_licitacao(filtro)))
+        .order_by(LicitacaoPNCP.data_publicacao.desc(), LicitacaoPNCP.numero_controle_pncp)
+        .offset(deslocamento)
+    )
+    if limite is not None:
+        query = query.limit(limite)
+    return _consultar(query)
+
+
+def contar_licitacoes_pncp(filtro: FiltroLicitacao | None = None) -> int:
+    filtro = filtro or FiltroLicitacao()
+    query = select(func.count()).select_from(LicitacaoPNCP).where(
+        and_(true(), *_condicoes_licitacao(filtro))
+    )
+    with engine_leitura.connect() as conexao:
+        return conexao.execute(query).scalar_one()

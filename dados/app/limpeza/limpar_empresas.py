@@ -1,17 +1,32 @@
 """
-Limpeza dos dados de EMPRESAS vindos da ingestão (OpenCNPJ)
-+ classificação MPE (Microempresa / Empresa de Pequeno Porte).
+Limpeza dos cadastros de EMPRESAS (credores) vindos do OpenCNPJ
++ classificação MPE (RN-02).
 
-Etapas aplicadas:
-    1. Padronizar CNPJ
-    2. Tratar razão social e nome fantasia
-    3. Padronizar situação cadastral
-    4. Tratar município/UF
-    5. Padronizar porte empresarial
-    6. Classificar MPE / NÃO MPE / NÃO INFORMADO
+Regras:
+    - Consulta sem sucesso nunca é classificada por presunção: porte e
+      classificação ficam "NÃO INFORMADO" e a empresa vira pendência cadastral.
+    - Porte reconhecido por texto ("Microempresa (ME)", "ME") e por código
+      ("01" ME, "03" EPP, "05" Demais). Nome empresarial com "ME" não define porte.
+    - MPE = ME + EPP (+ MEI quando o cadastro indicar). Demais = OUTROS.
+    - O porte é o cadastro ATUAL, não o da data do pagamento (RN-06).
+    - codigo_ibge vem do nome do município (só CE, que é o que o municipios.json cobre).
 """
-
 import re
+import unicodedata
+from datetime import date, datetime
+from functools import lru_cache
+
+from app.database.referencias import carregar_municipios
+
+COLUNAS = (
+    "cnpj", "razao_social", "nome_fantasia", "situacao_cadastral", "municipio", "uf",
+    "natureza_juridica", "cnae_principal", "porte_empresa", "classificacao_mpe",
+    "codigo_ibge", "data_inicio_atividade", "opcao_simples", "opcao_mei",
+    "status_consulta", "erro_consulta", "consultado_em",
+)
+
+NAO_INFORMADO = "NÃO INFORMADO"
+PORTES_POR_CODIGO = {"01": "ME", "03": "EPP", "05": "DEMAIS"}
 
 
 def padronizar_cnpj(cnpj):
@@ -35,7 +50,7 @@ def tratar_texto(texto):
     if not texto:
         return None
 
-    texto = texto.strip()
+    texto = str(texto).strip()
     texto = re.sub(r"\s+", " ", texto)
 
     return texto if texto else None
@@ -59,154 +74,150 @@ def padronizar_uf(uf):
 
 def padronizar_porte(porte_empresa):
     """
-    Padroniza o texto do porte empresarial que vem do OpenCNPJ,
-    ex: 'Empresa de Pequeno Porte (EPP)' -> 'EPP'.
+    Porte pelo texto ou pelo código do cadastro:
+    'Empresa de Pequeno Porte (EPP)' / 'EPP' / '03' -> 'EPP'. Vazio ou
+    desconhecido -> 'NÃO INFORMADO' (nunca se presume).
     """
-    if not porte_empresa:
-        return None
+    texto = tratar_texto(porte_empresa)
+    if not texto:
+        return NAO_INFORMADO
 
-    porte_empresa = porte_empresa.upper()
-
-    if "MICROEMPRESA" in porte_empresa or "(ME)" in porte_empresa:
+    texto = texto.upper()
+    if texto.isdigit():
+        return PORTES_POR_CODIGO.get(texto.zfill(2), NAO_INFORMADO)
+    if texto == "ME" or "MICROEMPRESA" in texto or texto.endswith("(ME)"):
         return "ME"
-    if "PEQUENO PORTE" in porte_empresa or "(EPP)" in porte_empresa:
+    if texto == "EPP" or "PEQUENO PORTE" in texto or texto.endswith("(EPP)"):
         return "EPP"
-    if "DEMAIS" in porte_empresa or "GRANDE" in porte_empresa:
+    if "DEMAIS" in texto:
         return "DEMAIS"
 
-    return "NÃO INFORMADO"
+    return NAO_INFORMADO
 
 
-def classificar_mpe(porte_padronizado, opcao_mei):
+def padronizar_sim_nao(valor):
+    """'S'/'N' do OpenCNPJ (ou bool) -> True/False; vazio ou outro valor -> None."""
+    if isinstance(valor, bool):
+        return valor
+    texto = str(valor or "").strip().upper()
+    if texto in ("S", "SIM"):
+        return True
+    if texto in ("N", "NAO", "NÃO"):
+        return False
+    return None
+
+
+def classificar_mpe(porte_padronizado, mei):
     """
-    Classifica a empresa como MPE / OUTROS / NÃO INFORMADO.
-
-    Regra:
-        - ME ou EPP -> MPE
-        - opcao_mei == 'S' -> MPE (MEI é um tipo de microempreendedor)
-        - DEMAIS -> OUTROS (empresas que não são MPE)
-        - qualquer outro caso -> NÃO INFORMADO
+    MPE (ME, EPP ou MEI) / OUTROS (Demais) / NÃO INFORMADO.
+    `mei` é o booleano de padronizar_sim_nao.
     """
-    if opcao_mei == "S":
-        return "MPE"
-
-    if porte_padronizado in ("ME", "EPP"):
+    if mei is True or porte_padronizado in ("ME", "EPP"):
         return "MPE"
 
     if porte_padronizado == "DEMAIS":
         return "OUTROS"
 
-    return "NÃO INFORMADO"
+    return NAO_INFORMADO
+
+
+def _sem_acento(texto):
+    return "".join(c for c in unicodedata.normalize("NFD", texto.upper()) if not unicodedata.combining(c)).strip()
+
+
+@lru_cache(maxsize=1)
+def _ibge_por_municipio_ce() -> dict[str, str]:
+    return {
+        _sem_acento(m["nome_municipio"]): m["codigo_ibge"]
+        for m in carregar_municipios() if m["codigo_ibge"]
+    }
+
+
+def codigo_ibge_ce(municipio, uf):
+    """Código IBGE do município cearense pelo nome (sem acento); outra UF ou desconhecido -> None."""
+    if uf != "CE" or not municipio:
+        return None
+    return _ibge_por_municipio_ce().get(_sem_acento(municipio))
+
+
+def _data(valor):
+    try:
+        return date.fromisoformat(str(valor)[:10]) if valor else None
+    except ValueError:
+        return None
+
+
+def _data_hora(valor):
+    try:
+        return datetime.fromisoformat(str(valor)) if valor else None
+    except ValueError:
+        return None
 
 
 def limpar_empresa(empresa):
     """
-    Aplica toda a limpeza em uma única empresa (dict vindo do OpenCNPJ).
-    Retorna a empresa limpa, ou None se for inválida e deve ser descartada.
+    Limpa uma empresa (dict da ingestão: cadastro do OpenCNPJ + status_consulta).
+    Devolve o registro com as colunas da tabela `empresas`, ou None se não
+    tiver CNPJ válido.
     """
     cnpj = padronizar_cnpj(empresa.get("cnpj"))
-    razao_social = tratar_texto(empresa.get("razao_social"))
-    nome_fantasia = tratar_texto(empresa.get("nome_fantasia"))
-    situacao_cadastral = padronizar_situacao_cadastral(empresa.get("situacao_cadastral"))
-    municipio = tratar_texto(empresa.get("municipio"))
-    uf = padronizar_uf(empresa.get("uf"))
-    porte_padronizado = padronizar_porte(empresa.get("porte_empresa"))
-    opcao_mei = empresa.get("opcao_mei")
-
-    # campos obrigatórios: sem CNPJ ou razão social a empresa não tem valor analítico
-    if cnpj is None or razao_social is None:
+    if cnpj is None:
         return None
 
-    return {
-        "cnpj": cnpj,
-        "razao_social": razao_social,
-        "nome_fantasia": nome_fantasia,
-        "situacao_cadastral": situacao_cadastral,
-        "municipio": municipio,
-        "uf": uf,
-        "natureza_juridica": empresa.get("natureza_juridica"),
-        "cnae_principal": empresa.get("cnae_principal"),
-        "porte_empresa": porte_padronizado,
-        "classificacao_mpe": classificar_mpe(porte_padronizado, opcao_mei),
-    }
+    status = tratar_texto(empresa.get("status_consulta")) or "sem_status"
+    registro = {coluna: None for coluna in COLUNAS}
+    registro.update(
+        cnpj=cnpj,
+        porte_empresa=NAO_INFORMADO,
+        classificacao_mpe=NAO_INFORMADO,
+        status_consulta=status,
+        erro_consulta=tratar_texto(empresa.get("erro_consulta")),
+        consultado_em=_data_hora(empresa.get("consultado_em")),
+    )
+    if status != "sucesso":
+        return registro
+
+    uf = padronizar_uf(empresa.get("uf"))
+    municipio = tratar_texto(empresa.get("municipio"))
+    mei = padronizar_sim_nao(empresa.get("opcao_mei"))
+    porte = padronizar_porte(empresa.get("porte_empresa"))
+    registro.update(
+        razao_social=tratar_texto(empresa.get("razao_social")),
+        nome_fantasia=tratar_texto(empresa.get("nome_fantasia")),
+        situacao_cadastral=padronizar_situacao_cadastral(empresa.get("situacao_cadastral")),
+        municipio=municipio,
+        uf=uf,
+        natureza_juridica=tratar_texto(empresa.get("natureza_juridica")),
+        cnae_principal=tratar_texto(empresa.get("cnae_principal")),
+        porte_empresa=porte,
+        classificacao_mpe=classificar_mpe(porte, mei),
+        codigo_ibge=codigo_ibge_ce(municipio, uf),
+        data_inicio_atividade=_data(empresa.get("data_inicio_atividade")),
+        opcao_simples=padronizar_sim_nao(empresa.get("opcao_simples")),
+        opcao_mei=mei,
+    )
+    return registro
 
 
 def limpar_empresas(empresas):
     """
-    Limpa uma lista de empresas vindas da ingestão.
-    Remove inválidas e duplicadas (mesmo CNPJ).
+    Limpa as empresas da ingestão. Remove só CNPJ inválido e repetido; as
+    consultas sem sucesso permanecem. Retorna (empresas, pendencias), com
+    pendencias no formato da tabela pendencias_cadastrais.
     """
-    empresas_limpas = []
-    cnpjs_vistos = set()
-
+    limpas = {}
     for empresa in empresas:
-        empresa_limpa = limpar_empresa(empresa)
+        limpa = limpar_empresa(empresa)
+        if limpa is not None:
+            limpas.setdefault(limpa["cnpj"], limpa)
 
-        if empresa_limpa is None:
-            continue
-
-        if empresa_limpa["cnpj"] in cnpjs_vistos:
-            continue
-
-        cnpjs_vistos.add(empresa_limpa["cnpj"])
-        empresas_limpas.append(empresa_limpa)
-
-    return empresas_limpas
-
-
-if __name__ == "__main__":
-    # teste rápido e isolado, sem precisar rodar a ingestão inteira
-    empresas_exemplo = [
+    pendencias = [
         {
-            "cnpj": "57685527000114",
-            "razao_social": "DIVINA  PROVIDENCIA   PROMOCOES DE EVENTOS LTDA",
-            "nome_fantasia": "",
-            "situacao_cadastral": "Ativa",
-            "municipio": "ITABAIANINHA",
-            "uf": "SE",
-            "natureza_juridica": "Sociedade Empresária Limitada",
-            "cnae_principal": "9001902",
-            "porte_empresa": "Empresa de Pequeno Porte (EPP)",
-            "opcao_mei": "N",
-        },
-        # duplicada proposital, deve ser removida
-        {
-            "cnpj": "57.685.527/0001-14",  # mesmo CNPJ, com pontuação
-            "razao_social": "DIVINA PROVIDENCIA PROMOCOES DE EVENTOS LTDA",
-            "nome_fantasia": "",
-            "situacao_cadastral": "Ativa",
-            "municipio": "ITABAIANINHA",
-            "uf": "SE",
-            "natureza_juridica": "Sociedade Empresária Limitada",
-            "cnae_principal": "9001902",
-            "porte_empresa": "Empresa de Pequeno Porte (EPP)",
-            "opcao_mei": "N",
-        },
-        {
-            "cnpj": "45183459000106",
-            "razao_social": "EMPRESA GRANDE EXEMPLO SA",
-            "nome_fantasia": "GRANDE EXEMPLO",
-            "situacao_cadastral": "Ativa",
-            "municipio": "FORTALEZA",
-            "uf": "CE",
-            "natureza_juridica": "Sociedade Anônima",
-            "cnae_principal": "1234567",
-            "porte_empresa": "Demais",
-            "opcao_mei": "N",
-        },
-        # inválida: sem CNPJ
-        {
-            "cnpj": None,
-            "razao_social": "EMPRESA SEM CNPJ",
-            "porte_empresa": "Microempresa (ME)",
-            "opcao_mei": "N",
-        },
+            "cnpj": e["cnpj"],
+            "status_consulta": e["status_consulta"],
+            "erro_consulta": e["erro_consulta"],
+            "consultado_em": e["consultado_em"],
+        }
+        for e in limpas.values() if e["status_consulta"] != "sucesso"
     ]
-
-    resultado = limpar_empresas(empresas_exemplo)
-
-    print(f"Empresas recebidas: {len(empresas_exemplo)}")
-    print(f"Empresas limpas: {len(resultado)}")
-    print()
-    for empresa in resultado:
-        print(empresa)
+    return list(limpas.values()), pendencias
