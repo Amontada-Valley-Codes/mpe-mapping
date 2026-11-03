@@ -117,20 +117,20 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
         : {}),
     };
 
-    const [empresas, total] =
-      await this.prisma.$transaction([
-        this.prisma.empresa.findMany({
-          where,
-          orderBy: {
-            criadoEm: 'desc',
-          },
-          skip: (pagina - 1) * limite,
-          take: limite,
-        }),
-        this.prisma.empresa.count({
-          where,
-        }),
-      ]);
+    // Dentro da UnitOfWork o client já é o de uma transação (sem $transaction).
+    const [empresas, total] = await Promise.all([
+      this.prisma.empresa.findMany({
+        where,
+        orderBy: {
+          criadoEm: 'desc',
+        },
+        skip: (pagina - 1) * limite,
+        take: limite,
+      }),
+      this.prisma.empresa.count({
+        where,
+      }),
+    ]);
 
     return {
       itens: empresas.map((empresa) =>
@@ -199,6 +199,24 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
       });
 
       return EmpresaPrismaMapper.paraDominio(empresa);
+    });
+  }
+
+  async transicionarStatus(input: {
+    id: string;
+    de: readonly StatusCadastro[];
+    para: StatusCadastro;
+  }): Promise<boolean> {
+    return executarComTratamentoPrisma(async () => {
+      const resultado = await this.prisma.empresa.updateMany({
+        where: {
+          id: input.id,
+          statusCadastro: { in: [...input.de] },
+        },
+        data: { statusCadastro: input.para as PrismaStatusCadastro },
+      });
+
+      return resultado.count === 1;
     });
   }
 

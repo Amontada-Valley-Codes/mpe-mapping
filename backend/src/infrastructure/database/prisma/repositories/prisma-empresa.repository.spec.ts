@@ -7,8 +7,8 @@ describe('PrismaEmpresaRepository - listarCadastros', () => {
             findMany: jest.fn(),
             count: jest.fn(),
             update: jest.fn(),
+            updateMany: jest.fn(),
         },
-        $transaction: jest.fn(),
     };
 
     const repository = new PrismaEmpresaRepository(prisma as never);
@@ -176,6 +176,40 @@ describe('PrismaEmpresaRepository - listarCadastros', () => {
                 latitude: -3.494,
                 longitude: -39.578,
             },
+        });
+    });
+
+    describe('transicionarStatus', () => {
+        it('deve devolver true quando exatamente um cadastro mudou de estado', async () => {
+            prisma.empresa.updateMany.mockResolvedValue({ count: 1 });
+
+            await expect(
+                repository.transicionarStatus({
+                    id: 'empresa-1',
+                    de: [StatusCadastro.EM_ANALISE],
+                    para: StatusCadastro.APROVADO,
+                }),
+            ).resolves.toBe(true);
+
+            expect(prisma.empresa.updateMany).toHaveBeenCalledWith({
+                where: {
+                    id: 'empresa-1',
+                    statusCadastro: { in: [StatusCadastro.EM_ANALISE] },
+                },
+                data: { statusCadastro: StatusCadastro.APROVADO },
+            });
+        });
+
+        it('deve devolver false quando outra decisão já alterou o estado', async () => {
+            prisma.empresa.updateMany.mockResolvedValue({ count: 0 });
+
+            await expect(
+                repository.transicionarStatus({
+                    id: 'empresa-1',
+                    de: [StatusCadastro.EM_ANALISE],
+                    para: StatusCadastro.APROVADO,
+                }),
+            ).resolves.toBe(false);
         });
     });
 });
