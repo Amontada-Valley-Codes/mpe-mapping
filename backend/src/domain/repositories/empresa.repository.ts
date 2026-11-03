@@ -59,6 +59,17 @@ export interface EmpresaRepository {
 
   atualizarStatus(id: string, status: StatusCadastro): Promise<EmpresaEntity>;
 
+  /**
+   * Transição atômica e condicional: só altera se o cadastro ainda estiver em
+   * um dos estados `de`. Devolve false quando outra decisão chegou antes, o que
+   * protege contra decisões duplicadas e condições de corrida.
+   */
+  transicionarStatus(input: {
+    id: string;
+    de: readonly StatusCadastro[];
+    para: StatusCadastro;
+  }): Promise<boolean>;
+
   atualizarLocalizacao(
   id: string,
   latitude: number,

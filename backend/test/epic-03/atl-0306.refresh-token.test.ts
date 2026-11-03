@@ -158,6 +158,10 @@ describe('RefreshTokenService - ATL-0306', () => {
         registrar: async () => undefined,
         buscarUltimaPorEmpresa: async () => null,
       },
+
+      decisoes: {} as never,
+
+      notificacoesCadastro: {} as never,
       
       consentimentos: {} as never,
 

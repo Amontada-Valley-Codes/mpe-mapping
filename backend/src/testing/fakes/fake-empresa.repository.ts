@@ -137,6 +137,23 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     return empresa;
   }
 
+  async transicionarStatus(input: {
+    id: string;
+    de: readonly StatusCadastro[];
+    para: StatusCadastro;
+  }): Promise<boolean> {
+    const empresa = await this.buscarPorId(input.id);
+
+    if (!empresa || !input.de.includes(empresa.statusCadastro)) {
+      return false;
+    }
+
+    empresa.statusCadastro = input.para;
+    empresa.atualizadoEm = new Date();
+
+    return true;
+  }
+
   async atualizarLocalizacao(
     id: string,
     latitude: number,

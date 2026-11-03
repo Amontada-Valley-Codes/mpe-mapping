@@ -8,6 +8,8 @@ import type { ConsentimentoRepository } from "./consentimento.repository";
 import type { TokenConfirmacaoEmailRepository } from "./token-confirmacao-email.repository";
 import type { ProcessamentoDocumentoRepository } from "./processamento-documento.repository";
 import type { ConferenciaRepository } from "./conferencia.repository";
+import type { DecisaoCadastroRepository } from "./decisao-cadastro.repository";
+import type { NotificacaoCadastroRepository } from "./notificacao-cadastro.repository";
 
 
 export type RepositoriosTransacionais = {
@@ -21,6 +23,8 @@ export type RepositoriosTransacionais = {
   tokensConfirmacaoEmail: TokenConfirmacaoEmailRepository;
   processamentos: ProcessamentoDocumentoRepository;
   conferencias: ConferenciaRepository;
+  decisoes: DecisaoCadastroRepository;
+  notificacoesCadastro: NotificacaoCadastroRepository;
 };
 
 export interface UnitOfWork {

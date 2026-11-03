@@ -209,6 +209,7 @@ model Empresa {
   consultasCnpj ConsultaCnpj[]
   conferencias  Conferencia[]
   decisoes      DecisaoCadastro[]
+  notificacoesCadastro NotificacaoCadastro[]
 
   // Alertas por e-mail
   preferenciaAlerta PreferenciaAlerta?
@@ -458,8 +459,13 @@ model DecisaoCadastro {
   // Justificativa administrativa.
   motivo String? @db.VarChar(500)
 
+  // Documento a corrigir (usado quando a decisão é SOLICITAR_CORRECAO).
+  tipoDocumento TipoDocumento?
+
   // Identifica a requisição que originou a decisão.
   requestId String @db.VarChar(100)
+
+  notificacoes NotificacaoCadastro[]
 
   criadoEm DateTime @default(now()) @db.Timestamptz(3)
 
@@ -802,4 +808,27 @@ model EnvioAlerta {
 
   @@unique([empresaId, chave], map: "envio_alerta_empresa_chave_uq")
   @@index([empresaId, criadoEm], map: "envio_alerta_empresa_data_idx")
+}
+
+// Outbox das notificações enviadas ao MPE depois de uma decisão do ADMIN.
+// É gravada na mesma transação da decisão; o envio acontece depois do commit
+// e é repetido até dar certo (ou esgotar as tentativas).
+model NotificacaoCadastro {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  decisaoId String          @unique(map: "notificacao_cadastro_decisao_uq")
+  decisao   DecisaoCadastro @relation(fields: [decisaoId], references: [id], onDelete: Restrict)
+
+  tipo TipoDecisaoCadastro
+
+  tentativas Int       @default(0)
+  ultimoErro String?   @db.VarChar(80)
+  enviadoEm  DateTime? @db.Timestamptz(3)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([enviadoEm, criadoEm], map: "notificacao_cadastro_pendente_idx")
 }

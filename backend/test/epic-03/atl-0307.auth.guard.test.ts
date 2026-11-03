@@ -91,6 +91,8 @@ describe('AuthGuard - ATL-0307', () => {
           registrar: async () => undefined,
           buscarUltimaPorEmpresa: async () => null,
         },
+        decisoes: {} as never,
+        notificacoesCadastro: {} as never,
       });
     },
   };
