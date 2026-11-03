@@ -11,7 +11,6 @@ import { ConfigurarLimiteDiarioDto } from './dtos/configurar-limite-diario.dto';
 import { ConfigurarLimiteDiarioService } from '../../application/auth/services/configurar-limite-diario.service';
 import type { FastifyRequest } from 'fastify';
 import { ListarCadastrosService } from '../../application/auth/services/listar-cadastros.service';
-import { ListarCadastrosDto } from './dtos/listar-cadastros.dto';
 
 @ApiTags('Admin - Empresas')
 @Controller('admin/empresas')
