@@ -13,7 +13,10 @@ export class DocumentoTimeoutError extends Error {
 
 @Injectable()
 export class DocumentoTimeoutService {
-  async executar<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
+  async executar<T>(
+    promise: Promise<T>,
+    timeoutMs: number,
+  ): Promise<T> {
     let timer: NodeJS.Timeout | undefined;
 
     try {

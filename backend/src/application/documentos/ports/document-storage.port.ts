@@ -40,13 +40,17 @@ export type BaixarArquivoInput = {
 };
 
 export interface DocumentStoragePort {
-  uploadPrivado(input: UploadPrivadoInput): Promise<UploadPrivadoOutput>;
+  uploadPrivado(
+    input: UploadPrivadoInput,
+  ): Promise<UploadPrivadoOutput>;
 
   uploadQuarentena(
     input: UploadQuarentenaInput,
   ): Promise<UploadQuarentenaOutput>;
 
-  promoverQuarentena(input: PromoverQuarentenaInput): Promise<void>;
+  promoverQuarentena(
+    input: PromoverQuarentenaInput,
+  ): Promise<void>;
 
   gerarUrlAssinada(
     input: GerarUrlAssinadaInput,

@@ -1,24 +1,27 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from "@nestjs/common";
 
 import {
   StatusDocumento as PrismaStatusDocumento,
   TipoDocumento as PrismaTipoDocumento,
-} from '../../../../generated/prisma/client';
+} from "../../../../generated/prisma/client";
 
-import { StatusDocumento, TipoDocumento } from '../../../../domain/enums';
+import {
+  StatusDocumento,
+  TipoDocumento,
+} from "../../../../domain/enums";
 
-import type { DocumentoEntity } from '../../../../domain/entities/documento.entity';
+import type { DocumentoEntity } from "../../../../domain/entities/documento.entity";
 
 import {
   type CriarDocumentoInput,
   type DocumentoRepository,
-} from '../../../../domain/repositories/documento.repository';
+} from "../../../../domain/repositories/documento.repository";
 
-import { PrismaService } from '../prisma.service';
-import type { PrismaDatabaseClient } from '../prisma-database-client';
-import { executarComTratamentoPrisma } from '../prisma-error-translator';
+import { PrismaService } from "../prisma.service";
+import type { PrismaDatabaseClient } from "../prisma-database-client";
+import { executarComTratamentoPrisma } from "../prisma-error-translator";
 
-import { DocumentoPrismaMapper } from '../mappers/documento-prisma.mapper';
+import { DocumentoPrismaMapper } from "../mappers/documento-prisma.mapper";
 
 @Injectable()
 export class PrismaDocumentoRepository implements DocumentoRepository {
@@ -27,14 +30,18 @@ export class PrismaDocumentoRepository implements DocumentoRepository {
     private readonly prisma: PrismaDatabaseClient,
   ) {}
 
-  async buscarPorId(id: string): Promise<DocumentoEntity | null> {
+  async buscarPorId(
+    id: string,
+  ): Promise<DocumentoEntity | null> {
     const documento = await this.prisma.documento.findUnique({
       where: {
         id,
       },
     });
 
-    return documento ? DocumentoPrismaMapper.paraDominio(documento) : null;
+    return documento
+      ? DocumentoPrismaMapper.paraDominio(documento)
+      : null;
   }
 
   async buscarAtualPorTipo(
@@ -44,15 +51,19 @@ export class PrismaDocumentoRepository implements DocumentoRepository {
     const documento = await this.prisma.documento.findFirst({
       where: {
         empresaId,
-        tipo: tipo,
+        tipo: tipo as PrismaTipoDocumento,
         atual: true,
       },
     });
 
-    return documento ? DocumentoPrismaMapper.paraDominio(documento) : null;
+    return documento
+      ? DocumentoPrismaMapper.paraDominio(documento)
+      : null;
   }
 
-  async listarPorEmpresa(empresaId: string): Promise<DocumentoEntity[]> {
+  async listarPorEmpresa(
+    empresaId: string,
+  ): Promise<DocumentoEntity[]> {
     const documentos = await this.prisma.documento.findMany({
       where: {
         empresaId,
@@ -60,24 +71,28 @@ export class PrismaDocumentoRepository implements DocumentoRepository {
 
       orderBy: [
         {
-          tipo: 'asc',
+          tipo: "asc",
         },
         {
-          versao: 'desc',
+          versao: "desc",
         },
       ],
     });
 
-    return documentos.map(DocumentoPrismaMapper.paraDominio);
+    return documentos.map(
+      DocumentoPrismaMapper.paraDominio,
+    );
   }
 
-  async criar(input: CriarDocumentoInput): Promise<DocumentoEntity> {
+  async criar(
+    input: CriarDocumentoInput,
+  ): Promise<DocumentoEntity> {
     return executarComTratamentoPrisma(async () => {
       const documento = await this.prisma.documento.create({
         data: {
           empresaId: input.empresaId,
 
-          tipo: input.tipo,
+          tipo: input.tipo as PrismaTipoDocumento,
 
           storageKey: input.storageKey,
           nomeOriginal: input.nomeOriginal,
@@ -105,7 +120,7 @@ export class PrismaDocumentoRepository implements DocumentoRepository {
         },
 
         data: {
-          status: status,
+          status: status as PrismaStatusDocumento,
         },
       });
 
@@ -165,4 +180,4 @@ export class PrismaDocumentoRepository implements DocumentoRepository {
       });
     });
   }
-}
+}

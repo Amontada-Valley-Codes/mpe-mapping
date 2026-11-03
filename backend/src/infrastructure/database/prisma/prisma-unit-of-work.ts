@@ -33,7 +33,7 @@ export class PrismaUnitOfWork implements UnitOfWork {
           documentos: new PrismaDocumentoRepository(transaction),
 
           auditorias: new PrismaAuditoriaRepository(transaction),
-
+          
           sessoes: new PrismaSessaoRepository(transaction),
 
           consultasCnpj: new PrismaConsultaCnpjRepository(transaction),

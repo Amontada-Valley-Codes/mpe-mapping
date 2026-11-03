@@ -29,8 +29,7 @@ export class FakeUnitOfWork implements UnitOfWork {
 
   public readonly consentimentos = new FakeConsentimentoRepository();
 
-  public readonly tokensConfirmacaoEmail =
-    new FakeTokenConfirmacaoEmailRepository();
+  public readonly tokensConfirmacaoEmail = new FakeTokenConfirmacaoEmailRepository();
 
   public readonly processamentos = new FakeProcessamentoDocumentoRepository();
 
@@ -53,12 +52,16 @@ export class FakeUnitOfWork implements UnitOfWork {
     );
 
     const consentimentosAntes = structuredClone(
-      this.consentimentos.consentimentos,
+    this.consentimentos.consentimentos,
     );
 
-    const empresasAntes = structuredClone(this.empresas.empresas);
+    const empresasAntes = structuredClone(
+      this.empresas.empresas,
+    ) as EmpresaEntity[];
 
-    const auditoriasAntes = structuredClone(this.auditorias.auditorias);
+    const auditoriasAntes = structuredClone(
+      this.auditorias.auditorias,
+    ) as AuditoriaEntity[];
 
     try {
       return await operacao({
@@ -103,9 +106,9 @@ export class FakeUnitOfWork implements UnitOfWork {
         this.consentimentos.consentimentos.length,
         ...consentimentosAntes,
       );
-      this.tokensConfirmacaoEmail.tokens.splice(
+        this.tokensConfirmacaoEmail.tokens.splice(
         0,
-        this.tokensConfirmacaoEmail.tokens.length,
+          this.tokensConfirmacaoEmail.tokens.length,
         ...tokensAntes,
       );
 

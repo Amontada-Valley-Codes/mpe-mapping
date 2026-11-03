@@ -12,12 +12,12 @@ describe('DocumentosController', () => {
     let controller: DocumentosController;
     let receberDocumentoUseCase: { executar: jest.Mock<(input: unknown) => Promise<unknown>> };
 
-  beforeEach(() => {
-    const documentoFileTypeService = new DocumentoFileTypeService();
+    beforeEach(() => {
+        const documentoFileTypeService = new DocumentoFileTypeService();
 
-    const gerarUrlAssinadaDocumentoUseCase = {
-      executar: jest.fn(),
-    } as unknown as GerarUrlAssinadaDocumentoUseCase;
+        const gerarUrlAssinadaDocumentoUseCase = {
+            executar: jest.fn(),
+        } as unknown as GerarUrlAssinadaDocumentoUseCase;
 
         receberDocumentoUseCase = {
             executar: jest.fn<(input: unknown) => Promise<unknown>>(),
@@ -30,25 +30,14 @@ describe('DocumentosController', () => {
             { executar: jest.fn() } as unknown as ConsultarProcessamentoDocumentoUseCase,
         );
     });
-  });
 
-  it('deve rejeitar arquivo com extensão falsa', async () => {
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
-      'base64',
-    );
+    it('deve rejeitar um tipo de documento inválido', async () => {
+        const request = {} as FastifyRequest;
 
-    const request = {
-      isMultipart: () => true,
-      parts: async function* () {
-        yield {
-          type: 'file',
-          filename: 'documento.pdf',
-          mimetype: 'application/pdf',
-          toBuffer: async () => png,
-        };
-      },
-    } as unknown as FastifyRequest;
+        await expect(
+            controller.enviar('TIPO_INVENTADO', request),
+        ).rejects.toBeInstanceOf(BadRequestException);
+    });
 
     it('deve aceitar um tipo de documento válido', async () => {
         const pdf = Buffer.from(
@@ -152,4 +141,4 @@ describe('DocumentosController', () => {
             controller.enviar('CARTAO_CNPJ', request),
         ).rejects.toBeInstanceOf(BadRequestException);
     });
-});
+});

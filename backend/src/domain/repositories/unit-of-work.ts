@@ -1,8 +1,8 @@
-import type { AuditoriaRepository } from './auditoria.repository';
-import type { DocumentoRepository } from './documento.repository';
-import type { EmpresaRepository } from './empresa.repository';
-import type { SessaoRepository } from './sessao.repository';
-import type { UsuarioRepository } from './usuario.repository';
+import type { AuditoriaRepository } from "./auditoria.repository";
+import type { DocumentoRepository } from "./documento.repository";
+import type { EmpresaRepository } from "./empresa.repository";
+import type { SessaoRepository } from "./sessao.repository";
+import type { UsuarioRepository } from "./usuario.repository";
 import type { ConsultaCnpjRepository } from './consulta-cnpj.repository';
 import type { ConsentimentoRepository } from "./consentimento.repository";
 import type { TokenConfirmacaoEmailRepository } from "./token-confirmacao-email.repository";
@@ -23,6 +23,8 @@ export type RepositoriosTransacionais = {
 
 export interface UnitOfWork {
   executar<T>(
-    operacao: (repositorios: RepositoriosTransacionais) => Promise<T>,
+    operacao: (
+      repositorios: RepositoriosTransacionais,
+    ) => Promise<T>,
   ): Promise<T>;
-}
+}

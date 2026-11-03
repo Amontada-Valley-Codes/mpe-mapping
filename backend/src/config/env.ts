@@ -24,14 +24,19 @@ export const envSchema = z.object({
     .default('dev-jwt-secret-change-this-123456789'),
 
   // Assina os links de descadastro. O padrão só vale fora de produção.
-  UNSUBSCRIBE_SECRET: z.string().min(32).default(UNSUBSCRIBE_SECRET_DEV),
+  UNSUBSCRIBE_SECRET: z
+    .string()
+    .min(32)
+    .default(UNSUBSCRIBE_SECRET_DEV),
 
   COOKIE_SECRET: z
     .string()
     .min(32)
     .default('dev-cookie-secret-change-this-123456789'),
 
-  COOKIE_SAME_SITE: z.enum(['lax', 'strict', 'none']).default('lax'),
+  COOKIE_SAME_SITE: z
+    .enum(["lax", "strict", "none"])
+    .default("lax"),
 
   SUPABASE_URL: z.string().url().optional(),
 
@@ -106,17 +111,34 @@ export const envSchema = z.object({
   // Remetente, ex.: "Atlas <alertas@seudominio.com.br>" (domínio verificado no Resend).
   EMAIL_FROM: z.string().min(1).optional(),
 
-  GOOGLE_MAPS_API_KEY: z.string().min(1).optional(),
+  GOOGLE_MAPS_API_KEY: z
+    .string()
+    .min(1)
+    .optional(),
 
-  MPE_MAPPING_API_URL: z.string().url(),
+  MPE_MAPPING_API_URL: z
+    .string()
+    .url(),
 
-  MPE_MAPPING_API_TIMEOUT_MS: z.coerce.number().int().positive().default(60000),
+  MPE_MAPPING_API_TIMEOUT_MS: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(60000),
 
   // Por quanto tempo guardar cada resposta do serviço de dados (0 desliga).
-  MPE_MAPPING_CACHE_TTL_MS: z.coerce.number().int().min(0).default(600000),
+  MPE_MAPPING_CACHE_TTL_MS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .default(600000),
 
   // Quantas consultas ao serviço de dados podem sair ao mesmo tempo.
-  MPE_MAPPING_MAX_CONCURRENCY: z.coerce.number().int().positive().default(3),
+  MPE_MAPPING_MAX_CONCURRENCY: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(3),
 });
 
 export type Env = z.infer<typeof envSchema>;
