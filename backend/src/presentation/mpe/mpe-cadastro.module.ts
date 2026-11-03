@@ -5,6 +5,7 @@ import { UNIT_OF_WORK } from '../../application/auth/auth.tokens';
 import type { AccessTokenService } from '../../application/auth/ports/access-token-service';
 import type { PasswordHasher } from '../../application/auth/ports/password-hasher';
 import type { RefreshTokenGenerator } from '../../application/auth/ports/refresh-token-generator';
+import { ConsultarStatusCadastroMpeUseCase } from '../../application/empresas/consultar-status-cadastro-mpe.use-case';
 import { ConfirmarRascunhoMpeUseCase } from '../../application/empresas/confirmar-rascunho-mpe.use-case';
 import { IniciarCadastroMpeUseCase } from '../../application/empresas/iniciar-cadastro-mpe.use-case';
 import { RegisterCompanyUseCase } from '../../application/empresas/register-empresa.use-case';
@@ -33,6 +34,12 @@ import { MpeCadastroController } from './mpe-cadastro.controller';
       provide: ConfirmarRascunhoMpeUseCase,
       useFactory: (unitOfWork: UnitOfWork) =>
         new ConfirmarRascunhoMpeUseCase(unitOfWork),
+      inject: [UNIT_OF_WORK],
+    },
+    {
+      provide: ConsultarStatusCadastroMpeUseCase,
+      useFactory: (unitOfWork: UnitOfWork) =>
+        new ConsultarStatusCadastroMpeUseCase(unitOfWork),
       inject: [UNIT_OF_WORK],
     },
     {

@@ -25,6 +25,12 @@ export type ListarAuditoriasInput = {
 
   autorId?: string;
   requestId?: string;
+
+  /**
+   * Vários alvos de uma vez (ex.: a empresa e os documentos dela). Quando
+   * informado, substitui entidade/entidadeId.
+   */
+  alvos?: { entidade: string; entidadeIds: string[] }[];
 };
 
 export type PaginaAuditoria = {

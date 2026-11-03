@@ -13,7 +13,6 @@ import type { FastifyRequest } from 'fastify';
 
 import { DocumentoFileTypeService } from '../../application/documentos/services/documento-file-type.service';
 import { ConsultarProcessamentoDocumentoUseCase } from '../../application/documentos/use-cases/consultar-processamento-documento.use-case';
-import { GerarUrlAssinadaDocumentoUseCase } from '../../application/documentos/use-cases/gerar-url-assinada-documento.use-case';
 import { ReceberDocumentoUseCase } from '../../application/documentos/use-cases/receber-documento.use-case';
 import { AppError } from '../../common/errors/app-error';
 import { Perfil, TipoDocumento } from '../../domain/enums';
@@ -32,7 +31,6 @@ import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
 export class DocumentosController {
   constructor(
     private readonly documentoFileTypeService: DocumentoFileTypeService,
-    private readonly gerarUrlAssinadaDocumentoUseCase: GerarUrlAssinadaDocumentoUseCase,
     private readonly receberDocumentoUseCase: ReceberDocumentoUseCase,
     private readonly consultarProcessamentoUseCase: ConsultarProcessamentoDocumentoUseCase,
   ) {}
@@ -54,9 +52,13 @@ export class DocumentosController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Tipo de documento inválido ou arquivo não permitido.',
+    description:
+      'Tipo de documento inválido ou arquivo não permitido.',
   })
-  async enviar(@Param('tipo') tipo: string, @Req() request: FastifyRequest) {
+  async enviar(
+    @Param('tipo') tipo: string,
+    @Req() request: FastifyRequest,
+  ) {
     if (!Object.values(TipoDocumento).includes(tipo as TipoDocumento)) {
       throw new BadRequestException('Tipo de documento inválido.');
     }
@@ -130,37 +132,6 @@ export class DocumentosController {
       documentoId: id,
       usuarioId: request.user.id,
       perfil: request.user.perfil,
-    });
-  }
-
-  @Get(':documentoId/url-assinada')
-  @UseGuards(AuthGuard, RolesGuard)
-  @Roles(Perfil.ADMIN)
-  @ApiOperation({
-    summary: 'Gerar URL assinada de documento',
-    description:
-      'Gera uma URL temporária para acesso privado ao documento. Apenas ADMIN pode acessar.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'URL assinada gerada com sucesso.',
-  })
-  @ApiResponse({
-    status: 403,
-    description: 'Acesso permitido somente para ADMIN.',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Documento não encontrado.',
-  })
-  async gerarUrlAssinada(
-    @Param('documentoId') documentoId: string,
-    @Req() request: FastifyRequest,
-  ) {
-    return this.gerarUrlAssinadaDocumentoUseCase.executar({
-      documentoId,
-      usuarioId: request.user.id,
-      requestId: request.id,
     });
   }
 }

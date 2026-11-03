@@ -109,6 +109,34 @@ describe('PrismaAuditoriaRepository', () => {
     });
   });
 
+  it('deve consultar vários alvos de uma vez (empresa e seus documentos)', async () => {
+    const findMany = jest.fn(async (_args: unknown) => []);
+    const count = jest.fn(async (_args: unknown) => 0);
+
+    const repository = new PrismaAuditoriaRepository({
+      auditoria: { findMany, count },
+    } as never);
+
+    await repository.listar({
+      pagina: 1,
+      limite: 20,
+      alvos: [
+        { entidade: 'Empresa', entidadeIds: ['empresa-1'] },
+        { entidade: 'Documento', entidadeIds: ['doc-1', 'doc-2'] },
+      ],
+    });
+
+    const where = {
+      OR: [
+        { entidade: 'Empresa', entidadeId: { in: ['empresa-1'] } },
+        { entidade: 'Documento', entidadeId: { in: ['doc-1', 'doc-2'] } },
+      ],
+    };
+
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where }));
+    expect(count).toHaveBeenCalledWith({ where });
+  });
+
   it('não deve expor operações de update ou delete', () => {
     const prisma = {
       auditoria: {},

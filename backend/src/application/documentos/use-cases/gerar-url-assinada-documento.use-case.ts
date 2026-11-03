@@ -7,6 +7,7 @@ import { loadEnv } from '../../../config/env';
 import { AuditService } from '../../auth/services/audit.service';
 import { UNIT_OF_WORK } from '../../auth/auth.tokens';
 import { DOCUMENT_STORAGE } from '../documentos.tokens';
+import { DocumentoNaoEncontradoError } from '../errors/documento-nao-encontrado.error';
 import type { DocumentStoragePort } from '../ports/document-storage.port';
 
 export type GerarUrlAssinadaDocumentoInput = {
@@ -38,7 +39,7 @@ export class GerarUrlAssinadaDocumentoUseCase {
         await repositorios.documentos.buscarPorId(input.documentoId);
 
       if (!documento) {
-        throw new Error('Documento não encontrado.');
+        throw new DocumentoNaoEncontradoError();
       }
 
       const env = loadEnv();
@@ -56,6 +57,12 @@ export class GerarUrlAssinadaDocumentoUseCase {
         recurso: AuditResource.DOCUMENTO,
         recursoId: documento.id,
         requestId: input.requestId,
+        metadados: {
+          empresaId: documento.empresaId,
+          tipo: documento.tipo,
+          versao: documento.versao,
+          expiraEmSegundos,
+        },
       });
 
       return {

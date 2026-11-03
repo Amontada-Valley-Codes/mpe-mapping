@@ -156,12 +156,18 @@ describe('RefreshTokenService - ATL-0306', () => {
 
       consultasCnpj: {
         registrar: async () => undefined,
+        buscarUltimaPorEmpresa: async () => null,
       },
+
+      decisoes: {} as never,
+
+      notificacoesCadastro: {} as never,
       
       consentimentos: {} as never,
 
       tokensConfirmacaoEmail: {} as never,
       processamentos: {} as never,
+      conferencias: {} as RepositoriosTransacionais['conferencias'],
 
       
     };

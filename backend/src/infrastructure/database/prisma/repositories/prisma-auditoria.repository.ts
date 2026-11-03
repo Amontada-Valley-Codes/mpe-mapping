@@ -67,6 +67,15 @@ export class PrismaAuditoriaRepository implements AuditoriaRepository {
     const limite = Math.min(Math.max(input.limite, 1), 100);
 
     const where = {
+      ...(input.alvos
+        ? {
+            OR: input.alvos.map((alvo) => ({
+              entidade: alvo.entidade,
+              entidadeId: { in: alvo.entidadeIds },
+            })),
+          }
+        : {}),
+
       ...(input.entidade
         ? {
             entidade: input.entidade,

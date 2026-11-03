@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   ForbiddenException,
+  Get,
   Post,
   Req,
   Res,
@@ -11,6 +12,7 @@ import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 
+import { ConsultarStatusCadastroMpeUseCase } from '../../application/empresas/consultar-status-cadastro-mpe.use-case';
 import { ConfirmarRascunhoMpeUseCase } from '../../application/empresas/confirmar-rascunho-mpe.use-case';
 import { IniciarCadastroMpeUseCase } from '../../application/empresas/iniciar-cadastro-mpe.use-case';
 import { Perfil } from '../../domain/enums';
@@ -28,6 +30,7 @@ export class MpeCadastroController {
   constructor(
     private readonly iniciarCadastroMpeUseCase: IniciarCadastroMpeUseCase,
     private readonly confirmarRascunhoMpeUseCase: ConfirmarRascunhoMpeUseCase,
+    private readonly consultarStatusCadastroMpeUseCase: ConsultarStatusCadastroMpeUseCase,
   ) {}
 
   @Post('cadastro')
@@ -119,6 +122,32 @@ export class MpeCadastroController {
     const resultado = await this.confirmarRascunhoMpeUseCase.execute({
       usuarioId: request.user.id,
       requestId: String(request.id),
+    });
+
+    return { data: resultado };
+  }
+
+  @Get('cadastro/status')
+  @UseGuards(AuthGuard)
+  @PermitirSessaoCadastro()
+  @ApiOperation({
+    summary: 'Consultar o status do próprio cadastro',
+    description:
+      'Mostra a situação do cadastro, dos quatro documentos e as correções pedidas. Só o cadastro do usuário autenticado.',
+  })
+  @ApiResponse({ status: 200, description: 'Status do cadastro.' })
+  @ApiResponse({ status: 401, description: 'Usuário não autenticado.' })
+  @ApiResponse({ status: 403, description: 'Perfil sem permissão.' })
+  @ApiResponse({ status: 404, description: 'Cadastro não encontrado.' })
+  async consultarStatus(@Req() request: FastifyRequest) {
+    if (request.user.perfil !== Perfil.MPE) {
+      throw new ForbiddenException(
+        'Somente usuários MPE podem consultar o status do cadastro.',
+      );
+    }
+
+    const resultado = await this.consultarStatusCadastroMpeUseCase.execute({
+      usuarioId: request.user.id,
     });
 
     return { data: resultado };
