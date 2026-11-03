@@ -19,9 +19,6 @@ describe('PrismaEmpresaRepository - listarCadastros', () => {
         prisma.empresa.findMany.mockResolvedValue([]);
         prisma.empresa.count.mockResolvedValue(0);
 
-        prisma.$transaction.mockImplementation(
-            async (queries: Promise<unknown>[]) => Promise.all(queries),
-        );
     });
 
     it('deve listar cadastros paginados com filtros', async () => {
