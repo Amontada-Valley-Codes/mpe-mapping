@@ -68,7 +68,11 @@ describe('MpeCadastroController', () => {
       useCase,
       confirmarUseCase,
       reply,
-      controller: new MpeCadastroController(useCase, confirmarUseCase),
+      controller: new MpeCadastroController(
+        useCase,
+        confirmarUseCase,
+        { execute: jest.fn() } as never,
+      ),
     };
   }
 

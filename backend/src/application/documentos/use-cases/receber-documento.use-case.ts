@@ -1,9 +1,18 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
 import { AppError } from '../../../common/errors/app-error';
-import { StatusDocumento, TipoDocumento } from '../../../domain/enums';
+import { todosOsTiposEnviados } from '../../../domain/empresas/documentos-obrigatorios';
+import {
+  StatusCadastro,
+  StatusDocumento,
+  TipoDocumento,
+} from '../../../domain/enums';
 import { RegistroDuplicadoError } from '../../../domain/errors/persistence.errors';
-import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
+import type {
+  RepositoriosTransacionais,
+  UnitOfWork,
+} from '../../../domain/repositories/unit-of-work';
+import { podeTransicionarCadastro } from '../../../domain/transitions/cadastro.transitions';
 import { UNIT_OF_WORK } from '../../auth/auth.tokens';
 import {
   DOCUMENT_STORAGE,
@@ -146,6 +155,8 @@ export class ReceberDocumentoUseCase {
           jobId: montarJobIdDocumento(documento.id, versao),
         });
 
+        await this.avancarCadastro(repos, empresaId);
+
         return documento;
       });
     } catch (erro) {
@@ -159,6 +170,48 @@ export class ReceberDocumentoUseCase {
       }
 
       throw erro;
+    }
+  }
+
+  /**
+   * Primeiro envio completo (os quatro tipos) ou reenvio depois de uma
+   * solicitação de correção: o cadastro volta a PROCESSANDO.
+   */
+  private async avancarCadastro(
+    repos: RepositoriosTransacionais,
+    empresaId: string,
+  ): Promise<void> {
+    const empresa = await repos.empresas.buscarPorId(empresaId);
+
+    if (!empresa) {
+      return;
+    }
+
+    let proximo: StatusCadastro | null = null;
+    let responsavel: 'SISTEMA' | 'MPE' = 'SISTEMA';
+
+    if (empresa.statusCadastro === StatusCadastro.CORRECAO_NECESSARIA) {
+      proximo = StatusCadastro.PROCESSANDO;
+      responsavel = 'MPE';
+    } else if (empresa.statusCadastro === StatusCadastro.DOCUMENTOS_PENDENTES) {
+      const atuais = (await repos.documentos.listarPorEmpresa(empresaId)).filter(
+        (documento) => documento.atual,
+      );
+
+      if (todosOsTiposEnviados(atuais)) {
+        proximo = StatusCadastro.PROCESSANDO;
+      }
+    }
+
+    if (
+      proximo &&
+      podeTransicionarCadastro(empresa.statusCadastro, proximo, responsavel)
+    ) {
+      await repos.empresas.transicionarStatus({
+        id: empresaId,
+        de: [empresa.statusCadastro],
+        para: proximo,
+      });
     }
   }
 

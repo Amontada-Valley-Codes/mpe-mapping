@@ -6,6 +6,10 @@ import {
 } from '../../../domain/audit/audit-event';
 import type { DocumentoEntity } from '../../../domain/entities/documento.entity';
 import type { PaginaProcessadaEntity } from '../../../domain/entities/processamento-documento.entity';
+import {
+  listarPendenciasDocumentos,
+  todosOsTiposEnviados,
+} from '../../../domain/empresas/documentos-obrigatorios';
 import { StatusCadastro, StatusDocumento } from '../../../domain/enums';
 import type { RepositoriosTransacionais, UnitOfWork } from '../../../domain/repositories/unit-of-work';
 import { podeTransicionarCadastro } from '../../../domain/transitions/cadastro.transitions';
@@ -50,6 +54,13 @@ export type ProcessamentoDocumentoConfig = {
 };
 
 export const PREFIXO_QUARENTENA = 'quarantine/';
+
+/** Estados finais com problema: o documento não será reprocessado sozinho. */
+const SITUACOES_SEM_NOVO_PROCESSAMENTO: ReadonlySet<string> = new Set([
+  StatusDocumento.ILEGIVEL,
+  StatusDocumento.FALHOU,
+  StatusDocumento.REJEITADO,
+]);
 
 export type ProcessarDocumentoInput = {
   documentoId: string;
@@ -550,6 +561,8 @@ export class ProcessarDocumentoUseCase {
 
       if (ilegivel) {
         await this.solicitarCorrecaoDoCadastro(repos, documento, input);
+      } else {
+        await this.avancarCadastroAposLeitura(repos, documento, input);
       }
 
       return true;
@@ -568,6 +581,77 @@ export class ProcessarDocumentoUseCase {
     });
 
     return { resultado: 'CONCLUIDO', status: statusFinal };
+  }
+
+  /**
+   * Quando os quatro documentos atuais estão lidos, o cadastro sai de
+   * PROCESSANDO e entra na fila do ADMIN (EM_ANALISE). Se todos já terminaram
+   * mas algum ficou ilegível ou falhou, volta para o MPE corrigir.
+   */
+  private async avancarCadastroAposLeitura(
+    repos: RepositoriosTransacionais,
+    documento: DocumentoEntity,
+    input: ProcessarDocumentoInput,
+  ): Promise<void> {
+    const empresa = await repos.empresas.buscarPorId(documento.empresaId);
+
+    if (!empresa || empresa.statusCadastro !== StatusCadastro.PROCESSANDO) {
+      return;
+    }
+
+    const statusAnterior = empresa.statusCadastro;
+
+    const atuais = (await repos.documentos.listarPorEmpresa(empresa.id)).filter(
+      (item) => item.atual,
+    );
+
+    if (!todosOsTiposEnviados(atuais)) {
+      return;
+    }
+
+    const pendencias = listarPendenciasDocumentos(atuais);
+
+    const proximo =
+      pendencias.length === 0
+        ? StatusCadastro.EM_ANALISE
+        : pendencias.every((pendencia) =>
+              SITUACOES_SEM_NOVO_PROCESSAMENTO.has(pendencia.situacao),
+            )
+          ? StatusCadastro.CORRECAO_NECESSARIA
+          : null;
+
+    if (
+      proximo === null ||
+      !podeTransicionarCadastro(empresa.statusCadastro, proximo, 'SISTEMA')
+    ) {
+      return;
+    }
+
+    const alterou = await repos.empresas.transicionarStatus({
+      id: empresa.id,
+      de: [StatusCadastro.PROCESSANDO],
+      para: proximo,
+    });
+
+    if (!alterou) {
+      return;
+    }
+
+    const paraAnalise = proximo === StatusCadastro.EM_ANALISE;
+
+    await new AuditService(repos.auditorias).registrar({
+      autorId: null,
+      acao: paraAnalise
+        ? AuditAction.CADASTRO_ENVIADO_PARA_ANALISE
+        : AuditAction.CORRECAO_SOLICITADA,
+      recurso: AuditResource.EMPRESA,
+      recursoId: empresa.id,
+      requestId: input.requestId ?? input.jobId,
+      motivo: paraAnalise ? null : 'Documento ilegível ou com falha.',
+      antes: { statusCadastro: statusAnterior },
+      depois: { statusCadastro: proximo },
+      metadados: { origem: 'worker-documentos' },
+    });
   }
 
   private async solicitarCorrecaoDoCadastro(
