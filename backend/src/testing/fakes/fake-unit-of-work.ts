@@ -13,6 +13,9 @@ import { FakeConsultaCnpjRepository } from './fake-consulta-cnpj.repository';
 import { FakeConsentimentoRepository } from './fake-consentimento.repository';
 import { FakeTokenConfirmacaoEmailRepository } from './fake-token-confirmacao-email.repository';
 import { FakeProcessamentoDocumentoRepository } from './fake-processamento-documento.repository';
+import { FakeConferenciaRepository } from './fake-conferencia.repository';
+import { FakeDecisaoCadastroRepository } from './fake-decisao-cadastro.repository';
+import { FakeNotificacaoCadastroRepository } from './fake-notificacao-cadastro.repository';
 
 export class FakeUnitOfWork implements UnitOfWork {
   public readonly usuarios = new FakeUsuarioRepository();
@@ -32,6 +35,12 @@ export class FakeUnitOfWork implements UnitOfWork {
   public readonly tokensConfirmacaoEmail = new FakeTokenConfirmacaoEmailRepository();
 
   public readonly processamentos = new FakeProcessamentoDocumentoRepository();
+
+  public readonly conferencias = new FakeConferenciaRepository();
+
+  public readonly decisoes = new FakeDecisaoCadastroRepository();
+
+  public readonly notificacoesCadastro = new FakeNotificacaoCadastroRepository();
 
   async executar<T>(
     operacao: (repositorios: RepositoriosTransacionais) => Promise<T>,
@@ -63,6 +72,12 @@ export class FakeUnitOfWork implements UnitOfWork {
       this.auditorias.auditorias,
     ) as AuditoriaEntity[];
 
+    const decisoesAntes = structuredClone(this.decisoes.decisoes);
+
+    const notificacoesAntes = structuredClone(
+      this.notificacoesCadastro.notificacoes,
+    );
+
     try {
       return await operacao({
         usuarios: this.usuarios,
@@ -74,6 +89,9 @@ export class FakeUnitOfWork implements UnitOfWork {
         consentimentos: this.consentimentos,
         tokensConfirmacaoEmail: this.tokensConfirmacaoEmail,
         processamentos: this.processamentos,
+        conferencias: this.conferencias,
+        decisoes: this.decisoes,
+        notificacoesCadastro: this.notificacoesCadastro,
       });
     } catch (error) {
       this.documentos.documentos.splice(
@@ -110,6 +128,18 @@ export class FakeUnitOfWork implements UnitOfWork {
         0,
           this.tokensConfirmacaoEmail.tokens.length,
         ...tokensAntes,
+      );
+
+      this.decisoes.decisoes.splice(
+        0,
+        this.decisoes.decisoes.length,
+        ...decisoesAntes,
+      );
+
+      this.notificacoesCadastro.notificacoes.splice(
+        0,
+        this.notificacoesCadastro.notificacoes.length,
+        ...notificacoesAntes,
       );
 
       throw error;

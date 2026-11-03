@@ -18,6 +18,8 @@ import { LiberarEmpresaService } from '../../src/application/auth/services/liber
 
 import { ConfigurarLimiteDiarioService } from '../../src/application/auth/services/configurar-limite-diario.service';
 
+import { ListarCadastrosService } from '../../src/application/auth/services/listar-cadastros.service';
+
 import { AdminController } from '../../src/presentation/admin/admin.controller';
 
 import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
@@ -255,6 +257,12 @@ describe('ATL-0402 — Suspender empresa', () => {
       >;
     };
 
+    let listarCadastrosServiceMock: {
+      executar: jest.MockedFunction<
+        ListarCadastrosService['executar']
+      >;
+    };
+
     beforeEach(() => {
       liberarServiceMock = {
         executar: jest.fn(),
@@ -272,11 +280,16 @@ describe('ATL-0402 — Suspender empresa', () => {
         executar: jest.fn(),
       };
 
+      listarCadastrosServiceMock = {
+        executar: jest.fn(),
+      };
+
       controller = new AdminController(
         liberarServiceMock as unknown as LiberarEmpresaService,
         suspenderServiceMock as unknown as SuspenderEmpresaService,
         listarEmpresasServiceMock as unknown as ListarEmpresasService,
         configurarLimiteDiarioServiceMock as unknown as ConfigurarLimiteDiarioService,
+        listarCadastrosServiceMock as unknown as ListarCadastrosService,
       );
     });
 

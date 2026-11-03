@@ -15,10 +15,13 @@ import { PrismaSessaoRepository } from './repositories/prisma-sessao.repository'
 import { PrismaUsuarioRepository } from './repositories/prisma-usuario.repository';
 import { PrismaTokenConfirmacaoEmailRepository } from './repositories/prisma-token-confirmacao-email.repository';
 import { PrismaProcessamentoDocumentoRepository } from './repositories/prisma-processamento-documento.repository';
+import { PrismaConferenciaRepository } from './repositories/prisma-conferencia.repository';
+import { PrismaDecisaoCadastroRepository } from './repositories/prisma-decisao-cadastro.repository';
+import { PrismaNotificacaoCadastroRepository } from './repositories/prisma-notificacao-cadastro.repository';
 
 @Injectable()
 export class PrismaUnitOfWork implements UnitOfWork {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService) { }
 
   async executar<T>(
     operacao: (repositorios: RepositoriosTransacionais) => Promise<T>,
@@ -33,16 +36,22 @@ export class PrismaUnitOfWork implements UnitOfWork {
           documentos: new PrismaDocumentoRepository(transaction),
 
           auditorias: new PrismaAuditoriaRepository(transaction),
-          
+
           sessoes: new PrismaSessaoRepository(transaction),
 
           consultasCnpj: new PrismaConsultaCnpjRepository(transaction),
 
           consentimentos: new PrismaConsentimentoRepository(transaction),
 
-         tokensConfirmacaoEmail: new PrismaTokenConfirmacaoEmailRepository(transaction),
+          tokensConfirmacaoEmail: new PrismaTokenConfirmacaoEmailRepository(transaction),
 
           processamentos: new PrismaProcessamentoDocumentoRepository(transaction),
+
+          conferencias: new PrismaConferenciaRepository(transaction),
+
+          decisoes: new PrismaDecisaoCadastroRepository(transaction),
+
+          notificacoesCadastro: new PrismaNotificacaoCadastroRepository(transaction),
         };
 
         return operacao(repositorios);

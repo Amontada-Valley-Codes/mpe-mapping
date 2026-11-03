@@ -22,6 +22,7 @@ import { AssinaturasModule } from './presentation/assinaturas/assinaturas.module
 import { AlertasModule } from './presentation/alertas/alertas.module';
 import { PingController } from './health/ping.controller';
 import { DocumentosModule } from './presentation/documentos/documentos.module';
+import { AdminModule } from './presentation/admin/admin.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { DocumentosModule } from './presentation/documentos/documentos.module';
     AssinaturasModule,
     DocumentosModule,
     AlertasModule,
+    AdminModule,
   ],
 
   controllers: [

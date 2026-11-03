@@ -12,4 +12,8 @@ export interface ConsultaCnpjRepository {
   registrar(
     input: RegistrarConsultaCnpjInput,
   ): Promise<void>;
+
+  buscarUltimaPorEmpresa(
+    empresaId: string,
+  ): Promise<RegistrarConsultaCnpjInput | null>;
 }

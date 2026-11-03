@@ -47,6 +47,19 @@ export class FakeAuditoriaRepository
       ...this.auditorias,
     ];
 
+    if (input.alvos) {
+      const alvos = input.alvos;
+
+      resultado = resultado.filter((auditoria) =>
+        alvos.some(
+          (alvo) =>
+            alvo.entidade === auditoria.entidade &&
+            auditoria.entidadeId !== null &&
+            alvo.entidadeIds.includes(auditoria.entidadeId),
+        ),
+      );
+    }
+
     if (input.entidade) {
       resultado = resultado.filter(
         (auditoria) =>

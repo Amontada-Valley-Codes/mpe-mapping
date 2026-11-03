@@ -232,4 +232,54 @@ describe('ReceberDocumentoUseCase', () => {
     expect((erro as AppError).statusCode).toBe(404);
     expect(c.storage.uploadQuarentena).not.toHaveBeenCalled();
   });
+
+  describe('avanço do cadastro', () => {
+    const TIPOS = [
+      TipoDocumento.CARTAO_CNPJ,
+      TipoDocumento.CONTRATO_SOCIAL,
+      TipoDocumento.COMPROVANTE_ENDERECO,
+      TipoDocumento.DOCUMENTO_SOCIO,
+    ];
+
+    it('só passa para PROCESSANDO quando os quatro tipos foram enviados', async () => {
+      const c = await criarCenario();
+
+      for (const tipo of TIPOS.slice(0, 3)) {
+        await c.useCase.executar(c.entrada({ tipo }));
+
+        const parcial = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
+        expect(parcial?.statusCadastro).toBe(StatusCadastro.DOCUMENTOS_PENDENTES);
+      }
+
+      await c.useCase.executar(c.entrada({ tipo: TIPOS[3] }));
+
+      const completo = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
+      expect(completo?.statusCadastro).toBe(StatusCadastro.PROCESSANDO);
+    });
+
+    it('reenviar um documento depois de pedida a correção devolve o cadastro a PROCESSANDO', async () => {
+      const c = await criarCenario();
+      await c.unitOfWork.empresas.atualizarStatus(
+        c.empresa.id,
+        StatusCadastro.CORRECAO_NECESSARIA,
+      );
+
+      await c.useCase.executar(c.entrada({ tipo: TipoDocumento.CONTRATO_SOCIAL }));
+
+      const empresa = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
+      expect(empresa?.statusCadastro).toBe(StatusCadastro.PROCESSANDO);
+    });
+
+    it('não altera um cadastro já em análise ou decidido', async () => {
+      for (const status of [StatusCadastro.EM_ANALISE, StatusCadastro.APROVADO]) {
+        const c = await criarCenario();
+        await c.unitOfWork.empresas.atualizarStatus(c.empresa.id, status);
+
+        await c.useCase.executar(c.entrada());
+
+        const empresa = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
+        expect(empresa?.statusCadastro).toBe(status);
+      }
+    });
+  });
 });

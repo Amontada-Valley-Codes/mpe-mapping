@@ -11,12 +11,11 @@ import { executarComTratamentoPrisma } from '../prisma-error-translator';
 
 @Injectable()
 export class PrismaConsultaCnpjRepository
-  implements ConsultaCnpjRepository
-{
+  implements ConsultaCnpjRepository {
   constructor(
     @Inject(PrismaService)
     private readonly prisma: PrismaDatabaseClient,
-  ) {}
+  ) { }
 
   async registrar(
     input: RegistrarConsultaCnpjInput,
@@ -35,5 +34,32 @@ export class PrismaConsultaCnpjRepository
         },
       });
     });
+  }
+
+  async buscarUltimaPorEmpresa(
+    empresaId: string,
+  ): Promise<RegistrarConsultaCnpjInput | null> {
+    const consulta = await this.prisma.consultaCnpj.findFirst({
+      where: {
+        empresaId,
+      },
+      orderBy: {
+        consultadoEm: 'desc',
+      },
+    });
+
+    if (!consulta) {
+      return null;
+    }
+
+    return {
+      empresaId: consulta.empresaId,
+      provedor: consulta.provedor,
+      dadosNormalizados: consulta.dadosNormalizados,
+      respostaHash: consulta.respostaHash,
+      sucesso: consulta.sucesso,
+      erroCodigo: consulta.erroCodigo,
+      consultadoEm: consulta.consultadoEm,
+    };
   }
 }

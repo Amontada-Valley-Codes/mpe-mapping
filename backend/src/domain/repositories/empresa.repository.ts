@@ -24,6 +24,24 @@ export type CriarEmpresaInput = {
   longitude?: number | null;
 };
 
+export type ListarCadastrosInput = {
+  pagina: number;
+  limite: number;
+
+  status?: StatusCadastro;
+  busca?: string;
+};
+
+export type PaginaCadastro = {
+  itens: EmpresaEntity[];
+
+  pagina: number;
+  limite: number;
+
+  total: number;
+  totalPaginas: number;
+};
+
 export interface EmpresaRepository {
   buscarPorId(id: string): Promise<EmpresaEntity | null>;
 
@@ -33,9 +51,30 @@ export interface EmpresaRepository {
 
   listar(estadoAcesso?: EstadoAcesso): Promise<EmpresaEntity[]>;
 
+  listarCadastros(
+    input: ListarCadastrosInput,
+  ): Promise<PaginaCadastro>;
+
   criar(input: CriarEmpresaInput): Promise<EmpresaEntity>;
 
   atualizarStatus(id: string, status: StatusCadastro): Promise<EmpresaEntity>;
+
+  /**
+   * Transição atômica e condicional: só altera se o cadastro ainda estiver em
+   * um dos estados `de`. Devolve false quando outra decisão chegou antes, o que
+   * protege contra decisões duplicadas e condições de corrida.
+   */
+  transicionarStatus(input: {
+    id: string;
+    de: readonly StatusCadastro[];
+    para: StatusCadastro;
+  }): Promise<boolean>;
+
+  atualizarLocalizacao(
+  id: string,
+  latitude: number,
+  longitude: number,
+): Promise<EmpresaEntity>;
 
   atualizarEstadoAcesso(
     id: string,
