@@ -55,6 +55,32 @@ export const originKindSchema = z
   );
 export type OriginKindRecord = z.infer<typeof originKindSchema>[number];
 
+// Por município contratante (`analise/municipio`): uma linha por município, com
+// o valor pago, o valor que foi para MPEs (ME, EPP e MEI) e a participação.
+// `share_mpe` vem nulo quando o município não teve despesa no período.
+export const municipalityShareSchema = z
+  .object({
+    data: z.array(
+      z.object({
+        codigo_municipio: z.string(),
+        nome_municipio: z.string().nullable().optional(),
+        valor_pago: amount,
+        valor_mpe: amount.nullable().optional(),
+        share_mpe: amount.nullable().optional(),
+      }),
+    ),
+  })
+  .transform((v) =>
+    v.data.map((r) => ({
+      code: r.codigo_municipio,
+      name: r.nome_municipio ?? null,
+      value: r.valor_pago,
+      mpeValue: r.valor_mpe ?? 0,
+      share: r.share_mpe ?? null,
+    })),
+  );
+export type MunicipalityShare = z.infer<typeof municipalityShareSchema>[number];
+
 export const natureSchema = z
   .object({
     data: z.array(

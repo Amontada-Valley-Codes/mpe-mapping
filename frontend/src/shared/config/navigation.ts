@@ -8,6 +8,7 @@ export interface NavItem {
     | "bookmark"
     | "chart"
     | "map"
+    | "mapa"
     | "building"
     | "review"
     | "users"
@@ -40,6 +41,7 @@ export const NAV: Record<Role, NavItem[]> = {
     },
     { label: "Órgãos e fornecedores", href: "/gestor/orgaos", icon: "building" },
     { label: "Comparar municípios", href: "/gestor/comparar", icon: "compare" },
+    { label: "Mapa do Ceará", href: "/gestor/mapa", icon: "mapa" },
   ],
   admin: [
     { label: "Visão geral", href: "/admin/dashboard", icon: "home" },

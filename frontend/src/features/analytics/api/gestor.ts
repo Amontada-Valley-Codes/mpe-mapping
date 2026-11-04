@@ -7,6 +7,7 @@ import {
   annualSchema,
   averageSchema,
   diagnosticsSchema,
+  municipalityShareSchema,
   natureSchema,
   originKindSchema,
   originSchema,
@@ -73,6 +74,35 @@ export async function getGestorOriginKinds(filters: PublicFilters) {
     filters,
     originKindSchema,
     "Não foi possível carregar quanto ficou na cidade. Tente novamente.",
+  );
+}
+
+/**
+ * Participação de MPEs em todos os municípios, no período (o município do
+ * filtro é ignorado: o mapa mostra o estado inteiro).
+ */
+export async function getGestorMunicipios(filters: PublicFilters) {
+  return read(
+    "analise/municipio",
+    { ...filters, municipality: "" },
+    municipalityShareSchema,
+    "Não foi possível carregar a participação por município. Tente novamente.",
+  );
+}
+
+/**
+ * O mesmo, só com o valor de empresas de porte conhecido (ME, EPP e demais):
+ * comparado ao total, mostra onde o porte ainda está em consulta.
+ */
+export async function getGestorMunicipiosPorteConhecido(
+  filters: PublicFilters,
+) {
+  return read(
+    "analise/municipio",
+    { ...filters, municipality: "" },
+    municipalityShareSchema,
+    "Não foi possível conferir o porte das empresas por município.",
+    "porte=ME&porte=EPP&porte=DEMAIS",
   );
 }
 
