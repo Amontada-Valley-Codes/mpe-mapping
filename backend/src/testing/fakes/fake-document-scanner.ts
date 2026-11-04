@@ -10,9 +10,7 @@ export class FakeDocumentScanner implements DocumentScannerPort {
     },
   ) {}
 
-  async verificar(
-    _buffer: Buffer,
-  ): Promise<ResultadoScanDocumento> {
+  async verificar(_buffer: Buffer): Promise<ResultadoScanDocumento> {
     return this.resultado;
   }
 }

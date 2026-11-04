@@ -8,7 +8,10 @@ import {
 } from '@jest/globals';
 import { NotFoundException } from '@nestjs/common';
 
-import { mesesSemPublicacaoVazios, ultimaCompetencia } from '../../../application/dashboard/mensal';
+import {
+  mesesSemPublicacaoVazios,
+  ultimaCompetencia,
+} from '../../../application/dashboard/mensal';
 import { AnalisesController } from '../../../presentation/dashboard/controllers/analises.controller';
 import { GraficosController } from '../../../presentation/dashboard/controllers/graficos.controller';
 import { KpisController } from '../../../presentation/dashboard/controllers/kpis.controller';
@@ -69,7 +72,9 @@ describe('Rotas novas do serviço de dados', () => {
   it('recorte sem despesa responde 404 com a mensagem da fonte, não 502', async () => {
     jest
       .spyOn(global, 'fetch')
-      .mockResolvedValue(json({ detail: 'Nenhuma despesa paga no recorte.' }, 404));
+      .mockResolvedValue(
+        json({ detail: 'Nenhuma despesa paga no recorte.' }, 404),
+      );
     const client = new MpeMappingClient();
 
     const erro = await client
@@ -102,7 +107,9 @@ describe('Rotas novas do serviço de dados', () => {
     );
 
     const kpis = new KpisController(dashboard);
-    await expect(kpis.um('share/../x', {})).rejects.toThrow('Chave de KPI inválida.');
+    await expect(kpis.um('share/../x', {})).rejects.toThrow(
+      'Chave de KPI inválida.',
+    );
   });
 
   it('mensal no formato novo: soma os portes de cada mês e corta o fim zerado', () => {

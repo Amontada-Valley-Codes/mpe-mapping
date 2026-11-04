@@ -23,10 +23,7 @@ export class DocumentoFileTypeService {
     return resultado?.mime;
   }
 
-  async validar(
-    buffer: Buffer,
-    nomeOriginal: string,
-  ): Promise<string> {
+  async validar(buffer: Buffer, nomeOriginal: string): Promise<string> {
     const mimeType = await this.detectar(buffer);
 
     if (!mimeType || !TIPOS_PERMITIDOS.has(mimeType)) {

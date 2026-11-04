@@ -8,10 +8,7 @@ import {
 
 @Injectable()
 export class TesseractOcrProvider implements OcrProvider {
-  async extrair(
-    imagem: Buffer,
-    idioma = 'por',
-  ): Promise<OcrResult> {
+  async extrair(imagem: Buffer, idioma = 'por'): Promise<OcrResult> {
     const worker = await createWorker(idioma);
 
     try {

@@ -1,9 +1,6 @@
-import { StatusUsuario } from "../enums";
+import { StatusUsuario } from '../enums';
 
-export type ResponsavelTransicaoUsuario =
-  | "SISTEMA"
-  | "ADMIN"
-  | "USUARIO";
+export type ResponsavelTransicaoUsuario = 'SISTEMA' | 'ADMIN' | 'USUARIO';
 
 export type TransicaoUsuario = {
   de: StatusUsuario;
@@ -15,32 +12,32 @@ export const USUARIO_TRANSITIONS: readonly TransicaoUsuario[] = [
   {
     de: StatusUsuario.PENDENTE,
     para: StatusUsuario.ATIVO,
-    responsaveis: ["SISTEMA", "ADMIN"],
+    responsaveis: ['SISTEMA', 'ADMIN'],
   },
   {
     de: StatusUsuario.PENDENTE,
     para: StatusUsuario.BLOQUEADO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
   },
   {
     de: StatusUsuario.ATIVO,
     para: StatusUsuario.INATIVO,
-    responsaveis: ["ADMIN", "USUARIO"],
+    responsaveis: ['ADMIN', 'USUARIO'],
   },
   {
     de: StatusUsuario.ATIVO,
     para: StatusUsuario.BLOQUEADO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
   },
   {
     de: StatusUsuario.INATIVO,
     para: StatusUsuario.ATIVO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
   },
   {
     de: StatusUsuario.BLOQUEADO,
     para: StatusUsuario.ATIVO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
   },
 ];
 

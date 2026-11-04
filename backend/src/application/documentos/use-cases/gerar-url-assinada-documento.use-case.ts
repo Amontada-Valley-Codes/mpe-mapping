@@ -1,9 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import {
-  AuditAction,
-  AuditResource,
-} from '../../../domain/audit/audit-event';
+import { AuditAction, AuditResource } from '../../../domain/audit/audit-event';
 import type { DocumentoEntity } from '../../../domain/entities/documento.entity';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
 import { loadEnv } from '../../../config/env';
@@ -39,24 +36,20 @@ export class GerarUrlAssinadaDocumentoUseCase {
   ): Promise<GerarUrlAssinadaDocumentoOutput> {
     return this.unitOfWork.executar(async (repositorios) => {
       const documento: DocumentoEntity | null =
-        await repositorios.documentos.buscarPorId(
-          input.documentoId,
-        );
+        await repositorios.documentos.buscarPorId(input.documentoId);
 
       if (!documento) {
         throw new DocumentoNaoEncontradoError();
       }
 
       const env = loadEnv();
-      const expiraEmSegundos =
-        env.DOCUMENT_SIGNED_URL_EXPIRES_IN_SECONDS;
+      const expiraEmSegundos = env.DOCUMENT_SIGNED_URL_EXPIRES_IN_SECONDS;
 
-      const resultado =
-        await this.documentStorage.gerarUrlAssinada({
-          storageKey: documento.storageKey,
-          mimeType: documento.mimeType,
-          expiresInSeconds: expiraEmSegundos,
-        });
+      const resultado = await this.documentStorage.gerarUrlAssinada({
+        storageKey: documento.storageKey,
+        mimeType: documento.mimeType,
+        expiresInSeconds: expiraEmSegundos,
+      });
 
       await new AuditService(repositorios.auditorias).registrar({
         autorId: input.usuarioId,

@@ -21,17 +21,13 @@ export const VALIDADE_COMPETENCIA_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class ConsultarDashboardService {
-  constructor(
-    private readonly mpeMapping: MpeMappingClient,
-  ) {}
+  constructor(private readonly mpeMapping: MpeMappingClient) {}
 
   municipios(): Promise<MpeMappingMunicipiosResponse> {
     return this.mpeMapping.getMunicipios();
   }
 
-  analise(
-    query: MpeMappingAnaliseQuery,
-  ): Promise<MpeMappingAnaliseResponse> {
+  analise(query: MpeMappingAnaliseQuery): Promise<MpeMappingAnaliseResponse> {
     return this.mpeMapping.getAnalise(query);
   }
 
@@ -126,9 +122,7 @@ export class ConsultarDashboardService {
   graficoPercentualValorPorPorte(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoPercentualValorPorPorte(
-      query,
-    );
+    return this.mpeMapping.getGraficoPercentualValorPorPorte(query);
   }
 
   graficoMpeVsDemais(
@@ -146,9 +140,7 @@ export class ConsultarDashboardService {
   graficoPercentualEmpresasPorPorte(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoPercentualEmpresasPorPorte(
-      query,
-    );
+    return this.mpeMapping.getGraficoPercentualEmpresasPorPorte(query);
   }
 
   graficoMeVsEpp(
@@ -160,9 +152,7 @@ export class ConsultarDashboardService {
   graficoValorMedioPorEmpresa(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoValorMedioPorEmpresa(
-      query,
-    );
+    return this.mpeMapping.getGraficoValorMedioPorEmpresa(query);
   }
 
   graficoValorMpePorAno(
@@ -180,9 +170,7 @@ export class ConsultarDashboardService {
   graficoEvolucaoParticipacaoEmpresasMpe(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoEvolucaoParticipacaoEmpresasMpe(
-      query,
-    );
+    return this.mpeMapping.getGraficoEvolucaoParticipacaoEmpresasMpe(query);
   }
 
   graficoCrescimentoMpe(
@@ -212,9 +200,7 @@ export class ConsultarDashboardService {
   graficoPercentualPorNatureza(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoPercentualPorNatureza(
-      query,
-    );
+    return this.mpeMapping.getGraficoPercentualPorNatureza(query);
   }
 
   graficoValorMpePorNatureza(
@@ -258,4 +244,4 @@ export class ConsultarDashboardService {
   referencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
     return this.mpeMapping.getReferencia(tipo);
   }
-}
+}

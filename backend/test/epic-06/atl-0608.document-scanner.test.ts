@@ -8,9 +8,7 @@ describe('ATL-0608 - DocumentScannerPort', () => {
       seguro: true,
     });
 
-    const resultado = await scanner.verificar(
-      Buffer.from('arquivo seguro'),
-    );
+    const resultado = await scanner.verificar(Buffer.from('arquivo seguro'));
 
     expect(resultado).toEqual({
       seguro: true,
@@ -22,9 +20,7 @@ describe('ATL-0608 - DocumentScannerPort', () => {
       seguro: false,
     });
 
-    const resultado = await scanner.verificar(
-      Buffer.from('arquivo suspeito'),
-    );
+    const resultado = await scanner.verificar(Buffer.from('arquivo suspeito'));
 
     expect(resultado).toEqual({
       seguro: false,

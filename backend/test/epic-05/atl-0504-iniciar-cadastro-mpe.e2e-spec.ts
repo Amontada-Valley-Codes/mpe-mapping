@@ -24,9 +24,7 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
   let apiExternaDisponivel = true;
 
   function gerarCnpjValido(): string {
-    const raiz = `${String(Date.now())
-      .slice(-8)
-      .padStart(8, '1')}0001`;
+    const raiz = `${String(Date.now()).slice(-8).padStart(8, '1')}0001`;
 
     const digito = (base: string, pesos: number[]): string => {
       const soma = base
@@ -214,7 +212,7 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
 
     // Sessão limitada ao cadastro, entregue apenas por cookies HttpOnly.
     const cookies = ([] as string[]).concat(
-      (response.headers['set-cookie'] as string[] | string | undefined) ?? [],
+      response.headers['set-cookie'] ?? [],
     );
     const cookieAcesso = cookies.find((c) => c.startsWith('access_token='));
     const cookieRefresh = cookies.find((c) => c.startsWith('refresh_token='));

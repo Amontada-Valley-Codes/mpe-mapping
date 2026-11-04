@@ -5,10 +5,7 @@ import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import {
-  ThrottlerModule,
-  type ThrottlerStorage,
-} from '@nestjs/throttler';
+import { ThrottlerModule, type ThrottlerStorage } from '@nestjs/throttler';
 import fastifyCookie from '@fastify/cookie';
 import { createHash } from 'node:crypto';
 
@@ -124,14 +121,12 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     const respostas = [];
 
     for (let i = 0; i < 5; i++) {
-      respostas.push(
-        await login(`limite-${i}@email.com`, '10.0.0.2'),
-      );
+      respostas.push(await login(`limite-${i}@email.com`, '10.0.0.2'));
     }
 
-    expect(
-      respostas.every((resposta) => resposta.statusCode === 201),
-    ).toBe(true);
+    expect(respostas.every((resposta) => resposta.statusCode === 201)).toBe(
+      true,
+    );
   });
 
   it('deve bloquear a 6ª tentativa dentro da janela', async () => {
@@ -166,11 +161,7 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     };
 
     const tracker = await (guard as any).getTracker(request);
-    const key = (guard as any).generateKey(
-      context,
-      tracker,
-      'default',
-    );
+    const key = (guard as any).generateKey(context, tracker, 'default');
 
     const storage = (guard as any).storageService;
 
@@ -180,13 +171,7 @@ describe('ATL-0310 — Login Rate Limiting', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 150));
 
-    const resultado = await storage.increment(
-      key,
-      100,
-      5,
-      0,
-      'default',
-    );
+    const resultado = await storage.increment(key, 100, 5, 0, 'default');
 
     expect(resultado.totalHits).toBe(1);
   });
@@ -200,10 +185,7 @@ describe('ATL-0310 — Login Rate Limiting', () => {
       expect(resposta.statusCode).toBe(201);
     }
 
-    const mesmaContaOutroIp = await login(
-      email,
-      '10.0.0.11',
-    );
+    const mesmaContaOutroIp = await login(email, '10.0.0.11');
 
     expect(mesmaContaOutroIp.statusCode).toBe(201);
   });
@@ -212,18 +194,12 @@ describe('ATL-0310 — Login Rate Limiting', () => {
     const ip = '10.0.0.20';
 
     for (let i = 0; i < 5; i++) {
-      const resposta = await login(
-        'usuario-a@email.com',
-        ip,
-      );
+      const resposta = await login('usuario-a@email.com', ip);
 
       expect(resposta.statusCode).toBe(201);
     }
 
-    const outroUsuario = await login(
-      'usuario-b@email.com',
-      ip,
-    );
+    const outroUsuario = await login('usuario-b@email.com', ip);
 
     expect(outroUsuario.statusCode).toBe(201);
   });
@@ -231,10 +207,7 @@ describe('ATL-0310 — Login Rate Limiting', () => {
   it('deve aceitar IPv6 como identificador do cliente', async () => {
     const ipv6 = '2001:db8::1';
 
-    const response = await login(
-      'ipv6@email.com',
-      ipv6,
-    );
+    const response = await login('ipv6@email.com', ipv6);
 
     expect(response.statusCode).toBe(201);
   });
@@ -271,15 +244,9 @@ describe('ATL-0310 — Login Rate Limiting', () => {
 
     const tracker = await (guard as any).getTracker(request);
 
-    const key = (guard as any).generateKey(
-      context,
-      tracker,
-      'default',
-    );
+    const key = (guard as any).generateKey(context, tracker, 'default');
 
-    const emailHash = createHash('sha256')
-      .update(email)
-      .digest('hex');
+    const emailHash = createHash('sha256').update(email).digest('hex');
 
     expect(key).toContain(emailHash);
     expect(key).not.toContain(email);
@@ -305,11 +272,7 @@ describe('ATL-0310 — Login Rate Limiting', () => {
 
     const tracker = await (guard as any).getTracker(request);
 
-    const key = (guard as any).generateKey(
-      context,
-      tracker,
-      'default',
-    );
+    const key = (guard as any).generateKey(context, tracker, 'default');
 
     const expectedHash = createHash('sha256')
       .update('usuario@email.com')
@@ -352,9 +315,7 @@ describe('ATL-0310 — Login Rate Limiting', () => {
       }>
     >();
 
-    increment.mockRejectedValue(
-      new Error('Falha no store do rate limit'),
-    );
+    increment.mockRejectedValue(new Error('Falha no store do rate limit'));
 
     const storageComFalha = {
       increment,
@@ -393,12 +354,11 @@ describe('ATL-0310 — Login Rate Limiting', () => {
       .useValue({ canActivate: () => true })
       .compile();
 
-    const testApp =
-      moduleRef.createNestApplication<NestFastifyApplication>(
-        new FastifyAdapter({
-          trustProxy: true,
-        }),
-      );
+    const testApp = moduleRef.createNestApplication<NestFastifyApplication>(
+      new FastifyAdapter({
+        trustProxy: true,
+      }),
+    );
 
     await testApp.register(fastifyCookie);
     await testApp.init();

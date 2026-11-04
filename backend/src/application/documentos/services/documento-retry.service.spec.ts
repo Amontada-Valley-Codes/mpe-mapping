@@ -32,9 +32,9 @@ describe('DocumentoRetryService', () => {
     const erro = new Error('falha temporária');
     const operacao = jest.fn().mockRejectedValue(erro);
 
-    await expect(
-      service.executar(operacao, 3),
-    ).rejects.toThrow('falha temporária');
+    await expect(service.executar(operacao, 3)).rejects.toThrow(
+      'falha temporária',
+    );
 
     expect(operacao).toHaveBeenCalledTimes(3);
   });

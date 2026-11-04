@@ -4,9 +4,7 @@ import type {
   TokenConfirmacaoEmailRepository,
 } from '../../domain/repositories/token-confirmacao-email.repository';
 
-export class FakeTokenConfirmacaoEmailRepository
-  implements TokenConfirmacaoEmailRepository
-{
+export class FakeTokenConfirmacaoEmailRepository implements TokenConfirmacaoEmailRepository {
   public tokens: TokenConfirmacaoEmailEntity[] = [];
 
   async criar(

@@ -71,16 +71,12 @@ export class MpeMappingClient {
     const timeout = process.env.MPE_MAPPING_API_TIMEOUT_MS;
 
     if (!baseUrl) {
-      throw new Error(
-        'MPE_MAPPING_API_URL não foi configurada.',
-      );
+      throw new Error('MPE_MAPPING_API_URL não foi configurada.');
     }
 
     this.baseUrl = baseUrl;
 
-    this.timeoutMs = timeout
-      ? Number(timeout)
-      : 60000;
+    this.timeoutMs = timeout ? Number(timeout) : 60000;
 
     this.cacheTtlMs = readNumber(
       process.env.MPE_MAPPING_CACHE_TTL_MS,
@@ -96,36 +92,25 @@ export class MpeMappingClient {
   }
 
   async getMunicipios(): Promise<MpeMappingMunicipiosResponse> {
-    return this.get<MpeMappingMunicipiosResponse>(
-      '/municipios',
-    );
+    return this.get<MpeMappingMunicipiosResponse>('/municipios');
   }
 
   async getAnalise(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise', query);
   }
 
   async getAnalisePorte(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/porte',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/porte', query);
   }
 
   async getAnaliseOrigem(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/origem',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/origem', query);
   }
 
   async getAnaliseOrigemPorPorte(
@@ -149,28 +134,19 @@ export class MpeMappingClient {
   async getAnaliseMunicipio(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/municipio',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/municipio', query);
   }
 
   async getAnaliseMensal(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/mensal',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/mensal', query);
   }
 
   async getAnaliseAnual(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/anual',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/anual', query);
   }
 
   /**
@@ -191,28 +167,19 @@ export class MpeMappingClient {
   async getAnaliseMpeAnual(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/mpe-anual',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/mpe-anual', query);
   }
 
   async getAnaliseNatureza(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/natureza',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/natureza', query);
   }
 
   async getAnaliseDiagnostico(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>(
-      '/analise/diagnostico',
-      query,
-    );
+    return this.get<MpeMappingAnaliseResponse>('/analise/diagnostico', query);
   }
 
   async getGraficoValorPorPorte(
@@ -263,10 +230,7 @@ export class MpeMappingClient {
   async getGraficoMeVsEpp(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.get<MpeMappingGraficoResponse>(
-      '/graficos/me-vs-epp',
-      query,
-    );
+    return this.get<MpeMappingGraficoResponse>('/graficos/me-vs-epp', query);
   }
 
   async getGraficoValorMedioPorEmpresa(
@@ -383,7 +347,9 @@ export class MpeMappingClient {
     return this.get('/graficos');
   }
 
-  async getKpis(query: MpeMappingAnaliseQuery): Promise<MpeMappingKpisResponse> {
+  async getKpis(
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingKpisResponse> {
     return this.get<MpeMappingKpisResponse>('/kpis', query);
   }
 
@@ -394,9 +360,7 @@ export class MpeMappingClient {
     return this.get<MpeMappingKpi>(`/kpis/${encodeURIComponent(chave)}`, query);
   }
 
-  async getReferencia(
-    tipo: 'naturezas' | 'portes',
-  ): Promise<unknown> {
+  async getReferencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
     return this.get(`/referencias/${tipo}`);
   }
 
@@ -406,24 +370,14 @@ export class MpeMappingClient {
     /** true = consulta direto o serviço, sem ler nem gravar o cache. */
     semCache = false,
   ): Promise<T> {
-    const url = new URL(
-      path,
-      `${this.baseUrl}/`,
-    );
+    const url = new URL(path, `${this.baseUrl}/`);
 
     if (query) {
       for (const [key, value] of Object.entries(query)) {
         // Filtros repetíveis (elemento, orgao, porte) viram ?k=a&k=b.
         for (const item of Array.isArray(value) ? value : [value]) {
-          if (
-            item !== undefined &&
-            item !== null &&
-            item !== ''
-          ) {
-            url.searchParams.append(
-              key,
-              String(item),
-            );
+          if (item !== undefined && item !== null && item !== '') {
+            url.searchParams.append(key, String(item));
           }
         }
       }
@@ -454,9 +408,7 @@ export class MpeMappingClient {
       return pending as Promise<T>;
     }
 
-    const request = this.withSlot(() =>
-      this.request<T>(url, path),
-    )
+    const request = this.withSlot(() => this.request<T>(url, path))
       .then((value) => {
         this.remember(key, value);
         return value;
@@ -491,9 +443,7 @@ export class MpeMappingClient {
   }
 
   /** Roda a tarefa respeitando o limite de consultas simultâneas. */
-  private async withSlot<T>(
-    task: () => Promise<T>,
-  ): Promise<T> {
+  private async withSlot<T>(task: () => Promise<T>): Promise<T> {
     if (this.active < this.maxConcurrency) {
       this.active += 1;
     } else {
@@ -520,31 +470,22 @@ export class MpeMappingClient {
     }
   }
 
-  private async request<T>(
-    url: URL,
-    path: string,
-  ): Promise<T> {
+  private async request<T>(url: URL, path: string): Promise<T> {
     // O tempo limite só conta depois que a consulta sai da fila.
     const controller = new AbortController();
 
-    const timeout = setTimeout(
-      () => controller.abort(),
-      this.timeoutMs,
-    );
+    const timeout = setTimeout(() => controller.abort(), this.timeoutMs);
 
     try {
-      const response = await fetch(
-        url,
-        {
-          method: 'GET',
+      const response = await fetch(url, {
+        method: 'GET',
 
-          headers: {
-            Accept: 'application/json',
-          },
-
-          signal: controller.signal,
+        headers: {
+          Accept: 'application/json',
         },
-      );
+
+        signal: controller.signal,
+      });
 
       if (!response.ok) {
         this.logger.warn(
@@ -554,9 +495,9 @@ export class MpeMappingClient {
         // 404 (recorte sem despesa) e 422 (parâmetro inválido) são respostas
         // do próprio serviço de dados, não falha dele: seguem com o mesmo status.
         if (response.status === 404 || response.status === 422) {
-          const body = (await response
-            .json()
-            .catch(() => null)) as { detail?: unknown } | null;
+          const body = (await response.json().catch(() => null)) as {
+            detail?: unknown;
+          } | null;
           const detail =
             typeof body?.detail === 'string'
               ? body.detail
@@ -582,22 +523,15 @@ export class MpeMappingClient {
         throw error;
       }
 
-      if (
-        error instanceof DOMException &&
-        error.name === 'AbortError'
-      ) {
-        this.logger.warn(
-          `Timeout ao consultar serviço de dados em ${path}`,
-        );
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        this.logger.warn(`Timeout ao consultar serviço de dados em ${path}`);
 
         throw new RequestTimeoutException(
           'O serviço de dados demorou para responder.',
         );
       }
 
-      this.logger.error(
-        `Erro ao consultar serviço externo em ${path}`,
-      );
+      this.logger.error(`Erro ao consultar serviço externo em ${path}`);
 
       throw new BadGatewayException(
         'Não foi possível consultar o serviço de dados.',

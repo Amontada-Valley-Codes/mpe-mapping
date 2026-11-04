@@ -346,22 +346,24 @@ describe('IniciarCadastroMpeUseCase', () => {
   it('deve traduzir conflito de e-mail ocorrido durante a transação', async () => {
     const { unitOfWork, useCase } = criarCenario();
 
-    jest.spyOn(unitOfWork.usuarios, 'criar').mockImplementationOnce(async () => {
-      unitOfWork.usuarios.usuarios.push({
-        id: 'concorrente',
-        nome: 'Concorrente',
-        email: 'responsavel@empresa.com.br',
-        emailNormalizado: 'responsavel@empresa.com.br',
-        perfil: Perfil.MPE,
-        status: StatusUsuario.PENDENTE,
-        primeiroAcessoPendente: false,
-        criadoEm: new Date(),
-        atualizadoEm: new Date(),
-        inativadoEm: null,
-      });
+    jest
+      .spyOn(unitOfWork.usuarios, 'criar')
+      .mockImplementationOnce(async () => {
+        unitOfWork.usuarios.usuarios.push({
+          id: 'concorrente',
+          nome: 'Concorrente',
+          email: 'responsavel@empresa.com.br',
+          emailNormalizado: 'responsavel@empresa.com.br',
+          perfil: Perfil.MPE,
+          status: StatusUsuario.PENDENTE,
+          primeiroAcessoPendente: false,
+          criadoEm: new Date(),
+          atualizadoEm: new Date(),
+          inativadoEm: null,
+        });
 
-      throw new RegistroDuplicadoError();
-    });
+        throw new RegistroDuplicadoError();
+      });
 
     await expect(useCase.execute(input)).rejects.toBeInstanceOf(
       EmailAlreadyRegisteredError,

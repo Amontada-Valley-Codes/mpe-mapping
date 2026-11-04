@@ -12,9 +12,7 @@ describe('ATL-0606 — Cálculo de SHA-256', () => {
   it('deve calcular o SHA-256 corretamente para um conteúdo conhecido', () => {
     const buffer = Buffer.from('Atlas', 'utf8');
 
-    const esperado = createHash('sha256')
-      .update(buffer)
-      .digest('hex');
+    const esperado = createHash('sha256').update(buffer).digest('hex');
 
     expect(service.calcularSha256(buffer)).toBe(esperado);
   });
@@ -40,9 +38,7 @@ describe('ATL-0606 — Cálculo de SHA-256', () => {
   it('deve calcular o hash de um buffer vazio', () => {
     const buffer = Buffer.alloc(0);
 
-    const esperado = createHash('sha256')
-      .update(buffer)
-      .digest('hex');
+    const esperado = createHash('sha256').update(buffer).digest('hex');
 
     expect(service.calcularSha256(buffer)).toBe(esperado);
   });

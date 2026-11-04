@@ -1,4 +1,4 @@
-import type { TokenConfirmacaoEmailEntity } from "../entities/token-confirmacao-email.entity";
+import type { TokenConfirmacaoEmailEntity } from '../entities/token-confirmacao-email.entity';
 
 export type CriarTokenConfirmacaoEmailInput = {
   usuarioId: string;
@@ -11,9 +11,7 @@ export interface TokenConfirmacaoEmailRepository {
     input: CriarTokenConfirmacaoEmailInput,
   ): Promise<TokenConfirmacaoEmailEntity>;
 
-  buscarPorHash(
-    tokenHash: string,
-  ): Promise<TokenConfirmacaoEmailEntity | null>;
+  buscarPorHash(tokenHash: string): Promise<TokenConfirmacaoEmailEntity | null>;
 
   marcarComoUsado(id: string, em: Date): Promise<boolean>;
 }

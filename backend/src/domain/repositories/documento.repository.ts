@@ -62,4 +62,4 @@ export interface DocumentoRepository {
     id: string,
     storageKey: string,
   ): Promise<void>;
-}
+}

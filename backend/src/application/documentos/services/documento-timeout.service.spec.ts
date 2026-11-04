@@ -19,9 +19,7 @@ describe('DocumentoTimeoutService', () => {
       setTimeout(() => resolve('texto extraído'), 100);
     });
 
-    await expect(
-      service.executar(processamento, 10),
-    ).rejects.toThrow(
+    await expect(service.executar(processamento, 10)).rejects.toThrow(
       'Processamento do documento excedeu o tempo limite',
     );
   });

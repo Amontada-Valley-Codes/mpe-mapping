@@ -7,7 +7,7 @@ export class AppError extends Error {
   ) {
     super(publicMessage);
 
-    this.name = "AppError";
+    this.name = 'AppError';
 
     Object.setPrototypeOf(this, new.target.prototype);
   }

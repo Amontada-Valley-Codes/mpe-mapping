@@ -29,10 +29,7 @@ import { AdminModule } from './presentation/admin/admin.module';
     PrismaModule,
     LoggerModule.forRoot({
       pinoHttp: {
-        level:
-          process.env.NODE_ENV === 'production'
-            ? 'info'
-            : 'debug',
+        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
         redact: logRedaction,
         ...logCompacto,
       },
@@ -61,10 +58,7 @@ import { AdminModule } from './presentation/admin/admin.module';
     AdminModule,
   ],
 
-  controllers: [
-    AppController,
-    PingController,
-  ],
+  controllers: [AppController, PingController],
 
   providers: [
     AppService,
@@ -74,4 +68,4 @@ import { AdminModule } from './presentation/admin/admin.module';
     },
   ],
 })
-export class AppModule { }
+export class AppModule {}

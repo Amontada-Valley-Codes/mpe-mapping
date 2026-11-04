@@ -16,7 +16,7 @@ describe('Meses sem publicação (F3.3)', () => {
         ['2026-12', 0],
       ]),
     );
-    expect(((r as { data: { mes: string }[] }).data).map((l) => l.mes)).toEqual([
+    expect((r as { data: { mes: string }[] }).data.map((l) => l.mes)).toEqual([
       '2026-07',
       '2026-08',
     ]);

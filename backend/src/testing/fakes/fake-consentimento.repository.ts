@@ -1,8 +1,8 @@
-import type { ConsentimentoEntity } from "../../domain/entities/consentimento.entity";
+import type { ConsentimentoEntity } from '../../domain/entities/consentimento.entity';
 import type {
   ConsentimentoRepository,
   RegistrarConsentimentoInput,
-} from "../../domain/repositories/consentimento.repository";
+} from '../../domain/repositories/consentimento.repository';
 
 export class FakeConsentimentoRepository implements ConsentimentoRepository {
   public consentimentos: ConsentimentoEntity[] = [];

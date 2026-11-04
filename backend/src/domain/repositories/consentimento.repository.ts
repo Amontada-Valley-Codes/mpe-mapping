@@ -1,5 +1,5 @@
-import { TipoConsentimento } from "../enums/tipo-consentimento.enum";
-import type { ConsentimentoEntity } from "../entities/consentimento.entity";
+import { TipoConsentimento } from '../enums/tipo-consentimento.enum';
+import type { ConsentimentoEntity } from '../entities/consentimento.entity';
 
 export type RegistrarConsentimentoInput = {
   usuarioId: string;
@@ -8,13 +8,9 @@ export type RegistrarConsentimentoInput = {
 };
 
 export interface ConsentimentoRepository {
-  registrar(
-    input: RegistrarConsentimentoInput,
-  ): Promise<ConsentimentoEntity>;
+  registrar(input: RegistrarConsentimentoInput): Promise<ConsentimentoEntity>;
 
-  listarAtivosPorUsuario(
-    usuarioId: string,
-  ): Promise<ConsentimentoEntity[]>;
+  listarAtivosPorUsuario(usuarioId: string): Promise<ConsentimentoEntity[]>;
 
   revogarTodosDoUsuario(usuarioId: string, em: Date): Promise<number>;
 }

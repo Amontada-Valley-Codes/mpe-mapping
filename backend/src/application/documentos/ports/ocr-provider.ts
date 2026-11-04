@@ -4,8 +4,5 @@ export type OcrResult = {
 };
 
 export interface OcrProvider {
-  extrair(
-    imagem: Buffer,
-    idioma?: string,
-  ): Promise<OcrResult>;
+  extrair(imagem: Buffer, idioma?: string): Promise<OcrResult>;
 }

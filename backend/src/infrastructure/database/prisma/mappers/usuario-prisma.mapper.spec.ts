@@ -1,8 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import {
   UsuarioPrismaMapper,
@@ -11,9 +7,7 @@ import {
 
 describe('UsuarioPrismaMapper', () => {
   it('não deve selecionar senhaHash em consultas comuns', () => {
-    expect(usuarioSeguroSelect).not.toHaveProperty(
-      'senhaHash',
-    );
+    expect(usuarioSeguroSelect).not.toHaveProperty('senhaHash');
   });
 
   it('deve selecionar somente os campos seguros esperados', () => {

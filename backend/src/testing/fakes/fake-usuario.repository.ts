@@ -1,10 +1,10 @@
-import { Perfil, StatusUsuario } from "../../domain/enums";
-import type { UsuarioEntity } from "../../domain/entities/usuario.entity";
+import { Perfil, StatusUsuario } from '../../domain/enums';
+import type { UsuarioEntity } from '../../domain/entities/usuario.entity';
 import type {
   CriarUsuarioInput,
   UsuarioParaAutenticacao,
   UsuarioRepository,
-} from "../../domain/repositories/usuario.repository";
+} from '../../domain/repositories/usuario.repository';
 
 export class FakeUsuarioRepository implements UsuarioRepository {
   public usuarios: UsuarioEntity[] = [];
@@ -12,9 +12,7 @@ export class FakeUsuarioRepository implements UsuarioRepository {
   private readonly senhasHash = new Map<string, string>();
 
   async buscarPorId(id: string): Promise<UsuarioEntity | null> {
-    return (
-      this.usuarios.find((usuario) => usuario.id === id) ?? null
-    );
+    return this.usuarios.find((usuario) => usuario.id === id) ?? null;
   }
 
   async buscarPorEmailNormalizado(
@@ -30,8 +28,7 @@ export class FakeUsuarioRepository implements UsuarioRepository {
   async buscarParaAutenticacao(
     emailNormalizado: string,
   ): Promise<UsuarioParaAutenticacao | null> {
-    const usuario =
-      await this.buscarPorEmailNormalizado(emailNormalizado);
+    const usuario = await this.buscarPorEmailNormalizado(emailNormalizado);
 
     if (!usuario) {
       return null;
@@ -59,8 +56,8 @@ export class FakeUsuarioRepository implements UsuarioRepository {
       nome: input.nome,
       email: input.email,
       emailNormalizado: input.emailNormalizado,
-      perfil: input.perfil as Perfil,
-      status: input.status as StatusUsuario,
+      perfil: input.perfil,
+      status: input.status,
       primeiroAcessoPendente: input.primeiroAcessoPendente ?? false,
       codigoMunicipio: input.codigoMunicipio ?? null,
       interesse: input.interesse ?? null,
@@ -83,15 +80,12 @@ export class FakeUsuarioRepository implements UsuarioRepository {
     const usuario = await this.buscarPorId(id);
 
     if (!usuario) {
-      throw new Error(
-        "Usuário não encontrado no FakeUsuarioRepository.",
-      );
+      throw new Error('Usuário não encontrado no FakeUsuarioRepository.');
     }
 
     usuario.status = status;
     usuario.atualizadoEm = new Date();
-    usuario.inativadoEm =
-      status === StatusUsuario.INATIVO ? new Date() : null;
+    usuario.inativadoEm = status === StatusUsuario.INATIVO ? new Date() : null;
 
     return usuario;
   }

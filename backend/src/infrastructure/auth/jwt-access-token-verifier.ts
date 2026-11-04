@@ -1,6 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { jwtVerify } from 'jose';
-import type { AccessTokenVerifier, VerifiedAccessTokenPayload,} from '../../application/auth/ports/access-token-verifier';
+import type {
+  AccessTokenVerifier,
+  VerifiedAccessTokenPayload,
+} from '../../application/auth/ports/access-token-verifier';
 import { EscopoSessao, Perfil } from '../../domain/enums';
 
 @Injectable()

@@ -54,7 +54,7 @@ export class FakeDocumentoRepository implements DocumentoRepository {
       sha256: input.sha256,
 
       status: StatusDocumento.RECEBIDO,
-      
+
       criadoEm: agora,
       atualizadoEm: agora,
       substituidoEm: null,

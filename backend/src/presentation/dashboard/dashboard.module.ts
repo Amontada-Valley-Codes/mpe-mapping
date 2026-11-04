@@ -12,9 +12,7 @@ import { MunicipiosController } from './controllers/municipios.controller';
 import { ReferenciasController } from './controllers/referencias.controller';
 
 @Module({
-  imports: [
-    MpeMappingModule,
-  ],
+  imports: [MpeMappingModule],
 
   controllers: [
     MunicipiosController,
@@ -25,8 +23,6 @@ import { ReferenciasController } from './controllers/referencias.controller';
     ReferenciasController,
   ],
 
-  providers: [
-    ConsultarDashboardService,
-  ],
+  providers: [ConsultarDashboardService],
 })
 export class DashboardModule {}

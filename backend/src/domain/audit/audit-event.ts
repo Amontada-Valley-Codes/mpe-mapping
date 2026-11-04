@@ -5,7 +5,7 @@ export enum AuditAction {
 
   CADASTRO_MPE_INICIADO = 'CADASTRO_MPE_INICIADO',
   CADASTRO_MPE_CONFIRMADO = 'CADASTRO_MPE_CONFIRMADO',
-  CADASTRO_MPE_APROVADO ='CADASTRO_MPE_APROVADO',
+  CADASTRO_MPE_APROVADO = 'CADASTRO_MPE_APROVADO',
   CADASTRO_MPE_REJEITADO = 'CADASTRO_MPE_REJEITADO',
   CADASTRO_LEVE_CRIADO = 'CADASTRO_LEVE_CRIADO',
   EMAIL_CONFIRMADO = 'EMAIL_CONFIRMADO',
@@ -34,8 +34,7 @@ export enum AuditResource {
   RELATORIO = 'Relatorio',
 }
 
-export type AuditPayload =
-  Record<string, unknown>;
+export type AuditPayload = Record<string, unknown>;
 
 export type AuditEvent = {
   autorId: string | null;

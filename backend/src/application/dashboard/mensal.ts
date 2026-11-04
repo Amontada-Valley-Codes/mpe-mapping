@@ -6,8 +6,7 @@ import { MpeMappingAnaliseResponse } from '../../infrastructure/external/mpe-map
  */
 type LinhaMensal = Record<string, unknown>;
 
-const mesDa = (linha: LinhaMensal) =>
-  String(linha.ano_mes ?? linha.mes ?? '');
+const mesDa = (linha: LinhaMensal) => String(linha.ano_mes ?? linha.mes ?? '');
 
 const valorDa = (linha: LinhaMensal) => {
   const v = linha.valor_pago ?? linha.valor_total;

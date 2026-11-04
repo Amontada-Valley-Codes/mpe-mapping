@@ -1,10 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
-import {
-  closeTestApp,
-  createTestApp,
-} from '../helpers/create-test-app';
+import { closeTestApp, createTestApp } from '../helpers/create-test-app';
 
 describe('ATL-0603 — Limites de upload', () => {
   let app: NestFastifyApplication;
@@ -46,9 +43,7 @@ describe('ATL-0603 — Limites de upload', () => {
         } catch (error) {
           return reply.status(413).send({
             message:
-              error instanceof Error
-                ? error.message
-                : 'Upload rejeitado.',
+              error instanceof Error ? error.message : 'Upload rejeitado.',
           });
         }
       },
@@ -72,9 +67,7 @@ describe('ATL-0603 — Limites de upload', () => {
 
     expect(setCookie).toBeDefined();
 
-    const csrfCookie = Array.isArray(setCookie)
-      ? setCookie[0]
-      : setCookie;
+    const csrfCookie = Array.isArray(setCookie) ? setCookie[0] : setCookie;
 
     const cookie = csrfCookie?.split(';')[0];
 
@@ -121,47 +114,43 @@ describe('ATL-0603 — Limites de upload', () => {
     expect(response.statusCode).toBe(413);
   });
 
-  it(
-    'deve rejeitar arquivo maior que 10 MB',
-    async () => {
-      const csrf = await gerarCsrf();
+  it('deve rejeitar arquivo maior que 10 MB', async () => {
+    const csrf = await gerarCsrf();
 
-      const tamanho = 10 * 1024 * 1024 + 1;
-      const boundary = '----AtlasBoundary';
+    const tamanho = 10 * 1024 * 1024 + 1;
+    const boundary = '----AtlasBoundary';
 
-      const inicio = [
-        `--${boundary}`,
-        'Content-Disposition: form-data; name="file"; filename="arquivo-grande.pdf"',
-        'Content-Type: application/pdf',
-        '',
-        '',
-      ].join('\r\n');
+    const inicio = [
+      `--${boundary}`,
+      'Content-Disposition: form-data; name="file"; filename="arquivo-grande.pdf"',
+      'Content-Type: application/pdf',
+      '',
+      '',
+    ].join('\r\n');
 
-      const fim = `\r\n--${boundary}--\r\n`;
+    const fim = `\r\n--${boundary}--\r\n`;
 
-      const arquivo = Buffer.alloc(tamanho, 'a');
+    const arquivo = Buffer.alloc(tamanho, 'a');
 
-      const payload = Buffer.concat([
-        Buffer.from(inicio, 'utf8'),
-        arquivo,
-        Buffer.from(fim, 'utf8'),
-      ]);
+    const payload = Buffer.concat([
+      Buffer.from(inicio, 'utf8'),
+      arquivo,
+      Buffer.from(fim, 'utf8'),
+    ]);
 
-      const response = await app.inject({
-        method: 'POST',
-        url: '/test/upload-limits',
-        headers: {
-          origin: 'http://localhost:3000',
-          cookie: csrf.cookie,
-          'x-csrf-token': csrf.token,
-          'content-type': `multipart/form-data; boundary=${boundary}`,
-          'content-length': String(payload.length),
-        },
-        payload,
-      });
+    const response = await app.inject({
+      method: 'POST',
+      url: '/test/upload-limits',
+      headers: {
+        origin: 'http://localhost:3000',
+        cookie: csrf.cookie,
+        'x-csrf-token': csrf.token,
+        'content-type': `multipart/form-data; boundary=${boundary}`,
+        'content-length': String(payload.length),
+      },
+      payload,
+    });
 
-      expect(response.statusCode).toBe(413);
-    },
-    30000,
-  );
+    expect(response.statusCode).toBe(413);
+  }, 30000);
 });

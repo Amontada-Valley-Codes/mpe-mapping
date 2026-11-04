@@ -31,9 +31,7 @@ describe('DocumentoPaginaOcrService', () => {
   it('deve considerar uma página com apenas espaços como sem texto', () => {
     const service = new DocumentoPaginaOcrService();
 
-    const resultado = service.identificar([
-      '   ',
-    ]);
+    const resultado = service.identificar(['   ']);
 
     expect(resultado).toEqual([
       {

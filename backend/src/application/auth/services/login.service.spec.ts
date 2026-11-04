@@ -275,7 +275,10 @@ describe('LoginService', () => {
   });
 
   it('conta grátis com e-mail não confirmado recebe aviso, sem sessão', async () => {
-    const usuario = await criarUsuario(StatusUsuario.PENDENTE, Perfil.CADASTRADO);
+    const usuario = await criarUsuario(
+      StatusUsuario.PENDENTE,
+      Perfil.CADASTRADO,
+    );
 
     await expect(
       criarService().executar({ email: usuario.email, senha: 'senha-teste' }),
@@ -296,7 +299,10 @@ describe('LoginService', () => {
   });
 
   it('senha errada em conta pendente não revela que falta confirmar', async () => {
-    const usuario = await criarUsuario(StatusUsuario.PENDENTE, Perfil.CADASTRADO);
+    const usuario = await criarUsuario(
+      StatusUsuario.PENDENTE,
+      Perfil.CADASTRADO,
+    );
     passwordHasher.verify.mockResolvedValueOnce(false);
 
     await expect(

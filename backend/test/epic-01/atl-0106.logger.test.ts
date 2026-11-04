@@ -1,29 +1,29 @@
-import { Controller, Get, Module } from "@nestjs/common";
-import { NestFactory } from "@nestjs/core";
+import { Controller, Get, Module } from '@nestjs/common';
+import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
   NestFastifyApplication,
-} from "@nestjs/platform-fastify";
-import { createServer } from "node:http";
-import { Writable } from "node:stream";
-import pinoHttp from "pino-http";
-import { logCompacto, logRedaction } from "../../src/config/log-redaction";
+} from '@nestjs/platform-fastify';
+import { createServer } from 'node:http';
+import { Writable } from 'node:stream';
+import pinoHttp from 'pino-http';
+import { logCompacto, logRedaction } from '../../src/config/log-redaction';
 
 @Controller()
 class TestController {
-  @Get("/")
+  @Get('/')
   root() {
     return { ok: true };
   }
 
-  @Get("/erro")
+  @Get('/erro')
   erro() {
-    throw new Error("erro interno");
+    throw new Error('erro interno');
   }
 
-  @Get("/health")
+  @Get('/health')
   health() {
-    return { status: "ok" };
+    return { status: 'ok' };
   }
 }
 
@@ -32,7 +32,7 @@ class TestController {
 })
 class TestModule {}
 
-describe("ATL-0106 - Logger seguro", () => {
+describe('ATL-0106 - Logger seguro', () => {
   let app: NestFastifyApplication;
 
   beforeAll(async () => {
@@ -49,47 +49,38 @@ describe("ATL-0106 - Logger seguro", () => {
     await app.close();
   });
 
-  it("deve responder normalmente", async () => {
-    const response = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        method: "GET",
-        url: "/",
-      });
+  it('deve responder normalmente', async () => {
+    const response = await app.getHttpAdapter().getInstance().inject({
+      method: 'GET',
+      url: '/',
+    });
 
     expect(response.statusCode).toBe(200);
     expect(response.json()).toEqual({ ok: true });
   });
 
-  it("deve responder 500 no erro interno", async () => {
-    const response = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        method: "GET",
-        url: "/erro",
-      });
+  it('deve responder 500 no erro interno', async () => {
+    const response = await app.getHttpAdapter().getInstance().inject({
+      method: 'GET',
+      url: '/erro',
+    });
 
     expect(response.statusCode).toBe(500);
   });
 
-  it("deve responder o health check", async () => {
-    const response = await app
-      .getHttpAdapter()
-      .getInstance()
-      .inject({
-        method: "GET",
-        url: "/health",
-      });
+  it('deve responder o health check', async () => {
+    const response = await app.getHttpAdapter().getInstance().inject({
+      method: 'GET',
+      url: '/health',
+    });
 
     expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: "ok" });
+    expect(response.json()).toEqual({ status: 'ok' });
   });
 });
 
-describe("ATL-0106 - Log sem credenciais", () => {
-  it("não grava cookie, Authorization, token CSRF nem set-cookie", async () => {
+describe('ATL-0106 - Log sem credenciais', () => {
+  it('não grava cookie, Authorization, token CSRF nem set-cookie', async () => {
     const linhas: string[] = [];
     const destino = new Writable({
       write(chunk, _encoding, done) {
@@ -101,8 +92,8 @@ describe("ATL-0106 - Log sem credenciais", () => {
 
     const servidor = createServer((req, res) => {
       logger(req, res);
-      res.setHeader("set-cookie", "access_token=SEGREDO-SAIDA; HttpOnly");
-      res.end("ok");
+      res.setHeader('set-cookie', 'access_token=SEGREDO-SAIDA; HttpOnly');
+      res.end('ok');
     });
     await new Promise<void>((resolve) => servidor.listen(0, resolve));
     const { port } = servidor.address() as { port: number };
@@ -110,9 +101,9 @@ describe("ATL-0106 - Log sem credenciais", () => {
     try {
       const resposta = await fetch(`http://127.0.0.1:${port}/x`, {
         headers: {
-          cookie: "access_token=SEGREDO-ENTRADA; refresh_token=SEGREDO-REFRESH",
-          authorization: "Bearer SEGREDO-BEARER",
-          "x-csrf-token": "SEGREDO-CSRF",
+          cookie: 'access_token=SEGREDO-ENTRADA; refresh_token=SEGREDO-REFRESH',
+          authorization: 'Bearer SEGREDO-BEARER',
+          'x-csrf-token': 'SEGREDO-CSRF',
         },
       });
       await resposta.text();
@@ -121,10 +112,10 @@ describe("ATL-0106 - Log sem credenciais", () => {
       servidor.close();
     }
 
-    const saida = linhas.join("");
+    const saida = linhas.join('');
     expect(saida).toContain('"statusCode":200');
-    expect(saida).not.toContain("SEGREDO");
-    expect(saida).toContain("GET /x 200");
+    expect(saida).not.toContain('SEGREDO');
+    expect(saida).toContain('GET /x 200');
     expect(saida).not.toContain('"headers"');
   });
 });

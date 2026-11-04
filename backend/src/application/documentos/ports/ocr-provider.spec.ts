@@ -1,9 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  OcrProvider,
-  OcrResult,
-} from './ocr-provider';
+import { OcrProvider, OcrResult } from './ocr-provider';
 
 describe('OcrProvider', () => {
   it('deve permitir uma implementação retornar texto e confiança', async () => {
@@ -18,9 +15,7 @@ describe('OcrProvider', () => {
       },
     };
 
-    const resultado = await provider.extrair(
-      Buffer.from('imagem-ficticia'),
-    );
+    const resultado = await provider.extrair(Buffer.from('imagem-ficticia'));
 
     expect(resultado).toEqual(resultadoEsperado);
   });

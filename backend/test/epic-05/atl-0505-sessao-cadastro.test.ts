@@ -1,5 +1,16 @@
-import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  jest,
+} from '@jest/globals';
+import {
+  ExecutionContext,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { FastifyRequest } from 'fastify';
 
@@ -156,7 +167,9 @@ describe('AuthGuard com sessão limitada - ATL-0505', () => {
     unitOfWork = new FakeUnitOfWork();
     verificar = jest.fn<AccessTokenVerifier['verificar']>();
     guard = new AuthGuard({ verificar }, unitOfWork, new Reflector());
-    request = { cookies: { access_token: 'token' } } as unknown as FastifyRequest;
+    request = {
+      cookies: { access_token: 'token' },
+    } as unknown as FastifyRequest;
   });
 
   it('deve liberar a sessão de cadastro nas rotas do fluxo de cadastro', async () => {
@@ -261,13 +274,15 @@ describe('AuthGuard com sessão limitada - ATL-0505', () => {
 describe('RefreshTokenService com escopo - ATL-0505', () => {
   function criarServico(unitOfWork: FakeUnitOfWork) {
     const accessTokenService = {
-      gerar: jest.fn<(payload: unknown) => Promise<string>>().mockResolvedValue('novo-access'),
+      gerar: jest
+        .fn<(payload: unknown) => Promise<string>>()
+        .mockResolvedValue('novo-access'),
     };
 
     const servico = new RefreshTokenService(
       unitOfWork,
       { gerar: () => 'novo-refresh' },
-      accessTokenService as never,
+      accessTokenService,
     );
 
     return { servico, accessTokenService };
@@ -283,7 +298,9 @@ describe('RefreshTokenService com escopo - ATL-0505', () => {
 
     await unitOfWork.sessoes.criar({
       usuarioId: usuario.id,
-      refreshTokenHash: createHash('sha256').update('refresh-atual').digest('hex'),
+      refreshTokenHash: createHash('sha256')
+        .update('refresh-atual')
+        .digest('hex'),
       expiraEm: new Date(Date.now() + 60_000),
     });
 

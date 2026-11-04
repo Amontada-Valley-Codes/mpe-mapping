@@ -345,4 +345,4 @@ describe('EnviarDocumentoParaQuarentenaUseCase', () => {
 
         expect(documentStorage.promoverQuarentena).not.toHaveBeenCalled();
     });
-});
+});

@@ -1,12 +1,6 @@
 import 'dotenv/config';
 
-import {
-  afterAll,
-  beforeAll,
-  describe,
-  expect,
-  it,
-} from '@jest/globals';
+import { afterAll, beforeAll, describe, expect, it } from '@jest/globals';
 
 import { PrismaPg } from '@prisma/adapter-pg';
 
@@ -19,12 +13,9 @@ describe('Database constraints (e2e)', () => {
 
   const emailPrincipal = `${identificador}@teste.local`;
 
-  const cnpjPrincipal = String(Date.now())
-    .slice(-14)
-    .padStart(14, '1');
+  const cnpjPrincipal = String(Date.now()).slice(-14).padStart(14, '1');
 
-  const storageKeyPrincipal =
-    `tests/${identificador}/documento.pdf`;
+  const storageKeyPrincipal = `tests/${identificador}/documento.pdf`;
 
   let usuarioId: string | undefined;
   let empresaId: string | undefined;
@@ -33,8 +24,7 @@ describe('Database constraints (e2e)', () => {
   const usuariosAuxiliaresIds: string[] = [];
 
   beforeAll(async () => {
-    const connectionString =
-      process.env.DATABASE_URL?.trim();
+    const connectionString = process.env.DATABASE_URL?.trim();
 
     if (!connectionString) {
       throw new Error(
@@ -58,11 +48,9 @@ describe('Database constraints (e2e)', () => {
 
         email: emailPrincipal,
 
-        emailNormalizado:
-          emailPrincipal.toLowerCase(),
+        emailNormalizado: emailPrincipal.toLowerCase(),
 
-        senhaHash:
-          'hash-apenas-para-teste',
+        senhaHash: 'hash-apenas-para-teste',
 
         perfil: 'MPE',
       },
@@ -76,36 +64,31 @@ describe('Database constraints (e2e)', () => {
 
         cnpj: cnpjPrincipal,
 
-        razaoSocial:
-          'Empresa Constraint ATL-0207',
+        razaoSocial: 'Empresa Constraint ATL-0207',
       },
     });
 
     empresaId = empresa.id;
 
-    const documento =
-      await prisma.documento.create({
-        data: {
-          empresaId,
+    const documento = await prisma.documento.create({
+      data: {
+        empresaId,
 
-          tipo: 'CARTAO_CNPJ',
+        tipo: 'CARTAO_CNPJ',
 
-          versao: 1,
+        versao: 1,
 
-          storageKey:
-            storageKeyPrincipal,
+        storageKey: storageKeyPrincipal,
 
-          nomeOriginal:
-            'documento-teste.pdf',
+        nomeOriginal: 'documento-teste.pdf',
 
-          mimeType:
-            'application/pdf',
+        mimeType: 'application/pdf',
 
-          tamanhoBytes: 1024,
+        tamanhoBytes: 1024,
 
-          sha256: 'a'.repeat(64),
-        },
-      });
+        sha256: 'a'.repeat(64),
+      },
+    });
 
     documentoId = documento.id;
   });
@@ -136,13 +119,9 @@ describe('Database constraints (e2e)', () => {
       await prisma.conferencia.deleteMany({
         where: {
           OR: [
-            ...(empresaId
-              ? [{ empresaId }]
-              : []),
+            ...(empresaId ? [{ empresaId }] : []),
 
-            ...(documentoId
-              ? [{ documentoId }]
-              : []),
+            ...(documentoId ? [{ documentoId }] : []),
           ],
         },
       });
@@ -242,14 +221,11 @@ describe('Database constraints (e2e)', () => {
         data: {
           nome: 'Usuário Duplicado',
 
-          email:
-            emailPrincipal.toUpperCase(),
+          email: emailPrincipal.toUpperCase(),
 
-          emailNormalizado:
-            emailPrincipal.toLowerCase(),
+          emailNormalizado: emailPrincipal.toLowerCase(),
 
-          senhaHash:
-            'outro-hash',
+          senhaHash: 'outro-hash',
 
           perfil: 'MPE',
         },
@@ -260,43 +236,32 @@ describe('Database constraints (e2e)', () => {
   });
 
   it('deve recusar CNPJ duplicado', async () => {
-    const segundoEmail =
-      `${identificador}-cnpj@teste.local`;
+    const segundoEmail = `${identificador}-cnpj@teste.local`;
 
-    const segundoUsuario =
-      await prisma.usuario.create({
-        data: {
-          nome:
-            'Usuário CNPJ Duplicado',
+    const segundoUsuario = await prisma.usuario.create({
+      data: {
+        nome: 'Usuário CNPJ Duplicado',
 
-          email:
-            segundoEmail,
+        email: segundoEmail,
 
-          emailNormalizado:
-            segundoEmail.toLowerCase(),
+        emailNormalizado: segundoEmail.toLowerCase(),
 
-          senhaHash:
-            'hash-teste',
+        senhaHash: 'hash-teste',
 
-          perfil: 'MPE',
-        },
-      });
+        perfil: 'MPE',
+      },
+    });
 
-    usuariosAuxiliaresIds.push(
-      segundoUsuario.id,
-    );
+    usuariosAuxiliaresIds.push(segundoUsuario.id);
 
     await expect(
       prisma.empresa.create({
         data: {
-          usuarioId:
-            segundoUsuario.id,
+          usuarioId: segundoUsuario.id,
 
-          cnpj:
-            cnpjPrincipal,
+          cnpj: cnpjPrincipal,
 
-          razaoSocial:
-            'Empresa com CNPJ duplicado',
+          razaoSocial: 'Empresa com CNPJ duplicado',
         },
       }),
     ).rejects.toMatchObject({
@@ -306,24 +271,19 @@ describe('Database constraints (e2e)', () => {
 
   it('deve recusar segunda empresa para o mesmo usuário', async () => {
     if (!usuarioId) {
-      throw new Error(
-        'Usuário principal não foi criado.',
-      );
+      throw new Error('Usuário principal não foi criado.');
     }
 
-    const outroCnpj =
-      `${cnpjPrincipal.slice(0, 12)}99`;
+    const outroCnpj = `${cnpjPrincipal.slice(0, 12)}99`;
 
     await expect(
       prisma.empresa.create({
         data: {
           usuarioId,
 
-          cnpj:
-            outroCnpj,
+          cnpj: outroCnpj,
 
-          razaoSocial:
-            'Segunda empresa do usuário',
+          razaoSocial: 'Segunda empresa do usuário',
         },
       }),
     ).rejects.toMatchObject({
@@ -333,9 +293,7 @@ describe('Database constraints (e2e)', () => {
 
   it('deve recusar storageKey duplicado', async () => {
     if (!empresaId) {
-      throw new Error(
-        'Empresa principal não foi criada.',
-      );
+      throw new Error('Empresa principal não foi criada.');
     }
 
     await expect(
@@ -343,24 +301,19 @@ describe('Database constraints (e2e)', () => {
         data: {
           empresaId,
 
-          tipo:
-            'CONTRATO_SOCIAL',
+          tipo: 'CONTRATO_SOCIAL',
 
           versao: 1,
 
-          storageKey:
-            storageKeyPrincipal,
+          storageKey: storageKeyPrincipal,
 
-          nomeOriginal:
-            'outro-documento.pdf',
+          nomeOriginal: 'outro-documento.pdf',
 
-          mimeType:
-            'application/pdf',
+          mimeType: 'application/pdf',
 
           tamanhoBytes: 2048,
 
-          sha256:
-            'b'.repeat(64),
+          sha256: 'b'.repeat(64),
         },
       }),
     ).rejects.toMatchObject({
@@ -370,9 +323,7 @@ describe('Database constraints (e2e)', () => {
 
   it('deve recusar versão duplicada do mesmo tipo de documento', async () => {
     if (!empresaId) {
-      throw new Error(
-        'Empresa principal não foi criada.',
-      );
+      throw new Error('Empresa principal não foi criada.');
     }
 
     await expect(
@@ -380,24 +331,19 @@ describe('Database constraints (e2e)', () => {
         data: {
           empresaId,
 
-          tipo:
-            'CARTAO_CNPJ',
+          tipo: 'CARTAO_CNPJ',
 
           versao: 1,
 
-          storageKey:
-            `tests/${identificador}/outra-chave.pdf`,
+          storageKey: `tests/${identificador}/outra-chave.pdf`,
 
-          nomeOriginal:
-            'cartao-cnpj-duplicado.pdf',
+          nomeOriginal: 'cartao-cnpj-duplicado.pdf',
 
-          mimeType:
-            'application/pdf',
+          mimeType: 'application/pdf',
 
           tamanhoBytes: 1024,
 
-          sha256:
-            'c'.repeat(64),
+          sha256: 'c'.repeat(64),
         },
       }),
     ).rejects.toMatchObject({
@@ -407,21 +353,17 @@ describe('Database constraints (e2e)', () => {
 
   it('deve permitir apenas uma análise por documento', async () => {
     if (!documentoId) {
-      throw new Error(
-        'Documento principal não foi criado.',
-      );
+      throw new Error('Documento principal não foi criado.');
     }
 
     await prisma.analiseDocumento.create({
       data: {
         documentoId,
 
-        provedor:
-          'TESTE_ATL_0207',
+        provedor: 'TESTE_ATL_0207',
 
         camposExtraidos: {
-          razaoSocial:
-            'Empresa Constraint ATL-0207',
+          razaoSocial: 'Empresa Constraint ATL-0207',
         },
       },
     });
@@ -431,8 +373,7 @@ describe('Database constraints (e2e)', () => {
         data: {
           documentoId,
 
-          provedor:
-            'OUTRO_TESTE',
+          provedor: 'OUTRO_TESTE',
 
           camposExtraidos: {},
         },
@@ -444,13 +385,10 @@ describe('Database constraints (e2e)', () => {
 
   it('deve recusar refreshTokenHash duplicado', async () => {
     if (!usuarioId) {
-      throw new Error(
-        'Usuário principal não foi criado.',
-      );
+      throw new Error('Usuário principal não foi criado.');
     }
 
-    const refreshTokenHash =
-      `refresh-${identificador}`;
+    const refreshTokenHash = `refresh-${identificador}`;
 
     await prisma.sessao.create({
       data: {
@@ -458,10 +396,7 @@ describe('Database constraints (e2e)', () => {
 
         refreshTokenHash,
 
-        expiraEm: new Date(
-          Date.now() +
-            60 * 60 * 1000,
-        ),
+        expiraEm: new Date(Date.now() + 60 * 60 * 1000),
       },
     });
 
@@ -472,10 +407,7 @@ describe('Database constraints (e2e)', () => {
 
           refreshTokenHash,
 
-          expiraEm: new Date(
-            Date.now() +
-              2 * 60 * 60 * 1000,
-          ),
+          expiraEm: new Date(Date.now() + 2 * 60 * 60 * 1000),
         },
       }),
     ).rejects.toMatchObject({
@@ -484,20 +416,16 @@ describe('Database constraints (e2e)', () => {
   });
 
   it('deve recusar foreign key inexistente', async () => {
-    const cnpjInexistente =
-      `${cnpjPrincipal.slice(0, 12)}88`;
+    const cnpjInexistente = `${cnpjPrincipal.slice(0, 12)}88`;
 
     await expect(
       prisma.empresa.create({
         data: {
-          usuarioId:
-            'usuario-inexistente-atl0207',
+          usuarioId: 'usuario-inexistente-atl0207',
 
-          cnpj:
-            cnpjInexistente,
+          cnpj: cnpjInexistente,
 
-          razaoSocial:
-            'Empresa FK Inválida',
+          razaoSocial: 'Empresa FK Inválida',
         },
       }),
     ).rejects.toMatchObject({
@@ -507,9 +435,7 @@ describe('Database constraints (e2e)', () => {
 
   it('deve impedir exclusão de usuário que possui empresa vinculada', async () => {
     if (!usuarioId) {
-      throw new Error(
-        'Usuário principal não foi criado.',
-      );
+      throw new Error('Usuário principal não foi criado.');
     }
 
     await expect(
@@ -522,12 +448,11 @@ describe('Database constraints (e2e)', () => {
       code: 'P2003',
     });
 
-    const usuario =
-      await prisma.usuario.findUnique({
-        where: {
-          id: usuarioId,
-        },
-      });
+    const usuario = await prisma.usuario.findUnique({
+      where: {
+        id: usuarioId,
+      },
+    });
 
     expect(usuario).not.toBeNull();
   });

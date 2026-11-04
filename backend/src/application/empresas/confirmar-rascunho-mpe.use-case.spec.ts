@@ -10,7 +10,9 @@ import { ConfirmarRascunhoMpeUseCase } from './confirmar-rascunho-mpe.use-case';
 describe('ConfirmarRascunhoMpeUseCase', () => {
   const input = { usuarioId: 'usuario-1', requestId: 'request-1' };
 
-  async function criarCenario(status: StatusCadastro = StatusCadastro.RASCUNHO) {
+  async function criarCenario(
+    status: StatusCadastro = StatusCadastro.RASCUNHO,
+  ) {
     const unitOfWork = new FakeUnitOfWork();
 
     const empresa = await unitOfWork.empresas.criar({

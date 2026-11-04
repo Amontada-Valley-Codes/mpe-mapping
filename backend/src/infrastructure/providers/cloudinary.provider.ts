@@ -37,9 +37,7 @@ export class CloudinaryProvider implements DocumentStoragePort {
     });
   }
 
-  async uploadPrivado(
-    input: UploadPrivadoInput,
-  ): Promise<UploadPrivadoOutput> {
+  async uploadPrivado(input: UploadPrivadoInput): Promise<UploadPrivadoOutput> {
     const resultado = await new Promise<{ public_id: string }>(
       (resolve, reject) => {
         const uploadStream = cloudinary.uploader.upload_stream(
@@ -82,10 +80,7 @@ export class CloudinaryProvider implements DocumentStoragePort {
           (error, result) => {
             if (error || !result) {
               reject(
-                error ??
-                  new Error(
-                    'Falha ao enviar arquivo para quarentena.',
-                  ),
+                error ?? new Error('Falha ao enviar arquivo para quarentena.'),
               );
               return;
             }
@@ -103,9 +98,7 @@ export class CloudinaryProvider implements DocumentStoragePort {
     };
   }
 
-  async promoverQuarentena(
-    input: PromoverQuarentenaInput,
-  ): Promise<void> {
+  async promoverQuarentena(input: PromoverQuarentenaInput): Promise<void> {
     await new Promise<void>((resolve, reject) => {
       cloudinary.uploader.rename(
         input.storageKey,
@@ -118,10 +111,7 @@ export class CloudinaryProvider implements DocumentStoragePort {
         (error) => {
           if (error) {
             reject(
-              error ??
-                new Error(
-                  'Falha ao promover arquivo da quarentena.',
-                ),
+              error ?? new Error('Falha ao promover arquivo da quarentena.'),
             );
             return;
           }
@@ -188,8 +178,7 @@ export class CloudinaryProvider implements DocumentStoragePort {
       );
     }
 
-    const expiresAt =
-      Math.floor(Date.now() / 1000) + input.expiresInSeconds;
+    const expiresAt = Math.floor(Date.now() / 1000) + input.expiresInSeconds;
 
     const url = cloudinary.utils.private_download_url(
       input.storageKey,

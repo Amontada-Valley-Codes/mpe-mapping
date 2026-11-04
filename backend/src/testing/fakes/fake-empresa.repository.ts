@@ -25,7 +25,7 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     );
   }
 
-  async listar(estadoAcesso?: EstadoAcesso,): Promise<EmpresaEntity[]> {
+  async listar(estadoAcesso?: EstadoAcesso): Promise<EmpresaEntity[]> {
     if (!estadoAcesso) {
       return [...this.empresas];
     }
@@ -181,9 +181,7 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     const empresa = await this.buscarPorId(id);
 
     if (!empresa) {
-      throw new Error(
-        'Empresa não encontrada no FakeEmpresaRepository.',
-      );
+      throw new Error('Empresa não encontrada no FakeEmpresaRepository.');
     }
 
     empresa.estadoAcesso = estadoAcesso;
@@ -199,9 +197,7 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     const empresa = await this.buscarPorId(id);
 
     if (!empresa) {
-      throw new Error(
-        'Empresa não encontrada no FakeEmpresaRepository.',
-      );
+      throw new Error('Empresa não encontrada no FakeEmpresaRepository.');
     }
 
     empresa.limiteDiario = limiteDiario;

@@ -31,10 +31,7 @@ export class KpisController {
   /** Um indicador só, pela chave (ex.: share_financeiro_mpe). */
   @Get(':chave')
   @Version('1')
-  async um(
-    @Param('chave') chave: string,
-    @Query() query: DashboardQueryDto,
-  ) {
+  async um(@Param('chave') chave: string, @Query() query: DashboardQueryDto) {
     if (!CHAVE_KPI.test(chave))
       throw new BadRequestException('Chave de KPI inválida.');
     return { data: await this.dashboard.kpi(chave, query) };

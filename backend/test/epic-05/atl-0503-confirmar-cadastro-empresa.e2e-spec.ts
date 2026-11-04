@@ -150,7 +150,7 @@ describe('ATL-0503 — Confirmar cadastro da empresa (E2E)', () => {
 
     const accessToken = await jwtService.gerar({
       sub: usuario.id,
-      perfil: perfil as import('../../src/domain/enums').Perfil,
+      perfil: perfil,
       sid: sessao.id,
     });
 

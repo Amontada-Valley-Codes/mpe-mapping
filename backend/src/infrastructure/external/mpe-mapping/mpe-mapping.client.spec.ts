@@ -10,150 +10,106 @@ import {
 import { MpeMappingClient } from './mpe-mapping.client';
 
 describe('MpeMappingClient', () => {
-  const originalUrl =
-    process.env.MPE_MAPPING_API_URL;
+  const originalUrl = process.env.MPE_MAPPING_API_URL;
 
-  const originalTimeout =
-    process.env.MPE_MAPPING_API_TIMEOUT_MS;
+  const originalTimeout = process.env.MPE_MAPPING_API_TIMEOUT_MS;
 
   beforeEach(() => {
-    process.env.MPE_MAPPING_API_URL =
-      'https://api-teste.local';
+    process.env.MPE_MAPPING_API_URL = 'https://api-teste.local';
 
-    process.env.MPE_MAPPING_API_TIMEOUT_MS =
-      '15000';
+    process.env.MPE_MAPPING_API_TIMEOUT_MS = '15000';
   });
 
   afterEach(() => {
-    process.env.MPE_MAPPING_API_URL =
-      originalUrl;
+    process.env.MPE_MAPPING_API_URL = originalUrl;
 
-    process.env.MPE_MAPPING_API_TIMEOUT_MS =
-      originalTimeout;
+    process.env.MPE_MAPPING_API_TIMEOUT_MS = originalTimeout;
 
     jest.restoreAllMocks();
   });
 
   it('deve consultar a análise', async () => {
-    const fetchMock = jest
-      .spyOn(global, 'fetch')
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            porte: [],
-            origem: [],
-          }),
-          {
-            status: 200,
-            headers: {
-              'Content-Type':
-                'application/json',
-            },
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          porte: [],
+          origem: [],
+        }),
+        {
+          status: 200,
+          headers: {
+            'Content-Type': 'application/json',
           },
-        ),
-      );
+        },
+      ),
+    );
 
-    const client =
-      new MpeMappingClient();
+    const client = new MpeMappingClient();
 
-    const result =
-      await client.getAnalise({
-        municipio_codigo: '057',
-        ano_inicio: 2025,
-        ano_fim: 2025,
-      });
+    const result = await client.getAnalise({
+      municipio_codigo: '057',
+      ano_inicio: 2025,
+      ano_fim: 2025,
+    });
 
     expect(result).toBeDefined();
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const [url] =
-      fetchMock.mock.calls[0];
+    const [url] = fetchMock.mock.calls[0];
 
-    expect(
-      String(url),
-    ).toContain('/analise');
+    expect(String(url)).toContain('/analise');
 
-    expect(
-      String(url),
-    ).toContain(
-      'municipio_codigo=057',
-    );
+    expect(String(url)).toContain('municipio_codigo=057');
 
-    expect(
-      String(url),
-    ).toContain(
-      'ano_inicio=2025',
-    );
+    expect(String(url)).toContain('ano_inicio=2025');
 
-    expect(
-      String(url),
-    ).toContain(
-      'ano_fim=2025',
-    );
+    expect(String(url)).toContain('ano_fim=2025');
   });
 
   it('deve consultar os municípios', async () => {
-    const fetchMock = jest
-      .spyOn(global, 'fetch')
-      .mockResolvedValue(
-        new Response(
-          JSON.stringify({
-            name: 'dv_municipios',
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          name: 'dv_municipios',
 
-            elements: [
-              {
-                codigo_municipio:
-                  '057',
+          elements: [
+            {
+              codigo_municipio: '057',
 
-                nome_municipio:
-                  'FORTALEZA',
+              nome_municipio: 'FORTALEZA',
 
-                codigo_municipio_ibge:
-                  '2304400',
+              codigo_municipio_ibge: '2304400',
 
-                codigo_municipio_geonames:
-                  '3399415',
-              },
-            ],
-
-            links: [],
-          }),
-          {
-            status: 200,
-
-            headers: {
-              'Content-Type':
-                'application/json',
+              codigo_municipio_geonames: '3399415',
             },
+          ],
+
+          links: [],
+        }),
+        {
+          status: 200,
+
+          headers: {
+            'Content-Type': 'application/json',
           },
-        ),
-      );
+        },
+      ),
+    );
 
-    const client =
-      new MpeMappingClient();
+    const client = new MpeMappingClient();
 
-    const result =
-      await client.getMunicipios();
+    const result = await client.getMunicipios();
 
-    expect(
-      result.name,
-    ).toBe('dv_municipios');
+    expect(result.name).toBe('dv_municipios');
 
-    expect(
-      result.elements,
-    ).toHaveLength(1);
+    expect(result.elements).toHaveLength(1);
 
-    expect(
-      fetchMock,
-    ).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
 
-    const [url] =
-      fetchMock.mock.calls[0];
+    const [url] = fetchMock.mock.calls[0];
 
-    expect(
-      String(url),
-    ).toContain('/municipios');
+    expect(String(url)).toContain('/municipios');
   });
 
   describe('cache, pedidos repetidos e limite de consultas', () => {
@@ -171,12 +127,14 @@ describe('MpeMappingClient', () => {
     it('não consulta de novo o mesmo pedido dentro do prazo do cache', async () => {
       const fetchMock = jest
         .spyOn(global, 'fetch')
-        .mockImplementation(() =>
-          Promise.resolve(json({ total: 1 })),
-        );
+        .mockImplementation(() => Promise.resolve(json({ total: 1 })));
 
       const client = new MpeMappingClient();
-      const query = { municipio_codigo: '057', ano_inicio: 2025, ano_fim: 2025 };
+      const query = {
+        municipio_codigo: '057',
+        ano_inicio: 2025,
+        ano_fim: 2025,
+      };
 
       const first = await client.getAnaliseAnual(query);
       const second = await client.getAnaliseAnual(query);
@@ -188,14 +146,18 @@ describe('MpeMappingClient', () => {
     it('trata a mesma consulta com filtros em outra ordem como igual', async () => {
       const fetchMock = jest
         .spyOn(global, 'fetch')
-        .mockImplementation(() =>
-          Promise.resolve(json({ total: 1 })),
-        );
+        .mockImplementation(() => Promise.resolve(json({ total: 1 })));
 
       const client = new MpeMappingClient();
 
-      await client.getAnaliseAnual({ ano_inicio: 2025, municipio_codigo: '057' });
-      await client.getAnaliseAnual({ municipio_codigo: '057', ano_inicio: 2025 });
+      await client.getAnaliseAnual({
+        ano_inicio: 2025,
+        municipio_codigo: '057',
+      });
+      await client.getAnaliseAnual({
+        municipio_codigo: '057',
+        ano_inicio: 2025,
+      });
 
       expect(fetchMock).toHaveBeenCalledTimes(1);
     });
@@ -205,9 +167,7 @@ describe('MpeMappingClient', () => {
 
       const fetchMock = jest
         .spyOn(global, 'fetch')
-        .mockImplementation(() =>
-          Promise.resolve(json({ total: 1 })),
-        );
+        .mockImplementation(() => Promise.resolve(json({ total: 1 })));
 
       const client = new MpeMappingClient();
 
@@ -220,9 +180,7 @@ describe('MpeMappingClient', () => {
     it('junta pedidos iguais feitos ao mesmo tempo numa consulta só', async () => {
       const fetchMock = jest
         .spyOn(global, 'fetch')
-        .mockImplementation(() =>
-          Promise.resolve(json({ total: 1 })),
-        );
+        .mockImplementation(() => Promise.resolve(json({ total: 1 })));
 
       const client = new MpeMappingClient();
 
@@ -260,9 +218,7 @@ describe('MpeMappingClient', () => {
     it('limparCache descarta as respostas guardadas', async () => {
       const fetchMock = jest
         .spyOn(global, 'fetch')
-        .mockImplementation(() =>
-          Promise.resolve(json({ total: 1 })),
-        );
+        .mockImplementation(() => Promise.resolve(json({ total: 1 })));
 
       const client = new MpeMappingClient();
 
@@ -276,9 +232,7 @@ describe('MpeMappingClient', () => {
     it('a série mensal atual não lê nem grava o cache', async () => {
       const fetchMock = jest
         .spyOn(global, 'fetch')
-        .mockImplementation(() =>
-          Promise.resolve(json({ data: [] })),
-        );
+        .mockImplementation(() => Promise.resolve(json({ data: [] })));
 
       const client = new MpeMappingClient();
 
@@ -295,14 +249,12 @@ describe('MpeMappingClient', () => {
 
       const release: Array<() => void> = [];
 
-      const fetchMock = jest
-        .spyOn(global, 'fetch')
-        .mockImplementation(
-          () =>
-            new Promise<Response>((resolve) => {
-              release.push(() => resolve(json({ ok: true })));
-            }),
-        );
+      const fetchMock = jest.spyOn(global, 'fetch').mockImplementation(
+        () =>
+          new Promise<Response>((resolve) => {
+            release.push(() => resolve(json({ ok: true })));
+          }),
+      );
 
       const client = new MpeMappingClient();
 
@@ -350,20 +302,15 @@ describe('MpeMappingClient', () => {
   });
 
   it('deve transformar erro HTTP externo em Bad Gateway', async () => {
-    jest
-      .spyOn(global, 'fetch')
-      .mockResolvedValue(
-        new Response(null, {
-          status: 500,
-        }),
-      );
+    jest.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(null, {
+        status: 500,
+      }),
+    );
 
-    const client =
-      new MpeMappingClient();
+    const client = new MpeMappingClient();
 
-    await expect(
-      client.getAnalise({}),
-    ).rejects.toThrow(
+    await expect(client.getAnalise({})).rejects.toThrow(
       'Serviço de dados temporariamente indisponível.',
     );
   });
