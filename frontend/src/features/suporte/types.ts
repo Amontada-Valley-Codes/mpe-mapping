@@ -3,9 +3,12 @@ import { z } from "zod";
 export const STATUS_CHAMADO = ["ABERTO", "EM_ANDAMENTO", "RESOLVIDO"] as const;
 export type StatusChamado = (typeof STATUS_CHAMADO)[number];
 
+/** Status que a tela mostra. "Em andamento" ainda existe no banco, mas não aparece. */
+export const STATUS_VISIVEIS = ["ABERTO", "RESOLVIDO"] as const;
+
 export const STATUS_LABEL: Record<StatusChamado, string> = {
   ABERTO: "Aberto",
-  EM_ANDAMENTO: "Em andamento",
+  EM_ANDAMENTO: "Aberto",
   RESOLVIDO: "Resolvido",
 };
 

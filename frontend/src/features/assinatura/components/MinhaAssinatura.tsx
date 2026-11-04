@@ -56,7 +56,7 @@ export function MinhaAssinatura() {
           <p className="text-[15px] text-muted-foreground">
             O acesso foi liberado pela equipe Atlas. Para mudar algo, use{" "}
             <Link href="/gestor/ajuda" className="font-semibold underline">
-              Fale com a gente
+              Fale com o suporte
             </Link>
             .
           </p>

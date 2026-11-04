@@ -45,7 +45,7 @@ describe('ChamadosService', () => {
     ).resolves.toBe(base);
   });
 
-  it('resposta da equipe põe o chamado em andamento', async () => {
+  it('resposta da equipe não muda o status do chamado', async () => {
     const { service, adicionarMensagem } = montar();
     await service.responder('c1', { id: 'adm', perfil: 'ADMIN' }, ' Olá ');
     expect(adicionarMensagem).toHaveBeenCalledWith({
@@ -53,7 +53,7 @@ describe('ChamadosService', () => {
       autorId: 'adm',
       daEquipe: true,
       texto: 'Olá',
-      novoStatus: 'EM_ANDAMENTO',
+      novoStatus: undefined,
     });
   });
 

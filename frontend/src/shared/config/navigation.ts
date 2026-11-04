@@ -61,6 +61,10 @@ export const NAV_FOOTER: Partial<Record<Role, NavItem[]>> = {
       href: "/gestor/diagnostico",
       icon: "review",
     },
+    { label: "Falar com o suporte", href: "/gestor/ajuda", icon: "help" },
+  ],
+  empresa: [
+    { label: "Falar com o suporte", href: "/empresa/ajuda", icon: "help" },
   ],
 };
 
@@ -69,12 +73,10 @@ export const ACCOUNT_MENU: Record<Role, { label: string; href: string }[]> = {
   empresa: [
     { label: "Perfil e preferências", href: "/empresa/perfil" },
     { label: "Assinatura", href: "/empresa/assinatura" },
-    { label: "Fale com a gente", href: "/empresa/ajuda" },
   ],
   gestor: [
     { label: "Perfil e preferências", href: "/gestor/configuracoes" },
     { label: "Assinatura", href: "/gestor/assinatura" },
-    { label: "Fale com a gente", href: "/gestor/ajuda" },
   ],
   admin: [],
   cadastrado: [],
