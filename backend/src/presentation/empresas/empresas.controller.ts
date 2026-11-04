@@ -7,6 +7,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { FastifyRequest } from 'fastify';
 
 import { Perfil } from '../../domain/enums';
@@ -28,6 +29,10 @@ export class EmpresasController {
   ) {}
 
   @Post()
+  // Rota aberta que consulta o OpenCNPJ (limite por IP): sem freio, qualquer um
+  // esgota a cota que a carga de dados também usa.
+  @UseGuards(ThrottlerGuard)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @ApiOperation({
     summary: 'Consultar dados de uma empresa pelo CNPJ',
     description:

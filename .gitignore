@@ -12,3 +12,7 @@ logs.txt
 
 # Banco do dados em Docker: senhas e backups (ver deploy/banco-dados/README.md)
 /banco-dados/
+
+# Chaves e certificados
+*.pem
+*.key
