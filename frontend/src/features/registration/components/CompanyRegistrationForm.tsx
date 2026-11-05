@@ -707,7 +707,7 @@ export function CompanyRegistrationForm() {
             </p>
             <Link
               href="/empresa/dashboard"
-              className="inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-[17px] font-bold text-white hover:bg-primary-hover"
+              className="inline-flex min-h-14 items-center rounded-xl bg-ink px-6 text-[17px] font-extrabold text-white hover:bg-primary-hover"
             >
               Ver minhas oportunidades
             </Link>

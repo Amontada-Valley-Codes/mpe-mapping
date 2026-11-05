@@ -747,9 +747,11 @@ summary:focus-visible {
 
   color: #fff;
 
-  background:
+  position: relative;
 
-    radial-gradient(ellipse at 0 100%, #204d76 0, transparent 65%), #10283f;
+  overflow: hidden;
+
+  background: var(--ink);
 
   transition: transform 700ms var(--signup-ease);
 
@@ -1403,18 +1405,20 @@ h3 {
 
 /* ---------------------------------------------------------------- v2 · cadastro
    Mesma estrutura (painel que desliza), com texto maior e mais contraste. */
-.signup-shell { background: #f3f6f9; font-family: inherit; }
+.signup-shell { background: #fff; font-family: inherit; }
 .signup-intro .eyebrow { font-size: 14px; font-weight: 700; letter-spacing: 0.16em; }
 .signup-copy h2 { font-weight: 500; letter-spacing: -0.045em; line-height: 1.1; }
 .signup-copy p { font-size: 17px; line-height: 1.7; color: #c9d7e5; }
-.signup-form-panel { background: #f3f6f9; padding: 22px clamp(16px, 3vw, 40px) 56px; }
+.signup-form-panel { background: #fff; padding: 22px clamp(16px, 3vw, 40px) 56px; }
 .signup-form-nav { font-size: 14px; font-weight: 700; letter-spacing: 0.12em; color: #3d5466; margin-bottom: 28px; }
 .signup-form-nav a { min-height: 44px; font-size: 15px; font-weight: 600; letter-spacing: 0; color: #001e2d; }
-.signup-form-body { max-width: 640px; margin: 0 auto; }
+/* Conta grátis: a mesma coluna do login (440px). O cadastro da empresa tem mais campos. */
+.signup-form-body { max-width: 440px; margin: 0 auto; }
+.signup-form-empresa .signup-form-body { max-width: 640px; }
 /* No computador, o cadastro cabe na tela: apresentação e formulário com a altura da janela. */
 @media (min-width: 768px) {
   .signup-shell { height: 100svh; min-height: 640px; }
-  .signup-intro { padding: clamp(24px, 3.4vw, 56px); }
+  .signup-intro { padding: clamp(28px, 4vw, 64px); }
   .signup-intro-content { padding: 24px 0; }
   .signup-copy-stack { margin-top: 18px; }
   .signup-form-panel { padding: 14px clamp(16px, 3vw, 40px) 16px; overflow-y: auto; }

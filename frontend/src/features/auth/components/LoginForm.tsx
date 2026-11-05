@@ -13,9 +13,9 @@ import { loginAction, demoLoginAction } from "@/features/auth/server/actions";
 import { env } from "@/shared/config/env";
 import { ROLE_LABEL } from "@/shared/config/navigation";
 import type { Role } from "@/shared/types/auth";
+import { authButton, authField } from "@/shared/ui/auth-form";
 
-const field =
-  "min-h-[54px] w-full rounded-xl border-[1.5px] bg-white px-4 text-[17px] text-ink outline-none focus:border-ink focus:ring-2 focus:ring-[#91b9e7]";
+const field = authField;
 
 export function LoginForm({
   initialRole = "empresa",
@@ -131,7 +131,7 @@ export function LoginForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-14 items-center justify-between rounded-xl bg-ink px-5 text-[17px] font-extrabold text-white hover:bg-primary-hover disabled:opacity-70"
+          className={authButton}
         >
           {pending ? "Entrando…" : "Entrar na plataforma"}
           <ArrowRight size={20} aria-hidden />

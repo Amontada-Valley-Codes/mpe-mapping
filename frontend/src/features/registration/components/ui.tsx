@@ -2,12 +2,12 @@
 import { useId, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { env } from "@/shared/config/env";
+import { authField, authFieldBorder } from "@/shared/ui/auth-form";
 
 // Peças do cadastro no modelo v2: campos grandes, texto de 15–17 px e
 // mensagens de erro ligadas ao campo.
 
-export const inputCls =
-  "min-h-12 w-full rounded-lg border border-line-mid bg-white px-3.5 text-[17px] text-ink outline-none focus:border-ink focus:ring-2 focus:ring-[#91b9e7] aria-[invalid=true]:border-danger";
+export const inputCls = `${authField} ${authFieldBorder}`;
 
 export function Field({
   label,
@@ -122,7 +122,7 @@ export function StepCard({
   return (
     <section
       aria-labelledby="t-etapa"
-      className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 sm:px-7 sm:py-5"
+      className="flex flex-col gap-5"
     >
       <div>
         <h1
@@ -165,7 +165,7 @@ export function StepActions({
         type="button"
         onClick={onBack}
         disabled={backDisabled || !onBack}
-        className="min-h-12 rounded-xl border-[1.5px] border-line-mid bg-white px-5 text-base font-bold text-ink hover:border-ink disabled:opacity-45 disabled:hover:border-line-mid"
+        className="min-h-14 rounded-xl border-[1.5px] border-line-mid bg-white px-5 text-[17px] font-bold text-ink hover:border-ink disabled:opacity-45 disabled:hover:border-line-mid"
       >
         {backLabel}
       </button>
@@ -173,7 +173,7 @@ export function StepActions({
         type={nextType}
         onClick={onNext}
         disabled={nextDisabled}
-        className="min-h-12 rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-primary-hover disabled:bg-[#9aa9b8]"
+        className="min-h-14 rounded-xl bg-ink px-6 text-[17px] font-extrabold text-white hover:bg-primary-hover disabled:bg-[#9aa9b8]"
       >
         {nextLabel}
       </button>

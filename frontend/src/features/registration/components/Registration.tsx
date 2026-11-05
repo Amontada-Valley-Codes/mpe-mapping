@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { Brand } from "@/shared/components/Brand";
@@ -48,8 +49,20 @@ export function Registration({
   return (
     <main className={`signup-shell ${company ? "is-company" : ""}`}>
       <aside className="signup-intro">
-        <Brand dark />
-        <div className="signup-intro-content">
+        {/* Mesma foto e degradê do login. */}
+        <Image
+          src="/images/atlas-generated/empreendedora-hero.png"
+          alt=""
+          fill
+          sizes="50vw"
+          className="object-cover object-[80%_center]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,30,45,0.55)_0%,rgba(0,30,45,0.94)_55%)]"
+        />
+        <Brand dark className="relative h-8" />
+        <div className="signup-intro-content relative">
           <div className="signup-copy-stack">
             <div className={`signup-copy ${company ? "" : "active"}`} aria-hidden={company}>
               <h2>
