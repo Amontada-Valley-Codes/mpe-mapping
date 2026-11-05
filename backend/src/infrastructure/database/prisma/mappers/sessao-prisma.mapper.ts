@@ -1,4 +1,4 @@
-import type { SessaoEntity } from "../../../../domain/entities/sessao.entity";
+import type { SessaoEntity } from '../../../../domain/entities/sessao.entity';
 
 export class SessaoPrismaMapper {
   static paraDominio(sessao: {

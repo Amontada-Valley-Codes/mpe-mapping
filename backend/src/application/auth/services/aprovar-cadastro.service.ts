@@ -1,11 +1,23 @@
-import { AuditAction, AuditResource } from '../../../domain/audit/audit-event';
-import { sanitizarAuditPayload } from '../../../domain/audit/audit-sanitizer';
-import { validarAuditEvent } from '../../../domain/audit/audit-rules';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 
-import { StatusCadastro } from '../../../domain/enums';
-
+import { AuditAction } from '../../../domain/audit/audit-event';
+import type { GeocodingProvider } from '../../../domain/empresas/geocoding.provider';
+import { listarPendenciasDocumentos } from '../../../domain/empresas/documentos-obrigatorios';
 import type { EmpresaEntity } from '../../../domain/entities/empresa.entity';
+import {
+  StatusCadastro,
+  StatusUsuario,
+  TipoDecisaoCadastro,
+} from '../../../domain/enums';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
+import { GEOCODING_PROVIDER, UNIT_OF_WORK } from '../auth.tokens';
+import {
+  CadastroNaoEncontradoAdminError,
+  DocumentosObrigatoriosPendentesError,
+  TransicaoCadastroInvalidaError,
+} from '../errors/cadastro-admin.errors';
+import { NotificacoesCadastroService } from './notificacoes-cadastro.service';
+import { registrarDecisaoCadastro } from './registrar-decisao-cadastro';
 
 export type AprovarCadastroInput = {
   empresaId: string;
@@ -13,68 +25,137 @@ export type AprovarCadastroInput = {
   requestId: string;
 };
 
+export type AprovarCadastroResultado = {
+  empresaId: string;
+  statusCadastro: StatusCadastro;
+  /** Nulo quando o cadastro já estava aprovado (nada novo foi gravado). */
+  decisaoId: string | null;
+  jaAprovado: boolean;
+  /** PENDENTE: a geocodificação falhou e será refeita; a aprovação continua válida. */
+  geolocalizacao: 'ATUALIZADA' | 'PENDENTE';
+};
+
+@Injectable()
 export class AprovarCadastroService {
-  constructor(private readonly unitOfWork: UnitOfWork) {}
+  private readonly logger = new Logger(AprovarCadastroService.name);
 
-  async executar(input: AprovarCadastroInput): Promise<EmpresaEntity> {
-    return this.unitOfWork.executar(async (repositorios) => {
-      const empresaAnterior = await repositorios.empresas.buscarPorId(
-        input.empresaId,
-      );
+  constructor(
+    @Inject(UNIT_OF_WORK) private readonly unitOfWork: UnitOfWork,
+    @Inject(GEOCODING_PROVIDER)
+    private readonly geocodingProvider: GeocodingProvider,
+    private readonly notificacoes: NotificacoesCadastroService,
+  ) {}
 
-      if (!empresaAnterior) {
-        throw new Error('Empresa não encontrada.');
-      }
-      const statusAnterior = empresaAnterior.statusCadastro;
+  async executar(
+    input: AprovarCadastroInput,
+  ): Promise<AprovarCadastroResultado> {
+    // 1) Só dados internos dentro da transação: nenhuma chamada externa aqui.
+    const { empresa, decisaoId, jaAprovado } = await this.unitOfWork.executar(
+      async (repos) => {
+        const atual = await repos.empresas.buscarPorId(input.empresaId);
 
-      const empresaAtualizada = await repositorios.empresas.atualizarStatus(
-        input.empresaId,
-        StatusCadastro.APROVADO,
-      );
+        if (!atual) {
+          throw new CadastroNaoEncontradoAdminError();
+        }
 
-      const evento = {
-        autorId: input.adminId,
+        // Repetir a aprovação não gera nova decisão, auditoria nem e-mail.
+        if (atual.statusCadastro === StatusCadastro.APROVADO) {
+          return { empresa: atual, decisaoId: null, jaAprovado: true };
+        }
 
-        acao: AuditAction.CADASTRO_MPE_APROVADO,
+        // Aprovar é decidir sobre um cadastro em análise. Reativar um cadastro
+        // bloqueado é outra decisão (exige motivo) e não passa por aqui.
+        if (atual.statusCadastro !== StatusCadastro.EM_ANALISE) {
+          throw new TransicaoCadastroInvalidaError(atual.statusCadastro);
+        }
 
-        recurso: AuditResource.EMPRESA,
+        const documentos = await repos.documentos.listarPorEmpresa(atual.id);
+        const pendencias = listarPendenciasDocumentos(
+          documentos.filter((documento) => documento.atual),
+        );
 
-        recursoId: input.empresaId,
+        if (pendencias.length > 0) {
+          throw new DocumentosObrigatoriosPendentesError(pendencias);
+        }
 
-        requestId: input.requestId,
+        const decisao = await registrarDecisaoCadastro(repos, {
+          empresa: atual,
+          para: StatusCadastro.APROVADO,
+          tipo: TipoDecisaoCadastro.APROVAR,
+          acaoAuditoria: AuditAction.CADASTRO_MPE_APROVADO,
+          adminId: input.adminId,
+          requestId: input.requestId,
+        });
 
-        antes: {
-          statusCadastro: statusAnterior,
-        },
+        const usuario = await repos.usuarios.buscarPorId(atual.usuarioId);
 
-        depois: {
-          statusCadastro: empresaAtualizada.statusCadastro,
-        },
-      };
+        if (usuario && usuario.status !== StatusUsuario.ATIVO) {
+          await repos.usuarios.atualizarStatus(usuario.id, StatusUsuario.ATIVO);
+        }
 
-      validarAuditEvent(evento);
+        const aprovada = await repos.empresas.buscarPorId(atual.id);
 
-      await repositorios.auditorias.registrar({
-        autorId: evento.autorId,
+        return {
+          empresa: aprovada ?? atual,
+          decisaoId: decisao.id,
+          jaAprovado: false,
+        };
+      },
+    );
 
-        acao: evento.acao,
+    // 2) Depois do commit: serviços externos nunca revertem a aprovação.
+    const geolocalizacao = await this.geocodificar(empresa);
 
-        entidade: evento.recurso,
+    if (!jaAprovado) {
+      await this.notificacoes.tentarEnviarSemFalhar();
+    }
 
-        entidadeId: evento.recursoId,
+    return {
+      empresaId: empresa.id,
+      statusCadastro: StatusCadastro.APROVADO,
+      decisaoId,
+      jaAprovado,
+      geolocalizacao,
+    };
+  }
 
-        requestId: evento.requestId,
+  private async geocodificar(
+    empresa: EmpresaEntity,
+  ): Promise<'ATUALIZADA' | 'PENDENTE'> {
+    if (empresa.latitude !== null && empresa.longitude !== null) {
+      return 'ATUALIZADA';
+    }
 
-        motivo: null,
-
-        dadosAntes: sanitizarAuditPayload(evento.antes),
-
-        dadosDepois: sanitizarAuditPayload(evento.depois),
-
-        metadados: null,
+    try {
+      const localizacao = await this.geocodingProvider.geocode({
+        cep: empresa.cep ?? undefined,
+        logradouro: empresa.logradouro ?? undefined,
+        numero: empresa.numero ?? undefined,
+        bairro: empresa.bairro ?? undefined,
+        municipio: empresa.municipio ?? undefined,
+        uf: empresa.uf ?? undefined,
       });
 
-      return empresaAtualizada;
-    });
+      await this.unitOfWork.executar((repos) =>
+        repos.empresas.atualizarLocalizacao(
+          empresa.id,
+          localizacao.latitude,
+          localizacao.longitude,
+        ),
+      );
+
+      return 'ATUALIZADA';
+    } catch (erro) {
+      // Sem endereço nem chave no log: só o tipo do erro.
+      this.logger.warn(
+        JSON.stringify({
+          evento: 'geocodificacao_pendente',
+          empresaId: empresa.id,
+          motivo: erro instanceof Error ? erro.name : 'desconhecido',
+        }),
+      );
+
+      return 'PENDENTE';
+    }
   }
 }

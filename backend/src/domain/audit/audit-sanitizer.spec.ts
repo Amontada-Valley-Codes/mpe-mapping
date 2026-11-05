@@ -1,21 +1,14 @@
-import {
-  describe,
-  expect,
-  it,
-} from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
-import {
-  sanitizarAuditPayload,
-} from './audit-sanitizer';
+import { sanitizarAuditPayload } from './audit-sanitizer';
 
 describe('sanitizarAuditPayload', () => {
   it('deve manter dados permitidos', () => {
-    const resultado =
-      sanitizarAuditPayload({
-        statusAnterior: 'EM_ANALISE',
-        statusNovo: 'APROVADO',
-        quantidade: 10,
-      });
+    const resultado = sanitizarAuditPayload({
+      statusAnterior: 'EM_ANALISE',
+      statusNovo: 'APROVADO',
+      quantidade: 10,
+    });
 
     expect(resultado).toEqual({
       statusAnterior: 'EM_ANALISE',
@@ -25,35 +18,30 @@ describe('sanitizarAuditPayload', () => {
   });
 
   it('deve remover campos sensíveis', () => {
-    const resultado =
-      sanitizarAuditPayload({
-        nome: 'Usuário Teste',
+    const resultado = sanitizarAuditPayload({
+      nome: 'Usuário Teste',
 
-        senha: 'segredo',
-        senhaHash: 'hash',
-        token: 'token',
-        refreshTokenHash: 'hash',
+      senha: 'segredo',
+      senhaHash: 'hash',
+      token: 'token',
+      refreshTokenHash: 'hash',
 
-        cpf: '12345678900',
+      cpf: '12345678900',
 
-        storageKey:
-          'documentos/arquivo.pdf',
+      storageKey: 'documentos/arquivo.pdf',
 
-        urlAssinada:
-          'https://storage.exemplo/arquivo',
+      urlAssinada: 'https://storage.exemplo/arquivo',
 
-        ocrBruto:
-          'conteúdo extraído',
+      ocrBruto: 'conteúdo extraído',
 
-        apiKey: 'secret',
+      apiKey: 'secret',
 
-        DATABASE_URL:
-          'postgresql://usuario:senha@host/db',
+      DATABASE_URL: 'postgresql://usuario:senha@host/db',
 
-        providerResponse: {
-          documento: 'conteúdo bruto',
-        },
-      });
+      providerResponse: {
+        documento: 'conteúdo bruto',
+      },
+    });
 
     expect(resultado).toEqual({
       nome: 'Usuário Teste',
@@ -61,23 +49,21 @@ describe('sanitizarAuditPayload', () => {
   });
 
   it('deve remover campos sensíveis em objetos aninhados', () => {
-    const resultado =
-      sanitizarAuditPayload({
-        empresa: {
-          id: 'empresa-1',
+    const resultado = sanitizarAuditPayload({
+      empresa: {
+        id: 'empresa-1',
 
-          socio: {
-            nome: 'Pessoa Teste',
-            cpf: '12345678900',
-          },
-
-          documento: {
-            id: 'documento-1',
-            storageKey:
-              'privado/documento.pdf',
-          },
+        socio: {
+          nome: 'Pessoa Teste',
+          cpf: '12345678900',
         },
-      });
+
+        documento: {
+          id: 'documento-1',
+          storageKey: 'privado/documento.pdf',
+        },
+      },
+    });
 
     expect(resultado).toEqual({
       empresa: {
@@ -95,19 +81,18 @@ describe('sanitizarAuditPayload', () => {
   });
 
   it('deve sanitizar objetos dentro de arrays', () => {
-    const resultado =
-      sanitizarAuditPayload({
-        usuarios: [
-          {
-            id: 'usuario-1',
-            token: 'segredo',
-          },
-          {
-            id: 'usuario-2',
-            senhaHash: 'hash',
-          },
-        ],
-      });
+    const resultado = sanitizarAuditPayload({
+      usuarios: [
+        {
+          id: 'usuario-1',
+          token: 'segredo',
+        },
+        {
+          id: 'usuario-2',
+          senhaHash: 'hash',
+        },
+      ],
+    });
 
     expect(resultado).toEqual({
       usuarios: [
@@ -122,14 +107,13 @@ describe('sanitizarAuditPayload', () => {
   });
 
   it('deve reconhecer variações de nome dos campos proibidos', () => {
-    const resultado =
-      sanitizarAuditPayload({
-        senha_hash: 'hash',
-        refresh_token_hash: 'hash',
-        storage_key: 'arquivo',
-        database_url: 'url',
-        campoPermitido: 'ok',
-      });
+    const resultado = sanitizarAuditPayload({
+      senha_hash: 'hash',
+      refresh_token_hash: 'hash',
+      storage_key: 'arquivo',
+      database_url: 'url',
+      campoPermitido: 'ok',
+    });
 
     expect(resultado).toEqual({
       campoPermitido: 'ok',
@@ -137,12 +121,8 @@ describe('sanitizarAuditPayload', () => {
   });
 
   it('deve retornar null quando payload não existir', () => {
-    expect(
-      sanitizarAuditPayload(undefined),
-    ).toBeNull();
+    expect(sanitizarAuditPayload(undefined)).toBeNull();
 
-    expect(
-      sanitizarAuditPayload(null),
-    ).toBeNull();
+    expect(sanitizarAuditPayload(null)).toBeNull();
   });
 });

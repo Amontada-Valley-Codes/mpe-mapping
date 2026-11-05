@@ -7,7 +7,12 @@ import {
 } from '@nestjs/common';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { PinoLogger } from 'nestjs-pino';
-
+import {
+  HttpClientConnectionError,
+  HttpClientError,
+  HttpClientInvalidResponseError,
+  HttpClientTimeoutError,
+} from '../../infrastructure/providers/http-client';
 import { AppError } from '../errors/app-error';
 
 type SafeValidationDetail = {
@@ -40,7 +45,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
     const requestId = request.id ?? 'unavailable';
 
-    // Erros operacionais conhecidos
+    // Erros operacionais conhecidos da aplicação.
     if (error instanceof AppError) {
       const response: ErrorResponse = {
         error: {
@@ -59,11 +64,56 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       return reply.status(error.statusCode).send(response);
     }
 
-    // Exceções HTTP do NestJS
+    // Timeout na comunicação com a API externa.
+    if (error instanceof HttpClientTimeoutError) {
+      return reply.status(HttpStatus.GATEWAY_TIMEOUT).send({
+        error: {
+          code: 'TIMEOUT_SERVICO_EXTERNO',
+          message: 'A consulta externa excedeu o tempo limite.',
+          requestId,
+        },
+      });
+    }
+
+    // Falha de conexão com a API externa.
+    if (error instanceof HttpClientConnectionError) {
+      return reply.status(HttpStatus.SERVICE_UNAVAILABLE).send({
+        error: {
+          code: 'SERVICO_EXTERNO_INDISPONIVEL',
+          message: 'Não foi possível consultar o serviço externo.',
+          requestId,
+        },
+      });
+    }
+
+    // Resposta inválida da API externa.
+    if (error instanceof HttpClientInvalidResponseError) {
+      return reply.status(HttpStatus.BAD_GATEWAY).send({
+        error: {
+          code: 'RESPOSTA_EXTERNA_INVALIDA',
+          message: 'O serviço externo retornou uma resposta inválida.',
+          requestId,
+        },
+      });
+    }
+
+    // A API externa respondeu com um status HTTP de erro.
+    // O 404 da OpenCNPJ é convertido em CnpjNotFoundError pelo provider.
+    if (error instanceof HttpClientError) {
+      return reply.status(HttpStatus.BAD_GATEWAY).send({
+        error: {
+          code: 'ERRO_API_EXTERNA',
+          message: 'Não foi possível concluir a consulta externa.',
+          requestId,
+        },
+      });
+    }
+
+    // Exceções HTTP do NestJS.
     if (error instanceof HttpException) {
       const status = error.getStatus();
 
-      // 404 de rota inexistente
+      // 404 de rota inexistente.
       if (status === HttpStatus.NOT_FOUND) {
         return reply.status(HttpStatus.NOT_FOUND).send({
           error: {
@@ -74,7 +124,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         });
       }
 
-      // Erros de validação
+      // Erros de validação.
       if (status === HttpStatus.BAD_REQUEST) {
         const details = this.extractValidationDetails(error);
 
@@ -93,7 +143,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         return reply.status(HttpStatus.BAD_REQUEST).send(response);
       }
 
-      // Demais erros HTTP
+      // Demais erros HTTP.
       return reply.status(status).send({
         error: {
           code: this.getHttpErrorCode(status),
@@ -103,8 +153,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       });
     }
 
-    // Erro inesperado:
-    // detalhes técnicos ficam somente no logger.
+    // Erros inesperados: detalhes técnicos ficam somente no logger.
     this.logger.error(
       {
         err: error,
@@ -211,6 +260,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       case HttpStatus.SERVICE_UNAVAILABLE:
         return 'SERVICO_INDISPONIVEL';
 
+      case HttpStatus.GATEWAY_TIMEOUT:
+        return 'TIMEOUT_SERVICO_EXTERNO';
+
       default:
         return 'REQUISICAO_INVALIDA';
     }
@@ -235,6 +287,9 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
       case HttpStatus.SERVICE_UNAVAILABLE:
         return 'Serviço temporariamente indisponível.';
+
+      case HttpStatus.GATEWAY_TIMEOUT:
+        return 'O serviço externo demorou demais para responder.';
 
       default:
         return 'Verifique os dados enviados.';

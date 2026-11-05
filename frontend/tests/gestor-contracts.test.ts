@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  diagnosticsSchema,
   groupOrigin,
   inPeriod,
+  localShare,
+  originKindSchema,
   originSchema,
   qualitySummary,
+  qualityValue,
+  rankInState,
   sameName,
   sizeShares,
   titleCase,
@@ -20,19 +25,47 @@ const origin = originSchema.parse({
   ],
 });
 
+// Como a API devolve /analise/origem: LOCAL decidido pelo código IBGE.
+const kinds = originKindSchema.parse({
+  data: [
+    { origem: "LOCAL", valor_pago: 10, percentual_valor: 1, qtd_pagamentos: 3, qtd_fornecedores: 9 },
+    { origem: "CEARÁ", valor_pago: 900, percentual_valor: 90, qtd_pagamentos: 30, qtd_fornecedores: 44 },
+    { origem: "OUTRA UF", valor_pago: 80, percentual_valor: 8, qtd_pagamentos: 2, qtd_fornecedores: 1 },
+    { origem: "NÃO INFORMADO", valor_pago: 10, percentual_valor: 1, qtd_pagamentos: 1, qtd_fornecedores: 0 },
+  ],
+});
+
 describe("Origem dos fornecedores", () => {
   it("separa o próprio município, o resto do Ceará, outros estados e não informado", () => {
-    const groups = groupOrigin(origin, "Aquiraz");
+    const groups = groupOrigin(kinds, "Aquiraz");
     expect(groups.map((g) => [g.key, g.value])).toEqual([
       ["local", 10],
       ["ceara", 900],
       ["fora", 80],
       ["ni", 10],
     ]);
+    expect(groups[0].label).toBe("Em Aquiraz");
     expect(groups.reduce((s, g) => s + g.share, 0)).toBeCloseTo(100);
   });
-  it("sem município escolhido não inventa o grupo local", () => {
-    expect(groupOrigin(origin).map((g) => g.key)).toEqual(["ceara", "fora", "ni"]);
+  it("o local vem do serviço de dados, não do nome da cidade", () => {
+    // Nome diferente do cadastro da Receita não zera o local.
+    expect(groupOrigin(kinds, "Itapajé")[0]).toMatchObject({ key: "local", value: 10 });
+  });
+  it("com o município escolhido mas sem o nome ainda, não mostra o código", () => {
+    expect(groupOrigin(kinds, undefined, true)[0].label).toBe("No próprio município");
+  });
+  it("sem município escolhido, o Ceará soma o local e não inventa o grupo local", () => {
+    const groups = groupOrigin(kinds);
+    expect(groups.map((g) => g.key)).toEqual(["ceara", "fora", "ni"]);
+    expect(groups[0].value).toBe(910);
+    expect(localShare(kinds)).toBeCloseTo(1);
+  });
+  it("sem valor, a parte local é nula, não zero", () => {
+    expect(localShare([])).toBeNull();
+  });
+  it("posição no ranking do estado, com o mesmo denominador da lista", () => {
+    expect(rankInState(origin, "Aquiraz")).toEqual({ position: 3, of: 3, share: 1 });
+    expect(rankInState(origin, "Caucaia")).toBeNull();
   });
   it("lista as cidades sem o local não informado", () => {
     const top = topCities(origin, 2);
@@ -81,6 +114,18 @@ describe("Qualidade e textos", () => {
       monthsNoData: 1,
       monthsFailed: 0,
     });
+  });
+  it("indicador sem base fica nulo e aparece como 'Sem dado'", () => {
+    const rows = diagnosticsSchema.parse({
+      data: [
+        { indicador: "pagamentos no recorte", valor: null },
+        { indicador: "% do valor com porte desconhecido", valor: 4.7 },
+      ],
+    });
+    expect(rows[0].valor).toBeNull();
+    expect(qualitySummary(rows).payments).toBeNull();
+    expect(qualityValue(rows[0])).toBe("Sem dado");
+    expect(qualityValue(rows[1])).toBe("4,7%");
   });
   it("escreve o período por extenso", () => {
     expect(inPeriod({ startYear: 2025, endYear: 2025 })).toBe("em 2025");

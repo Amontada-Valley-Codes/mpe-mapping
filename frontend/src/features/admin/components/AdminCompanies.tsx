@@ -69,8 +69,8 @@ function Companies() {
             >
               Buscar
             </label>
-            <div className="flex min-h-12 items-center gap-2 rounded-[10px] border border-[#c9d5e0] bg-white px-3 focus-within:border-ink">
-              <Search size={18} aria-hidden className="text-[#3d5466]" />
+            <div className="flex min-h-12 items-center gap-2 rounded-lg border border-line-mid bg-white px-3 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20">
+              <Search size={18} aria-hidden className="text-ink-3" />
               <input
                 id="busca-empresa"
                 type="search"
@@ -100,7 +100,7 @@ function Companies() {
             ]}
           />
         </div>
-        <p aria-live="polite" className="text-[15px] text-[#3d5466]">
+        <p aria-live="polite" className="text-[15px] text-ink-3">
           {linhas.length} {linhas.length === 1 ? "empresa" : "empresas"} nesta
           lista
           {(q || cad || ass) && (
@@ -122,7 +122,7 @@ function Companies() {
         </p>
 
         {linhas.length === 0 ? (
-          <p className="py-6 text-center text-base text-[#3d5466]">
+          <p className="py-6 text-center text-base text-ink-3">
             Nenhuma empresa com esses filtros.
           </p>
         ) : (
@@ -149,7 +149,7 @@ function Companies() {
                   <tr key={e.id}>
                     <th scope="row" className={`${td} text-left`}>
                       <span className="block font-bold">{e.nome}</span>
-                      <span className="block text-sm font-normal text-[#3d5466] tabular-nums">
+                      <span className="block text-sm font-normal text-ink-3 tabular-nums">
                         CNPJ {e.cnpj}
                       </span>
                     </th>
@@ -179,10 +179,10 @@ function Companies() {
               {linhas.map((e) => (
                 <li
                   key={e.id}
-                  className="flex flex-col gap-1.5 border-b border-[#eef2f6] py-3.5 last:border-b-0"
+                  className="flex flex-col gap-1.5 border-b border-line-soft py-3.5 last:border-b-0"
                 >
                   <p className="font-bold">{e.nome}</p>
-                  <p className="text-[15px] text-[#3d5466] tabular-nums">
+                  <p className="text-[15px] text-ink-3 tabular-nums">
                     CNPJ {e.cnpj} · {e.local} · {e.porte === "Outros" ? "Demais" : e.porte} · desde{" "}
                     {dataBR(e.desde)}
                   </p>

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useSyncExternalStore } from "react";
 import { Info, X } from "lucide-react";
+import { TOTAL_MUNICIPIOS_CE } from "@/shared/config/municipios";
 
 const DISMISS_KEY = "atlas-coverage-note-closed";
 const DISMISS_EVENT = "atlas-coverage-note-closed";
@@ -32,7 +33,7 @@ export function coverage(list: Item[]) {
   return {
     partial: known.length > 0 && withData.length < known.length,
     names: withData.map((m) => m.nome_municipio),
-    total: list.length,
+    total: TOTAL_MUNICIPIOS_CE,
   };
 }
 

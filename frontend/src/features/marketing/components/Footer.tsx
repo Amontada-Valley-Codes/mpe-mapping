@@ -13,7 +13,7 @@ const groups = [
       { label: "O que mostra", href: "/#retrato" },
       { label: "Planos", href: "/#planos" },
       { label: "Dúvidas", href: "/#duvidas" },
-      { label: "Dados públicos", href: "/poder-publico" },
+      { label: "Painel do município", href: "/poder-publico" },
     ],
   },
   {
@@ -21,7 +21,7 @@ const groups = [
     links: [
       { label: "Entrar", href: "/login" },
       { label: "Cadastrar empresa", href: "/cadastro?perfil=empresa" },
-      { label: "Cadastrar gestor", href: "/cadastro?perfil=gestor" },
+      { label: "Cadastrar gestor", href: "/cadastro/gratis?plano=gestor" },
     ],
   },
 ];
@@ -33,7 +33,7 @@ const sources = [
 
 const heading = "mb-3 text-sm font-bold text-white";
 const link =
-  "inline-flex min-h-8 items-center text-[15px] text-[#b0c4d3] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-[#8fbfff]";
+  "inline-flex min-h-11 items-center text-[15px] text-[#b0c4d3] underline-offset-4 transition-colors hover:text-white hover:underline focus-visible:outline-[#8fbfff]";
 
 /** Rodapé do site público. `cta` mostra a chamada final (usada na landing). */
 export function Footer({ cta = false }: { cta?: boolean } = {}) {
@@ -47,7 +47,7 @@ export function Footer({ cta = false }: { cta?: boolean } = {}) {
             <h2 className="text-[clamp(28px,3vw,40px)] leading-[1.1] font-extrabold tracking-[-0.025em]">
               Comece pelo seu município.
             </h2>
-            <p className="mt-2 text-[17px] text-[#c9dbe8]">
+            <p className="mt-2 text-[17px] text-on-dark">
               Leva menos de um minuto e não precisa de cadastro.
             </p>
           </div>
@@ -74,8 +74,8 @@ export function Footer({ cta = false }: { cta?: boolean } = {}) {
         <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
           <Brand dark className="h-7" />
           <p className="max-w-[260px] text-[15px] leading-6 text-[#b0c4d3]">
-            Compras públicas do Ceará, organizadas para quem decide e para quem
-            vende.
+            Compras públicas municipais, organizadas para quem decide e para
+            quem vende.
           </p>
         </div>
 

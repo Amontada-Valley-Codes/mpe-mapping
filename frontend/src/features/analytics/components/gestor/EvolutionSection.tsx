@@ -3,7 +3,8 @@ import { useState } from "react";
 import { currency } from "@/shared/config/product";
 import type { PublicFilters } from "../../public-contracts";
 import type { MonthlyRecord } from "../../contracts";
-import { compactCurrency, sizeMeta, sortSizes } from "../../sizes";
+import { emptyTrailingMonths } from "../../atualizacao";
+import { compactCurrency, sizeMeta, sizeUnknown, sortSizes } from "../../sizes";
 import {
   dec1,
   inPeriod,
@@ -30,6 +31,7 @@ import {
   TableToggle,
 } from "./ui";
 import { LineChart } from "./LineChart";
+import { NovosFornecedoresPanel, SazonalidadePanel } from "./MaisPaineis";
 
 const get = (rows: SizeShare[], label: string) =>
   rows.find((r) => r.label === label);
@@ -63,12 +65,14 @@ const MONTHS_LONG = [
 ];
 
 function Monthly({
-  rows,
+  rows: raw,
   asTable,
 }: {
   rows: MonthlyRecord[];
   asTable: boolean;
 }) {
+  // Meses depois da última carga vêm como 0 da API: aqui voltam a ser "sem dado".
+  const rows = emptyTrailingMonths(raw);
   const years = [...new Set(rows.map((r) => Number(r.mes.slice(0, 4))))].sort();
   const [year, setYear] = useState(years[years.length - 1]);
   const current = years.includes(year) ? year : years[years.length - 1];
@@ -95,7 +99,7 @@ function Monthly({
               type="button"
               aria-pressed={y === current}
               onClick={() => setYear(y)}
-              className="min-h-11 rounded-full border border-[#a9b8c6] px-5 text-[15px] font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+              className="min-h-11 rounded-full border border-input px-5 text-[15px] font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
             >
               {y}
             </button>
@@ -142,7 +146,7 @@ function Monthly({
                     ? `${MONTHS_LONG[i]}: sem dado`
                     : `${MONTHS_LONG[i]}: ${currency(v)}`
                 }
-                className={`w-full rounded-t-[4px] ${v == null ? "border border-dashed border-[#c9d5e0]" : i === top ? "bg-ink" : "bg-brand"}`}
+                className={`w-full rounded-t-[4px] ${v == null ? "border border-dashed border-line-mid" : i === top ? "bg-ink" : "bg-brand"}`}
                 style={{
                   height: v == null ? "6px" : `${Math.max(2, (v / max) * 82)}%`,
                 }}
@@ -156,7 +160,7 @@ function Monthly({
         </ol>
       )}
       {total > 0 && (
-        <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
+        <p className="border-t border-line-soft pt-3 text-[15px] text-ink-2">
           Maior valor em <strong>{MONTHS_LONG[top]}</strong> (
           {money(values[top] ?? 0)}, {pct(((values[top] ?? 0) / total) * 100)}{" "}
           de {current}).
@@ -201,10 +205,15 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
 
   const pending = available.isPending || byYear.some((q) => q.isPending);
   const failed = byYear.find((q) => q.isError);
+  // Ano em que menos da metade do valor tem porte conhecido: as participações
+  // de ME e EPP não dizem nada (mesma regra da Visão geral) e ficam de fora.
+  const unknownYears = years.filter(
+    (_, i) => !byYear[i]?.isPending && sizeUnknown(byYear[i]?.data),
+  );
   const rows = years
     .map((year, i) => ({ year, shares: sortSizes(byYear[i]?.data ?? []) }))
     .map((r) => ({ ...r, shares: sizeShares(r.shares) }))
-    .filter((r) => r.shares.length > 0);
+    .filter((r) => r.shares.length > 0 && !unknownYears.includes(r.year));
   const yearsQuery = {
     isPending: pending,
     isError: !!failed,
@@ -247,6 +256,18 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
             </>
           )}
         </Lead>
+      )}
+
+      {unknownYears.length > 0 && (
+        <p
+          role="note"
+          className="max-w-[760px] rounded-xl bg-[#fff4e5] px-4 py-3 text-[15px] text-[#5c3a00]"
+        >
+          {unknownYears.join(", ")}{" "}
+          {unknownYears.length === 1 ? "ficou" : "ficaram"} de fora da divisão
+          por porte: o porte das empresas ainda está em consulta para a maior
+          parte do valor.
+        </p>
       )}
 
       {single && span && (
@@ -475,7 +496,7 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
                     />
                   )}
                   {data.length > 1 && (
-                    <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
+                    <p className="border-t border-line-soft pt-3 text-[15px] text-ink-2">
                       De {data[0].year} para {data[data.length - 1].year},
                       microempresas{" "}
                       {points(
@@ -542,7 +563,7 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
                   })}
                 </ul>
                 {dem && me && epp ? (
-                  <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
+                  <p className="border-t border-line-soft pt-3 text-[15px] text-ink-2">
                     Uma empresa dos demais portes recebeu, em média,{" "}
                     <strong>{dec1(dem / me)} vezes</strong> o valor de uma
                     microempresa e <strong>{dec1(dem / epp)} vezes</strong> o de
@@ -578,6 +599,10 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
           </Loadable>
         </div>
       </Panel>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <NovosFornecedoresPanel filters={filters} />
+        <SazonalidadePanel filters={filters} />
+      </div>
     </>
   );
 }

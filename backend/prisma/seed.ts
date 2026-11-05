@@ -1,8 +1,8 @@
 import "dotenv/config";
 
-import bcrypt from "bcryptjs";
 import { PrismaPg } from "@prisma/adapter-pg";
 
+import { Argon2PasswordHasher } from "../src/infrastructure/auth/argon2-password-hasher";
 import {
   Perfil,
   PrismaClient,
@@ -51,21 +51,6 @@ async function main() {
   });
 
   try {
-    const adminExistente = await prisma.usuario.findFirst({
-      where: {
-        perfil: Perfil.ADMIN,
-      },
-      select: {
-        id: true,
-        emailNormalizado: true,
-      },
-    });
-
-    if (adminExistente) {
-      console.log("Seed finalizado: ADMIN inicial já existe.");
-      return;
-    }
-
     const usuarioComEmail = await prisma.usuario.findUnique({
       where: {
         emailNormalizado,
@@ -76,13 +61,21 @@ async function main() {
       },
     });
 
+    // Cria o ADMIN do .env mesmo que já exista outro ADMIN. Se o e-mail já
+    // tem conta, não mexe nela (para promover, use npm run admin:promover).
     if (usuarioComEmail) {
+      if (usuarioComEmail.perfil === Perfil.ADMIN) {
+        console.log("Seed finalizado: este e-mail já é ADMIN.");
+        return;
+      }
       throw new Error(
-        "Não foi possível criar o ADMIN inicial: e-mail já está cadastrado.",
+        "Este e-mail já tem conta com outro perfil. Para torná-la ADMIN, use: npm run admin:promover -- " +
+          emailNormalizado,
       );
     }
 
-    const senhaHash = await bcrypt.hash(adminPassword, 12);
+    // Mesmo hasher do login: um hash de outro algoritmo nunca seria aceito em /auth/login.
+    const senhaHash = await new Argon2PasswordHasher().hash(adminPassword);
 
     await prisma.usuario.create({
       data: {
@@ -101,7 +94,7 @@ async function main() {
       },
     });
 
-    console.log("Seed finalizado: ADMIN inicial criado com sucesso.");
+    console.log("Seed finalizado: ADMIN criado com sucesso.");
   } finally {
     await prisma.$disconnect();
   }

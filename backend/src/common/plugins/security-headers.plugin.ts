@@ -1,5 +1,5 @@
-import fastifyHelmet from "@fastify/helmet";
-import type { NestFastifyApplication } from "@nestjs/platform-fastify";
+import fastifyHelmet from '@fastify/helmet';
+import type { NestFastifyApplication } from '@nestjs/platform-fastify';
 
 export async function registerSecurityHeaders(
   app: NestFastifyApplication,

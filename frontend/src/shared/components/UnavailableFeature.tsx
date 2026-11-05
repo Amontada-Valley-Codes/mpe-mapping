@@ -23,10 +23,10 @@ export function UnavailableFeature({
         </h2>
         <p className="mt-4 max-w-xl text-sm leading-7 text-slate-500">
           {description ??
-            "Esta área será ativada quando o serviço estiver disponível. Por enquanto, você pode explorar as análises públicas do Atlas."}
+            "Esta área será ativada quando o serviço estiver disponível. Por enquanto, você pode ver o painel do município."}
         </p>
         <Link href="/poder-publico" className="text-link mt-7">
-          Explorar dados públicos <ArrowUpRight size={17} />
+          Ver o painel do município <ArrowUpRight size={17} />
         </Link>
       </div>
     </section>

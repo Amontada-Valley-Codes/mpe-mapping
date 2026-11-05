@@ -25,6 +25,12 @@ export type ListarAuditoriasInput = {
 
   autorId?: string;
   requestId?: string;
+
+  /**
+   * Vários alvos de uma vez (ex.: a empresa e os documentos dela). Quando
+   * informado, substitui entidade/entidadeId.
+   */
+  alvos?: { entidade: string; entidadeIds: string[] }[];
 };
 
 export type PaginaAuditoria = {
@@ -38,11 +44,7 @@ export type PaginaAuditoria = {
 };
 
 export interface AuditoriaRepository {
-  registrar(
-    input: CriarAuditoriaInput,
-  ): Promise<AuditoriaEntity>;
+  registrar(input: CriarAuditoriaInput): Promise<AuditoriaEntity>;
 
-  listar(
-    input: ListarAuditoriasInput,
-  ): Promise<PaginaAuditoria>;
+  listar(input: ListarAuditoriasInput): Promise<PaginaAuditoria>;
 }

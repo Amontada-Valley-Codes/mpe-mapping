@@ -1,5 +1,5 @@
-import { Perfil, StatusUsuario } from "../enums";
-import type { UsuarioEntity } from "../entities/usuario.entity";
+import { Perfil, StatusUsuario } from '../enums';
+import type { UsuarioEntity } from '../entities/usuario.entity';
 
 export type CriarUsuarioInput = {
   nome: string;
@@ -9,6 +9,8 @@ export type CriarUsuarioInput = {
   perfil: Perfil;
   status: StatusUsuario;
   primeiroAcessoPendente?: boolean;
+  codigoMunicipio?: string | null;
+  interesse?: string | null;
 };
 
 export type UsuarioParaAutenticacao = {
@@ -24,16 +26,12 @@ export interface UsuarioRepository {
   buscarPorEmailNormalizado(
     emailNormalizado: string,
   ): Promise<UsuarioEntity | null>;
-  
+
   buscarParaAutenticacao(
     emailNormalizado: string,
   ): Promise<UsuarioParaAutenticacao | null>;
 
   criar(input: CriarUsuarioInput): Promise<UsuarioEntity>;
 
-  atualizarStatus(
-    id: string,
-    status: StatusUsuario,
-  ): Promise<UsuarioEntity>;
-  
+  atualizarStatus(id: string, status: StatusUsuario): Promise<UsuarioEntity>;
 }

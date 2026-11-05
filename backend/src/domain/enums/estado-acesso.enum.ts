@@ -4,5 +4,4 @@ export const EstadoAcesso = {
   SUSPENSO: 'SUSPENSO',
 } as const;
 
-export type EstadoAcesso =
-  (typeof EstadoAcesso)[keyof typeof EstadoAcesso];
+export type EstadoAcesso = (typeof EstadoAcesso)[keyof typeof EstadoAcesso];

@@ -1,27 +1,33 @@
 import { Injectable } from '@nestjs/common';
 
 import { MpeMappingClient } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.client';
+import { mesesSemPublicacaoVazios, ultimaCompetencia } from '../mensal';
 
 import {
   MpeMappingAnaliseQuery,
   MpeMappingAnaliseResponse,
   MpeMappingGraficoResponse,
+  MpeMappingKpi,
+  MpeMappingKpisResponse,
   MpeMappingMunicipiosResponse,
 } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.types';
+import {
+  AnaliseDados,
+  GraficoDados,
+} from '../../../infrastructure/external/mpe-mapping/rotas-dados';
+
+/** De quanto em quanto tempo conferir se a base ganhou uma competência nova. */
+export const VALIDADE_COMPETENCIA_MS = 5 * 60 * 1000;
 
 @Injectable()
 export class ConsultarDashboardService {
-  constructor(
-    private readonly mpeMapping: MpeMappingClient,
-  ) {}
+  constructor(private readonly mpeMapping: MpeMappingClient) {}
 
   municipios(): Promise<MpeMappingMunicipiosResponse> {
     return this.mpeMapping.getMunicipios();
   }
 
-  analise(
-    query: MpeMappingAnaliseQuery,
-  ): Promise<MpeMappingAnaliseResponse> {
+  analise(query: MpeMappingAnaliseQuery): Promise<MpeMappingAnaliseResponse> {
     return this.mpeMapping.getAnalise(query);
   }
 
@@ -55,10 +61,32 @@ export class ConsultarDashboardService {
     return this.mpeMapping.getAnaliseMunicipio(query);
   }
 
-  analiseMensal(
+  async analiseMensal(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
-    return this.mpeMapping.getAnaliseMensal(query);
+    return mesesSemPublicacaoVazios(
+      await this.mpeMapping.getAnaliseMensal(query),
+    );
+  }
+
+  private atualizacao: { valor: string | null; ate: number } | null = null;
+
+  /**
+   * Última competência carregada na base, para o selo "Dados até ago/2026".
+   * Conferida a cada 5 minutos direto no serviço de dados. Quando muda (nova
+   * carga do TCE-CE), o cache de respostas do backend é descartado, para os
+   * painéis não mostrarem números de antes da carga.
+   */
+  async ultimaCompetencia(agora = Date.now()): Promise<string | null> {
+    if (this.atualizacao && this.atualizacao.ate > agora)
+      return this.atualizacao.valor;
+    const valor = ultimaCompetencia(
+      await this.mpeMapping.getAnaliseMensalAtual(),
+    );
+    if (this.atualizacao && this.atualizacao.valor !== valor)
+      this.mpeMapping.limparCache();
+    this.atualizacao = { valor, ate: agora + VALIDADE_COMPETENCIA_MS };
+    return valor;
   }
 
   analiseAnual(
@@ -94,9 +122,7 @@ export class ConsultarDashboardService {
   graficoPercentualValorPorPorte(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoPercentualValorPorPorte(
-      query,
-    );
+    return this.mpeMapping.getGraficoPercentualValorPorPorte(query);
   }
 
   graficoMpeVsDemais(
@@ -114,9 +140,7 @@ export class ConsultarDashboardService {
   graficoPercentualEmpresasPorPorte(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoPercentualEmpresasPorPorte(
-      query,
-    );
+    return this.mpeMapping.getGraficoPercentualEmpresasPorPorte(query);
   }
 
   graficoMeVsEpp(
@@ -128,9 +152,7 @@ export class ConsultarDashboardService {
   graficoValorMedioPorEmpresa(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoValorMedioPorEmpresa(
-      query,
-    );
+    return this.mpeMapping.getGraficoValorMedioPorEmpresa(query);
   }
 
   graficoValorMpePorAno(
@@ -148,9 +170,7 @@ export class ConsultarDashboardService {
   graficoEvolucaoParticipacaoEmpresasMpe(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoEvolucaoParticipacaoEmpresasMpe(
-      query,
-    );
+    return this.mpeMapping.getGraficoEvolucaoParticipacaoEmpresasMpe(query);
   }
 
   graficoCrescimentoMpe(
@@ -180,14 +200,48 @@ export class ConsultarDashboardService {
   graficoPercentualPorNatureza(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
-    return this.mpeMapping.getGraficoPercentualPorNatureza(
-      query,
-    );
+    return this.mpeMapping.getGraficoPercentualPorNatureza(query);
   }
 
   graficoValorMpePorNatureza(
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingGraficoResponse> {
     return this.mpeMapping.getGraficoValorMpePorNatureza(query);
+  }
+
+  /** Qualquer análise do catálogo do serviço de dados. */
+  async analiseNomeada(
+    nome: AnaliseDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingAnaliseResponse> {
+    const resposta = await this.mpeMapping.getAnaliseNomeada(nome, query);
+    return nome === 'mensal' ? mesesSemPublicacaoVazios(resposta) : resposta;
+  }
+
+  graficoNomeado(
+    nome: GraficoDados,
+    query: MpeMappingAnaliseQuery,
+  ): Promise<MpeMappingGraficoResponse> {
+    return this.mpeMapping.getGraficoNomeado(nome, query);
+  }
+
+  catalogoAnalises(): Promise<unknown> {
+    return this.mpeMapping.getCatalogoAnalises();
+  }
+
+  catalogoGraficos(): Promise<unknown> {
+    return this.mpeMapping.getCatalogoGraficos();
+  }
+
+  kpis(query: MpeMappingAnaliseQuery): Promise<MpeMappingKpisResponse> {
+    return this.mpeMapping.getKpis(query);
+  }
+
+  kpi(chave: string, query: MpeMappingAnaliseQuery): Promise<MpeMappingKpi> {
+    return this.mpeMapping.getKpi(chave, query);
+  }
+
+  referencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
+    return this.mpeMapping.getReferencia(tipo);
   }
 }

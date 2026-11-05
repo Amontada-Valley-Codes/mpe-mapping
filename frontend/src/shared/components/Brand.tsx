@@ -9,7 +9,11 @@ export function Brand({
   className?: string;
 }) {
   return (
-    <Link href="/" aria-label="Atlas — início" className="inline-flex shrink-0">
+    <Link
+      href="/"
+      aria-label="Atlas — início"
+      className="inline-flex min-h-11 shrink-0 items-center"
+    >
       <Image
         src={`/brand/atlas-${dark ? "dark" : "light"}.svg`}
         alt="Atlas"

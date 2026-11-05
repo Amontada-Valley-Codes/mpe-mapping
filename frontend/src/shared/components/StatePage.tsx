@@ -20,19 +20,19 @@ export function StatePage({
       className={`flex flex-col items-center justify-center gap-5 bg-[#f3f6f9] px-4 py-16 text-center text-ink ${full ? "min-h-screen" : "min-h-[60vh] rounded-2xl"}`}
     >
       {full && <Brand className="h-8" />}
-      <p className="text-sm font-bold tracking-[0.14em] text-[#3d5466]">
+      <p className="text-sm font-bold tracking-[0.14em] text-ink-3">
         {kicker}
       </p>
       <h1 className="max-w-[640px] text-[clamp(26px,3vw,34px)] leading-tight font-extrabold tracking-[-0.02em]">
         {title}
       </h1>
-      <p className="max-w-[520px] text-[17px] text-[#22394a]">{text}</p>
+      <p className="max-w-[520px] text-[17px] text-ink-2">{text}</p>
       <div className="mt-2 flex flex-wrap justify-center gap-3">{children}</div>
     </main>
   );
 }
 
 export const stateBtn =
-  "inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-[#123a52]";
+  "inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-primary-hover";
 export const stateBtnOutline =
-  "inline-flex min-h-[52px] items-center rounded-xl border-[1.5px] border-[#c9d5e0] bg-white px-6 text-base font-bold text-ink hover:border-ink";
+  "inline-flex min-h-[52px] items-center rounded-xl border-[1.5px] border-line-mid bg-white px-6 text-base font-bold text-ink hover:border-ink";

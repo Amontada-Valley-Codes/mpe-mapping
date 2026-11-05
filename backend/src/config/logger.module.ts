@@ -1,48 +1,48 @@
-import { Module } from "@nestjs/common";
-import { LoggerModule } from "nestjs-pino";
+import { Module } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
 
 const prohibitedPaths = [
-  "authorization",
-  "cookie",
-  "set-cookie",
-  "x-api-key",
+  'authorization',
+  'cookie',
+  'set-cookie',
+  'x-api-key',
 
-  "senha",
-  "senhaHash",
-  "token",
-  "accessToken",
-  "refreshToken",
+  'senha',
+  'senhaHash',
+  'token',
+  'accessToken',
+  'refreshToken',
 
-  "cpf",
-  "documento",
-  "documentoSocio",
+  'cpf',
+  'documento',
+  'documentoSocio',
 
-  "storageKey",
-  "urlAssinada",
+  'storageKey',
+  'urlAssinada',
 
-  "ocrRaw",
-  "respostaBruta",
+  'ocrRaw',
+  'respostaBruta',
 
-  "DATABASE_URL",
+  'DATABASE_URL',
 
-  "*.senha",
-  "*.senhaHash",
-  "*.token",
-  "*.accessToken",
-  "*.refreshToken",
-  "*.cpf",
-  "*.documento",
-  "*.documentoSocio",
-  "*.storageKey",
-  "*.urlAssinada",
-  "*.ocrRaw",
-  "*.respostaBruta",
+  '*.senha',
+  '*.senhaHash',
+  '*.token',
+  '*.accessToken',
+  '*.refreshToken',
+  '*.cpf',
+  '*.documento',
+  '*.documentoSocio',
+  '*.storageKey',
+  '*.urlAssinada',
+  '*.ocrRaw',
+  '*.respostaBruta',
 
-  "req.headers.authorization",
-  "req.headers.cookie",
-  "req.headers.x-api-key",
+  'req.headers.authorization',
+  'req.headers.cookie',
+  'req.headers.x-api-key',
   'req.headers["x-api-key"]',
-  "res.headers.set-cookie",
+  'res.headers.set-cookie',
   'res.headers["set-cookie"]',
 ];
 
@@ -50,7 +50,7 @@ const prohibitedPaths = [
   imports: [
     LoggerModule.forRoot({
       pinoHttp: {
-        level: process.env.LOG_LEVEL ?? "info",
+        level: process.env.LOG_LEVEL ?? 'info',
 
         redact: {
           paths: prohibitedPaths,
@@ -65,7 +65,7 @@ const prohibitedPaths = [
           req: (request) => ({
             id: request.id,
             method: request.method,
-            url: request.url?.split("?")[0],
+            url: request.url?.split('?')[0],
           }),
 
           res: (response) => ({
@@ -74,12 +74,12 @@ const prohibitedPaths = [
 
           err: (error) => ({
             type: error.name,
-            message: "internal_error",
+            message: 'internal_error',
           }),
         },
 
         autoLogging: {
-          ignore: (request) => request.url === "/health",
+          ignore: (request) => request.url === '/health',
         },
       },
     }),

@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { CADASTRO_GESTOR } from "@/shared/config/routes";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -30,8 +31,8 @@ const PERFIS = {
         d: "Origem dos fornecedores, natureza das despesas e comparação entre municípios.",
       },
     ],
-    cta: "Criar conta de gestor",
-    href: "/cadastro?perfil=gestor",
+    cta: "Começar com a conta grátis",
+    href: CADASTRO_GESTOR,
   },
   empresa: {
     aba: "Tenho uma empresa",
@@ -155,7 +156,7 @@ export function ParaQuem() {
 
           {/* Seletor de perfil: grande, com ícones e o ponto neon na borda */}
           <div className="flex flex-col gap-3">
-            <p className="flex items-center gap-2 text-[15px] font-bold text-[#0b4fb3]">
+            <p className="flex items-center gap-2 text-[15px] font-bold text-info">
               <MousePointerClick size={18} aria-hidden />
               Escolha o seu perfil
             </p>
@@ -254,7 +255,7 @@ export function ParaQuem() {
             className="flex flex-col gap-6 p-7 sm:p-10 lg:p-12"
           >
             <div>
-              <p className="mb-2 text-sm font-bold tracking-[0.14em] text-[#3d5466]">
+              <p className="mb-2 text-sm font-bold tracking-[0.14em] text-ink-3">
                 {p.kicker}
               </p>
               <h3 className="text-[28px] leading-[1.2] font-extrabold tracking-[-0.015em]">
@@ -266,20 +267,20 @@ export function ParaQuem() {
                 <li key={s.t} className="flex items-start gap-4">
                   <span
                     aria-hidden
-                    className="inline-flex size-9 flex-none items-center justify-center rounded-full bg-[#eef4fb] text-base font-extrabold text-[#0b4fb3]"
+                    className="inline-flex size-9 flex-none items-center justify-center rounded-full bg-[#eef4fb] text-base font-extrabold text-info"
                   >
                     {i + 1}
                   </span>
                   <div>
                     <p className="text-lg font-bold">{s.t}</p>
-                    <p className="text-base text-[#3d5466]">{s.d}</p>
+                    <p className="text-base text-ink-3">{s.d}</p>
                   </div>
                 </li>
               ))}
             </ol>
             <Link
               href={p.href}
-              className="mt-auto inline-flex min-h-[54px] items-center gap-2.5 self-start rounded-xl bg-ink px-6 text-[17px] font-extrabold text-white hover:bg-[#123a52]"
+              className="mt-auto inline-flex min-h-[54px] items-center gap-2.5 self-start rounded-xl bg-ink px-6 text-[17px] font-extrabold text-white hover:bg-primary-hover"
             >
               {p.cta}
               <ArrowRight size={18} aria-hidden />

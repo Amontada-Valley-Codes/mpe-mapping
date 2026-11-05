@@ -1,11 +1,9 @@
-import type { Auditoria as PrismaAuditoria } from "../../../../generated/prisma/client";
+import type { Auditoria as PrismaAuditoria } from '../../../../generated/prisma/client';
 
-import type { AuditoriaEntity } from "../../../../domain/entities/auditoria.entity";
+import type { AuditoriaEntity } from '../../../../domain/entities/auditoria.entity';
 
 export class AuditoriaPrismaMapper {
-  static paraDominio(
-    auditoria: PrismaAuditoria,
-  ): AuditoriaEntity {
+  static paraDominio(auditoria: PrismaAuditoria): AuditoriaEntity {
     return {
       id: auditoria.id,
 

@@ -1,5 +1,5 @@
-import { NestFastifyApplication } from "@nestjs/platform-fastify";
-import { createApplication } from "../../src/main";
+import { NestFastifyApplication } from '@nestjs/platform-fastify';
+import { createApplication } from '../../src/main';
 
 export async function createTestApp(): Promise<NestFastifyApplication> {
   const app = await createApplication();

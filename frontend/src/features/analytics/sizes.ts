@@ -74,3 +74,25 @@ const compact = new Intl.NumberFormat("pt-BR", {
 });
 /** "R$ 2,02 bi": valor abreviado para leitura rápida. */
 export const compactCurrency = (value: number) => compact.format(value);
+
+/** Parte do valor com porte conhecido (ME, EPP ou demais), de 0 a 100; null sem valor. */
+export function knownSizeShare(rows: SizeRecord[] | undefined): number | null {
+  if (!rows?.length) return null;
+  const total = rows.reduce((sum, row) => sum + row.value, 0);
+  if (!(total > 0)) return null;
+  const known = rows
+    .filter((row) => row.label !== "NÃO INFORMADO")
+    .reduce((sum, row) => sum + row.value, 0);
+  return (known / total) * 100;
+}
+
+/**
+ * Abaixo disto, a divisão por porte não diz nada (o cadastro das empresas
+ * ainda não foi consultado): a tela avisa em vez de mostrar "ME 0%".
+ */
+export const MIN_KNOWN_SIZE = 50;
+
+export function sizeUnknown(rows: SizeRecord[] | undefined) {
+  const known = knownSizeShare(rows);
+  return known !== null && known < MIN_KNOWN_SIZE;
+}

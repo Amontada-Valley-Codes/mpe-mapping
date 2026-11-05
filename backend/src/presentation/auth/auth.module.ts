@@ -17,14 +17,36 @@ import {
   REFRESH_TOKEN_GENERATOR,
   UNIT_OF_WORK,
 } from '../../application/auth/auth.tokens';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { PrismaModule } from '../../infrastructure/database/prisma/prisma.module';
 import { EmpresaOwnershipReader } from '../../infrastructure/auth/ownership/empresa-ownership-reader';
 import { OWNERSHIP_READER } from '../../application/auth/auth.tokens';
 import { DocumentoOwnershipReader } from '../../infrastructure/auth/ownership/documento-ownership-reader';
 import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard';
+import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
 
 @Module({
+  imports: [
+    PrismaModule,
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: 5,
+      },
+    ]),
+  ],
+
   controllers: [AuthController],
+
+  // Os readers de propriedade são exportados para que outros módulos usem o
+  // OwnershipGuard (ex.: consulta de processamento de documentos).
+  exports: [
+    UNIT_OF_WORK,
+    ACCESS_TOKEN_VERIFIER,
+    EMPRESA_OWNERSHIP_READER,
+    DOCUMENTO_OWNERSHIP_READER,
+  ],
 
   providers: [
     LoginService,
@@ -34,6 +56,7 @@ import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-thro
     DocumentoOwnershipReader,
     OwnershipGuard,
     LoginThrottlerGuard,
+    AuthGuard,
 
     {
       provide: UNIT_OF_WORK,

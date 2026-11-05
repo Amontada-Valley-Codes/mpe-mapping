@@ -1,3 +1,4 @@
+import { NOTA_LONGA } from "./natureza";
 import type { MonthlyRecord, TerritoryRecord } from "./contracts";
 import {
   periodLabel,
@@ -50,5 +51,6 @@ export function analyticsCsv(
         r.valor_total.toFixed(2).replace(".", ","),
       ]);
   }
+  rows.push([], [NOTA_LONGA]);
   return "\uFEFF" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
 }

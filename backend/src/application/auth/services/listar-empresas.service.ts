@@ -20,12 +20,9 @@ export class ListarEmpresasService {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async executar(
-    estadoAcesso?: EstadoAcesso,
-  ): Promise<ListarEmpresasOutput[]> {
+  async executar(estadoAcesso?: EstadoAcesso): Promise<ListarEmpresasOutput[]> {
     return this.unitOfWork.executar(async (repositorios) => {
-      const empresas =
-        await repositorios.empresas.listar(estadoAcesso);
+      const empresas = await repositorios.empresas.listar(estadoAcesso);
 
       return empresas.map((empresa) => ({
         cnpj: empresa.cnpj,

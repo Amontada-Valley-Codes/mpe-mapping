@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cityName } from "./city-name";
 const amount = z.number().finite().nonnegative();
 export const filterSchema = z.object({
   year: z.number().int().min(1990).max(2100),
@@ -17,7 +18,13 @@ export function dashboardQuery(filters: LiveFilters) {
 export const municipalitiesSchema = z.object({
   data: z.object({
     elements: z.array(
-      z.object({ codigo_municipio: z.string(), nome_municipio: z.string() }),
+      // O nome já sai escrito certo: nenhuma tela precisa refazer isso.
+      z
+        .object({ codigo_municipio: z.string(), nome_municipio: z.string() })
+        .transform((m) => ({
+          ...m,
+          nome_municipio: cityName(m.codigo_municipio, m.nome_municipio),
+        })),
     ),
   }),
 });

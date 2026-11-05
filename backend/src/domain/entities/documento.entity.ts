@@ -1,7 +1,4 @@
-import {
-  StatusDocumento,
-  TipoDocumento,
-} from "../enums";
+import { StatusDocumento, TipoDocumento } from '../enums';
 
 export type DocumentoEntity = {
   id: string;

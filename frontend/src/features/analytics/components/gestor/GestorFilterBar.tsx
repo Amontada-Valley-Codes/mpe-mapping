@@ -5,12 +5,8 @@ import type { PublicFilters } from "../../public-contracts";
 import { useAvailableYears } from "../../hooks/useGestorData";
 import { MunicipalitySelect } from "../MunicipalitySelect";
 import { DataCoverageNote } from "../DataCoverageNote";
+import { DataUpdateBadge } from "../DataUpdateBadge";
 import { YearSelect } from "./YearSelect";
-import { titleCase } from "../../gestor-contracts";
-
-/** Só reescreve nomes todos em maiúsculas; nomes já bem escritos ficam como estão. */
-const niceName = (name: string) =>
-  name === name.toUpperCase() ? titleCase(name) : name;
 
 async function unwrap<T>(result: Promise<ApiResult<T>>) {
   const value = await result;
@@ -23,17 +19,6 @@ export function useMunicipalities() {
   return useQuery({
     queryKey: ["atlas-live", "municipalities"],
     queryFn: () => unwrap(getMunicipalities()),
-    // A API pode mandar o nome em maiúsculas; na tela fica "Aquiraz".
-    select: (d) => ({
-      ...d,
-      data: {
-        ...d.data,
-        elements: d.data.elements.map((m) => ({
-          ...m,
-          nome_municipio: niceName(m.nome_municipio),
-        })),
-      },
-    }),
     staleTime: 3_600_000,
     retry: false,
     refetchOnWindowFocus: false,
@@ -120,9 +105,10 @@ export function GestorFilterBar({
           }
         />
       </div>
+      <DataUpdateBadge />
       {showMunicipality && <DataCoverageNote municipalities={list} dismissible />}
       {municipalities.isError && (
-        <p role="alert" className="text-[15px] text-[#b42318]">
+        <p role="alert" className="text-[15px] text-danger">
           Não foi possível carregar a lista de municípios.{" "}
           <button
             type="button"

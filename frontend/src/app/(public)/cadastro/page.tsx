@@ -1,5 +1,7 @@
 import { Registration } from "@/features/registration/components/Registration";
-export const metadata = { title: "Cadastro de Gestor Público e Empresa" };
+
+export const metadata = { title: "Criar conta" };
+
 export default async function Page({
   searchParams,
 }: {
@@ -7,6 +9,12 @@ export default async function Page({
 }) {
   const { perfil } = await searchParams;
   return (
-    <Registration initialRole={perfil === "empresa" ? "empresa" : "gestor"} />
+    <Registration
+      initialRole={
+        perfil === "empresa" ? "empresa" : perfil === "gestor" ? "gestor" : "gratis"
+      }
+      // Sem perfil no link, a pessoa escolhe antes de ver o formulário.
+      chooseFirst={!perfil}
+    />
   );
 }

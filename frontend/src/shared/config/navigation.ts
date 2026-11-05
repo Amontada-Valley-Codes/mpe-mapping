@@ -8,17 +8,21 @@ export interface NavItem {
     | "bookmark"
     | "chart"
     | "map"
+    | "mapa"
     | "building"
     | "review"
     | "users"
     | "credit"
     | "layers"
-    | "compare";
+    | "compare"
+    | "help"
+    | "tag";
 }
 export const ROLE_LABEL: Record<Role, string> = {
   empresa: "Empresa",
   gestor: "Gestor Público",
   admin: "Administrador",
+  cadastrado: "Conta grátis",
 };
 export const NAV: Record<Role, NavItem[]> = {
   empresa: [
@@ -35,7 +39,9 @@ export const NAV: Record<Role, NavItem[]> = {
       href: "/gestor/natureza",
       icon: "layers",
     },
+    { label: "Órgãos e fornecedores", href: "/gestor/orgaos", icon: "building" },
     { label: "Comparar municípios", href: "/gestor/comparar", icon: "compare" },
+    { label: "Mapa do Ceará", href: "/gestor/mapa", icon: "mapa" },
   ],
   admin: [
     { label: "Visão geral", href: "/admin/dashboard", icon: "home" },
@@ -43,7 +49,10 @@ export const NAV: Record<Role, NavItem[]> = {
     { label: "Empresas", href: "/admin/empresas", icon: "building" },
     { label: "Usuários", href: "/admin/usuarios", icon: "users" },
     { label: "Assinaturas", href: "/admin/assinaturas", icon: "credit" },
+    { label: "Planos e preços", href: "/admin/planos", icon: "tag" },
+    { label: "Chamados", href: "/admin/chamados", icon: "help" },
   ],
+  cadastrado: [],
 };
 
 /** Links do rodapé do menu lateral: telas de apoio que não são uma aba. */
@@ -54,6 +63,10 @@ export const NAV_FOOTER: Partial<Record<Role, NavItem[]>> = {
       href: "/gestor/diagnostico",
       icon: "review",
     },
+    { label: "Falar com o suporte", href: "/gestor/ajuda", icon: "help" },
+  ],
+  empresa: [
+    { label: "Falar com o suporte", href: "/empresa/ajuda", icon: "help" },
   ],
 };
 
@@ -68,6 +81,7 @@ export const ACCOUNT_MENU: Record<Role, { label: string; href: string }[]> = {
     { label: "Assinatura", href: "/gestor/assinatura" },
   ],
   admin: [],
+  cadastrado: [],
 };
 
 /** Nome de cada tela, usado no caminho "Perfil › Tela" da barra superior. */

@@ -1,8 +1,4 @@
-import {
-  Controller,
-  Get,
-  Version,
-} from '@nestjs/common';
+import { Controller, Get, Version } from '@nestjs/common';
 
 import { ApiTags } from '@nestjs/swagger';
 
@@ -11,9 +7,7 @@ import { ConsultarDashboardService } from '../../../application/dashboard/servic
 @ApiTags('Municípios')
 @Controller('dashboard/municipios')
 export class MunicipiosController {
-  constructor(
-    private readonly dashboard: ConsultarDashboardService,
-  ) {}
+  constructor(private readonly dashboard: ConsultarDashboardService) {}
 
   @Get()
   @Version('1')

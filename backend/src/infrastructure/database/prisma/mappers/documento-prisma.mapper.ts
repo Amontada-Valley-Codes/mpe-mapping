@@ -1,16 +1,11 @@
-import type { Documento as PrismaDocumento } from "../../../../generated/prisma/client";
+import type { Documento as PrismaDocumento } from '../../../../generated/prisma/client';
 
-import {
-  StatusDocumento,
-  TipoDocumento,
-} from "../../../../domain/enums";
+import { StatusDocumento, TipoDocumento } from '../../../../domain/enums';
 
-import type { DocumentoEntity } from "../../../../domain/entities/documento.entity";
+import type { DocumentoEntity } from '../../../../domain/entities/documento.entity';
 
 export class DocumentoPrismaMapper {
-  static paraDominio(
-    documento: PrismaDocumento,
-  ): DocumentoEntity {
+  static paraDominio(documento: PrismaDocumento): DocumentoEntity {
     return {
       id: documento.id,
       empresaId: documento.empresaId,

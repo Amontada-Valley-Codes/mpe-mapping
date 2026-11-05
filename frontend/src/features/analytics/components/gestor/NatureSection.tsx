@@ -1,5 +1,9 @@
 "use client";
+import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { currency } from "@/shared/config/product";
+import { codigoDe, isElemento } from "../../natureza";
+import { ScopeNote } from "../ScopeNote";
 import type { PublicFilters } from "../../public-contracts";
 import { periodLabel } from "../../public-contracts";
 import {
@@ -12,6 +16,7 @@ import {
 } from "../../gestor-contracts";
 import { useGestorQuery } from "../../hooks/useGestorData";
 import { Lead, Loadable, Meter, Panel } from "./ui";
+import { FuncaoPanel } from "./MaisPaineis";
 
 export function NatureSection({ filters }: { filters: PublicFilters }) {
   const nature = useGestorQuery("nature", filters);
@@ -20,6 +25,8 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
   );
   const top = rows[0];
   const period = periodLabel(filters);
+  // Só os elementos de compras que aparecem na lista abrem a evolução.
+  const clickable = rows.filter((r) => isElemento(codigoDe(r))).length;
 
   return (
     <>
@@ -36,7 +43,11 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
 
       <Panel
         id="t-natureza"
-        title="Com o que o município gasta"
+        title={
+          filters.municipality
+            ? "Com o que o município gasta"
+            : "Com o que as prefeituras gastam"
+        }
         description="Ordenado pelo maior gasto · a barra vai de 0% a 100% do valor"
       >
         <Loadable
@@ -60,9 +71,19 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
                 </thead>
                 <tbody>
                   {rows.map((row, i) => (
-                    <tr key={String(row.codigo_natureza ?? i)} className="border-b border-[#eef2f6] align-top last:border-0">
+                    <tr key={String(row.codigo_natureza ?? i)} className="border-b border-line-soft align-top last:border-0">
                       <td className="py-4 pr-4">
-                        <p className="font-semibold">{natureName(row)}</p>
+                        {isElemento(codigoDe(row)) ? (
+                          <Link
+                            href={`/gestor/natureza/${codigoDe(row)}`}
+                            className="inline-flex items-center gap-1 font-semibold text-[#0b5cd5] hover:underline"
+                          >
+                            {natureName(row)}
+                            <ChevronRight size={16} aria-hidden />
+                          </Link>
+                        ) : (
+                          <p className="font-semibold">{natureName(row)}</p>
+                        )}
                         {natureHelp(row.codigo_natureza) && (
                           <p className="mt-0.5 text-sm text-muted-foreground">
                             {natureHelp(row.codigo_natureza)}
@@ -95,7 +116,16 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
             </div>
           )}
         </Loadable>
+        {clickable > 0 && (
+        <p className="mt-5 border-t border-line pt-4 text-sm text-muted-foreground">
+          {clickable === 1
+            ? "Clique no elemento de compras destacado para ver a evolução ano a ano."
+            : `Clique em um dos ${clickable} elementos de compras destacados para ver a evolução ano a ano.`}
+        </p>
+        )}
+        <ScopeNote className="mt-1.5" />
       </Panel>
+      <FuncaoPanel filters={filters} />
     </>
   );
 }

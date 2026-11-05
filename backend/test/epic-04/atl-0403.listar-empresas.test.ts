@@ -68,9 +68,7 @@ describe('ATL-0403 — Listar empresas', () => {
     empresaLiberada.estadoAcesso = EstadoAcesso.LIBERADO;
     empresaSuspensa.estadoAcesso = EstadoAcesso.SUSPENSO;
 
-    const resultado = await service.executar(
-      EstadoAcesso.LIBERADO,
-    );
+    const resultado = await service.executar(EstadoAcesso.LIBERADO);
 
     expect(resultado).toEqual([
       {
@@ -91,9 +89,7 @@ describe('ATL-0403 — Listar empresas', () => {
 
     empresa.estadoAcesso = EstadoAcesso.PENDENTE;
 
-    const resultado = await service.executar(
-      EstadoAcesso.SUSPENSO,
-    );
+    const resultado = await service.executar(EstadoAcesso.SUSPENSO);
 
     expect(resultado).toEqual([]);
   });

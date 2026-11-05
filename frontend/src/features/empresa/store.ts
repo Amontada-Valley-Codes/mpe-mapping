@@ -18,8 +18,18 @@ type DemoDocument = {
   size: number;
   status: "Enviado" | "Em análise" | "Validado" | "Aguardando correção";
 };
+/** Igual a /alertas/preferencias: desligado por padrão (opt-in). */
+export type AlertPrefs = {
+  ativo: boolean;
+  frequencia: "DIARIA" | "SEMANAL";
+};
 type DemoState = {
   saved: string[];
+  clearSaved: () => void;
+  tags: string[];
+  setTags: (tags: string[]) => void;
+  alerts: AlertPrefs;
+  setAlerts: (alerts: AlertPrefs) => void;
   profile: Profile;
   documents: DemoDocument[];
   paid: boolean;
@@ -36,10 +46,19 @@ type DemoState = {
   setDigest: (v: boolean) => void;
   review: (id: string, status: string, reason: string) => void;
 };
+const SUPORTE_TI = {
+  cod: "6209-1/00",
+  desc: "Suporte técnico, manutenção e outros serviços em tecnologia da informação",
+};
 export const useDemoStore = create<DemoState>()(
   persist(
     (set) => ({
       saved: [],
+      clearSaved: () => set({ saved: [] }),
+      tags: [],
+      setTags: (tags) => set({ tags }),
+      alerts: { ativo: false, frequencia: "DIARIA" },
+      setAlerts: (alerts) => set({ alerts, digest: alerts.ativo }),
       profile: {
         name: "Horizonte Soluções Ltda.",
         cnpj: "41.882.305/0001-19",
@@ -52,7 +71,7 @@ export const useDemoStore = create<DemoState>()(
         cnaes: [
           { cod: "6201-5/01", desc: "Desenvolvimento de programas de computador sob encomenda" },
           { cod: "4751-2/01", desc: "Comércio varejista de equipamentos de informática" },
-          { cod: "4761-0/03", desc: "Comércio varejista de artigos de papelaria" },
+          { ...SUPORTE_TI },
         ],
       },
       documents: [],
@@ -101,9 +120,10 @@ export const useDemoStore = create<DemoState>()(
     {
       name: "atlas-demo-v1",
       skipHydration: true,
-      version: 1,
+      version: 2,
       // v1: a empresa de exemplo passou a ser de Fortaleza/CE, com CNPJ de exemplo
       // igual ao do painel do administrador. Só troca se ainda estiver o padrão antigo.
+      // v2: o CNAE de papelaria saiu (a empresa é de tecnologia) e entrou o de suporte em TI.
       migrate: (state, version) => {
         const s = state as DemoState;
         if (version < 1 && s?.profile) {
@@ -112,6 +132,13 @@ export const useDemoStore = create<DemoState>()(
           if (s.profile.city === "Belo Horizonte" && s.profile.state === "MG")
             s.profile = { ...s.profile, city: "Fortaleza", state: "CE" };
         }
+        if (version < 2 && s?.profile?.cnaes)
+          s.profile = {
+            ...s.profile,
+            cnaes: s.profile.cnaes.map((c) =>
+              c.cod === "4761-0/03" ? { ...SUPORTE_TI } : c,
+            ),
+          };
         return s;
       },
     },

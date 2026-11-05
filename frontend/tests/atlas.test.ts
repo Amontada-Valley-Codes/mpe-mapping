@@ -71,8 +71,15 @@ describe("Sessões demonstrativas e papéis", () => {
   it("rejeita credenciais inválidas", async () => {
     await expect(mockLogin("admin@atlas.com", "incorreta")).rejects.toThrow();
   });
-  it("mantém somente três perfis e rotas próprias", () => {
-    expect(Object.keys(NAV).sort()).toEqual(["admin", "empresa", "gestor"]);
+  it("mantém os quatro perfis e rotas próprias", () => {
+    expect(Object.keys(NAV).sort()).toEqual([
+      "admin",
+      "cadastrado",
+      "empresa",
+      "gestor",
+    ]);
+    // A conta grátis não tem menu lateral: o painel dela é o /poder-publico.
+    expect(NAV.cadastrado).toEqual([]);
     for (const [role, items] of Object.entries(NAV))
       expect(items.every((i) => i.href.startsWith("/" + role + "/"))).toBe(
         true,

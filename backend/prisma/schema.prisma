@@ -19,6 +19,7 @@ enum Perfil {
   ADMIN
   GESTOR
   MPE
+  CADASTRADO
 
   @@map("perfil")
 }
@@ -96,6 +97,28 @@ enum TipoDecisaoCadastro {
   @@map("tipo_decisao_cadastro")
 }
 
+enum FrequenciaAlerta {
+  DIARIA
+  SEMANAL
+
+  @@map("frequencia_alerta")
+}
+
+enum TipoAlerta {
+  PRAZO_3_DIAS
+  PRAZO_1_DIA
+  RESUMO
+
+  @@map("tipo_alerta")
+}
+
+enum StatusEnvioAlerta {
+  ENVIADO
+  FALHOU
+
+  @@map("status_envio_alerta")
+}
+
 // ======================================================
 // USUÁRIO
 // ======================================================
@@ -113,12 +136,21 @@ model Usuario {
   status StatusUsuario @default(PENDENTE)
 
   primeiroAcessoPendente Boolean @default(false)
+  codigoMunicipio String? @db.VarChar(10)
+  interesse       String? @db.VarChar(80)
 
   // Relações
   empresa                 Empresa?
   sessoes                 Sessao[]
+  consentimentos Consentimento[]
+  tokensConfirmacaoEmail TokenConfirmacaoEmail[]
   auditorias              Auditoria[]       @relation("AutorAuditoria")
   decisoesAdministrativas DecisaoCadastro[] @relation("AutorDecisao")
+  etiquetas               EtiquetaEmpresa[]
+  chamados                Chamado[]
+  mensagensChamado        MensagemChamado[]
+  alteracoesPreco         AlteracaoPreco[]
+  assinaturas             Assinatura[]
 
   // Controle temporal
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
@@ -177,6 +209,12 @@ model Empresa {
   consultasCnpj ConsultaCnpj[]
   conferencias  Conferencia[]
   decisoes      DecisaoCadastro[]
+  notificacoesCadastro NotificacaoCadastro[]
+
+  // Alertas por e-mail
+  preferenciaAlerta PreferenciaAlerta?
+  acompanhadas      OportunidadeAcompanhada[]
+  enviosAlerta      EnvioAlerta[]
 
   // Controle temporal
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
@@ -213,8 +251,9 @@ model Documento {
   status StatusDocumento @default(RECEBIDO)
 
   // Relações
-  analise      AnaliseDocumento?
-  conferencias Conferencia[]
+  analise       AnaliseDocumento?
+  processamento ProcessamentoDocumento?
+  conferencias  Conferencia[]
 
   // Controle temporal
   criadoEm      DateTime  @default(now()) @db.Timestamptz(3)
@@ -244,6 +283,7 @@ model AnaliseDocumento {
   camposExtraidos Json
 
   confiancaGeral Float?
+  confiancaPorPagina Json?
 
   erroCodigo String? @db.VarChar(80)
 
@@ -251,6 +291,62 @@ model AnaliseDocumento {
   processadoEm DateTime? @db.Timestamptz(3)
   criadoEm     DateTime  @default(now()) @db.Timestamptz(3)
   atualizadoEm DateTime  @updatedAt @db.Timestamptz(3)
+}
+
+// ======================================================
+// PROCESSAMENTO ASSÍNCRONO DE DOCUMENTO
+// ======================================================
+
+// Um registro por versão de documento (documentoId é único). Serve de outbox:
+// enfileiradoEm nulo significa "salvo no banco, ainda sem job na fila".
+// O estado do documento continua em Documento.status.
+model ProcessamentoDocumento {
+  id String @id @default(cuid())
+
+  documentoId String    @unique(map: "processamento_documento_uq")
+  documento   Documento @relation(fields: [documentoId], references: [id], onDelete: Restrict)
+
+  versao Int
+
+  // documento:{documentoId}:v{versao}
+  jobId String @unique(map: "processamento_job_id_uq") @db.VarChar(120)
+
+  tentativas Int @default(0)
+
+  enfileiradoEm DateTime? @db.Timestamptz(3)
+  iniciadoEm    DateTime? @db.Timestamptz(3)
+  concluidoEm   DateTime? @db.Timestamptz(3)
+
+  // TEMPORARIA | DEFINITIVA, e um código seguro (nunca texto do documento).
+  tipoFalha  String? @db.VarChar(20)
+  erroCodigo String? @db.VarChar(80)
+
+  paginas PaginaProcessamentoDocumento[]
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([enfileiradoEm, criadoEm], map: "processamento_pendente_idx")
+  @@index([tipoFalha, atualizadoEm], map: "processamento_falha_idx")
+}
+
+model PaginaProcessamentoDocumento {
+  id String @id @default(cuid())
+
+  processamentoId String
+  processamento   ProcessamentoDocumento @relation(fields: [processamentoId], references: [id], onDelete: Restrict)
+
+  numeroPagina Int
+
+  // TEXTO_NATIVO | OCR
+  origem String @db.VarChar(20)
+
+  texto String
+
+  // Só existe para páginas lidas por OCR.
+  confianca Float?
+
+  @@unique([processamentoId, numeroPagina], map: "pagina_processamento_uq")
 }
 
 // ======================================================
@@ -363,8 +459,13 @@ model DecisaoCadastro {
   // Justificativa administrativa.
   motivo String? @db.VarChar(500)
 
+  // Documento a corrigir (usado quando a decisão é SOLICITAR_CORRECAO).
+  tipoDocumento TipoDocumento?
+
   // Identifica a requisição que originou a decisão.
   requestId String @db.VarChar(100)
+
+  notificacoes NotificacaoCadastro[]
 
   criadoEm DateTime @default(now()) @db.Timestamptz(3)
 
@@ -441,4 +542,293 @@ model Auditoria {
   @@index([entidade, entidadeId, criadoEm], map: "auditoria_recurso_data_idx")
   @@index([autorId, criadoEm], map: "auditoria_autor_data_idx")
   @@index([requestId], map: "auditoria_request_id_idx")
+}
+
+// ======================================================
+// CONSENTIMENTOS E CONFIRMAÇÃO DE E-MAIL
+// ======================================================
+
+enum TipoConsentimento {
+  NEWSLETTER
+  ALERTAS
+
+  @@map("tipo_consentimento")
+}
+
+model Consentimento {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  tipo        TipoConsentimento
+  versaoTermo String            @db.VarChar(20)
+
+  concedidoEm DateTime  @default(now()) @db.Timestamptz(3)
+  revogadoEm  DateTime? @db.Timestamptz(3)
+
+  @@index([usuarioId, tipo], map: "consentimento_usuario_tipo_idx")
+}
+
+model TokenConfirmacaoEmail {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  tokenHash String @unique(map: "token_confirmacao_email_hash_uq") @db.Char(64)
+
+  expiraEm DateTime  @db.Timestamptz(3)
+  usadoEm  DateTime? @db.Timestamptz(3)
+  criadoEm DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([usuarioId], map: "token_confirmacao_email_usuario_idx")
+}
+
+// ======================================================
+// ETIQUETAS DA EMPRESA (E3)
+// ======================================================
+
+model EtiquetaEmpresa {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  // Valor da lista controlada (ver application/empresa-conta/etiquetas.ts).
+  etiqueta String @db.VarChar(60)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([usuarioId, etiqueta], map: "etiqueta_usuario_valor_uq")
+}
+
+// ======================================================
+// CHAMADOS (E5)
+// ======================================================
+
+enum StatusChamado {
+  ABERTO
+  EM_ANDAMENTO
+  RESOLVIDO
+}
+
+model Chamado {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  assunto String        @db.VarChar(150)
+  status  StatusChamado @default(ABERTO)
+
+  mensagens MensagemChamado[]
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([status, atualizadoEm], map: "chamado_status_data_idx")
+  @@index([usuarioId, criadoEm], map: "chamado_usuario_data_idx")
+}
+
+model MensagemChamado {
+  id String @id @default(cuid())
+
+  chamadoId String
+  chamado   Chamado @relation(fields: [chamadoId], references: [id], onDelete: Cascade)
+
+  autorId String
+  autor   Usuario @relation(fields: [autorId], references: [id], onDelete: Restrict)
+
+  // Se a mensagem é da equipe Atlas (admin) ou de quem abriu o chamado.
+  daEquipe Boolean @default(false)
+
+  texto String @db.VarChar(4000)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([chamadoId, criadoEm], map: "mensagem_chamado_data_idx")
+}
+
+// ======================================================
+// PLANOS E PREÇOS (E5)
+// ======================================================
+
+enum CodigoPlano {
+  GESTOR
+  EMPRESA
+}
+
+enum TipoAlteracaoPreco {
+  REDUCAO
+  AUMENTO
+}
+
+enum StatusGateway {
+  CONFIRMADO
+  NAO_CONFIGURADO
+}
+
+model Plano {
+  codigo CodigoPlano @id
+
+  nome        String  @db.VarChar(80)
+  precoMensal Decimal @db.Decimal(10, 2)
+
+  // Plano de assinatura (preapproval_plan) no Mercado Pago.
+  mercadoPagoPlanoId String? @db.VarChar(80)
+
+  alteracoes AlteracaoPreco[]
+  assinaturas Assinatura[]
+
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AlteracaoPreco {
+  id String @id @default(cuid())
+
+  planoCodigo CodigoPlano
+  plano       Plano       @relation(fields: [planoCodigo], references: [codigo], onDelete: Restrict)
+
+  precoAnterior Decimal            @db.Decimal(10, 2)
+  precoNovo     Decimal            @db.Decimal(10, 2)
+  tipo          TipoAlteracaoPreco
+
+  // Quando o novo preço passa a valer para quem já assina.
+  // Redução: na hora. Aumento: na cobrança seguinte ao aviso por e-mail.
+  aplicaAssinantesEm DateTime @db.Timestamptz(3)
+
+  statusGateway StatusGateway
+
+  autorId String
+  autor   Usuario @relation(fields: [autorId], references: [id], onDelete: Restrict)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([planoCodigo, criadoEm], map: "alteracao_preco_plano_data_idx")
+}
+
+// ======================================================
+// ASSINATURAS (upgrade da conta grátis para Gestor Público)
+// ======================================================
+
+enum StatusAssinatura {
+  // Criada; esperando o pagamento no Mercado Pago.
+  PENDENTE
+  // Pagamento autorizado: a conta é GESTOR.
+  ATIVA
+  // Cobrança pausada no Mercado Pago: a conta volta a ser grátis.
+  PAUSADA
+  // Cancelada: a conta volta a ser grátis.
+  CANCELADA
+}
+
+model Assinatura {
+  id String @id @default(cuid())
+
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+
+  planoCodigo CodigoPlano
+  plano       Plano       @relation(fields: [planoCodigo], references: [codigo], onDelete: Restrict)
+
+  status StatusAssinatura @default(PENDENTE)
+
+  // Preço no momento da assinatura.
+  precoMensal Decimal @db.Decimal(10, 2)
+
+  // Assinatura (preapproval) no Mercado Pago.
+  mercadoPagoId String? @unique(map: "assinatura_mercado_pago_uq") @db.VarChar(80)
+
+  ativadaEm   DateTime? @db.Timestamptz(3)
+  encerradaEm DateTime? @db.Timestamptz(3)
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([usuarioId, criadoEm], map: "assinatura_usuario_data_idx")
+}
+
+// ======================================================
+// ALERTAS POR E-MAIL
+// ======================================================
+
+// Preferência de alertas da empresa. Sem linha = alertas desligados (opt-in).
+model PreferenciaAlerta {
+  id String @id @default(cuid())
+
+  empresaId String  @unique(map: "preferencia_alerta_empresa_uq")
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  ativo      Boolean          @default(false)
+  frequencia FrequenciaAlerta @default(DIARIA)
+
+  // Ponto de corte das novidades: o resumo seguinte só traz o que veio depois dele.
+  ultimoResumoEm DateTime? @db.Timestamptz(3)
+
+  criadoEm     DateTime @default(now()) @db.Timestamptz(3)
+  atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([ativo], map: "preferencia_alerta_ativo_idx")
+}
+
+// "Acompanhando": oportunidade do PNCP marcada pela empresa.
+// Sem chave estrangeira para a oportunidade, porque o dado fica em outro serviço.
+model OportunidadeAcompanhada {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  // Ex.: 07954480000179-1-025006/2026
+  numeroControlePncp String @db.VarChar(60)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([empresaId, numeroControlePncp], map: "acompanhada_empresa_oportunidade_uq")
+  @@index([empresaId, criadoEm], map: "acompanhada_empresa_data_idx")
+}
+
+// Registro dos e-mails de alerta, para não repetir o mesmo aviso.
+model EnvioAlerta {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  tipo TipoAlerta
+
+  // Ex.: PRAZO_3_DIAS:<numeroControlePncp> ou RESUMO:2026-10-28
+  chave String @db.VarChar(120)
+
+  status     StatusEnvioAlerta
+  tentativas Int               @default(1)
+  erro       String?           @db.VarChar(300)
+
+  enviadoEm DateTime? @db.Timestamptz(3)
+  criadoEm  DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@unique([empresaId, chave], map: "envio_alerta_empresa_chave_uq")
+  @@index([empresaId, criadoEm], map: "envio_alerta_empresa_data_idx")
+}
+
+// Outbox das notificações enviadas ao MPE depois de uma decisão do ADMIN.
+// É gravada na mesma transação da decisão; o envio acontece depois do commit
+// e é repetido até dar certo (ou esgotar as tentativas).
+model NotificacaoCadastro {
+  id String @id @default(cuid())
+
+  empresaId String
+  empresa   Empresa @relation(fields: [empresaId], references: [id], onDelete: Restrict)
+
+  decisaoId String          @unique(map: "notificacao_cadastro_decisao_uq")
+  decisao   DecisaoCadastro @relation(fields: [decisaoId], references: [id], onDelete: Restrict)
+
+  tipo TipoDecisaoCadastro
+
+  tentativas Int       @default(0)
+  ultimoErro String?   @db.VarChar(80)
+  enviadoEm  DateTime? @db.Timestamptz(3)
+
+  criadoEm DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([enviadoEm, criadoEm], map: "notificacao_cadastro_pendente_idx")
 }
