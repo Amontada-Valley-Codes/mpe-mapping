@@ -362,7 +362,7 @@ export function OverviewSection({
 
       <section
         aria-labelledby="t-dinheiro"
-        className="grid items-stretch gap-x-12 gap-y-8 rounded-2xl border border-line bg-white p-5 md:p-8 lg:grid-cols-2"
+        className="grid items-stretch gap-x-12 gap-y-8 rounded-2xl border border-line bg-white p-5 md:p-8 xl:grid-cols-2"
       >
         <div className="flex min-w-0 flex-col gap-4">
           <div className="flex items-center gap-2">
