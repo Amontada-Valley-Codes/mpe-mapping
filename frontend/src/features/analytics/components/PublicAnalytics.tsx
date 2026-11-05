@@ -44,6 +44,7 @@ import { MunicipalitySelect } from "./MunicipalitySelect";
 import { DataCoverageNote, NoDataYet } from "./DataCoverageNote";
 import { YearSelect } from "./gestor/YearSelect";
 import { lastFullYear } from "./GestorFiltersContext";
+import { defaultYear } from "../default-year";
 import { Lead, Loadable, Meter, Panel } from "./gestor/ui";
 import { PublicExport } from "./PublicExport";
 
@@ -173,10 +174,14 @@ export function PublicAnalytics({
 }) {
   // Quem chega da página inicial já vem com o município (e o ano) escolhidos.
   const params = useSearchParams();
+  const urlYear = Number(params.get("ano"));
+  const urlHasYear =
+    Number.isInteger(urlYear) && urlYear >= 2000 && urlYear <= 2100;
+  // Enquanto ninguém escolhe o ano (nem o endereço traz), o ano é o padrão: o último
+  // completo ou, se a cidade não tem compras nele, o mais recente que tem.
+  const [yearPicked, setYearPicked] = useState(urlHasYear);
   const [picked, setFilters] = useState<PublicFilters>(() => {
-    const ano = Number(params.get("ano"));
-    const year =
-      Number.isInteger(ano) && ano >= 2000 && ano <= 2100 ? ano : lastFullYear();
+    const year = urlHasYear ? urlYear : lastFullYear();
     return {
       municipality: /^[\w-]{1,20}$/.test(params.get("municipio") ?? "")
         ? params.get("municipio")!
@@ -209,7 +214,7 @@ export function PublicAnalytics({
   const listReady = locked
     ? !!lockedCode
     : !chosen.municipality || !munList.isPending;
-  const filters: PublicFilters =
+  const base: PublicFilters =
     !chosen.municipality ||
     (munList.data?.data.elements ?? []).some(
       (m) => m.codigo_municipio === chosen.municipality,
@@ -219,16 +224,24 @@ export function PublicAnalytics({
   const years = useQuery({
     ...opts,
     enabled: listReady,
-    queryKey: ["atlas-public", "years", filters.municipality],
-    queryFn: () => unwrap(getPublicYears(filters.municipality)),
+    queryKey: ["atlas-public", "years", base.municipality],
+    queryFn: () => unwrap(getPublicYears(base.municipality)),
   });
+  const shownYear = yearPicked
+    ? base.startYear
+    : defaultYear(base.startYear, years.data);
+  const filters: PublicFilters =
+    shownYear === base.startYear
+      ? base
+      : { ...base, startYear: shownYear, endYear: shownYear };
   // Ano sem compras: os gráficos voltam vazios e cada bloco avisa sozinho.
   const yearHasData = years.data
     ? years.data.some(
         (r) => r.ano === filters.startYear && (r.valor_total ?? 0) > 0,
       )
     : true;
-  const ready = listReady;
+  // No ano padrão, espera a lista de anos para não pedir (nem mostrar) um ano vazio.
+  const ready = listReady && (yearPicked || !years.isPending);
   const queries = usePublicAnalytics(filters, ready, false);
   const totals = useQuery({
     ...opts,
@@ -358,7 +371,10 @@ export function PublicAnalytics({
           label="Ano"
           value={year}
           years={yearOptions}
-          onChange={(y) => setFilters({ ...filters, startYear: y, endYear: y })}
+          onChange={(y) => {
+            setYearPicked(true);
+            setFilters({ ...filters, startYear: y, endYear: y });
+          }}
         />
         <div className="flex flex-wrap gap-2 max-md:[&>*]:flex-1">
           {access.premium ? (
