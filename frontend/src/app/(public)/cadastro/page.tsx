@@ -13,6 +13,8 @@ export default async function Page({
       initialRole={
         perfil === "empresa" ? "empresa" : perfil === "gestor" ? "gestor" : "gratis"
       }
+      // Sem perfil no link, a pessoa escolhe antes de ver o formulário.
+      chooseFirst={!perfil}
     />
   );
 }

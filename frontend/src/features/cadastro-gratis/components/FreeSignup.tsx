@@ -82,9 +82,6 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
       }}
     >
       <header>
-        <p className="mb-2 text-sm font-bold tracking-[0.14em] text-ink-3">
-          SEU PRÓXIMO MOVIMENTO
-        </p>
         <h1 className="text-[34px] leading-tight font-extrabold tracking-[-0.02em] sm:text-4xl">
           {plano === "gestor" ? "Criar conta de gestor" : "Criar conta grátis"}
         </h1>

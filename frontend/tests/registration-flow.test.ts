@@ -121,41 +121,61 @@ describe("Cadastro Empresa", () => {
   });
 });
 
-it("a escolha fica na parte azul e a Empresa desliza sem perder campos", async () => {
+async function mountRegistration(chooseFirst: boolean) {
   const { Registration } =
     await import("@/features/registration/components/Registration");
-  const view = render(
+  return render(
     createElement(
       QueryClientProvider,
       { client: new QueryClient() },
-      createElement(Registration, {}),
+      createElement(Registration, { chooseFirst }),
     ),
   );
-  const intro = view.container.querySelector(".signup-intro")!;
-  expect(intro.querySelectorAll('input[type="radio"]')).toHaveLength(3);
-  expect(
-    view.container
-      .querySelector(".signup-form-gestor.active")
-      ?.getAttribute("aria-hidden"),
-  ).toBe("false");
+}
+function choose(name: RegExp) {
+  fireEvent.click(screen.getByRole("radio", { name }));
+  // O botão diz para onde vai: "Continuar como gestor", "...com a conta grátis".
+  fireEvent.click(screen.getByRole("button", { name: /^Continuar (como|com a)/ }));
+}
+
+it("link que já diz o plano vai direto ao formulário, sem caixa de alertas", async () => {
+  await mountRegistration(false);
+  expect(screen.queryByRole("heading", { name: "Como você vai usar o Atlas?" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Criar conta grátis" })).toBeTruthy();
   // O cadastro não pede consentimento de e-mail (nem newsletter nem alertas).
   expect(screen.queryByText(/newsletter/i)).toBeNull();
   expect(screen.queryByRole("checkbox", { name: /alertas/ })).toBeNull();
   expect(screen.getByText("Seu município")).toBeTruthy();
+});
 
-  fireEvent.click(screen.getByRole("radio", { name: /Sou gestor público/ }));
+it("em /cadastro a pessoa escolhe antes; trocar de opção não perde campos", async () => {
+  const view = await mountRegistration(true);
+  expect(screen.getByRole("heading", { name: "Como você vai usar o Atlas?" })).toBeTruthy();
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
+  // O preço aparece no cartão da opção (e no resumo do formulário, ainda escondido).
+  expect(
+    screen.getByRole("radio", { name: /Acompanhar meu município/ }).closest("label")
+      ?.textContent,
+  ).toContain("Grátis");
+  // O formulário ainda não aparece.
+  expect(screen.queryByRole("heading", { name: "Criar conta grátis" })).toBeNull();
+
+  choose(/Sou gestor público/);
   expect(screen.getByRole("heading", { name: "Criar conta de gestor" })).toBeTruthy();
   // O Gestor vê todos os municípios: escolher o seu é opcional.
   expect(screen.getByText("Seu município (opcional)")).toBeTruthy();
   expect(view.container.querySelector(".signup-shell.is-company")).toBeNull();
 
-  fireEvent.click(screen.getByRole("radio", { name: /Tenho uma empresa/ }));
+  fireEvent.click(screen.getAllByRole("button", { name: /Trocar/ })[0]);
+  choose(/Tenho uma empresa/);
   expect(view.container.querySelector(".signup-shell.is-company")).not.toBeNull();
   expect(view.container.querySelector(".signup-form-empresa.active")).not.toBeNull();
   fill("Nome do responsável", "Pessoa Teste");
-  fireEvent.click(screen.getByRole("radio", { name: /Acompanhar o meu município/ }));
-  fireEvent.click(screen.getByRole("radio", { name: /Tenho uma empresa/ }));
+
+  fireEvent.click(screen.getAllByRole("button", { name: /Trocar/ })[0]);
+  choose(/Acompanhar meu município/);
+  fireEvent.click(screen.getAllByRole("button", { name: /Trocar/ })[0]);
+  choose(/Tenho uma empresa/);
   expect(
     (screen.getByLabelText("Nome do responsável") as HTMLInputElement).value,
   ).toBe("Pessoa Teste");
