@@ -3,6 +3,7 @@ import type { PublicFilters } from "../../public-contracts";
 import { KPIS_EXECUCAO, metaOrgaos } from "../../execucao-contracts";
 import { useMunicipalities } from "./GestorFilterBar";
 import { inPeriod, int, money, pct, titleCase } from "../../gestor-contracts";
+import { ConcentracaoPanel, ExecucaoPorPortePanel, FaixasValorPanel, PerfilMpePanel, SetorPanel } from "./MaisPaineis";
 
 /** "25" ou "27,5": a meta sem casas desnecessárias. */
 const dec = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
@@ -212,6 +213,16 @@ export function ExecucaoSection({ filters }: { filters: PublicFilters }) {
             }}
           </Loadable>
         </Panel>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <ExecucaoPorPortePanel filters={filters} />
+        <FaixasValorPanel filters={filters} />
+      </div>
+      <ConcentracaoPanel filters={filters} />
+      <div className="grid gap-6 xl:grid-cols-2">
+        <SetorPanel filters={filters} />
+        <PerfilMpePanel filters={filters} />
       </div>
     </>
   );

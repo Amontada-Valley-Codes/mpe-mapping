@@ -16,6 +16,7 @@ import {
 } from "../../gestor-contracts";
 import { useGestorQuery } from "../../hooks/useGestorData";
 import { Lead, Loadable, Meter, Panel } from "./ui";
+import { FuncaoPanel } from "./MaisPaineis";
 
 export function NatureSection({ filters }: { filters: PublicFilters }) {
   const nature = useGestorQuery("nature", filters);
@@ -124,6 +125,7 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
         )}
         <ScopeNote className="mt-1.5" />
       </Panel>
+      <FuncaoPanel filters={filters} />
     </>
   );
 }

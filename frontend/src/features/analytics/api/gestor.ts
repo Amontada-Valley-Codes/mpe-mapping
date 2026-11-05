@@ -18,6 +18,18 @@ import {
   orgaosSchema,
   prazoSchema,
 } from "../execucao-contracts";
+import {
+  alertasSchema,
+  concentracaoSchema,
+  estornosSchema,
+  execucaoSchema,
+  faixasSchema,
+  funcaoSchema,
+  novosSchema,
+  perfilSchema,
+  sazonalidadeSchema,
+  setorSchema,
+} from "../mais-contracts";
 import type { ApiResult } from "./live";
 import { hasNoPurchases } from "./no-purchases";
 
@@ -177,4 +189,46 @@ export async function getGestorPrazo(filters: PublicFilters) {
     prazoSchema,
     "Não foi possível carregar o prazo de pagamento. Tente novamente.",
   );
+}
+
+// ---------------------------------------------------------------- análises novas
+
+export async function getGestorExecucao(filters: PublicFilters) {
+  return read("analise/execucao", filters, execucaoSchema, "Não foi possível carregar o pago e o empenhado.");
+}
+
+export async function getGestorEstornos(filters: PublicFilters) {
+  return read("analise/estornos", filters, estornosSchema, "Não foi possível carregar os estornos.");
+}
+
+export async function getGestorConcentracao(filters: PublicFilters) {
+  return read("analise/concentracao", filters, concentracaoSchema, "Não foi possível carregar a concentração dos fornecedores.");
+}
+
+export async function getGestorFaixas(filters: PublicFilters) {
+  return read("analise/faixas-valor", filters, faixasSchema, "Não foi possível carregar as faixas de valor.");
+}
+
+export async function getGestorSetor(filters: PublicFilters) {
+  return read("analise/setor", filters, setorSchema, "Não foi possível carregar os setores dos fornecedores.");
+}
+
+export async function getGestorPerfilMpe(filters: PublicFilters) {
+  return read("analise/perfil-mpe", filters, perfilSchema, "Não foi possível carregar o perfil das MPEs.");
+}
+
+export async function getGestorFuncao(filters: PublicFilters) {
+  return read("analise/funcao", filters, funcaoSchema, "Não foi possível carregar as áreas de governo.");
+}
+
+export async function getGestorNovos(filters: PublicFilters) {
+  return read("analise/novos-fornecedores", filters, novosSchema, "Não foi possível carregar os fornecedores novos.");
+}
+
+export async function getGestorSazonalidade(filters: PublicFilters) {
+  return read("analise/sazonalidade", filters, sazonalidadeSchema, "Não foi possível carregar os pagamentos por trimestre.");
+}
+
+export async function getGestorAlertas(filters: PublicFilters) {
+  return read("analise/alertas", filters, alertasSchema, "Não foi possível carregar os indícios para revisão.");
 }

@@ -6,11 +6,11 @@ import { useGestorFilters } from "../GestorFiltersContext";
 import { GestorFilterBar } from "./GestorFilterBar";
 import { MunicipalityMap } from "./MunicipalityMap";
 import { MunicipalitySummary } from "./MunicipalitySummary";
-import { Panel } from "./ui";
+import { Panel, TableToggle } from "./ui";
 
 const METRICS: { key: MapMetric; label: string }[] = [
-  { key: "share", label: "% para micro e pequenas empresas" },
-  { key: "value", label: "Valor pago" },
+  { key: "share", label: "Quanto foi para MPEs (%)" },
+  { key: "value", label: "Quanto a prefeitura pagou (R$)" },
 ];
 
 /**
@@ -21,6 +21,7 @@ const METRICS: { key: MapMetric; label: string }[] = [
 export function GestorMap() {
   const { filters, setFilters } = useGestorFilters();
   const [metric, setMetric] = useState<MapMetric>("share");
+  const [asTable, setAsTable] = useState(false);
 
   return (
     <div className="grid gap-6">
@@ -43,32 +44,46 @@ export function GestorMap() {
         title="Clique numa cidade para ver o resumo dela"
         description={`Despesa paga pelas prefeituras ${inPeriod(filters)}`}
         action={
-          <div
-            role="group"
-            aria-label="O que a cor do mapa mostra"
-            className="no-print flex flex-wrap gap-2"
-          >
-            {METRICS.map((m) => (
-              <button
-                key={m.key}
-                type="button"
-                aria-pressed={metric === m.key}
-                onClick={() => setMetric(m.key)}
-                className={`inline-flex min-h-11 items-center rounded-lg border px-4 text-[15px] font-semibold ${
-                  metric === m.key
-                    ? "border-ink bg-ink text-white"
-                    : "border-input bg-white text-ink hover:border-ink hover:bg-canvas"
-                }`}
+          <div className="no-print flex flex-wrap items-center gap-2">
+            <div
+              role="group"
+              aria-labelledby="cor-do-mapa"
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span
+                id="cor-do-mapa"
+                className="text-sm font-semibold text-muted-foreground"
               >
-                {m.label}
-              </button>
-            ))}
+                Colorir o mapa por:
+              </span>
+              {METRICS.map((m) => (
+                <button
+                  key={m.key}
+                  type="button"
+                  aria-pressed={metric === m.key}
+                  onClick={() => setMetric(m.key)}
+                  className={`inline-flex min-h-11 items-center rounded-lg border px-4 text-[15px] font-semibold ${
+                    metric === m.key
+                      ? "border-ink bg-ink text-white"
+                      : "border-input bg-white text-ink hover:border-ink hover:bg-canvas"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <TableToggle
+              table={asTable}
+              onChange={setAsTable}
+              controls="c-mapa"
+            />
           </div>
         }
       >
         <MunicipalityMap
           period={filters}
           metric={metric}
+          asTable={asTable}
           renderDetail={(city, close) => (
             <MunicipalitySummary city={city} period={filters} onClose={close} />
           )}

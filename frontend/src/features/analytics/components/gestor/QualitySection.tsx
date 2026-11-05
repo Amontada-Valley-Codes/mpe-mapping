@@ -11,6 +11,7 @@ import {
 } from "../../gestor-contracts";
 import { useGestorQuery } from "../../hooks/useGestorData";
 import { Kpi, KpiSkeleton, Lead, Loadable, Panel } from "./ui";
+import { AlertasPanel } from "./MaisPaineis";
 
 const NOTES = [
   {
@@ -124,6 +125,7 @@ export function QualitySection({
           ))}
         </ul>
       </Panel>
+      <AlertasPanel filters={filters} />
     </>
   );
 }
