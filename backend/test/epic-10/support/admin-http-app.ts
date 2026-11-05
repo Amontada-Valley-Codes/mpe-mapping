@@ -56,6 +56,7 @@ export async function criarAppAdminHttp(): Promise<AppAdminHttp> {
   process.env.NODE_ENV = 'test';
   process.env.DATABASE_URL ??= 'postgresql://test:test@localhost:5432/test';
   process.env.MPE_MAPPING_API_URL ??= 'http://localhost:9';
+  process.env.OPEN_CNPJ_API_URL ??= 'https://api.exemplo.com';
   process.env.JWT_SECRET = 'segredo-de-teste-com-mais-de-32-caracteres';
   process.env.JWT_ISSUER = 'atlas-teste';
   process.env.JWT_AUDIENCE = 'atlas-teste';

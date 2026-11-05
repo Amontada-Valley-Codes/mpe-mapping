@@ -40,6 +40,8 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
       MPE_MAPPING_API_URL: http://localhost:8000
+      # O EmpresasModule não sobe sem ela; os testes que montam o AppModule inteiro dependem disso.
+      OPEN_CNPJ_API_URL: https://api.exemplo.com
       # Infraestrutura descartável dos testes de fila e de persistência do Épico 08
       # (sem estas variáveis esses testes são pulados).
       REDIS_TEST_URL: redis://localhost:6379
