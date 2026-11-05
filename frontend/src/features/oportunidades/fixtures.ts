@@ -1,18 +1,21 @@
 import type { Opportunity } from "./types";
 
 // Registros fictícios só para desenvolvimento e para o ambiente de teste.
-// A compatibilidade é dado do exemplo, nunca calculada pela interface.
+// A compatibilidade é dado do exemplo, nunca calculada pela interface. Ela tem de bater
+// com a empresa de exemplo (empresa/store.ts), que é de tecnologia: CNAEs 6201-5/01
+// (software), 6209-1/00 (suporte em TI) e 4751-2/01 (comércio de informática). Limpeza,
+// escritório, móveis, alimentos e obras não combinam com ela.
 // As datas são relativas a hoje, para o exemplo não ficar velho.
 const examples = [
   // id, objeto, órgão, cidade, UF, categoria, valor, dias até a abertura, compatibilidade, motivo, fonte
-  ["001", "Aquisição de equipamentos de informática", "Secretaria Municipal de Educação", "Sobral", "CE", "Tecnologia", 284500, 2, "Alta", "Objeto de tecnologia, mesma área do seu CNAE principal.", "PNCP"],
-  ["005", "Fornecimento de produtos de limpeza", "Secretaria de Administração", "Juazeiro do Norte", "CE", "Suprimentos", 72400, 6, "Compatível", "Atividade secundária cadastrada em suprimentos.", "PNCP"],
-  ["002", "Fornecimento de materiais de escritório", "Prefeitura Municipal do Crato", "Crato", "CE", "Suprimentos", 96700, 7, "Alta", "Atividade secundária e cota exclusiva para ME/EPP.", "PNCP"],
-  ["003", "Serviços de suporte e manutenção de sistemas", "Instituto Municipal de Administração", "Caucaia", "CE", "Tecnologia", 420000, 8, "Compatível", "Serviço de tecnologia; valor acima da sua faixa habitual.", "PNCP"],
+  ["001", "Aquisição de equipamentos de informática", "Secretaria Municipal de Educação", "Sobral", "CE", "Tecnologia", 284500, 2, "Alta", "Equipamentos de informática: está no seu CNAE de comércio de informática.", "PNCP"],
+  ["005", "Fornecimento de produtos de limpeza", "Secretaria de Administração", "Juazeiro do Norte", "CE", "Limpeza", 72400, 6, "", "", "PNCP"],
+  ["002", "Fornecimento de materiais de escritório", "Prefeitura Municipal do Crato", "Crato", "CE", "Escritório", 96700, 7, "", "", "PNCP"],
+  ["003", "Serviços de suporte e manutenção de sistemas", "Instituto Municipal de Administração", "Caucaia", "CE", "Tecnologia", 420000, 8, "Compatível", "Suporte em TI está nos seus CNAEs, mas o valor passa da faixa habitual da empresa.", "PNCP"],
   ["004", "Aquisição de mobiliário para unidades de saúde", "Secretaria Municipal de Saúde", "Fortaleza", "CE", "Mobiliário", 178900, 9, "", "", "TCE-CE"],
-  ["006", "Serviços de infraestrutura de rede", "Fundação Municipal de Cultura", "Aquiraz", "CE", "Tecnologia", 156000, 12, "Alta", "Objeto de tecnologia, mesma área do seu CNAE.", "TCE-CE"],
+  ["006", "Serviços de infraestrutura de rede", "Fundação Municipal de Cultura", "Aquiraz", "CE", "Tecnologia", 156000, 12, "Compatível", "Serviço de tecnologia ligado ao seu CNAE de suporte em TI.", "TCE-CE"],
   ["007", "Aquisição de alimentos para unidades públicas", "Secretaria Municipal de Assistência", "Iguatu", "CE", "Alimentação", 312000, 16, "", "", "PNCP"],
-  ["008", "Licenciamento de software de gestão", "Câmara Municipal", "Aracati", "CE", "Tecnologia", 189000, 22, "Alta", "Objeto de software, atividade principal da empresa.", "TCE-CE"],
+  ["008", "Licenciamento de software de gestão", "Câmara Municipal", "Aracati", "CE", "Tecnologia", 189000, 22, "Alta", "Software de gestão: é a atividade principal da empresa (desenvolvimento de programas).", "TCE-CE"],
   ["009", "Serviços de conservação predial", "Secretaria de Infraestrutura", "Maracanaú", "CE", "Serviços", 238000, -17, "", "", "PNCP"],
 ] as const;
 
