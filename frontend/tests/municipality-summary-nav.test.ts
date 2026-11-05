@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { act, createElement, type ComponentProps } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -53,14 +53,17 @@ describe("Ver análise completa", () => {
   it("navega para o dashboard no primeiro clique: o push é a última navegação", () => {
     act(() =>
       root.render(
-        createElement(GestorFiltersProvider, {
-          municipioPrincipal: "",
-          children: createElement(MunicipalitySummary, {
+        createElement(
+          GestorFiltersProvider,
+          // O filho vai no 3º argumento (regra react/no-children-prop); o tipo das props
+          // exige `children`, que o createElement preenche com esse argumento.
+          { municipioPrincipal: "" } as ComponentProps<typeof GestorFiltersProvider>,
+          createElement(MunicipalitySummary, {
             city,
             period: { municipality: "", startYear: 2025, endYear: 2025 },
             onClose: () => {},
           }),
-        }),
+        ),
       ),
     );
     const button = [...container.querySelectorAll("button")].find(
