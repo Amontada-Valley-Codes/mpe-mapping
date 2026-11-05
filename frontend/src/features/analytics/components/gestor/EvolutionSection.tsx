@@ -31,6 +31,7 @@ import {
   TableToggle,
 } from "./ui";
 import { LineChart } from "./LineChart";
+import { NovosFornecedoresPanel, SazonalidadePanel } from "./MaisPaineis";
 
 const get = (rows: SizeShare[], label: string) =>
   rows.find((r) => r.label === label);
@@ -598,6 +599,10 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
           </Loadable>
         </div>
       </Panel>
+      <div className="grid gap-6 xl:grid-cols-2">
+        <NovosFornecedoresPanel filters={filters} />
+        <SazonalidadePanel filters={filters} />
+      </div>
     </>
   );
 }

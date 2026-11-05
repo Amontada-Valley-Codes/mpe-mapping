@@ -16,6 +16,16 @@ import {
   getGestorOrigin,
   getGestorOriginKinds,
   getGestorPrazo,
+  getGestorAlertas,
+  getGestorConcentracao,
+  getGestorEstornos,
+  getGestorExecucao,
+  getGestorFaixas,
+  getGestorFuncao,
+  getGestorNovos,
+  getGestorPerfilMpe,
+  getGestorSazonalidade,
+  getGestorSetor,
 } from "../api/gestor";
 import type { PublicFilters } from "../public-contracts";
 
@@ -47,6 +57,16 @@ const loaders = {
   orgaos: getGestorOrgaos,
   fornecedores: getGestorFornecedores,
   prazo: getGestorPrazo,
+  execucao: getGestorExecucao,
+  estornos: getGestorEstornos,
+  concentracao: getGestorConcentracao,
+  faixas: getGestorFaixas,
+  setor: getGestorSetor,
+  perfilMpe: getGestorPerfilMpe,
+  funcao: getGestorFuncao,
+  novos: getGestorNovos,
+  sazonalidade: getGestorSazonalidade,
+  alertas: getGestorAlertas,
 };
 type Loaders = typeof loaders;
 type Data<K extends keyof Loaders> =
