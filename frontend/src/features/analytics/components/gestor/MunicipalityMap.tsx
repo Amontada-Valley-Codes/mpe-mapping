@@ -39,11 +39,14 @@ export type PinnedCity = {
 export function MunicipalityMap({
   period,
   metric,
+  asTable = false,
   renderDetail,
 }: {
   /** Só o período vale: o mapa sempre mostra o estado inteiro. */
   period: PublicFilters;
   metric: MapMetric;
+  /** Mostra as cidades numa tabela no lugar do desenho do mapa. */
+  asTable?: boolean;
   renderDetail: (city: PinnedCity, close: () => void) => ReactNode;
 }) {
   const filters = { ...period, municipality: "" };
@@ -75,6 +78,7 @@ export function MunicipalityMap({
             geo={geo}
             data={mpeMapData(rows, known.data, geo.CE_CITIES)}
             metric={metric}
+            asTable={asTable}
             knownFailed={known.isError}
             renderDetail={renderDetail}
           />
@@ -88,12 +92,14 @@ function MapBody({
   geo,
   data,
   metric,
+  asTable,
   knownFailed,
   renderDetail,
 }: {
   geo: CeGeometry;
   data: MpeMapData;
   metric: MapMetric;
+  asTable: boolean;
   knownFailed: boolean;
   renderDetail: (city: PinnedCity, close: () => void) => ReactNode;
 }) {
@@ -105,9 +111,9 @@ function MapBody({
   const colors = useMemo(() => metricColors(data, metric), [data, metric]);
   const detailRef = useRef<HTMLDivElement>(null);
 
-  // No celular o detalhe fica abaixo do mapa: leva a tela até ele.
+  // Abaixo de 1280 px o detalhe fica embaixo do mapa: leva a tela até ele.
   useEffect(() => {
-    if (pinned && window.matchMedia("(max-width: 767px)").matches)
+    if (pinned && window.matchMedia("(max-width: 1279px)").matches)
       detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [pinned]);
 
@@ -118,17 +124,30 @@ function MapBody({
   const pinnedCity = cityOf(pinned);
 
   return (
-    <div className="grid items-start gap-6 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
-      <div className="md:sticky md:top-4">
-        <CeSvg
-          geo={geo}
-          label={`Mapa do Ceará: ${metric === "share" ? "parte do valor pago a micro e pequenas empresas" : "valor pago"} em cada um dos ${int(data.byIbge.size)} municípios com despesa no período. Os mesmos dados estão no painel de cada município.`}
-          fillOf={(city) => colors.fill(city.ibge)}
-          highlighted={new Set(pinned ? [pinned] : [])}
-          active={active}
-          onHover={setHover}
-          onPick={setPinned}
-        />
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
+      <div
+        id="c-mapa"
+        className="mx-auto w-full max-w-[560px] xl:sticky xl:top-4 xl:max-w-none"
+      >
+        {asTable ? (
+          <CityTable
+            geo={geo}
+            data={data}
+            metric={metric}
+            pinned={pinned}
+            onPick={setPinned}
+          />
+        ) : (
+          <CeSvg
+            geo={geo}
+            label={`Mapa do Ceará: ${metric === "share" ? "parte do valor pago a micro e pequenas empresas" : "valor pago"} em cada um dos ${int(data.byIbge.size)} municípios com despesa no período. Os mesmos dados estão no painel de cada município.`}
+            fillOf={(city) => colors.fill(city.ibge)}
+            highlighted={new Set(pinned ? [pinned] : [])}
+            active={active}
+            onHover={setHover}
+            onPick={setPinned}
+          />
+        )}
       </div>
 
       <div className="flex min-w-0 flex-col gap-5">
@@ -266,6 +285,94 @@ function MapBody({
             )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** As mesmas cidades do mapa, em tabela; clicar no nome abre o resumo. */
+function CityTable({
+  geo,
+  data,
+  metric,
+  pinned,
+  onPick,
+}: {
+  geo: CeGeometry;
+  data: MpeMapData;
+  metric: MapMetric;
+  pinned: string | null;
+  onPick: (ibge: string) => void;
+}) {
+  const rows = geo.CE_CITIES.flatMap((c) => {
+    const v = data.byIbge.get(c.ibge);
+    return v ? [{ city: c, v }] : [];
+  }).sort((a, b) =>
+    metric === "value"
+      ? b.v.value - a.v.value
+      : // Porte em consulta vai para o fim: o percentual ainda não vale.
+        Number(b.v.reliable) - Number(a.v.reliable) || b.v.share - a.v.share,
+  );
+  const semDespesa = geo.CE_CITIES.length - rows.length;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="max-h-[520px] overflow-y-auto rounded-xl border border-line">
+        <table className="w-full border-collapse text-left text-[15px] tabular-nums">
+          <caption className="sr-only">
+            Valor pago e parte das micro e pequenas empresas em cada município
+          </caption>
+          <thead className="sticky top-0 bg-white">
+            <tr className="border-b border-line text-sm text-muted-foreground">
+              <th scope="col" className="py-2.5 pr-3 pl-3 font-semibold">
+                Cidade
+              </th>
+              <th scope="col" className="px-3 py-2.5 text-right font-semibold">
+                Valor pago
+              </th>
+              <th scope="col" className="py-2.5 pr-3 text-right font-semibold">
+                Parte das MPEs
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ city, v }) => (
+              <tr
+                key={city.ibge}
+                className={`border-b border-line-soft last:border-0 ${pinned === city.ibge ? "bg-tint" : ""}`}
+              >
+                <th scope="row" className="py-1 pr-3 pl-1 font-semibold">
+                  <button
+                    type="button"
+                    aria-pressed={pinned === city.ibge}
+                    onClick={() => onPick(city.ibge)}
+                    className="min-h-11 rounded-md px-2 text-left hover:underline"
+                  >
+                    {city.label}
+                  </button>
+                </th>
+                <td
+                  className="px-3 py-1 text-right whitespace-nowrap"
+                  title={currency(v.value)}
+                >
+                  {money(v.value)}
+                </td>
+                <td className="py-1 pr-3 text-right whitespace-nowrap">
+                  {v.reliable ? (
+                    pct(v.share)
+                  ) : (
+                    <span className="text-muted-foreground">Em consulta</span>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        {int(rows.length)} cidades com despesa no período
+        {semDespesa > 0 && ` · ${int(semDespesa)} sem despesa ficam fora`}.
+        Clique no nome para abrir o resumo.
+      </p>
     </div>
   );
 }
