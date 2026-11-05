@@ -1,4 +1,5 @@
 from app.ingestion.tce import buscar_documentos_tce
+from app.ingestion.cnpj_local import buscar_empresas_locais
 from app.ingestion.opencnpj import (BASE_URL_OPENCNPJ, OpenCNPJBloqueado, buscar_empresa_opencnpj,
                                     normalizar_cnpj)
 from datetime import datetime
@@ -78,8 +79,17 @@ def _filtrar_cnpj(dados, elementos=None):
 
 
 def _buscar_empresas(cnpjs, workers):
+    """Cadastro de cada CNPJ: primeiro na base local da Receita, o resto no OpenCNPJ."""
+    locais = buscar_empresas_locais(cnpjs)
+    agora = datetime.now().astimezone().isoformat()
+    resultados = {cnpj: ({'cnpj': cnpj, 'status': 'sucesso', 'dados': dados, 'erro': None,
+                          'fonte': f"rfb_local:{dados['referencia_base_cadastral']}"}, agora)
+                  for cnpj, dados in locais.items()}
+    if locais:
+        print(f'Base local do CNPJ: {len(locais)} de {len(cnpjs)} credores', flush=True)
+    cnpjs = [cnpj for cnpj in cnpjs if cnpj not in locais]
     if not cnpjs:
-        return {}
+        return resultados
     quantidade = min(workers, len(cnpjs))
     parar = Event()
 
@@ -97,7 +107,6 @@ def _buscar_empresas(cnpjs, workers):
                 resultados[cnpj] = (consulta, datetime.now().astimezone().isoformat())
         return resultados
 
-    resultados = {}
     with ThreadPoolExecutor(max_workers=quantidade) as pool:
         futuros = [pool.submit(consultar_lote, cnpjs[i::quantidade]) for i in range(quantidade)]
         try:
@@ -157,7 +166,7 @@ def buscar_dados(codigo_municipio, data_inicio, data_fim, *, ano_orcamento=None,
         empresa = dict(consulta['dados'] or {})
         empresa.update(cnpj=cnpj, status_consulta=consulta['status'],
                        erro_consulta=consulta['erro'], indices_empenhos=indices,
-                       fonte_cadastral=BASE_URL_OPENCNPJ, consultado_em=consultado_em)
+                       fonte_cadastral=consulta.get('fonte', BASE_URL_OPENCNPJ), consultado_em=consultado_em)
         empresa.setdefault('referencia_base_cadastral', None)
         empresa.setdefault('porte_empresa', None)
         empresas_por_cnpj[cnpj] = empresa
