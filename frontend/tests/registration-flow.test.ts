@@ -139,15 +139,15 @@ it("a escolha fica na parte azul e a Empresa desliza sem perder campos", async (
       ?.getAttribute("aria-hidden"),
   ).toBe("false");
   expect(screen.getByRole("heading", { name: "Criar conta grátis" })).toBeTruthy();
-  // Sem newsletter; o alerta já vem marcado.
+  // O cadastro não pede consentimento de e-mail (nem newsletter nem alertas).
   expect(screen.queryByText(/newsletter/i)).toBeNull();
-  expect(
-    (screen.getByRole("checkbox", { name: /alertas por e-mail/ }) as HTMLInputElement)
-      .checked,
-  ).toBe(true);
+  expect(screen.queryByRole("checkbox", { name: /alertas/ })).toBeNull();
+  expect(screen.getByText("Seu município")).toBeTruthy();
 
   fireEvent.click(screen.getByRole("radio", { name: /Sou gestor público/ }));
   expect(screen.getByRole("heading", { name: "Criar conta de gestor" })).toBeTruthy();
+  // O Gestor vê todos os municípios: escolher o seu é opcional.
+  expect(screen.getByText("Seu município (opcional)")).toBeTruthy();
   expect(view.container.querySelector(".signup-shell.is-company")).toBeNull();
 
   fireEvent.click(screen.getByRole("radio", { name: /Tenho uma empresa/ }));

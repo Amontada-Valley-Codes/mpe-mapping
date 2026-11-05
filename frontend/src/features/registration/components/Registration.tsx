@@ -20,7 +20,7 @@ const CHOICES: { k: SignupChoice; label: string; note: string; free?: boolean }[
   {
     k: "gestor",
     label: "Sou gestor público",
-    note: "Começa grátis com o seu município. Depois, assina o Gestor Público para ver todos.",
+    note: "Cria a conta e assina o Gestor Público para ver todos os municípios.",
   },
   {
     k: "empresa",

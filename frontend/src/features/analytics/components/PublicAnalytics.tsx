@@ -437,13 +437,23 @@ export function PublicAnalytics({
       {lockMissing ? (
         <div role="status" className="rounded-2xl border border-line bg-white p-6">
           <h2 className="text-xl font-bold">
-            Não encontramos os dados do município da sua conta
+            {locked?.name
+              ? "Não encontramos os dados do município da sua conta"
+              : "Sua conta ainda não tem um município"}
           </h2>
           <p className="mt-1 text-[15px] text-muted-foreground">
-            {locked?.name
-              ? `${locked.name} ainda não tem compras na nossa base.`
-              : "Sua conta ainda não tem um município de cadastro."}{" "}
-            Fale com a gente se achar que isso é um erro.
+            {locked?.name ? (
+              `${locked.name} ainda não tem compras na nossa base. Fale com a gente se achar que isso é um erro.`
+            ) : (
+              <>
+                A conta grátis mostra um município só. Para ver todos os
+                municípios,{" "}
+                <Link href="/assinar" className="font-bold text-ink underline">
+                  assine o Gestor Público
+                </Link>
+                .
+              </>
+            )}
           </p>
         </div>
       ) : years.isError || (locked && munList.isError) ? (

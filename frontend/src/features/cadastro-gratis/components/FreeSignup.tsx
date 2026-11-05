@@ -30,7 +30,6 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
     email: "",
     senha: "",
     codigoMunicipio: "",
-    aceitaAlertas: true,
   });
   const [showPassword, setShowPassword] = useState(false);
   const [sending, setSending] = useState(false);
@@ -68,7 +67,7 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
         e.preventDefault();
         setSending(true);
         setError(undefined);
-        const r = await signUpFree(form);
+        const r = await signUpFree({ ...form, plano });
         if (r.ok) {
           // Navegação completa: o cabeçalho e o painel já leem a sessão nova.
           window.location.assign(
@@ -91,7 +90,7 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
         </h1>
         <p className="mt-2 text-[17px] text-ink-2">
           {plano === "gestor"
-            ? "Começa grátis com o seu município. Logo depois do cadastro, você assina e libera todos os municípios."
+            ? "Crie a conta e, logo depois, assine para liberar todos os municípios."
             : "Valor por porte, quanto fica na cidade e em que a prefeitura gasta. Sem custo."}
         </p>
       </header>
@@ -157,7 +156,7 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
           value={form.codigoMunicipio}
           onChange={(v) => set("codigoMunicipio", v)}
           disabled={municipalities.isPending}
-          label="Seu município"
+          label={plano === "gestor" ? "Seu município (opcional)" : "Seu município"}
           large
           placeholder={
             municipalities.isPending ? "Carregando…" : "Escolha o município"
@@ -176,29 +175,17 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
-            A conta grátis mostra os dados deste município. Para ver todos, há o
-            plano Gestor Público.
+            {plano === "gestor"
+              ? "Pode deixar em branco: o Gestor Público vê todos os municípios. Escolher um só serve para abrir o painel nele."
+              : "A conta grátis mostra os dados deste município. Para ver todos, há o plano Gestor Público."}
           </p>
         )}
       </div>
 
-      <div className="flex flex-col gap-2">
-        <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px]">
-          <input
-            type="checkbox"
-            checked={form.aceitaAlertas}
-            onChange={(e) => set("aceitaAlertas", e.target.checked)}
-            className="mt-0.5 size-5 flex-none accent-[#001e2d]"
-          />
-          Quero receber alertas por e-mail quando chegarem dados novos do meu
-          município.
-        </label>
-        <p className="text-sm text-muted-foreground">
-          Ao criar a conta, você aceita os Termos e a Política de Privacidade
-          (versão 1.0), conforme a LGPD. Dá para desligar os alertas pelo link
-          no fim de cada e-mail.
-        </p>
-      </div>
+      <p className="text-sm text-muted-foreground">
+        Ao criar a conta, você aceita os Termos e a Política de Privacidade
+        (versão 1.0), conforme a LGPD.
+      </p>
 
       {error && (
         <p
