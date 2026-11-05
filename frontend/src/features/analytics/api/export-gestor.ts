@@ -19,7 +19,6 @@ import {
   originKindSchema,
   originSchema,
   rankInState,
-  titleCase,
   yearsBetween,
 } from "../gestor-contracts";
 import {
@@ -95,12 +94,7 @@ async function municipalityNames() {
       await http("/dashboard/municipios"),
     );
     return new Map(
-      list.data.elements.map((m) => [
-        m.codigo_municipio,
-        m.nome_municipio === m.nome_municipio.toUpperCase()
-          ? titleCase(m.nome_municipio)
-          : m.nome_municipio,
-      ]),
+      list.data.elements.map((m) => [m.codigo_municipio, m.nome_municipio]),
     );
   } catch {
     return null;
@@ -116,8 +110,7 @@ async function municipalityName(code: string) {
     const name = list.data.elements.find(
       (m) => m.codigo_municipio === code,
     )?.nome_municipio;
-    if (!name) return code;
-    return name === name.toUpperCase() ? titleCase(name) : name;
+    return name ?? code;
   } catch {
     return code;
   }

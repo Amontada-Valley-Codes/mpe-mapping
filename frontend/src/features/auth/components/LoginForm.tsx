@@ -13,9 +13,9 @@ import { loginAction, demoLoginAction } from "@/features/auth/server/actions";
 import { env } from "@/shared/config/env";
 import { ROLE_LABEL } from "@/shared/config/navigation";
 import type { Role } from "@/shared/types/auth";
+import { authButton, authField } from "@/shared/ui/auth-form";
 
-const field =
-  "min-h-[54px] w-full rounded-xl border-[1.5px] bg-white px-4 text-[17px] text-ink outline-none focus:border-ink focus:ring-2 focus:ring-[#91b9e7]";
+const field = authField;
 
 export function LoginForm({
   initialRole = "empresa",
@@ -30,18 +30,18 @@ export function LoginForm({
   const [visible, setVisible] = useState(false);
   const [forgot, setForgot] = useState(false);
   const error = state?.error;
-  const border = error ? "border-[#b42318]" : "border-[#c9d5e0]";
+  const border = error ? "border-danger" : "border-line-mid";
 
   return (
     <div className="flex w-full max-w-[440px] flex-col gap-4">
       <div>
-        <p className="mb-2 text-sm font-bold tracking-[0.14em] text-[#3d5466]">
+        <p className="mb-2 text-sm font-bold tracking-[0.14em] text-ink-3">
           SEU PRÓXIMO MOVIMENTO
         </p>
         <h1 className="text-[34px] leading-tight font-extrabold tracking-[-0.02em] sm:text-4xl">
           Bom ter você aqui.
         </h1>
-        <p className="mt-2 text-[17px] text-[#22394a]">
+        <p className="mt-2 text-[17px] text-ink-2">
           Entre para continuar no Atlas. Empresas e gestores usam o mesmo
           acesso.
         </p>
@@ -107,7 +107,7 @@ export function LoginForm({
               aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
               aria-pressed={visible}
               onClick={() => setVisible(!visible)}
-              className="absolute top-[5px] right-[5px] inline-flex size-11 items-center justify-center rounded-[10px] text-[#3d5466] hover:bg-[#eef4fb]"
+              className="absolute top-[5px] right-[5px] inline-flex size-11 items-center justify-center rounded-lg text-ink-3 hover:bg-[#eef4fb]"
             >
               {visible ? (
                 <EyeOff size={20} aria-hidden />
@@ -120,7 +120,7 @@ export function LoginForm({
             <p
               id="esqueci"
               role="status"
-              className="rounded-xl bg-[#f6f9fb] px-4 py-3 text-[15px] text-[#22394a]"
+              className="rounded-xl bg-surface px-4 py-3 text-[15px] text-ink-2"
             >
               A troca de senha pelo e-mail ainda não está disponível nesta
               versão do Atlas. Se precisar, fale com quem administra o seu
@@ -131,37 +131,37 @@ export function LoginForm({
         <button
           type="submit"
           disabled={pending}
-          className="inline-flex min-h-14 items-center justify-between rounded-xl bg-ink px-5 text-[17px] font-extrabold text-white hover:bg-[#123a52] disabled:opacity-70"
+          className={authButton}
         >
           {pending ? "Entrando…" : "Entrar na plataforma"}
           <ArrowRight size={20} aria-hidden />
         </button>
-        <p className="text-center text-base text-[#22394a]">
+        <p className="text-center text-base text-ink-2">
           Novo por aqui?{" "}
           <Link
             href="/cadastro"
-            className="font-bold text-ink underline underline-offset-4 hover:text-[#0b4fb3]"
+            className="font-bold text-ink underline underline-offset-4 hover:text-info"
           >
             Criar conta
           </Link>
         </p>
       </form>
 
-      {/*       <div className="flex items-center gap-3 text-[15px] text-[#3d5466]">
+      {/*       <div className="flex items-center gap-3 text-[15px] text-ink-3">
         <span aria-hidden className="h-px flex-1 bg-line" />
         ou
         <span aria-hidden className="h-px flex-1 bg-line" />
       </div> */}
       {/*       <Link
         href="/#busca"
-        className="inline-flex min-h-[52px] items-center justify-center rounded-xl border-[1.5px] border-[#c9d5e0] text-base font-bold hover:border-ink"
+        className="inline-flex min-h-[52px] items-center justify-center rounded-xl border-[1.5px] border-line-mid text-base font-bold hover:border-ink"
       >
         Consultar um município sem entrar
       </Link> */}
 
       {env.USE_MOCK_AUTH && (
-        <details className="group rounded-[14px] border border-line bg-[#f6f9fb]">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-[14px] px-3.5 text-[15px] font-bold [&::-webkit-details-marker]:hidden">
+        <details className="group rounded-xl border border-line bg-surface">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3.5 text-[15px] font-bold [&::-webkit-details-marker]:hidden">
             Entrar com uma conta de teste
             <ChevronDown
               size={18}
@@ -186,14 +186,14 @@ export function LoginForm({
                   {next && <input type="hidden" name="next" value={next} />}
                   <button
                     type="submit"
-                    className="inline-flex min-h-11 items-center rounded-[10px] border-[1.5px] border-[#c9d5e0] bg-white px-3.5 text-[15px] font-bold hover:border-ink"
+                    className="inline-flex min-h-11 items-center rounded-lg border-[1.5px] border-line-mid bg-white px-3.5 text-[15px] font-bold hover:border-ink"
                   >
                     {ROLE_LABEL[role]}
                   </button>
                 </form>
               ))}
             </div>
-            <p className="text-sm text-[#3d5466]">
+            <p className="text-sm text-ink-3">
               Ou digite empresa@, gestor@, admin@ ou gratis@atlas.com com a
               senha 123456.
             </p>

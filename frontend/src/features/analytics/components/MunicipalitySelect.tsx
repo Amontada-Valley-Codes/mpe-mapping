@@ -26,6 +26,7 @@ export function MunicipalitySelect({
   label = "Município",
   placeholder = "Todos os municípios",
   excluded = [],
+  large = false,
 }: {
   municipalities: Municipality[];
   value: string;
@@ -35,6 +36,8 @@ export function MunicipalitySelect({
   label?: string;
   placeholder?: string;
   excluded?: string[];
+  /** Tamanho dos campos das telas de entrada (mesmo do login). */
+  large?: boolean;
 }) {
   const id = useId();
   const containerRef = useRef<HTMLDivElement>(null);
@@ -103,7 +106,7 @@ export function MunicipalitySelect({
     <div ref={containerRef} className="relative min-w-0">
       <label
         id={`${id}-label`}
-        className="mb-1.5 block text-sm font-semibold text-ink"
+        className={`mb-1.5 block font-semibold text-ink ${large ? "text-[15px]" : "text-sm"}`}
       >
         {label}
       </label>
@@ -116,7 +119,11 @@ export function MunicipalitySelect({
         aria-controls={`${id}-options`}
         aria-haspopup="listbox"
         onClick={toggleDropdown}
-        className="flex h-11 w-full items-center justify-between gap-3 rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-left text-[15px] text-ink transition-colors hover:border-ink focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+        className={`flex w-full items-center justify-between gap-3 bg-white text-left text-ink transition-colors hover:border-ink focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+          large
+            ? "min-h-[54px] rounded-xl border-[1.5px] border-line-mid px-4 text-[17px] focus:border-ink focus:ring-2 focus:ring-[#91b9e7]"
+            : "h-11 rounded-lg border border-input px-3 text-[15px] focus:border-primary focus:ring-[3px] focus:ring-primary/20"
+        }`}
       >
         <span className="truncate">
           {selected?.nome_municipio ?? placeholder}
@@ -165,7 +172,7 @@ export function MunicipalitySelect({
                     }
                   }
                 }}
-                className="h-10 w-full rounded-lg border border-[#a9b8c6] bg-white pl-9 pr-3 text-[15px] outline-none focus:border-primary"
+                className="h-10 w-full rounded-lg border border-input bg-white pl-9 pr-3 text-[15px] outline-none focus:border-primary"
               />
             </div>
           </div>

@@ -32,7 +32,7 @@ export function DashboardShell({
         )}
         <main
           id="conteudo"
-          className="w-full max-w-[1600px] px-4 py-6 md:px-10 md:py-8"
+          className="mx-auto w-full max-w-[1600px] px-4 py-6 md:px-10 md:py-8"
         >
           {children}
         </main>

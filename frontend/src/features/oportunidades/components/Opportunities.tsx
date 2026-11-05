@@ -92,7 +92,7 @@ function DemoOpportunities() {
               setShown(PAGE);
             }}
             placeholder="Objeto, item, órgão ou cidade"
-            className="h-12 w-full rounded-[10px] border border-[#a9b8c6] bg-white pr-3 pl-11 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
+            className="h-12 w-full rounded-lg border border-input bg-white pr-3 pl-11 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
           />
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -138,11 +138,11 @@ function DemoOpportunities() {
               setOnlyCompatible((v) => !v);
               setShown(PAGE);
             }}
-            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2 text-left text-[15px] font-semibold ${onlyCompatible ? "border-[#17603f] bg-[#e7f5ee] text-[#17603f]" : "border-[#c9d5e0] bg-white text-[#22394a] hover:border-ink"}`}
+            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2 text-left text-[15px] font-semibold ${onlyCompatible ? "border-success bg-success-tint text-success" : "border-line-mid bg-white text-ink-2 hover:border-ink"}`}
           >
             <span
               aria-hidden
-              className={`grid size-5 shrink-0 place-items-center rounded-[5px] border-2 ${onlyCompatible ? "border-[#17603f] bg-[#17603f] text-white" : "border-[#9aa9b8]"}`}
+              className={`grid size-5 shrink-0 place-items-center rounded-[5px] border-2 ${onlyCompatible ? "border-success bg-success text-white" : "border-[#9aa9b8]"}`}
             >
               {onlyCompatible && "✓"}
             </span>

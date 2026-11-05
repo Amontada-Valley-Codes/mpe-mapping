@@ -76,7 +76,7 @@ function Reviews() {
         >
           <h2 id="t-fila" className="text-xl font-bold">
             Na fila{" "}
-            <span className="font-medium text-[#3d5466]">
+            <span className="font-medium text-ink-3">
               ({d.fila.length})
             </span>
           </h2>
@@ -93,11 +93,11 @@ function Reviews() {
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <strong>{r.empresa.nome}</strong>
-                      <span className="text-sm whitespace-nowrap text-[#3d5466]">
+                      <span className="text-sm whitespace-nowrap text-ink-3">
                         {haDias(diasAtras(r.enviado, d.today))}
                       </span>
                     </span>
-                    <span className="text-sm text-[#3d5466]">
+                    <span className="text-sm text-ink-3">
                       {r.empresa.local} · {r.empresa.porte}
                     </span>
                     <span>
@@ -120,7 +120,7 @@ function Reviews() {
               <h2 id="t-det" className="text-2xl font-extrabold">
                 {e.nome}
               </h2>
-              <p className="text-[15px] text-[#3d5466]">
+              <p className="text-[15px] text-ink-3">
                 Enviado em {dataBR(atual.enviado)}, às {horaBR(atual.enviado)},
                 por {atual.resp}
               </p>
@@ -145,11 +145,11 @@ function Reviews() {
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3.5 gap-y-2 text-[15px]">
                 {dados.map(([k, v, ok]) => (
                   <div key={k} className="contents">
-                    <dt className="text-[#3d5466]">{k}</dt>
+                    <dt className="text-ink-3">{k}</dt>
                     <dd className="font-semibold break-words">
                       {v}
                       {ok && (
-                        <span className="ml-1.5 inline-flex rounded-full bg-[#e7f5ee] px-2 text-sm font-bold text-[#17603f]">
+                        <span className="ml-1.5 inline-flex rounded-full bg-success-tint px-2 text-sm font-bold text-success">
                           ✓ conferido
                         </span>
                       )}
@@ -165,13 +165,13 @@ function Reviews() {
               <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3.5">
                 <span
                   aria-hidden
-                  className="inline-flex h-[52px] w-11 flex-none items-center justify-center rounded-md border border-[#d5dee7] bg-[#f3f6f9] text-sm font-extrabold text-[#3d5466]"
+                  className="inline-flex h-[52px] w-11 flex-none items-center justify-center rounded-md border border-[#d5dee7] bg-[#f3f6f9] text-sm font-extrabold text-ink-3"
                 >
                   {atual.arquivo.split(".").pop()?.toUpperCase()}
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="font-bold break-all">{atual.arquivo}</p>
-                  <p className="text-sm text-[#3d5466]">{atual.tamanho}</p>
+                  <p className="text-sm text-ink-3">{atual.tamanho}</p>
                 </div>
               </div>
               <button
@@ -181,7 +181,7 @@ function Reviews() {
                     "No ambiente de teste não há arquivo real para abrir.",
                   )
                 }
-                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-[10px] border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb]"
+                className="mt-3 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb]"
               >
                 <FileText size={17} aria-hidden />
                 Abrir documento
@@ -210,7 +210,7 @@ function Reviews() {
               )}
             </div>
           ) : (
-            <div className="flex flex-col gap-3 border-t border-[#eef2f6] pt-5">
+            <div className="flex flex-col gap-3 border-t border-line-soft pt-5">
               {pedindo && (
                 <div className="flex flex-col gap-1.5">
                   <label
@@ -229,11 +229,11 @@ function Reviews() {
                       setMsg(ev.target.value);
                       setErro("");
                     }}
-                    className="resize-y rounded-[10px] border border-[#c9d5e0] px-3.5 py-3 text-base"
+                    className="resize-y rounded-lg border border-line-mid px-3.5 py-3 text-base"
                   />
                   <p
                     id="msg-ajuda"
-                    className={`text-sm ${erro ? "font-semibold text-[#b42318]" : "text-[#3d5466]"}`}
+                    className={`text-sm ${erro ? "font-semibold text-danger" : "text-ink-3"}`}
                   >
                     {erro ||
                       "O cadastro volta para a empresa com o status Pendência, pedindo um novo arquivo."}
@@ -258,7 +258,7 @@ function Reviews() {
                         setPedindo(false);
                         toast.success("Pedido enviado para a empresa.");
                       }}
-                      className="inline-flex min-h-12 items-center rounded-[10px] bg-ink px-5 text-[15px] font-bold text-white hover:bg-[#123a52]"
+                      className="inline-flex min-h-12 items-center rounded-lg bg-ink px-5 text-[15px] font-bold text-white hover:bg-primary-hover"
                     >
                       Enviar pedido
                     </button>
@@ -268,7 +268,7 @@ function Reviews() {
                         setPedindo(false);
                         setErro("");
                       }}
-                      className="inline-flex min-h-12 items-center rounded-[10px] border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb]"
+                      className="inline-flex min-h-12 items-center rounded-lg border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb]"
                     >
                       Cancelar
                     </button>
@@ -284,21 +284,21 @@ function Reviews() {
                         });
                         toast.success("Cadastro aprovado.");
                       }}
-                      className="inline-flex min-h-12 items-center rounded-[10px] bg-ink px-5 text-[15px] font-bold text-white hover:bg-[#123a52]"
+                      className="inline-flex min-h-12 items-center rounded-lg bg-ink px-5 text-[15px] font-bold text-white hover:bg-primary-hover"
                     >
                       Aprovar cadastro
                     </button>
                     <button
                       type="button"
                       onClick={() => setPedindo(true)}
-                      className="inline-flex min-h-12 items-center rounded-[10px] border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb]"
+                      className="inline-flex min-h-12 items-center rounded-lg border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb]"
                     >
                       Pedir novo documento
                     </button>
                   </>
                 )}
               </div>
-              <p className="text-sm text-[#3d5466]">
+              <p className="text-sm text-ink-3">
                 Ao aprovar, o cadastro fica Validado e a empresa segue para o
                 pagamento.
               </p>
@@ -307,7 +307,7 @@ function Reviews() {
         </section>
       </div>
       {d.fila.length === 0 && (
-        <p className="text-[15px] text-[#3d5466]">
+        <p className="text-[15px] text-ink-3">
           A fila está vazia.{" "}
           <Link
             href="/admin/empresas"

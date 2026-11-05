@@ -6,18 +6,25 @@ import { csrfHeaders } from "@/features/auth/server/csrf";
 import { authApi } from "@/features/auth/api/auth.api";
 import { startMockSession } from "@/features/auth/server/mock-session";
 
-const signupSchema = z.object({
-  nome: z.string().trim().min(2, "Informe o seu nome.").max(150),
-  email: z.string().trim().email("Informe um e-mail válido.").max(254),
-  senha: z
-    .string()
-    .min(8, "A senha precisa ter pelo menos 8 caracteres.")
-    .max(128, "A senha pode ter no máximo 128 caracteres."),
-  codigoMunicipio: z
-    .string()
-    .regex(/^[\w-]{1,10}$/, "Escolha o seu município."),
-  aceitaAlertas: z.boolean(),
-});
+const signupSchema = z
+  .object({
+    nome: z.string().trim().min(2, "Informe o seu nome.").max(150),
+    email: z.string().trim().email("Informe um e-mail válido.").max(254),
+    senha: z
+      .string()
+      .min(8, "A senha precisa ter pelo menos 8 caracteres.")
+      .max(128, "A senha pode ter no máximo 128 caracteres."),
+    // Vazio só vale para quem vem pelo Gestor Público (ele vê todos os municípios).
+    codigoMunicipio: z
+      .string()
+      .regex(/^[\w-]{1,10}$/, "Escolha o seu município.")
+      .or(z.literal("")),
+    plano: z.literal("gestor").optional(),
+  })
+  .refine((v) => v.plano === "gestor" || v.codigoMunicipio !== "", {
+    message: "Escolha o seu município.",
+    path: ["codigoMunicipio"],
+  });
 
 export type SignupInput = z.infer<typeof signupSchema>;
 export type Result =
@@ -63,9 +70,12 @@ export async function signUpFree(input: SignupInput): Promise<SignupResult> {
     return { ok: true, entrou: true };
   }
   try {
+    const { plano, codigoMunicipio, ...dados } = parsed.data;
+    void plano;
     await http("/cadastro-leve", {
       method: "POST",
-      body: parsed.data,
+      // O backend aceita sem município; string vazia ele recusaria.
+      body: codigoMunicipio ? { ...dados, codigoMunicipio } : dados,
       headers: await csrfHeaders(),
     });
   } catch (error) {

@@ -30,7 +30,7 @@ export default async function Page() {
             <AssinarGestor
               preco={preco}
               beneficios={[
-                "Todos os 184 municípios do Ceará",
+                "Todos os municípios",
                 ...PLANS.find((p) => p.role === "gestor")!.benefits,
                 "Relatórios em PDF e CSV",
               ]}
@@ -41,7 +41,7 @@ export default async function Page() {
               <h1 className="text-[28px] leading-tight font-extrabold">
                 O Gestor Público é para contas do poder público
               </h1>
-              <p className="text-[17px] text-[#22394a]">
+              <p className="text-[17px] text-ink-2">
                 Sua conta é de empresa. Para acompanhar um município, crie uma
                 conta grátis com outro e-mail.
               </p>

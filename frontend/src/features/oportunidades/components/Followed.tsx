@@ -28,14 +28,14 @@ function Row({ o, onRemove, pending }: { o: Opportunity; onRemove: () => void; p
     >
       <div
         aria-hidden
-        className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-xl leading-none ${d.closed ? "bg-[#f0f3f6] text-[#5e7a90]" : group === "semana" ? "bg-[#fef3c7] text-[#6b4e00]" : "bg-[#eef2f6] text-ink"}`}
+        className={`flex size-16 shrink-0 flex-col items-center justify-center rounded-xl leading-none ${d.closed ? "bg-[#f0f3f6] text-[#5e7a90]" : group === "semana" ? "bg-warning-tint text-warning" : "bg-[#eef2f6] text-ink"}`}
       >
         <span className="text-2xl font-extrabold tabular-nums">{o.opening.slice(8, 10)}</span>
         <span className="mt-1 text-sm font-semibold">{monthShort(o.opening)}</span>
       </div>
       <div className="min-w-0 flex-1">
         <p
-          className={`text-[15px] font-bold ${d.closed ? "text-muted-foreground" : group === "semana" ? "text-[#6b4e00]" : "text-[#17603f]"}`}
+          className={`text-[15px] font-bold ${d.closed ? "text-muted-foreground" : group === "semana" ? "text-warning" : "text-success"}`}
         >
           {d.closed
             ? `Encerrada em ${fullDate(o.opening)}`
@@ -55,7 +55,7 @@ function Row({ o, onRemove, pending }: { o: Opportunity; onRemove: () => void; p
         disabled={pending}
         onClick={onRemove}
         aria-label={`Deixar de acompanhar: ${o.title}`}
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-[10px] border border-[#a9b8c6] bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink hover:bg-canvas disabled:opacity-60 sm:self-center"
+        className="inline-flex min-h-11 shrink-0 items-center gap-2 self-start rounded-lg border border-input bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink hover:bg-canvas disabled:opacity-60 sm:self-center"
       >
         <Bookmark size={18} aria-hidden />
         Deixar de acompanhar

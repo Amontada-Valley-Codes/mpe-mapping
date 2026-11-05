@@ -30,11 +30,11 @@ function StatusCard({
   return (
     <Link
       href={href}
-      className="flex min-h-[88px] items-start gap-3 rounded-[14px] border border-line bg-white p-4 hover:border-[#a9b8c6]"
+      className="flex min-h-[88px] items-start gap-3 rounded-xl border border-line bg-white p-4 hover:border-input"
     >
       <span
         aria-hidden
-        className={`grid size-9 shrink-0 place-items-center rounded-full ${ok ? "bg-[#e7f5ee] text-[#17603f]" : "bg-[#fef3c7] text-[#6b4e00]"}`}
+        className={`grid size-9 shrink-0 place-items-center rounded-full ${ok ? "bg-success-tint text-success" : "bg-warning-tint text-warning"}`}
       >
         {ok ? <Check size={18} /> : <Info size={18} />}
       </span>
@@ -109,7 +109,7 @@ function DemoEmpresaDashboard() {
       ) : (
         <div className="grid gap-6 lg:grid-cols-2">
           <section aria-labelledby="t-combinam" className="flex flex-col gap-4 rounded-2xl bg-ink p-6 text-white md:p-8">
-            <h2 id="t-combinam" className="text-[17px] font-bold text-[#c9dbe8]">
+            <h2 id="t-combinam" className="text-[17px] font-bold text-on-dark">
               Combinam com sua empresa
             </h2>
             <p className="flex flex-wrap items-baseline gap-x-3">
@@ -120,7 +120,7 @@ function DemoEmpresaDashboard() {
             </p>
             <Link
               href="/empresa/oportunidades?compativeis=1"
-              className="mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-[10px] bg-white px-5 text-[15px] font-bold text-ink hover:bg-[#e6edf3]"
+              className="mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-white px-5 text-[15px] font-bold text-ink hover:bg-[#e6edf3]"
             >
               Ver oportunidades
               <ArrowRight size={18} aria-hidden />
@@ -133,7 +133,7 @@ function DemoEmpresaDashboard() {
             </h2>
             {next ? (
               <>
-                <p className={`text-[15px] ${deadline(next).urgent ? "font-bold text-[#6b4e00]" : "text-muted-foreground"}`}>
+                <p className={`text-[15px] ${deadline(next).urgent ? "font-bold text-warning" : "text-muted-foreground"}`}>
                   {deadline(next).text}
                 </p>
                 <p className="text-xl leading-snug font-bold">{next.title}</p>

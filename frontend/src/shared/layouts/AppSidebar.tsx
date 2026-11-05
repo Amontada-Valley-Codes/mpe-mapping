@@ -7,6 +7,7 @@ import {
   Bookmark,
   ChartNoAxesCombined,
   MapPin,
+  Map as MapIcon,
   Building2,
   ClipboardCheck,
   Users,
@@ -35,6 +36,7 @@ const icons = {
   bookmark: Bookmark,
   chart: ChartNoAxesCombined,
   map: MapPin,
+  mapa: MapIcon,
   building: Building2,
   review: ClipboardCheck,
   users: Users,
@@ -94,7 +96,7 @@ export function AppSidebar({ user }: { user: SessionUser }) {
             key={item.href}
             href={item.href}
             aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-            className="flex min-h-11 items-center rounded-[10px] px-3 text-[15px] font-semibold text-[#cfdae4] hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/[0.12] aria-[current=page]:text-white"
+            className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-[#cfdae4] hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/[0.12] aria-[current=page]:text-white"
           >
             {item.label}
           </Link>

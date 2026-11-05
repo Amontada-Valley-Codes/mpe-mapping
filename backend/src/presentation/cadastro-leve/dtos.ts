@@ -44,12 +44,14 @@ export class CadastrarUsuarioLeveDto {
 
   @ApiProperty({
     example: '2301000',
+    required: false,
     description:
-      'Código do município, o mesmo da lista de municípios do Atlas.',
+      'Código do município, o mesmo da lista de municípios do Atlas. Opcional: o Gestor Público vê todos e pode não escolher.',
   })
+  @IsOptional()
   @IsString({ message: 'Escolha o seu município.' })
   @Matches(/^[\w-]{1,10}$/, { message: 'Escolha o seu município.' })
-  codigoMunicipio!: string;
+  codigoMunicipio?: string;
 
   @ApiProperty({ enum: INTERESSES, required: false })
   @IsOptional()
@@ -57,11 +59,13 @@ export class CadastrarUsuarioLeveDto {
   interesse?: (typeof INTERESSES)[number];
 
   @ApiProperty({
+    required: false,
     description:
-      'Aceita receber alertas por e-mail. Vem marcado no site; dá para desligar depois.',
+      'Aceita receber alertas por e-mail. O site não pergunta mais; sem o campo, vale falso.',
   })
+  @IsOptional()
   @IsBoolean()
-  aceitaAlertas!: boolean;
+  aceitaAlertas?: boolean;
 }
 
 export class TokenDto {

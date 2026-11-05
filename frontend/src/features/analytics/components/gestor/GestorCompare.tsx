@@ -239,11 +239,11 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
           {codes.map((code, i) => (
             <li
               key={code}
-              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-[#f6f9fb] pr-1 pl-4 text-[15px] font-semibold"
+              className="inline-flex min-h-11 items-center gap-1 rounded-full border border-line bg-surface pr-1 pl-4 text-[15px] font-semibold"
             >
               {name(code)}
               {i === 0 && (
-                <span className="ml-1 rounded-full bg-tint px-2 py-0.5 text-sm text-[#0b4fb3]">
+                <span className="ml-1 rounded-full bg-tint px-2 py-0.5 text-sm text-info">
                   seu município
                 </span>
               )}
@@ -284,7 +284,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
       {!ready ? (
         <p
           role="status"
-          className="rounded-2xl border border-dashed border-[#c9d5e0] bg-white p-6 text-[15px] text-muted-foreground"
+          className="rounded-2xl border border-dashed border-line-mid bg-white p-6 text-[15px] text-muted-foreground"
         >
           Escolha pelo menos{" "}
           {codes.length === 0 ? "2 municípios" : "mais 1 município"} para ver a
@@ -419,7 +419,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
               </>
             }
           >
-            <ul className="flex flex-col divide-y divide-[#eef2f6] md:hidden">
+            <ul className="flex flex-col divide-y divide-line-soft md:hidden">
               {rows.map((row) => {
                 const nums = row.values.filter((v): v is number => v !== null);
                 const max = nums.length > 1 ? Math.max(...nums) : null;
@@ -492,7 +492,7 @@ export function GestorCompare({ access }: { access: GestorAccess }) {
                     return (
                       <tr
                         key={row.label}
-                        className="border-b border-[#eef2f6] align-top last:border-0"
+                        className="border-b border-line-soft align-top last:border-0"
                       >
                         <th
                           scope="row"

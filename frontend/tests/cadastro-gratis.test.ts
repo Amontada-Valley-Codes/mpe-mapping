@@ -23,7 +23,6 @@ const valido: SignupInput = {
   email: "maria@email.com",
   senha: "senha-forte-123",
   codigoMunicipio: "2301000",
-  aceitaAlertas: true,
 };
 
 describe("Cadastro grátis (F2.2)", () => {
@@ -47,6 +46,15 @@ describe("Cadastro grátis (F2.2)", () => {
       ok: false,
       field: "senha",
     });
+    await expect(
+      signUpFree({ ...valido, codigoMunicipio: "" }),
+    ).resolves.toMatchObject({ ok: false, field: "codigoMunicipio" });
+  });
+
+  it("o Gestor Público pode se cadastrar sem município; a conta grátis não", async () => {
+    await expect(
+      signUpFree({ ...valido, codigoMunicipio: "", plano: "gestor" }),
+    ).resolves.toEqual({ ok: true, entrou: true });
     await expect(
       signUpFree({ ...valido, codigoMunicipio: "" }),
     ).resolves.toMatchObject({ ok: false, field: "codigoMunicipio" });

@@ -1,6 +1,8 @@
 import { z } from 'zod';
 
 const UNSUBSCRIBE_SECRET_DEV = 'dev-unsubscribe-secret-change-this-12345';
+const JWT_SECRET_DEV = 'dev-jwt-secret-change-this-123456789';
+const COOKIE_SECRET_DEV = 'dev-cookie-secret-change-this-123456789';
 
 export const envSchema = z.object({
   NODE_ENV: z
@@ -8,6 +10,10 @@ export const envSchema = z.object({
     .default('development'),
 
   PORT: z.coerce.number().int().positive().default(3001),
+
+  // Endereço de escuta. Sem ele: 127.0.0.1 em produção (só o nginx alcança o
+  // backend) e 0.0.0.0 fora dela. Ver hostDeEscuta.
+  HOST: z.string().min(1).optional(),
 
   DATABASE_URL: z.string().min(1).optional(),
 
@@ -18,10 +24,8 @@ export const envSchema = z.object({
       value.split(',').map((origin) => new URL(origin.trim()).origin),
     ),
 
-  JWT_SECRET: z
-    .string()
-    .min(32)
-    .default('dev-jwt-secret-change-this-123456789'),
+  // Os padrões de desenvolvimento valem só fora de produção (ver loadEnv).
+  JWT_SECRET: z.string().min(32).default(JWT_SECRET_DEV),
 
   // Assina os links de descadastro. O padrão só vale fora de produção.
   UNSUBSCRIBE_SECRET: z
@@ -29,10 +33,7 @@ export const envSchema = z.object({
     .min(32)
     .default(UNSUBSCRIBE_SECRET_DEV),
 
-  COOKIE_SECRET: z
-    .string()
-    .min(32)
-    .default('dev-cookie-secret-change-this-123456789'),
+  COOKIE_SECRET: z.string().min(32).default(COOKIE_SECRET_DEV),
 
   COOKIE_SAME_SITE: z
     .enum(["lax", "strict", "none"])
@@ -165,6 +166,27 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error(
       'Variáveis de ambiente inválidas:\n- UNSUBSCRIBE_SECRET: obrigatória em produção.',
     );
+  }
+
+  // Em produção os segredos precisam vir do ambiente: nada de cair no padrão de
+  // desenvolvimento, que está no código-fonte e qualquer um conhece.
+  if (result.data.NODE_ENV === 'production') {
+    const sem = (
+      [
+        ['JWT_SECRET', JWT_SECRET_DEV],
+        ['COOKIE_SECRET', COOKIE_SECRET_DEV],
+      ] as const
+    ).filter(
+      ([nome, padrao]) => !source[nome]?.trim() || result.data[nome] === padrao,
+    );
+
+    if (sem.length > 0) {
+      throw new Error(
+        `Variáveis de ambiente inválidas:\n- ${sem
+          .map(([nome]) => `${nome}: obrigatória em produção.`)
+          .join('\n- ')}`,
+      );
+    }
   }
 
   return Object.freeze(result.data);

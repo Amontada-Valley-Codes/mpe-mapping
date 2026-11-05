@@ -70,7 +70,7 @@ export function NatureSection({ filters }: { filters: PublicFilters }) {
                 </thead>
                 <tbody>
                   {rows.map((row, i) => (
-                    <tr key={String(row.codigo_natureza ?? i)} className="border-b border-[#eef2f6] align-top last:border-0">
+                    <tr key={String(row.codigo_natureza ?? i)} className="border-b border-line-soft align-top last:border-0">
                       <td className="py-4 pr-4">
                         {isElemento(codigoDe(row)) ? (
                           <Link

@@ -80,7 +80,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
       <header className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:p-8">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${d.closed ? "bg-[#eef2f6] text-[#3d5466]" : "bg-[#e8f1ff] text-[#0b4fb3]"}`}
+            className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${d.closed ? "bg-[#eef2f6] text-ink-3" : "bg-[#e8f1ff] text-info"}`}
           >
             {d.closed ? "Encerrada" : o.status}
           </span>
@@ -93,7 +93,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
           <h1 className="mt-1 text-[26px] leading-tight font-extrabold tracking-[-0.02em] md:text-[30px]">
             {o.title}
           </h1>
-          <p className="mt-1 text-[17px] text-[#22394a]">
+          <p className="mt-1 text-[17px] text-ink-2">
             {o.agency} · {place(o)}
           </p>
         </div>
@@ -104,14 +104,14 @@ function DemoOpportunityDetail({ id }: { id: string }) {
               href={o.sourceUrl}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-[#a9b8c6] bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-input bg-white px-4 text-[15px] font-semibold text-ink hover:border-ink"
             >
               Ver no portal de origem
               <ExternalLink size={16} aria-hidden />
               <span className="sr-only">(abre em nova aba)</span>
             </a>
           )}
-          <span className={`text-[15px] ${d.urgent ? "font-bold text-[#6b4e00]" : "text-muted-foreground"}`}>
+          <span className={`text-[15px] ${d.urgent ? "font-bold text-warning" : "text-muted-foreground"}`}>
             {d.text}
           </span>
         </div>
@@ -121,7 +121,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
         <div className="grid gap-6">
           {o.compatibility && o.reason && (
             <Panel id="t-porque" title="Por que combina com sua empresa">
-              <p className="text-[17px] text-[#22394a]">{o.reason}</p>
+              <p className="text-[17px] text-ink-2">{o.reason}</p>
             </Panel>
           )}
 
@@ -130,14 +130,14 @@ function DemoOpportunityDetail({ id }: { id: string }) {
             title="O que é preciso para participar"
             description="Comparado com o que foi verificado no seu cadastro"
           >
-            <ul className="flex flex-col divide-y divide-[#eef2f6]">
+            <ul className="flex flex-col divide-y divide-line-soft">
               {o.requirements.map((r) => {
                 const checked = validated && CHECKED_AT_SIGNUP.test(r);
                 return (
                   <li key={r} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
                     <span
                       aria-hidden
-                      className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full ${checked ? "bg-[#e7f5ee] text-[#17603f]" : "bg-[#eef2f6] text-[#3d5466]"}`}
+                      className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-full ${checked ? "bg-success-tint text-success" : "bg-[#eef2f6] text-ink-3"}`}
                     >
                       {checked ? <Check size={16} /> : <Minus size={16} />}
                     </span>
@@ -158,7 +158,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
           </Panel>
 
           <Panel id="t-sobre" title="Sobre a contratação">
-            <p className="text-[15px] leading-relaxed text-[#22394a]">{o.description}</p>
+            <p className="text-[15px] leading-relaxed text-ink-2">{o.description}</p>
           </Panel>
 
           {o.items.length > 0 && (
@@ -172,7 +172,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
                 </thead>
                 <tbody>
                   {o.items.map((it) => (
-                    <tr key={it.name} className="border-b border-[#eef2f6] last:border-0">
+                    <tr key={it.name} className="border-b border-line-soft last:border-0">
                       <td className="py-3 pr-4">{it.name}</td>
                       <td className="py-3 text-right whitespace-nowrap tabular-nums">
                         {it.quantity.toLocaleString("pt-BR")} {it.unit}
@@ -187,7 +187,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
 
         <aside className="grid gap-6">
           <Panel id="t-resumo" title="Resumo">
-            <dl className="flex flex-col divide-y divide-[#eef2f6]">
+            <dl className="flex flex-col divide-y divide-line-soft">
               {facts.map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
                   <dt className="text-[15px] text-muted-foreground">{k}</dt>
@@ -200,23 +200,23 @@ function DemoOpportunityDetail({ id }: { id: string }) {
           <Panel id="t-linha" title="Linha do tempo">
             <ol className="relative flex flex-col gap-5 border-l-2 border-[#dce5ed] pl-6">
               <li className="relative">
-                <span aria-hidden className="absolute top-1 -left-[33px] size-4 rounded-full border-2 border-[#17603f] bg-[#17603f]" />
+                <span aria-hidden className="absolute top-1 -left-[33px] size-4 rounded-full border-2 border-success bg-success" />
                 <p className="text-[15px] font-bold">Publicado</p>
                 <p className="text-sm text-muted-foreground">{fullDate(o.published)}</p>
               </li>
               <li className="relative">
                 <span
                   aria-hidden
-                  className={`absolute top-1 -left-[33px] size-4 rounded-full border-2 ${d.closed ? "border-[#17603f] bg-[#17603f]" : "border-[#6b4e00] bg-white"}`}
+                  className={`absolute top-1 -left-[33px] size-4 rounded-full border-2 ${d.closed ? "border-success bg-success" : "border-[#6b4e00] bg-white"}`}
                 />
                 <p className="text-[15px] font-bold">Envio de propostas até</p>
-                <p className={`text-sm ${d.urgent ? "font-bold text-[#6b4e00]" : "text-muted-foreground"}`}>
+                <p className={`text-sm ${d.urgent ? "font-bold text-warning" : "text-muted-foreground"}`}>
                   {fullDate(o.opening)}
                   {!d.closed && ` · ${d.days === 0 ? "hoje" : d.days === 1 ? "amanhã" : `em ${d.days} dias`}`}
                 </p>
               </li>
               <li className="relative">
-                <span aria-hidden className="absolute top-1 -left-[33px] size-4 rounded-full border-2 border-[#c9d5e0] bg-white" />
+                <span aria-hidden className="absolute top-1 -left-[33px] size-4 rounded-full border-2 border-line-mid bg-white" />
                 <p className="text-[15px] font-bold">Resultado</p>
                 <p className="text-sm text-muted-foreground">Data definida pelo órgão</p>
               </li>

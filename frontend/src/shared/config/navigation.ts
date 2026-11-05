@@ -8,6 +8,7 @@ export interface NavItem {
     | "bookmark"
     | "chart"
     | "map"
+    | "mapa"
     | "building"
     | "review"
     | "users"
@@ -40,6 +41,7 @@ export const NAV: Record<Role, NavItem[]> = {
     },
     { label: "Órgãos e fornecedores", href: "/gestor/orgaos", icon: "building" },
     { label: "Comparar municípios", href: "/gestor/comparar", icon: "compare" },
+    { label: "Mapa do Ceará", href: "/gestor/mapa", icon: "mapa" },
   ],
   admin: [
     { label: "Visão geral", href: "/admin/dashboard", icon: "home" },
@@ -61,6 +63,10 @@ export const NAV_FOOTER: Partial<Record<Role, NavItem[]>> = {
       href: "/gestor/diagnostico",
       icon: "review",
     },
+    { label: "Falar com o suporte", href: "/gestor/ajuda", icon: "help" },
+  ],
+  empresa: [
+    { label: "Falar com o suporte", href: "/empresa/ajuda", icon: "help" },
   ],
 };
 
@@ -69,12 +75,10 @@ export const ACCOUNT_MENU: Record<Role, { label: string; href: string }[]> = {
   empresa: [
     { label: "Perfil e preferências", href: "/empresa/perfil" },
     { label: "Assinatura", href: "/empresa/assinatura" },
-    { label: "Fale com a gente", href: "/empresa/ajuda" },
   ],
   gestor: [
     { label: "Perfil e preferências", href: "/gestor/configuracoes" },
     { label: "Assinatura", href: "/gestor/assinatura" },
-    { label: "Fale com a gente", href: "/gestor/ajuda" },
   ],
   admin: [],
   cadastrado: [],

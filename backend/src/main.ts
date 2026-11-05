@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
-import { Logger, ValidationPipe } from '@nestjs/common';
+import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import {
   FastifyAdapter,
@@ -20,6 +20,7 @@ import { registerSecurityHeaders } from './common/plugins/security-headers.plugi
 import { registerCors } from './common/plugins/cors.plugin';
 import { configureApiVersioning } from './common/http/api-versioning';
 import { ehRotaExterna } from './common/http/rotas-externas';
+import { expoeDocumentacao, hostDeEscuta } from './config/rede';
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
@@ -85,25 +86,21 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
   configureApiVersioning(app);
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Atlas API')
-    .setDescription(
-      'API do Atlas para consulta e mapeamento de Micro e Pequenas Empresas.',
-    )
-    .setVersion('1.0')
-    .build();
-
-  const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
-
-  SwaggerModule.setup('docs', app, swaggerDocument);
-
   const isProduction = env.NODE_ENV === 'production';
 
-  // JWT_SECRET e COOKIE_SECRET têm valor de desenvolvimento no schema; em produção precisam vir do ambiente.
-  if (isProduction && (!process.env.JWT_SECRET || !process.env.COOKIE_SECRET)) {
-    new Logger('Bootstrap').warn(
-      'JWT_SECRET/COOKIE_SECRET não definidos em produção: configure-os em .env.backend.',
-    );
+  // A documentação interativa (/docs) lista todas as rotas: só fora de produção.
+  if (expoeDocumentacao(env)) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Atlas API')
+      .setDescription(
+        'API do Atlas para consulta e mapeamento de Micro e Pequenas Empresas.',
+      )
+      .setVersion('1.0')
+      .build();
+
+    const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+
+    SwaggerModule.setup('docs', app, swaggerDocument);
   }
 
   await registerSecurityHeaders(app, isProduction);
@@ -129,7 +126,7 @@ async function bootstrap() {
 
   await app.listen({
     port: env.PORT,
-    host: '0.0.0.0',
+    host: hostDeEscuta(env),
   });
 }
 

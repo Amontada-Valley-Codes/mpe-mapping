@@ -26,7 +26,7 @@ export default function Page() {
             <h1 className="text-[clamp(32px,4vw,44px)] leading-[1.1] font-extrabold tracking-[-0.025em]">
               Como calculamos as compras do município
             </h1>
-            <p className="text-lg text-[#22394a]">
+            <p className="text-lg text-ink-2">
               O Atlas mostra o que a prefeitura gasta comprando bens, serviços e
               obras. Para isso, somamos só 7 elementos de despesa. O resultado
               não é a despesa total do município.
@@ -37,7 +37,7 @@ export default function Page() {
             <h2 id="t-elementos" className="text-[26px] font-bold">
               Os 7 elementos de despesa
             </h2>
-            <div className="overflow-x-auto rounded-[14px] border border-line">
+            <div className="overflow-x-auto rounded-xl border border-line">
               <table className="w-full border-collapse text-left text-[15px]">
                 <caption className="sr-only">
                   Elementos de despesa considerados pelo Atlas
@@ -57,7 +57,7 @@ export default function Page() {
                 </thead>
                 <tbody>
                   {SETE_ELEMENTOS.map((e) => (
-                    <tr key={e.codigo} className="border-t border-[#eef2f6]">
+                    <tr key={e.codigo} className="border-t border-line-soft">
                       <td className="px-4 py-3 align-top font-bold">{e.codigo}</td>
                       <td className="px-4 py-3 font-semibold">
                         {e.nome}
@@ -93,13 +93,13 @@ export default function Page() {
               De onde vêm os dados
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-[14px] border border-line p-[18px]">
+              <div className="rounded-xl border border-line p-[18px]">
                 <p className="font-bold">TCE-CE</p>
                 <p className="mt-1 text-[15px] text-muted-foreground">
                   Despesas pagas dos municípios do Ceará.
                 </p>
               </div>
-              <div className="rounded-[14px] border border-line p-[18px]">
+              <div className="rounded-xl border border-line p-[18px]">
                 <p className="font-bold">PNCP</p>
                 <p className="mt-1 text-[15px] text-muted-foreground">
                   Portal Nacional de Contratações Públicas: editais e itens.

@@ -94,7 +94,7 @@ export function QualitySection({
           height="h-72"
         >
           {(rows) => (
-            <ul className="flex flex-col divide-y divide-[#eef2f6]">
+            <ul className="flex flex-col divide-y divide-line-soft">
               {rows.map((row) => {
                 const help = qualityHelp(row.indicador);
                 return (
@@ -117,7 +117,7 @@ export function QualitySection({
       <Panel id="t-antes" title="Antes de usar os números">
         <ul className="grid gap-4 md:grid-cols-2">
           {NOTES.map((n) => (
-            <li key={n.t} className="rounded-xl bg-[#f6f9fb] p-4">
+            <li key={n.t} className="rounded-xl bg-surface p-4">
               <p className="text-[15px] font-bold">{n.t}</p>
               <p className="mt-1 text-[15px] text-muted-foreground">{n.d}</p>
             </li>

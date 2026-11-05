@@ -15,7 +15,7 @@ const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 
 const BENEFICIOS = [
-  "Todos os 184 municípios do Ceará",
+  "Todos os municípios",
   ...PLANS.find((p) => p.role === "gestor")!.benefits,
   "Relatórios em PDF e CSV",
 ];
@@ -56,7 +56,7 @@ export function MinhaAssinatura() {
           <p className="text-[15px] text-muted-foreground">
             O acesso foi liberado pela equipe Atlas. Para mudar algo, use{" "}
             <Link href="/gestor/ajuda" className="font-semibold underline">
-              Fale com a gente
+              Fale com o suporte
             </Link>
             .
           </p>
@@ -107,7 +107,7 @@ export function MinhaAssinatura() {
             </div>
           </dl>
         </div>
-        <div className="flex flex-col gap-3 rounded-xl bg-[#f6f9fb] p-5">
+        <div className="flex flex-col gap-3 rounded-xl bg-surface p-5">
           <h3 className="text-[17px] font-bold">Incluído no seu plano</h3>
           <ul className="flex flex-col gap-2.5">
             {BENEFICIOS.map((b) => (
@@ -132,7 +132,7 @@ export function MinhaAssinatura() {
             </p>
           )}
           {confirmando ? (
-            <div role="alertdialog" aria-labelledby="t-confirma" className="flex flex-col gap-4 rounded-xl border border-[#f2c4bf] bg-[#fdf3f2] p-5">
+            <div role="alertdialog" aria-labelledby="t-confirma" className="flex flex-col gap-4 rounded-xl border border-[#f2c4bf] bg-danger-tint p-5">
               <p id="t-confirma" className="text-[15px]">
                 Tem certeza? Depois de{" "}
                 {a.proximaCobranca ? fmt(a.proximaCobranca) : "o fim do período pago"} você
@@ -142,7 +142,7 @@ export function MinhaAssinatura() {
                 <button
                   type="button"
                   disabled={enviando}
-                  className="ds-btn border-[#b42318] bg-[#b42318] text-white hover:bg-[#912018]"
+                  className="ds-btn border-danger bg-danger text-white hover:bg-[#912018]"
                   onClick={async () => {
                     setEnviando(true);
                     setErro(undefined);
@@ -168,7 +168,7 @@ export function MinhaAssinatura() {
             <div>
               <button
                 type="button"
-                className="ds-btn ds-btn-outline border-[#b42318] text-[#b42318]"
+                className="ds-btn ds-btn-outline border-danger text-danger"
                 onClick={() => setConfirmando(true)}
               >
                 Cancelar assinatura

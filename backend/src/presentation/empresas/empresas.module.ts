@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from '../auth/auth.module';
 import { EmpresasController } from './empresas.controller';
 import { loadEnv } from '../../config/env';
@@ -13,7 +14,7 @@ import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 export const OPEN_CNPJ_PROVIDER = 'OPEN_CNPJ_PROVIDER';
 
 @Module({
-  imports: [AuthModule],
+  imports: [AuthModule, ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }])],
   controllers: [EmpresasController],
   providers: [
     AuthGuard,

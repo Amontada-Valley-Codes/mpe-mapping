@@ -56,7 +56,7 @@ export default async function LoginPage({
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold hover:text-[#0b4fb3]"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold hover:text-info"
           >
             <ArrowLeft size={16} aria-hidden />
             Início
@@ -67,7 +67,7 @@ export default async function LoginPage({
           <LoginForm initialRole={role} next={next} />
           {canRenew && <RenewSession />}
         </div>
-        <p className="text-center text-sm text-[#3d5466]">
+        <p className="text-center text-sm text-ink-3">
           Fonte dos dados: TCE-CE e PNCP
         </p>
       </main>

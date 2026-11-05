@@ -27,11 +27,11 @@ export function AssinarGestor({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1.5">
-        <p className="text-sm font-bold tracking-[0.14em] text-[#3d5466]">PLANO GESTOR PÚBLICO</p>
+        <p className="text-sm font-bold tracking-[0.14em] text-ink-3">PLANO GESTOR PÚBLICO</p>
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] sm:text-[32px]">
           Todos os municípios e as análises completas
         </h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           Sua conta continua a mesma.
           {municipio ? ` ${municipio} segue como o seu município principal.` : ""}
         </p>
@@ -46,7 +46,7 @@ export function AssinarGestor({
         <ul className="flex flex-col gap-2 text-[15px]">
           {beneficios.map((b) => (
             <li key={b} className="flex items-start gap-2.5">
-              <Check size={18} aria-hidden className="mt-0.5 shrink-0 text-[#17603f]" />
+              <Check size={18} aria-hidden className="mt-0.5 shrink-0 text-success" />
               {b}
             </li>
           ))}
@@ -140,9 +140,9 @@ export function RetornoPagamento({
   if (status === "ATIVA")
     return (
       <div role="status" className="flex flex-col items-start gap-3">
-        <CheckCircle2 size={32} aria-hidden className="text-[#17603f]" />
+        <CheckCircle2 size={32} aria-hidden className="text-success" />
         <h1 className="text-[28px] leading-tight font-extrabold">Pagamento confirmado</h1>
-        <p className="text-[17px] text-[#22394a]">Abrindo o painel do Gestor Público…</p>
+        <p className="text-[17px] text-ink-2">Abrindo o painel do Gestor Público…</p>
       </div>
     );
   if (status === "PAUSADA" || status === "CANCELADA")
@@ -150,7 +150,7 @@ export function RetornoPagamento({
       <div role="alert" className="flex flex-col items-start gap-3">
         <TriangleAlert size={32} aria-hidden className="text-[#a86a00]" />
         <h1 className="text-[28px] leading-tight font-extrabold">O pagamento não foi concluído</h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           Sua conta continua grátis. Você pode tentar de novo quando quiser.
         </p>
         <a href="/assinar" className="ds-btn ds-btn-primary">Tentar de novo</a>
@@ -161,7 +161,7 @@ export function RetornoPagamento({
       <div role="status" className="flex flex-col items-start gap-3">
         <Clock3 size={32} aria-hidden className="text-[#a86a00]" />
         <h1 className="text-[28px] leading-tight font-extrabold">Ainda esperando a confirmação</h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           O Mercado Pago ainda não confirmou o pagamento. Assim que confirmar, sua
           conta vira Gestor Público sozinha. Pode fechar esta página.
         </p>
@@ -172,11 +172,11 @@ export function RetornoPagamento({
   if (simulado && !checar)
     return (
       <div className="flex flex-col items-start gap-3">
-        <span className="rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-bold text-[#6b4e00]">
+        <span className="rounded-full bg-warning-tint px-3 py-1 text-sm font-bold text-warning">
           Ambiente de teste
         </span>
         <h1 className="text-[28px] leading-tight font-extrabold">Pagamento simulado</h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           O Mercado Pago não está configurado neste ambiente. Confirme para fazer
           de conta que o pagamento foi aprovado.
         </p>

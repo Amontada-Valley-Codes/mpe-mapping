@@ -84,6 +84,23 @@ describe('CadastrarUsuarioLeveUseCase', () => {
     expect(consentimentos).toHaveLength(0);
   });
 
+  it('cria a conta sem município nem consentimento quando os campos não vêm (Gestor Público)', async () => {
+    const { codigoMunicipio, aceitaAlertas, ...semOpcionais } = entrada;
+    void codigoMunicipio;
+    void aceitaAlertas;
+
+    const resultado = await useCase.execute(semOpcionais);
+
+    const usuario = await unitOfWork.usuarios.buscarPorId(resultado.usuarioId);
+    const consentimentos =
+      await unitOfWork.consentimentos.listarAtivosPorUsuario(
+        resultado.usuarioId,
+      );
+
+    expect(usuario?.codigoMunicipio).toBeNull();
+    expect(consentimentos).toHaveLength(0);
+  });
+
   it('rejeita e-mail já cadastrado, mesmo com maiúsculas diferentes', async () => {
     await useCase.execute(entrada);
 

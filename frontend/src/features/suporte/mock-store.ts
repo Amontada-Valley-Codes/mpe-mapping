@@ -67,7 +67,6 @@ export const mockTickets = {
       texto,
       criadoEm: t,
     });
-    if (daEquipe && c.status === "ABERTO") c.status = "EM_ANDAMENTO";
     if (!daEquipe && c.status === "RESOLVIDO") c.status = "ABERTO";
     c.atualizadoEm = t;
     return c;

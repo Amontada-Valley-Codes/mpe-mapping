@@ -28,7 +28,7 @@ export function NavMain({
         return (
           <SidebarMenuItem key={item.url}>
             <SidebarMenuButton
-              className="h-auto min-h-12 gap-3 rounded-[10px] px-3.5 py-2.5 text-[15px] leading-tight font-medium text-[#cfdae4] hover:bg-white/10 hover:text-white active:bg-white/15 active:text-white data-active:bg-white/[0.12] data-active:font-bold data-active:text-white data-active:hover:bg-white/[0.12] data-active:hover:text-white [&_svg]:size-5 [&>span:last-child]:whitespace-normal"
+              className="h-auto min-h-12 gap-3 rounded-lg px-3.5 py-2.5 text-[15px] leading-tight font-medium text-[#cfdae4] hover:bg-white/10 hover:text-white active:bg-white/15 active:text-white data-active:bg-white/[0.12] data-active:font-bold data-active:text-white data-active:hover:bg-white/[0.12] data-active:hover:text-white [&_svg]:size-5 [&>span:last-child]:whitespace-normal"
               isActive={active}
               render={
                 <Link

@@ -92,7 +92,7 @@ export function AppTopBar({
 
       <DropdownMenu>
         <DropdownMenuTrigger
-          className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-[10px] px-2 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="flex min-h-11 shrink-0 items-center gap-2.5 rounded-lg px-2 text-left hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
           aria-label={`Menu do perfil de ${user.nome}`}
         >
           <span

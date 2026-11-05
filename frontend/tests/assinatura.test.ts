@@ -21,7 +21,8 @@ describe("Upgrade da conta grátis para Gestor (modo de exemplo)", () => {
     expect(depois.role).toBe("gestor");
     expect(ROLE_HOME[depois.role]).toBe("/gestor/dashboard");
     // O município do cadastro continua com a conta.
-    expect(depois.municipioNome).toBe("Aquiraz");
+    // (o mock da conta grátis usa "amontada", em minúsculas de propósito)
+    expect(depois.municipioNome).toBe("amontada");
   });
 
   it("ninguém ativa a assinatura de outra pessoa", () => {

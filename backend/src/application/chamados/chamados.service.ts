@@ -41,19 +41,12 @@ export class ChamadosService {
     return chamado;
   }
 
-  /**
-   * Resposta da equipe põe o chamado em andamento; nova mensagem de quem abriu
-   * reabre um chamado resolvido.
-   */
+  /** Nova mensagem de quem abriu reabre um chamado resolvido. */
   async responder(id: string, autor: Autor, texto: string) {
     const chamado = await this.detalhar(id, autor);
     const daEquipe = autor.perfil === ADMIN;
     const novoStatus: StatusChamado | undefined =
-      daEquipe && chamado.status === 'ABERTO'
-        ? 'EM_ANDAMENTO'
-        : !daEquipe && chamado.status === 'RESOLVIDO'
-          ? 'ABERTO'
-          : undefined;
+      !daEquipe && chamado.status === 'RESOLVIDO' ? 'ABERTO' : undefined;
     return this.repositorio.adicionarMensagem({
       chamadoId: id,
       autorId: autor.id,

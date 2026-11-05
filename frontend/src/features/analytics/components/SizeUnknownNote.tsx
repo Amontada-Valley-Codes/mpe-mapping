@@ -20,9 +20,9 @@ export function SizeUnknownNote({
   return (
     <div
       role="note"
-      className={`flex gap-3 rounded-xl bg-[#f6f9fb] text-[15px] ${compact ? "p-3.5" : "p-5"}`}
+      className={`flex gap-3 rounded-xl bg-surface text-[15px] ${compact ? "p-3.5" : "p-5"}`}
     >
-      <Hourglass size={20} aria-hidden className="mt-0.5 shrink-0 text-[#3d5466]" />
+      <Hourglass size={20} aria-hidden className="mt-0.5 shrink-0 text-ink-3" />
       <div>
         <p className="font-semibold">Porte das empresas ainda em consulta</p>
         <p className="mt-1 text-muted-foreground">

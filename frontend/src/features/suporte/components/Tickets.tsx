@@ -12,14 +12,14 @@ import {
   setTicketStatus,
 } from "../api";
 import {
-  STATUS_CHAMADO,
   STATUS_LABEL,
+  STATUS_VISIVEIS,
   type ResumoChamado,
   type StatusChamado,
 } from "../types";
 
 const field =
-  "w-full rounded-[10px] border border-[#a9b8c6] bg-white px-3 py-2.5 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20";
+  "w-full rounded-lg border border-input bg-white px-3 py-2.5 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
@@ -30,14 +30,16 @@ const when = (iso: string) =>
   });
 
 const STATUS_STYLE: Record<StatusChamado, string> = {
-  ABERTO: "bg-[#fef3c7] text-[#6b4e00]",
-  EM_ANDAMENTO: "bg-[#e6f0ff] text-[#0b4fb3]",
-  RESOLVIDO: "bg-[#e7f5ee] text-[#17603f]",
+  ABERTO: "bg-warning-tint text-warning",
+  EM_ANDAMENTO: "bg-warning-tint text-warning",
+  RESOLVIDO: "bg-success-tint text-success",
 };
 
 export function StatusTag({ status }: { status: StatusChamado }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold whitespace-nowrap ${STATUS_STYLE[status]}`}>
+    <span
+      className={`inline-flex rounded-full px-2.5 py-0.5 text-sm font-bold whitespace-nowrap ${STATUS_STYLE[status]}`}
+    >
       {STATUS_LABEL[status]}
     </span>
   );
@@ -57,8 +59,12 @@ function useScrollTo(selected: string | null) {
 function Thread({ id, admin }: { id: string; admin: boolean }) {
   const client = useQueryClient();
   const [text, setText] = useState("");
-  const query = useQuery({ queryKey: ["ticket", id], queryFn: () => getTicket(id) });
-  const refresh = () => void client.invalidateQueries({ queryKey: ["tickets"] });
+  const query = useQuery({
+    queryKey: ["ticket", id],
+    queryFn: () => getTicket(id),
+  });
+  const refresh = () =>
+    void client.invalidateQueries({ queryKey: ["tickets"] });
   const reply = useMutation({
     mutationFn: () => replyTicket(id, text),
     onSuccess: (c) => {
@@ -79,9 +85,19 @@ function Thread({ id, admin }: { id: string; admin: boolean }) {
   });
 
   if (query.isPending)
-    return <div role="status" aria-label="Carregando chamado" className="h-60 animate-pulse rounded-xl bg-canvas" />;
+    return (
+      <div
+        role="status"
+        aria-label="Carregando chamado"
+        className="h-60 animate-pulse rounded-xl bg-canvas"
+      />
+    );
   if (query.isError)
-    return <p role="alert" className="text-[15px]">Não foi possível abrir o chamado.</p>;
+    return (
+      <p role="alert" className="text-[15px]">
+        Não foi possível abrir o chamado.
+      </p>
+    );
   const c = query.data;
 
   return (
@@ -90,7 +106,8 @@ function Thread({ id, admin }: { id: string; admin: boolean }) {
         <div className="min-w-0">
           <h2 className="text-xl font-bold">{c.assunto}</h2>
           <p className="text-sm text-muted-foreground">
-            {admin && `${c.usuarioNome} · ${c.usuarioEmail} · `}aberto em {when(c.criadoEm)}
+            {admin && `${c.usuarioNome} · ${c.usuarioEmail} · `}aberto em{" "}
+            {when(c.criadoEm)}
           </p>
         </div>
         {admin ? (
@@ -100,10 +117,12 @@ function Thread({ id, admin }: { id: string; admin: boolean }) {
               value={c.status}
               disabled={status.isPending}
               onChange={(e) => status.mutate(e.target.value as StatusChamado)}
-              className="min-h-10 rounded-[10px] border border-[#a9b8c6] bg-white px-2 text-[15px]"
+              className="min-h-10 rounded-lg border border-input bg-white px-2 text-[15px]"
             >
-              {STATUS_CHAMADO.map((s) => (
-                <option key={s} value={s}>{STATUS_LABEL[s]}</option>
+              {STATUS_VISIVEIS.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABEL[s]}
+                </option>
               ))}
             </select>
           </label>
@@ -118,7 +137,8 @@ function Thread({ id, admin }: { id: string; admin: boolean }) {
             className={`max-w-[85%] rounded-2xl px-4 py-3 text-[15px] ${m.daEquipe ? "self-start bg-[#eef4fb]" : "self-end bg-canvas"}`}
           >
             <p className="mb-1 text-sm font-semibold text-muted-foreground">
-              {m.daEquipe ? "Equipe Atlas" : admin ? c.usuarioNome : "Você"} · {when(m.criadoEm)}
+              {m.daEquipe ? "Equipe Atlas" : admin ? c.usuarioNome : "Você"} ·{" "}
+              {when(m.criadoEm)}
             </p>
             <p className="whitespace-pre-wrap">{m.texto}</p>
           </li>
@@ -142,7 +162,11 @@ function Thread({ id, admin }: { id: string; admin: boolean }) {
           onChange={(e) => setText(e.target.value)}
           className={field}
         />
-        <button type="submit" disabled={reply.isPending || !text.trim()} className="ds-btn ds-btn-primary self-end">
+        <button
+          type="submit"
+          disabled={reply.isPending || !text.trim()}
+          className="ds-btn ds-btn-primary self-end"
+        >
           <Send size={16} aria-hidden /> Enviar
         </button>
       </form>
@@ -162,7 +186,11 @@ function List({
   admin: boolean;
 }) {
   if (!items.length)
-    return <p className="text-[15px] text-muted-foreground">Nenhum chamado por aqui.</p>;
+    return (
+      <p className="text-[15px] text-muted-foreground">
+        Nenhum chamado por aqui.
+      </p>
+    );
   return (
     <ul className="flex flex-col gap-2">
       {items.map((c) => (
@@ -187,7 +215,7 @@ function List({
   );
 }
 
-/** "Fale com a gente": abrir chamado e acompanhar as respostas. */
+/** "Falar com o suporte": abrir chamado e acompanhar as respostas. */
 export function FaleConosco() {
   const client = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
@@ -210,9 +238,12 @@ export function FaleConosco() {
   return (
     <div className="mx-auto flex w-full max-w-[1100px] flex-col gap-6">
       <header className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Fale com a gente</h1>
-        <p className="text-[17px] text-[#22394a]">
-          Dúvida, problema ou sugestão? Escreva aqui. A resposta da equipe Atlas aparece nesta tela.
+        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
+          Falar com o suporte
+        </h1>
+        <p className="text-[17px] text-ink-2">
+          Dúvida, problema ou sugestão? Escreva aqui. A resposta da equipe Atlas
+          aparece nesta tela.
         </p>
       </header>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
@@ -229,32 +260,67 @@ export function FaleConosco() {
             </h2>
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
               Assunto
-              <input required minLength={3} maxLength={150} value={assunto} onChange={(e) => setAssunto(e.target.value)} className={field} />
+              <input
+                required
+                minLength={3}
+                maxLength={150}
+                value={assunto}
+                onChange={(e) => setAssunto(e.target.value)}
+                className={field}
+              />
             </label>
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
               Mensagem
-              <textarea required minLength={3} maxLength={4000} rows={4} value={texto} onChange={(e) => setTexto(e.target.value)} className={field} />
+              <textarea
+                required
+                minLength={3}
+                maxLength={4000}
+                rows={4}
+                value={texto}
+                onChange={(e) => setTexto(e.target.value)}
+                className={field}
+              />
             </label>
-            <button type="submit" disabled={open.isPending} className="ds-btn ds-btn-primary self-start">
+            <button
+              type="submit"
+              disabled={open.isPending}
+              className="ds-btn ds-btn-primary self-start"
+            >
               Enviar
             </button>
           </form>
           <section aria-label="Seus chamados" className="flex flex-col gap-3">
             <h2 className="text-lg font-bold">Seus chamados</h2>
             {list.isPending ? (
-              <div role="status" aria-label="Carregando chamados" className="h-24 animate-pulse rounded-xl bg-white" />
+              <div
+                role="status"
+                aria-label="Carregando chamados"
+                className="h-24 animate-pulse rounded-xl bg-white"
+              />
             ) : list.isError ? (
-              <p role="alert" className="text-[15px]">Não foi possível carregar seus chamados.</p>
+              <p role="alert" className="text-[15px]">
+                Não foi possível carregar seus chamados.
+              </p>
             ) : (
-              <List items={list.data} selected={selected} onSelect={setSelected} admin={false} />
+              <List
+                items={list.data}
+                selected={selected}
+                onSelect={setSelected}
+                admin={false}
+              />
             )}
           </section>
         </div>
-        <div ref={threadRef} className="scroll-mt-20 rounded-2xl border border-line bg-white p-5 md:p-6">
+        <div
+          ref={threadRef}
+          className="scroll-mt-20 rounded-2xl border border-line bg-white p-5 md:p-6"
+        >
           {selected ? (
             <Thread key={selected} id={selected} admin={false} />
           ) : (
-            <p className="text-[15px] text-muted-foreground">Escolha um chamado para ver a conversa.</p>
+            <p className="text-[15px] text-muted-foreground">
+              Escolha um chamado para ver a conversa.
+            </p>
           )}
         </div>
       </div>
@@ -266,7 +332,10 @@ export function FaleConosco() {
 export function AdminTickets() {
   const [status, setStatus] = useState<StatusChamado | "">("ABERTO");
   const [selected, setSelected] = useState<string | null>(null);
-  const all = useQuery({ queryKey: ["tickets", "admin"], queryFn: () => adminTickets() });
+  const all = useQuery({
+    queryKey: ["tickets", "admin"],
+    queryFn: () => adminTickets(),
+  });
   const threadRef = useScrollTo(selected);
   const items = (all.data ?? []).filter((c) => !status || c.status === status);
   const count = (s: StatusChamado | "") =>
@@ -275,38 +344,67 @@ export function AdminTickets() {
   return (
     <div className="mx-auto flex w-full max-w-[1200px] flex-col gap-6">
       <header className="flex flex-col gap-1.5">
-        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Chamados</h1>
-        <p className="text-[17px] text-[#22394a]">Mensagens de empresas e gestores. Responder põe o chamado em andamento.</p>
+        <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
+          Chamados
+        </h1>
+        <p className="text-[17px] text-ink-2">
+          Mensagens de empresas e gestores. Marque como resolvido quando o
+          assunto estiver encerrado.
+        </p>
       </header>
-      <div role="group" aria-label="Filtrar por status" className="flex flex-wrap gap-2">
-        {([...STATUS_CHAMADO, ""] as const).map((s) => (
+      <div
+        role="group"
+        aria-label="Filtrar por status"
+        className="flex flex-wrap gap-2"
+      >
+        {([...STATUS_VISIVEIS, ""] as const).map((s) => (
           <button
             key={s || "todos"}
             type="button"
             aria-pressed={status === s}
             onClick={() => setStatus(s)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold ${status === s ? "border-ink bg-ink text-white" : "border-[#c9d5e0] bg-white text-ink hover:border-ink"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold ${status === s ? "border-ink bg-ink text-white" : "border-line-mid bg-white text-ink hover:border-ink"}`}
           >
             {s ? STATUS_LABEL[s] : "Todos"}
-            <span className={`font-medium ${status === s ? "text-[#c9dbe8]" : "text-[#3d5466]"}`}>({count(s)})</span>
+            <span
+              className={`font-medium ${status === s ? "text-on-dark" : "text-ink-3"}`}
+            >
+              ({count(s)})
+            </span>
           </button>
         ))}
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <section aria-label="Lista de chamados">
           {all.isPending ? (
-            <div role="status" aria-label="Carregando chamados" className="h-40 animate-pulse rounded-xl bg-white" />
+            <div
+              role="status"
+              aria-label="Carregando chamados"
+              className="h-40 animate-pulse rounded-xl bg-white"
+            />
           ) : all.isError ? (
-            <p role="alert" className="text-[15px]">Não foi possível carregar os chamados.</p>
+            <p role="alert" className="text-[15px]">
+              Não foi possível carregar os chamados.
+            </p>
           ) : (
-            <List items={items} selected={selected} onSelect={setSelected} admin />
+            <List
+              items={items}
+              selected={selected}
+              onSelect={setSelected}
+              admin
+            />
           )}
         </section>
-        <div ref={threadRef} className="scroll-mt-20 rounded-2xl border border-line bg-white p-5 md:p-6">
+        <div
+          ref={threadRef}
+          className="scroll-mt-20 rounded-2xl border border-line bg-white p-5 md:p-6"
+        >
           {selected ? (
             <Thread key={selected} id={selected} admin />
           ) : (
-            <p className="text-[15px] text-muted-foreground">Escolha um chamado para responder.</p>
+            <p className="text-[15px] text-muted-foreground">
+              Escolha um chamado para responder.
+            </p>
           )}
         </div>
       </div>

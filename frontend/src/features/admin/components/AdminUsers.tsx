@@ -38,13 +38,13 @@ function Users({ me }: { me: { nome: string; email: string } }) {
   };
   const acao = (u: (typeof todos)[number]) =>
     u.eu ? (
-      <span className="text-[15px] text-[#3d5466]">Você</span>
+      <span className="text-[15px] text-ink-3">Você</span>
     ) : (
       <button
         type="button"
         onClick={() => toggle(u)}
         aria-label={`${u.ativo ? "Desativar" : "Reativar"} ${u.nome}`}
-        className={`inline-flex min-h-11 items-center rounded-[10px] border-[1.5px] px-4 text-[15px] font-bold ${u.ativo ? "border-[#e4b4b0] text-[#9b1c14] hover:bg-[#fdf3f2]" : "border-[#9fd3b8] text-[#17603f] hover:bg-[#e7f5ee]"}`}
+        className={`inline-flex min-h-11 items-center rounded-lg border-[1.5px] px-4 text-[15px] font-bold ${u.ativo ? "border-[#e4b4b0] text-[#9b1c14] hover:bg-danger-tint" : "border-[#9fd3b8] text-success hover:bg-success-tint"}`}
       >
         {u.ativo ? "Desativar" : "Reativar"}
       </button>
@@ -100,7 +100,7 @@ function Users({ me }: { me: { nome: string; email: string } }) {
               <tr key={u.id}>
                 <th scope="row" className={`${td} text-left`}>
                   <span className="block font-bold">{u.nome}</span>
-                  <span className="block text-sm font-normal break-all text-[#3d5466]">
+                  <span className="block text-sm font-normal break-all text-ink-3">
                     {u.email}
                   </span>
                 </th>
@@ -125,16 +125,16 @@ function Users({ me }: { me: { nome: string; email: string } }) {
           {linhas.map((u) => (
             <li
               key={u.id}
-              className="flex flex-col gap-1.5 border-b border-[#eef2f6] py-3.5 last:border-b-0"
+              className="flex flex-col gap-1.5 border-b border-line-soft py-3.5 last:border-b-0"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-bold">{u.nome}</p>
-                  <p className="text-sm break-all text-[#3d5466]">{u.email}</p>
+                  <p className="text-sm break-all text-ink-3">{u.email}</p>
                 </div>
                 <Pill s={u.ativo ? "ativo" : "inativo"} />
               </div>
-              <p className="text-[15px] text-[#3d5466]">
+              <p className="text-[15px] text-ink-3">
                 {PERFIL[u.perfil]} · {u.org} · último acesso{" "}
                 {u.eu
                   ? "agora"
@@ -146,7 +146,7 @@ function Users({ me }: { me: { nome: string; email: string } }) {
             </li>
           ))}
         </ul>
-        <p className="text-sm text-[#3d5466]">
+        <p className="text-sm text-ink-3">
           Um usuário inativo não consegue entrar. Os dados dele continuam
           guardados e ele pode ser reativado.
         </p>

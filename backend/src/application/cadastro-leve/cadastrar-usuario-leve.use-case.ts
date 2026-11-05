@@ -14,9 +14,9 @@ export type CadastrarUsuarioLeveInput = {
   nome: string;
   email: string;
   senha: string;
-  codigoMunicipio: string;
+  codigoMunicipio?: string;
   interesse?: string;
-  aceitaAlertas: boolean;
+  aceitaAlertas?: boolean;
   requestId: string;
 };
 
@@ -60,7 +60,7 @@ export class CadastrarUsuarioLeveUseCase {
           perfil: Perfil.CADASTRADO,
           // Sem confirmação por e-mail: a conta já nasce ativa.
           status: StatusUsuario.ATIVO,
-          codigoMunicipio: input.codigoMunicipio,
+          codigoMunicipio: input.codigoMunicipio ?? null,
           interesse: input.interesse ?? null,
         });
 

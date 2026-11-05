@@ -31,7 +31,7 @@ const USERS: (SessionUser & { senha: string })[] = [
     role: "cadastrado",
     senha: "123456",
     // Código desconhecido de propósito: a trava acha o município pelo nome.
-    municipioNome: "Aquiraz",
+    municipioNome: "amontada",
   },
 ];
 function publicUser(u: SessionUser): SessionUser {
