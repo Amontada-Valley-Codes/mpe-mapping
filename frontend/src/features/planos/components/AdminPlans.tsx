@@ -13,9 +13,9 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
 function Gateway({ status }: { status: AlteracaoPreco["statusGateway"] }) {
   return status === "CONFIRMADO" ? (
-    <span className="rounded-full bg-[#e7f5ee] px-2.5 py-0.5 text-sm font-bold text-[#17603f]">Mercado Pago confirmou</span>
+    <span className="rounded-full bg-success-tint px-2.5 py-0.5 text-sm font-bold text-success">Mercado Pago confirmou</span>
   ) : (
-    <span className="rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-sm font-bold text-[#6b4e00]">Mercado Pago não configurado</span>
+    <span className="rounded-full bg-warning-tint px-2.5 py-0.5 text-sm font-bold text-warning">Mercado Pago não configurado</span>
   );
 }
 
@@ -26,7 +26,7 @@ export function AdminPlans() {
     <div className="mx-auto flex w-full max-w-[1000px] flex-col gap-6">
       <header className="flex flex-col gap-1.5">
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Planos e preços</h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           O preço que você define aqui aparece na landing, no cadastro e no checkout, e é enviado ao Mercado Pago.
         </p>
       </header>
@@ -105,7 +105,7 @@ export function AdminPlanDetail({ codigo }: { codigo: CodigoPlano }) {
       </nav>
       <header className="flex flex-col gap-1">
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{plano.nome}</h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           Preço atual: <strong className="tabular-nums">{currency(plano.precoMensal)}</strong> por mês
         </p>
       </header>
@@ -134,7 +134,7 @@ export function AdminPlanDetail({ codigo }: { codigo: CodigoPlano }) {
               }}
               aria-invalid={input !== "" && novo === null}
               aria-describedby="preco-ajuda"
-              className="h-12 rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-lg tabular-nums outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
+              className="h-12 rounded-lg border border-input bg-white px-3 text-lg tabular-nums outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
             />
           </label>
           <p id="preco-ajuda" className="text-sm text-muted-foreground">
@@ -148,7 +148,7 @@ export function AdminPlanDetail({ codigo }: { codigo: CodigoPlano }) {
           {effect && novo !== null && (
             <div className="flex flex-col gap-2 rounded-xl bg-canvas p-4 text-[15px]" aria-live="polite">
               <p className="flex items-center gap-2 font-bold">
-                {effect.tipo === "REDUCAO" ? <TrendingDown size={18} aria-hidden className="text-[#17603f]" /> : <TrendingUp size={18} aria-hidden className="text-[#a86a00]" />}
+                {effect.tipo === "REDUCAO" ? <TrendingDown size={18} aria-hidden className="text-success" /> : <TrendingUp size={18} aria-hidden className="text-[#a86a00]" />}
                 {currency(plano.precoMensal)} → {currency(novo)} ({effect.tipo === "REDUCAO" ? "redução" : "aumento"})
               </p>
               <p><strong>Novas assinaturas:</strong> {effect.novos}</p>
@@ -192,7 +192,7 @@ export function AdminPlanDetail({ codigo }: { codigo: CodigoPlano }) {
               </thead>
               <tbody>
                 {historico.map((h) => (
-                  <tr key={h.id} className="border-b border-[#eef2f6] last:border-0">
+                  <tr key={h.id} className="border-b border-line-soft last:border-0">
                     <td className="py-3 pr-3 whitespace-nowrap">{date(h.criadoEm)}</td>
                     <td className="py-3 pr-3 whitespace-nowrap tabular-nums">
                       {currency(h.precoAnterior)} → <strong>{currency(h.precoNovo)}</strong>

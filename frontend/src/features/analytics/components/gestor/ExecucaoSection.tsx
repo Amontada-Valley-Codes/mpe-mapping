@@ -78,7 +78,7 @@ export function ExecucaoSection({ filters }: { filters: PublicFilters }) {
                     .map((r) => (
                       <tr
                         key={`${r.codigo_municipio ?? ""}:${r.codigo_orgao}`}
-                        className="border-b border-[#eef2f6] last:border-0"
+                        className="border-b border-line-soft last:border-0"
                       >
                         <th scope="row" className="py-3.5 pr-4 font-semibold">
                           {nome(r.orgao)}
@@ -137,7 +137,7 @@ export function ExecucaoSection({ filters }: { filters: PublicFilters }) {
             height="h-72"
           >
             {(rows) => (
-              <ol className="flex flex-col divide-y divide-[#eef2f6]">
+              <ol className="flex flex-col divide-y divide-line-soft">
                 {rows.map((r, i) => {
                   const porte = sizeMeta(r.porte ?? "NÃO INFORMADO");
                   return (

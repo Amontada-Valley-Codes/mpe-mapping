@@ -47,7 +47,7 @@ export function Footer({ cta = false }: { cta?: boolean } = {}) {
             <h2 className="text-[clamp(28px,3vw,40px)] leading-[1.1] font-extrabold tracking-[-0.025em]">
               Comece pelo seu município.
             </h2>
-            <p className="mt-2 text-[17px] text-[#c9dbe8]">
+            <p className="mt-2 text-[17px] text-on-dark">
               Leva menos de um minuto e não precisa de cadastro.
             </p>
           </div>

@@ -71,7 +71,7 @@ export function OptionSelect({
             openList();
           }
         }}
-        className="flex h-11 w-full items-center justify-between gap-3 rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-left text-[15px] text-ink transition-colors hover:border-ink focus:border-primary focus:ring-[3px] focus:ring-primary/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-11 w-full items-center justify-between gap-3 rounded-lg border border-input bg-white px-3 text-left text-[15px] text-ink transition-colors hover:border-ink focus:border-primary focus:ring-[3px] focus:ring-primary/20 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span id={`${id}-value`} className="truncate">
           {current?.label ?? "—"}

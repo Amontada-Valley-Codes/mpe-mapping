@@ -54,10 +54,10 @@ export function GestorMap() {
                 type="button"
                 aria-pressed={metric === m.key}
                 onClick={() => setMetric(m.key)}
-                className={`inline-flex min-h-11 items-center rounded-[10px] border px-4 text-[15px] font-semibold ${
+                className={`inline-flex min-h-11 items-center rounded-lg border px-4 text-[15px] font-semibold ${
                   metric === m.key
                     ? "border-ink bg-ink text-white"
-                    : "border-[#a9b8c6] bg-white text-ink hover:border-ink hover:bg-canvas"
+                    : "border-input bg-white text-ink hover:border-ink hover:bg-canvas"
                 }`}
               >
                 {m.label}

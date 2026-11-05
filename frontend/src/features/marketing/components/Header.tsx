@@ -190,7 +190,7 @@ export function Header({
                 onClick={(e) => goTo(e, link.id)}
                 className={cn(
                   "group relative rounded-full px-4 py-2 text-sm transition-colors duration-300 focus-visible:outline-[#8fbfff]",
-                  isActive ? "text-white" : "text-[#c9dbe8] hover:text-white",
+                  isActive ? "text-white" : "text-on-dark hover:text-white",
                 )}
               >
                 {/* Bolinha: só na versão compacta, desliza até o item clicado */}
@@ -223,7 +223,7 @@ export function Header({
               <Button
                 type="submit"
                 variant="ghost"
-                className="rounded-full px-5 text-sm text-[#c9dbe8] hover:bg-white/10 hover:text-white focus-visible:outline-[#8fbfff]"
+                className="rounded-full px-5 text-sm text-on-dark hover:bg-white/10 hover:text-white focus-visible:outline-[#8fbfff]"
               >
                 Sair
               </Button>
@@ -244,7 +244,7 @@ export function Header({
                 nativeButton={false}
                 render={<Link href="/login" />}
                 className={cn(
-                  "group relative rounded-full px-5 text-sm text-[#c9dbe8] hover:text-white focus-visible:outline-[#8fbfff]",
+                  "group relative rounded-full px-5 text-sm text-on-dark hover:text-white focus-visible:outline-[#8fbfff]",
                   compact ? "hover:bg-white/10" : "hover:bg-transparent",
                 )}
               >
@@ -303,7 +303,7 @@ export function Header({
                       "rounded-2xl px-4 py-3.5 text-base transition-colors focus-visible:outline-[#8fbfff]",
                       active === link.id
                         ? "bg-white/10 text-white"
-                        : "text-[#c9dbe8] hover:bg-white/5 hover:text-white",
+                        : "text-on-dark hover:bg-white/5 hover:text-white",
                     )}
                   >
                     {link.label}

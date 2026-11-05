@@ -104,7 +104,7 @@ export function Registration({
             ) : (
               <>
                 {!enabled && (
-                  <p className="mb-6 rounded-xl bg-[#fef3c7] px-4 py-3 text-[15px] text-[#6b4e00]">
+                  <p className="mb-6 rounded-xl bg-warning-tint px-4 py-3 text-[15px] text-warning">
                     O cadastro de empresa estará disponível quando a integração
                     for concluída.{" "}
                     <Link href="/login" className="font-bold underline">

@@ -74,7 +74,7 @@ export function GestorExport({
         {done ? "Planilha pronta. O download começou." : ""}
       </p>
       {error && (
-        <p role="alert" className="text-sm font-semibold text-[#b42318]">
+        <p role="alert" className="text-sm font-semibold text-danger">
           {error}
         </p>
       )}

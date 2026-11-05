@@ -195,7 +195,7 @@ export function Pricing() {
           <div>
             <h3 className="text-lg font-semibold">
               Conta grátis{" "}
-              <span className="ml-1 rounded-full bg-[#e7f5ee] px-2.5 py-0.5 align-middle text-sm font-semibold text-[#17603f]">
+              <span className="ml-1 rounded-full bg-success-tint px-2.5 py-0.5 align-middle text-sm font-semibold text-success">
                 Grátis
               </span>
             </h3>

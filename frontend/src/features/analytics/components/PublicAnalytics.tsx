@@ -38,7 +38,6 @@ import {
   pct,
   sameName,
   sizeShares,
-  titleCase,
   yearLabel,
 } from "../gestor-contracts";
 import { MunicipalitySelect } from "./MunicipalitySelect";
@@ -141,7 +140,7 @@ function SummaryCard({
       className={`flex min-w-0 flex-col gap-2 rounded-2xl p-4 sm:p-6 ${dark ? "col-span-2 bg-ink text-white md:col-span-1" : "border border-line bg-white"}`}
     >
       <h2
-        className={`flex items-center gap-1.5 text-[15px] font-semibold ${dark ? "text-[#c9dbe8]" : "text-muted-foreground"}`}
+        className={`flex items-center gap-1.5 text-[15px] font-semibold ${dark ? "text-on-dark" : "text-muted-foreground"}`}
       >
         {title}
       </h2>
@@ -152,7 +151,7 @@ function SummaryCard({
         <Meter value={meter.value} color={meter.color} height="h-2.5" />
       )}
       <div
-        className={`text-sm ${dark ? "text-[#c9dbe8]" : "text-muted-foreground"}`}
+        className={`text-sm ${dark ? "text-on-dark" : "text-muted-foreground"}`}
       >
         {note}
       </div>
@@ -250,13 +249,7 @@ export function PublicAnalytics({
     queryFn: () => unwrap(getPublicNature(filters)),
   });
 
-  const list = (queries.municipalities.data?.data.elements ?? []).map((m) => ({
-    ...m,
-    nome_municipio:
-      m.nome_municipio === m.nome_municipio.toUpperCase()
-        ? titleCase(m.nome_municipio)
-        : m.nome_municipio,
-  }));
+  const list = queries.municipalities.data?.data.elements ?? [];
   const name = filters.municipality
     ? (list.find((m) => m.codigo_municipio === filters.municipality)
         ?.nome_municipio ?? filters.municipality)
@@ -332,7 +325,7 @@ export function PublicAnalytics({
               <button
                 type="button"
                 onClick={() => setFeature("Outros municípios")}
-                className="flex min-h-11 items-center justify-between gap-2 rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-left text-[15px]"
+                className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-input bg-white px-3 text-left text-[15px]"
               >
                 <span>
                   {lockedCode ? name : (locked.name ?? "Seu município")}{" "}
@@ -396,7 +389,7 @@ export function PublicAnalytics({
           )}
         </div>
         {queries.municipalities.isError && (
-          <p role="alert" className="col-span-full text-[15px] text-[#b42318]">
+          <p role="alert" className="col-span-full text-[15px] text-danger">
             Não foi possível carregar a lista de municípios.{" "}
             <button
               type="button"
@@ -410,7 +403,7 @@ export function PublicAnalytics({
       </section>
 
       {locked && lockedCode ? (
-        <p className="no-print rounded-[10px] bg-tint px-4 py-2.5 text-[15px]">
+        <p className="no-print rounded-lg bg-tint px-4 py-2.5 text-[15px]">
           Sua conta grátis mostra os dados de <strong>{name}</strong>, o
           município do seu cadastro.{" "}
           <Link href="/assinar" className="font-semibold underline">
@@ -660,7 +653,7 @@ export function PublicAnalytics({
         >
           <div className="flex flex-wrap items-end justify-between gap-6">
             <div className="max-w-[560px]">
-              <span className="inline-flex rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-bold text-[#6b4e00]">
+              <span className="inline-flex rounded-full bg-warning-tint px-3 py-1 text-sm font-bold text-warning">
                 Plano Gestor Público
               </span>
               <h2
@@ -671,7 +664,7 @@ export function PublicAnalytics({
                   ? "Todos os municípios e seis análises a mais"
                   : "Seis análises a mais para o mesmo município"}
               </h2>
-              <p className="mt-2 text-[17px] text-[#c9dbe8]">
+              <p className="mt-2 text-[17px] text-on-dark">
                 {locked
                   ? "Sua conta grátis continua valendo. Ao assinar, você libera os 184 municípios do Ceará e os relatórios para baixar."
                   : "Com relatórios prontos para baixar. Disponível no plano Gestor Público."}
@@ -679,7 +672,7 @@ export function PublicAnalytics({
             </div>
             <Link
               href="/assinar"
-              className="inline-flex min-h-12 items-center rounded-[10px] bg-[#f5a623] px-5 text-[15px] font-bold text-ink hover:bg-[#ffb93f]"
+              className="inline-flex min-h-12 items-center rounded-lg bg-[#f5a623] px-5 text-[15px] font-bold text-ink hover:bg-[#ffb93f]"
             >
               Assinar o Gestor Público · {currency(prices.gestor)}/mês
             </Link>
@@ -699,7 +692,7 @@ export function PublicAnalytics({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{item.title}</span>
-                    <span className="mt-1 block text-sm text-[#c9dbe8]">
+                    <span className="mt-1 block text-sm text-on-dark">
                       {item.text}
                     </span>
                   </span>

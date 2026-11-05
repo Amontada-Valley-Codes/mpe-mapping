@@ -6,13 +6,13 @@ import type { ElementoDespesa } from "../natureza";
 export function ElementList({ rows }: { rows: ElementoDespesa[] }) {
   const max = Math.max(...rows.map((r) => r.valor), 1);
   return (
-    <div className="overflow-x-auto rounded-[18px] border border-line bg-[#f8fafc] px-6">
+    <div className="overflow-x-auto rounded-2xl border border-line bg-[#f8fafc] px-6">
       <table className="w-full min-w-[640px] border-collapse text-left">
         <caption className="sr-only">
           Os 7 elementos de despesa, do maior para o menor
         </caption>
         <thead>
-          <tr className="border-b border-line text-sm text-[#3d5466]">
+          <tr className="border-b border-line text-sm text-ink-3">
             <th scope="col" className="py-3.5 pr-5 font-semibold">
               Elemento de despesa
             </th>
@@ -29,7 +29,7 @@ export function ElementList({ rows }: { rows: ElementoDespesa[] }) {
         </thead>
         <tbody>
           {rows.map((r, i) => (
-            <tr key={r.codigo} className="border-b border-[#eef2f6] last:border-0">
+            <tr key={r.codigo} className="border-b border-line-soft last:border-0">
               <th scope="row" className="py-3.5 pr-5 text-base font-semibold">
                 {r.nome}
               </th>
@@ -44,14 +44,14 @@ export function ElementList({ rows }: { rows: ElementoDespesa[] }) {
                       }}
                     />
                   ) : (
-                    <span className="block h-full rounded border border-dashed border-[#a9b8c6]" />
+                    <span className="block h-full rounded border border-dashed border-input" />
                   )}
                 </span>
               </td>
               <td className="py-3.5 pr-5 text-right font-bold whitespace-nowrap tabular-nums">
                 {money(r.valor)}
               </td>
-              <td className="py-3.5 text-right text-[15px] whitespace-nowrap text-[#3d5466] tabular-nums">
+              <td className="py-3.5 text-right text-[15px] whitespace-nowrap text-ink-3 tabular-nums">
                 {pct(r.percentual)}
               </td>
             </tr>

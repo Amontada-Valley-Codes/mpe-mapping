@@ -27,7 +27,6 @@ import {
   pct,
   sameName,
   sizeShares,
-  titleCase,
 } from "@/features/analytics/gestor-contracts";
 import { sizeMeta, sizeUnknown, sortSizes } from "@/features/analytics/sizes";
 import { SizeUnknownNote } from "@/features/analytics/components/SizeUnknownNote";
@@ -67,10 +66,7 @@ export function LandingMunicipio() {
         .map((m) => ({
           code: m.codigo_municipio,
           dados: m.com_dados,
-          name:
-            m.nome_municipio === m.nome_municipio.toUpperCase()
-              ? titleCase(m.nome_municipio)
-              : m.nome_municipio,
+          name: m.nome_municipio,
         }))
         .sort((a, b) => a.name.localeCompare(b.name, "pt-BR")),
     [munQuery.data],
@@ -202,7 +198,7 @@ export function LandingMunicipio() {
               Como o seu município{" "}
               <span className="text-[#569eff]">compra?</span>
             </h1>
-            <p className="max-w-[520px] text-[clamp(18px,1.5vw,20px)] leading-relaxed text-[#c9dbe8]">
+            <p className="max-w-[520px] text-[clamp(18px,1.5vw,20px)] leading-relaxed text-on-dark">
               Veja quanto a prefeitura gasta, de quem ela compra e quanto fica
               com microempresas e empresas de pequeno porte da cidade.
             </p>
@@ -282,7 +278,7 @@ export function LandingMunicipio() {
                   id={listId}
                   role="listbox"
                   aria-label="Municípios"
-                  className="absolute inset-x-0 top-[calc(100%+8px)] z-20 max-h-[360px] overflow-auto rounded-[14px] border border-white/15 bg-[#06293d] p-2 shadow-[0_20px_40px_-18px_rgba(0,0,0,0.6)]"
+                  className="absolute inset-x-0 top-[calc(100%+8px)] z-20 max-h-[360px] overflow-auto rounded-xl border border-white/15 bg-[#06293d] p-2 shadow-[0_20px_40px_-18px_rgba(0,0,0,0.6)]"
                 >
                   {matches.map((m, i) => (
                     <li
@@ -296,7 +292,7 @@ export function LandingMunicipio() {
                         goToRetrato();
                       }}
                       onMouseEnter={() => setActive(i)}
-                      className={`flex min-h-12 cursor-pointer items-center rounded-[10px] px-3.5 text-[17px] text-white ${i === active ? "bg-white/10" : ""} ${m.code === mun?.code ? "font-bold" : ""}`}
+                      className={`flex min-h-12 cursor-pointer items-center rounded-lg px-3.5 text-[17px] text-white ${i === active ? "bg-white/10" : ""} ${m.code === mun?.code ? "font-bold" : ""}`}
                     >
                       <span className="flex-1">{m.name}</span>
                       {m.dados === false && (
@@ -373,7 +369,7 @@ export function LandingMunicipio() {
             <section
               aria-live="polite"
               aria-label={`Resultado de ${name}`}
-              className="relative mx-3 -mt-10 overflow-hidden rounded-[18px] border border-white/15 bg-ink shadow-[0_30px_60px_-28px_rgba(0,0,0,0.7)] lg:absolute lg:right-0 lg:bottom-0 lg:-left-16 lg:mx-0 lg:mt-0"
+              className="relative mx-3 -mt-10 overflow-hidden rounded-2xl border border-white/15 bg-ink shadow-[0_30px_60px_-28px_rgba(0,0,0,0.7)] lg:absolute lg:right-0 lg:bottom-0 lg:-left-16 lg:mx-0 lg:mt-0"
             >
               <div className="flex items-center justify-between gap-3 border-b border-white/10 px-5 py-3">
                 <p className="text-[17px] font-extrabold text-white">
@@ -462,7 +458,7 @@ export function LandingMunicipio() {
                   </div>
                 ))}
               </dl>
-              <ScopeNote className="border-t border-white/10 px-5 pt-2.5 pb-3 text-[#c9dbe8] [&_a]:text-[#8fbfff]" />
+              <ScopeNote className="border-t border-white/10 px-5 pt-2.5 pb-3 text-on-dark [&_a]:text-[#8fbfff]" />
             </section>
           </div>
         </div>
@@ -470,8 +466,8 @@ export function LandingMunicipio() {
 
       {/* ------------------------------------------------ Faixa de fontes (restaurada) */}
       <div className="border-y border-line bg-[#f8fafc]">
-        <div className="ds-wrap flex flex-wrap items-center gap-x-7 gap-y-2.5 py-[18px] text-base text-[#22394a]">
-          <strong className="text-sm tracking-[0.12em] text-[#3d5466]">
+        <div className="ds-wrap flex flex-wrap items-center gap-x-7 gap-y-2.5 py-[18px] text-base text-ink-2">
+          <strong className="text-sm tracking-[0.12em] text-ink-3">
             FONTES OFICIAIS
           </strong>
           <span>
@@ -494,7 +490,7 @@ export function LandingMunicipio() {
         <div className="ds-wrap flex flex-col gap-10">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-[720px]">
-              <p className="mb-2.5 text-sm font-bold tracking-[0.14em] text-[#3d5466]">
+              <p className="mb-2.5 text-sm font-bold tracking-[0.14em] text-ink-3">
                 O QUE O ATLAS MOSTRA
               </p>
               <h2
@@ -510,7 +506,7 @@ export function LandingMunicipio() {
                   ? `/poder-publico?municipio=${mun.code}${refYear ? `&ano=${refYear}` : ""}`
                   : "/poder-publico"
               }
-              className="inline-flex min-h-[52px] items-center gap-2.5 rounded-xl bg-ink px-5 text-[17px] font-bold text-white hover:bg-[#123a52]"
+              className="inline-flex min-h-[52px] items-center gap-2.5 rounded-xl bg-ink px-5 text-[17px] font-bold text-white hover:bg-primary-hover"
             >
               Ver todos os gráficos de {name}
               <ArrowRight size={18} aria-hidden />
@@ -554,7 +550,7 @@ export function LandingMunicipio() {
                     <span className="text-[clamp(40px,4vw,56px)] leading-none font-extrabold tracking-[-0.03em] tabular-nums">
                       {money(purchases.data.valor)}
                     </span>
-                    <span className="text-base text-[#3d5466]">
+                    <span className="text-base text-ink-3">
                       {purchases.data.licitacoes > 0 &&
                         `em ${purchases.data.licitacoes.toLocaleString("pt-BR")} empenhos · `}
                       <Link
@@ -571,7 +567,7 @@ export function LandingMunicipio() {
                     retry={() => void purchases.refetch()}
                   />
                 ) : purchases.isSuccess ? (
-                  <p className="text-[17px] text-[#3d5466]">
+                  <p className="text-[17px] text-ink-3">
                     Não há compras registradas neste ano.
                   </p>
                 ) : (
@@ -585,7 +581,7 @@ export function LandingMunicipio() {
                 texto={
                   me != null && epp != null ? (
                     <>
-                      <strong className="text-[#0b4fb3]">{pct(me)}</strong> do
+                      <strong className="text-info">{pct(me)}</strong> do
                       valor foi para microempresas e{" "}
                       <strong className="text-[#077078]">{pct(epp)}</strong>{" "}
                       para empresas de pequeno porte.
@@ -622,7 +618,7 @@ export function LandingMunicipio() {
                       />
                     ))}
                   </div>
-                  <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-[#22394a]">
+                  <ul className="flex flex-wrap gap-x-5 gap-y-1.5 text-[15px] text-ink-2">
                     {shares.map((s) => (
                       <li key={s.label} className="flex items-center gap-1.5">
                         <span
@@ -680,7 +676,7 @@ export function LandingMunicipio() {
                         style={{ width: `${localShare ?? 0}%` }}
                       />
                     </div>
-                    <span className="text-[15px] text-[#3d5466]">
+                    <span className="text-[15px] text-ink-3">
                       O restante foi para empresas de outras cidades e estados ou
                       para fornecedores sem local informado.
                     </span>
@@ -698,7 +694,7 @@ export function LandingMunicipio() {
                       Em que ela gasta?
                       {natureLocked && <FreeTag />}
                     </h3>
-                    <p className="max-w-[560px] text-[17px] text-[#22394a]">
+                    <p className="max-w-[560px] text-[17px] text-ink-2">
                       Os 7 elementos de despesa, do maior para o menor.
                       Elemento sem gasto continua na lista, com R$ 0.
                     </p>
@@ -715,7 +711,7 @@ export function LandingMunicipio() {
                   ) : (
                     <>
                       <ElementList rows={nature.data.ok ? nature.data.data : []} />
-                      <p className="text-sm text-[#3d5466]">
+                      <p className="text-sm text-ink-3">
                         * Valores só destes 7 elementos, em despesas
                         pagas (TCE-CE).{" "}
                         <Link href="/metodologia" className="font-semibold underline">
@@ -764,7 +760,7 @@ function Fato({
           {titulo}
           {locked && <FreeTag />}
         </h3>
-        <p className="text-[17px] text-[#22394a]">{texto}</p>
+        <p className="text-[17px] text-ink-2">{texto}</p>
       </div>
       {children}
     </li>
@@ -799,7 +795,7 @@ function BlockError({ label, retry }: { label: string; retry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center gap-3 rounded-[14px] bg-canvas p-4 text-[15px]"
+      className="flex flex-wrap items-center gap-3 rounded-xl bg-canvas p-4 text-[15px]"
     >
       <span className="min-w-[200px] flex-1">
         <strong>Não foi possível carregar {label}.</strong> Os outros dados
@@ -826,7 +822,7 @@ function LockedPreview({
   const ghost = compact ? [100] : [100, 34, 15, 9, 3, 2, 1];
   return (
     <div
-      className={`relative overflow-hidden rounded-[18px] border border-line bg-[#f8fafc] ${compact ? "p-4" : "min-h-[360px] px-6 py-1"}`}
+      className={`relative overflow-hidden rounded-2xl border border-line bg-[#f8fafc] ${compact ? "p-4" : "min-h-[360px] px-6 py-1"}`}
     >
       <div aria-hidden className="flex flex-col gap-0 blur-[5px]">
         {ghost.map((w, i) => (
@@ -855,7 +851,7 @@ function LockedPreview({
             Crie sua conta grátis para ver
           </Link>
         ) : (
-          <div className="flex w-full max-w-[460px] flex-col items-center gap-2.5 rounded-[18px] border border-line bg-white p-7 text-center shadow-[0_16px_40px_-12px_rgb(0_30_45/0.3)]">
+          <div className="flex w-full max-w-[460px] flex-col items-center gap-2.5 rounded-2xl border border-line bg-white p-7 text-center shadow-[0_16px_40px_-12px_rgb(0_30_45/0.3)]">
             <span className="grid size-12 place-items-center rounded-full bg-tint text-[#084aa8]">
               <Lock size={22} aria-hidden />
             </span>

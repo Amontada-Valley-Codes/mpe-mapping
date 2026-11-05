@@ -67,7 +67,7 @@ export function EtiquetasCard() {
                     aria-pressed={on}
                     disabled={mutation.isPending || (!on && full)}
                     onClick={() => toggle(tag)}
-                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-ink bg-ink text-white" : "border-[#c9d5e0] bg-white text-[#22394a] hover:border-ink"}`}
+                    className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${on ? "border-ink bg-ink text-white" : "border-line-mid bg-white text-ink-2 hover:border-ink"}`}
                   >
                     {on && <Check size={15} aria-hidden />}
                     {tag}
@@ -156,7 +156,7 @@ export function AlertasCard({ email }: { email?: string }) {
             {FREQ.map((f) => (
               <label
                 key={f.k}
-                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 ${!prefs.ativo ? "opacity-60" : ""} ${prefs.frequencia === f.k ? "border-2 border-ink" : "border-[#c9d5e0]"}`}
+                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 ${!prefs.ativo ? "opacity-60" : ""} ${prefs.frequencia === f.k ? "border-2 border-ink" : "border-line-mid"}`}
               >
                 <span className="flex items-center gap-2 text-[15px] font-bold">
                   <input

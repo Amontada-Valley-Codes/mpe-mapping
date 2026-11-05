@@ -98,7 +98,7 @@ function Monthly({
               type="button"
               aria-pressed={y === current}
               onClick={() => setYear(y)}
-              className="min-h-11 rounded-full border border-[#a9b8c6] px-5 text-[15px] font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
+              className="min-h-11 rounded-full border border-input px-5 text-[15px] font-semibold aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white"
             >
               {y}
             </button>
@@ -145,7 +145,7 @@ function Monthly({
                     ? `${MONTHS_LONG[i]}: sem dado`
                     : `${MONTHS_LONG[i]}: ${currency(v)}`
                 }
-                className={`w-full rounded-t-[4px] ${v == null ? "border border-dashed border-[#c9d5e0]" : i === top ? "bg-ink" : "bg-brand"}`}
+                className={`w-full rounded-t-[4px] ${v == null ? "border border-dashed border-line-mid" : i === top ? "bg-ink" : "bg-brand"}`}
                 style={{
                   height: v == null ? "6px" : `${Math.max(2, (v / max) * 82)}%`,
                 }}
@@ -159,7 +159,7 @@ function Monthly({
         </ol>
       )}
       {total > 0 && (
-        <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
+        <p className="border-t border-line-soft pt-3 text-[15px] text-ink-2">
           Maior valor em <strong>{MONTHS_LONG[top]}</strong> (
           {money(values[top] ?? 0)}, {pct(((values[top] ?? 0) / total) * 100)}{" "}
           de {current}).
@@ -495,7 +495,7 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
                     />
                   )}
                   {data.length > 1 && (
-                    <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
+                    <p className="border-t border-line-soft pt-3 text-[15px] text-ink-2">
                       De {data[0].year} para {data[data.length - 1].year},
                       microempresas{" "}
                       {points(
@@ -562,7 +562,7 @@ export function EvolutionSection({ filters }: { filters: PublicFilters }) {
                   })}
                 </ul>
                 {dem && me && epp ? (
-                  <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
+                  <p className="border-t border-line-soft pt-3 text-[15px] text-ink-2">
                     Uma empresa dos demais portes recebeu, em média,{" "}
                     <strong>{dec1(dem / me)} vezes</strong> o valor de uma
                     microempresa e <strong>{dec1(dem / epp)} vezes</strong> o de

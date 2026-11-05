@@ -275,7 +275,7 @@ export function CompanyRegistrationForm() {
                   )}
                 </Field>
                 {Object.keys(errors).length === 0 && (
-                  <p className="text-sm text-[#3d5466] sm:col-span-2">
+                  <p className="text-sm text-ink-3 sm:col-span-2">
                     A senha precisa de 8 ou mais caracteres, com letra
                     maiúscula, minúscula, número e símbolo.
                   </p>
@@ -435,11 +435,11 @@ export function CompanyRegistrationForm() {
                   <h2 className="text-lg font-bold">
                     Comprovante cadastral da empresa
                   </h2>
-                  <span className="text-sm font-semibold text-[#3d5466]">
+                  <span className="text-sm font-semibold text-ink-3">
                     Obrigatório
                   </span>
                 </div>
-                <p className="text-[15px] text-[#22394a]">
+                <p className="text-[15px] text-ink-2">
                   Pode ser o cartão CNPJ ou o contrato social. Usamos para
                   confirmar que a empresa existe e está ativa.
                 </p>
@@ -459,23 +459,23 @@ export function CompanyRegistrationForm() {
                 />
                 {file ? (
                   <div
-                    className={`flex items-center gap-3.5 rounded-xl border-[1.5px] p-4 ${fileError ? "border-[#b42318] bg-[#fdf3f2]" : "border-[#17603f] bg-[#f3faf6]"}`}
+                    className={`flex items-center gap-3.5 rounded-xl border-[1.5px] p-4 ${fileError ? "border-danger bg-danger-tint" : "border-success bg-[#f3faf6]"}`}
                   >
                     <span
                       aria-hidden
-                      className="inline-flex size-11 flex-none items-center justify-center rounded-[10px] bg-white"
+                      className="inline-flex size-11 flex-none items-center justify-center rounded-lg bg-white"
                     >
                       <FileText
                         size={22}
                         className={
-                          fileError ? "text-[#b42318]" : "text-[#17603f]"
+                          fileError ? "text-danger" : "text-success"
                         }
                       />
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="font-bold break-all">{file.name}</p>
                       <p
-                        className={`text-sm font-semibold ${fileError ? "text-[#b42318]" : "text-[#17603f]"}`}
+                        className={`text-sm font-semibold ${fileError ? "text-danger" : "text-success"}`}
                       >
                         {fileError ??
                           `Arquivo pronto para envio · ${Math.max(1, Math.round(file.size / 1024))} KB`}
@@ -498,13 +498,13 @@ export function CompanyRegistrationForm() {
                     type="button"
                     onClick={() => fileInput.current?.click()}
                     aria-describedby={fileError ? "doc-erro" : undefined}
-                    className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-[14px] border-2 border-dashed border-[#9aa9b8] bg-[#f6f9fb] p-6 hover:border-ink"
+                    className="flex min-h-[120px] flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#9aa9b8] bg-surface p-6 hover:border-ink"
                   >
-                    <Upload size={32} aria-hidden className="text-[#3d5466]" />
+                    <Upload size={32} aria-hidden className="text-ink-3" />
                     <span className="text-[17px] font-bold">
                       Escolher arquivo
                     </span>
-                    <span className="text-[15px] text-[#3d5466]">
+                    <span className="text-[15px] text-ink-3">
                       PDF, JPG ou PNG de até 10 MB
                     </span>
                   </button>
@@ -513,7 +513,7 @@ export function CompanyRegistrationForm() {
                   <p
                     id="doc-erro"
                     role="alert"
-                    className="text-[15px] font-semibold text-[#b42318]"
+                    className="text-[15px] font-semibold text-danger"
                   >
                     {fileError}
                   </p>
@@ -555,7 +555,7 @@ export function CompanyRegistrationForm() {
             {mutation.isPending || !result ? (
               <div
                 role="status"
-                className="flex items-center gap-3 rounded-[14px] bg-[#f6f9fb] p-5 text-[17px] font-semibold"
+                className="flex items-center gap-3 rounded-xl bg-surface p-5 text-[17px] font-semibold"
               >
                 <span
                   aria-hidden
@@ -567,7 +567,7 @@ export function CompanyRegistrationForm() {
               <>
                 <div
                   role="status"
-                  className="rounded-[14px] border p-5"
+                  className="rounded-xl border p-5"
                   style={{
                     background:
                       status === "validado"
@@ -600,7 +600,7 @@ export function CompanyRegistrationForm() {
                         ? "Encontramos uma pendência"
                         : "Cadastro em revisão"}
                   </p>
-                  <p className="mt-1 text-base text-[#22394a]">
+                  <p className="mt-1 text-base text-ink-2">
                     {status === "validado"
                       ? "Está tudo certo. Agora é só escolher a forma de pagamento."
                       : status === "pendencia"
@@ -618,7 +618,7 @@ export function CompanyRegistrationForm() {
                     return (
                       <li
                         key={nome}
-                        className="flex items-center gap-3 border-t border-[#eef2f6] py-3 text-base"
+                        className="flex items-center gap-3 border-t border-line-soft py-3 text-base"
                       >
                         <span className="flex-1">{nome}</span>
                         <span
@@ -701,13 +701,13 @@ export function CompanyRegistrationForm() {
 
         {step === 6 && (
           <Done>
-            <p className="max-w-[460px] text-[17px] text-[#22394a]">
+            <p className="max-w-[460px] text-[17px] text-ink-2">
               Pronto! Agora você já pode ver as oportunidades que combinam com o
               perfil da sua empresa.
             </p>
             <Link
               href="/empresa/dashboard"
-              className="inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-[17px] font-bold text-white hover:bg-[#123a52]"
+              className="inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-[17px] font-bold text-white hover:bg-primary-hover"
             >
               Ver minhas oportunidades
             </Link>
@@ -715,7 +715,7 @@ export function CompanyRegistrationForm() {
         )}
       </StepCard>
       {step < 6 && (
-        <p className="text-center text-sm text-[#3d5466]">
+        <p className="text-center text-sm text-ink-3">
           Já tem conta?{" "}
           <Link
             href="/login"

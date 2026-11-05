@@ -132,7 +132,7 @@ export function NatureDetail({ codigo }: { codigo: CodigoElemento }) {
                 </thead>
                 <tbody>
                   {pontos.map((p) => (
-                    <tr key={p.ano} className="border-b border-[#eef2f6] last:border-0">
+                    <tr key={p.ano} className="border-b border-line-soft last:border-0">
                       <th scope="row" className="py-3.5 pr-4 font-semibold">
                         {yearLabel(p.ano)}
                       </th>

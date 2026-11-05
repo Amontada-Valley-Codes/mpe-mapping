@@ -16,16 +16,16 @@ function Outcome({
 }) {
   return result.ok ? (
     <div role="status" className="flex flex-col items-start gap-3">
-      <CheckCircle2 size={32} aria-hidden className="text-[#17603f]" />
+      <CheckCircle2 size={32} aria-hidden className="text-success" />
       <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">{ok.title}</h1>
-      <p className="text-[17px] text-[#22394a]">{ok.text}</p>
+      <p className="text-[17px] text-ink-2">{ok.text}</p>
       {children}
     </div>
   ) : (
     <div role="alert" className="flex flex-col items-start gap-3">
       <TriangleAlert size={32} aria-hidden className="text-[#a86a00]" />
       <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">Não deu certo</h1>
-      <p className="text-[17px] text-[#22394a]">{result.message}</p>
+      <p className="text-[17px] text-ink-2">{result.message}</p>
     </div>
   );
 }
@@ -108,7 +108,7 @@ export function Unsubscribe({ token }: { token: string }) {
       <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
         Parar de receber e-mails do Atlas?
       </h1>
-      <p className="text-[17px] text-[#22394a]">
+      <p className="text-[17px] text-ink-2">
         Você deixa de receber a newsletter e os alertas. A conta continua ativa.
       </p>
       <button

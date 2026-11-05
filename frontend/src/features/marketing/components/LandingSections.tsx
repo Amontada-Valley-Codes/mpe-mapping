@@ -225,7 +225,7 @@ export function Planos() {
           <div>
             <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
               Conta grátis
-              <span className="rounded-full bg-[#e7f5ee] px-2.5 py-0.5 text-sm font-semibold text-[#17603f]">
+              <span className="rounded-full bg-success-tint px-2.5 py-0.5 text-sm font-semibold text-success">
                 Grátis
               </span>
             </h3>
@@ -301,9 +301,9 @@ export function Duvidas() {
           {FAQ.map((f) => (
             <details
               key={f.p}
-              className="group rounded-[14px] border border-line bg-white"
+              className="group rounded-xl border border-line bg-white"
             >
-              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-[14px] px-5 py-3 text-lg font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#91b9e7] sm:px-6 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-3 text-lg font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#91b9e7] sm:px-6 [&::-webkit-details-marker]:hidden">
                 {f.p}
 
                 <Plus
@@ -314,7 +314,7 @@ export function Duvidas() {
                 />
               </summary>
 
-              <p className="px-5 pb-5 text-[17px] leading-relaxed text-[#22394a] sm:px-6 sm:pb-6">
+              <p className="px-5 pb-5 text-[17px] leading-relaxed text-ink-2 sm:px-6 sm:pb-6">
                 {f.r}
               </p>
             </details>
@@ -344,7 +344,7 @@ export function Fechamento() {
             Comece pelo seu município.
           </h2>
 
-          <p className="mt-3 text-lg text-[#c9dbe8]">
+          <p className="mt-3 text-lg text-on-dark">
             Leva menos de um minuto e não precisa de cadastro.
           </p>
         </div>

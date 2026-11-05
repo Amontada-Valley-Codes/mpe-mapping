@@ -60,17 +60,17 @@ function Subscriptions() {
           >
             <p className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-[17px] font-bold">{p.nome}</span>
-              <span className="text-[15px] text-[#3d5466]">
+              <span className="text-[15px] text-ink-3">
                 {brl(p.preco)}/mês
               </span>
             </p>
             <p className="text-[30px] leading-tight font-extrabold tabular-nums">
               {p.ativas}{" "}
-              <span className="text-base font-semibold text-[#3d5466]">
+              <span className="text-base font-semibold text-ink-3">
                 {p.ativas === 1 ? "ativa" : "ativas"}
               </span>
             </p>
-            <p className="text-[15px] text-[#3d5466]">
+            <p className="text-[15px] text-ink-3">
               {brl(p.receita)} por mês
             </p>
           </div>
@@ -85,7 +85,7 @@ function Subscriptions() {
           <h2 id="t-cob" className="text-xl font-bold">
             Cobranças
           </h2>
-          <p className="mt-0.5 text-[15px] text-[#3d5466]">
+          <p className="mt-0.5 text-[15px] text-ink-3">
             Filtre pela situação do pagamento
           </p>
         </div>
@@ -103,7 +103,7 @@ function Subscriptions() {
         />
 
         {linhas.length === 0 ? (
-          <p className="py-6 text-center text-base text-[#3d5466]">
+          <p className="py-6 text-center text-base text-ink-3">
             Nenhuma cobrança nesta situação.
           </p>
         ) : (
@@ -146,16 +146,16 @@ function Subscriptions() {
               {linhas.map((c) => (
                 <li
                   key={c.id}
-                  className="flex flex-col gap-1.5 border-b border-[#eef2f6] py-3.5 last:border-b-0"
+                  className="flex flex-col gap-1.5 border-b border-line-soft py-3.5 last:border-b-0"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <p className="font-bold">{c.cliente}</p>
                     <Pill s={c.situacao} />
                   </div>
-                  <p className="text-[15px] text-[#3d5466]">
+                  <p className="text-[15px] text-ink-3">
                     {PLANO[c.plano]} · {brl(c.valor)} · {c.forma}
                   </p>
-                  <p className="text-[15px] text-[#3d5466]">
+                  <p className="text-[15px] text-ink-3">
                     Próxima cobrança: {c.prox}
                   </p>
                 </li>
@@ -163,7 +163,7 @@ function Subscriptions() {
             </ul>
           </>
         )}
-        <p className="text-sm text-[#3d5466]">
+        <p className="text-sm text-ink-3">
           Pagamentos desta fase são demonstrativos, sem cobrança real.
         </p>
       </section>

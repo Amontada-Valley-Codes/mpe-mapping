@@ -19,7 +19,7 @@ import {
 } from "../types";
 
 const field =
-  "w-full rounded-[10px] border border-[#a9b8c6] bg-white px-3 py-2.5 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20";
+  "w-full rounded-lg border border-input bg-white px-3 py-2.5 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("pt-BR", {
@@ -30,9 +30,9 @@ const when = (iso: string) =>
   });
 
 const STATUS_STYLE: Record<StatusChamado, string> = {
-  ABERTO: "bg-[#fef3c7] text-[#6b4e00]",
-  EM_ANDAMENTO: "bg-[#fef3c7] text-[#6b4e00]",
-  RESOLVIDO: "bg-[#e7f5ee] text-[#17603f]",
+  ABERTO: "bg-warning-tint text-warning",
+  EM_ANDAMENTO: "bg-warning-tint text-warning",
+  RESOLVIDO: "bg-success-tint text-success",
 };
 
 export function StatusTag({ status }: { status: StatusChamado }) {
@@ -117,7 +117,7 @@ function Thread({ id, admin }: { id: string; admin: boolean }) {
               value={c.status}
               disabled={status.isPending}
               onChange={(e) => status.mutate(e.target.value as StatusChamado)}
-              className="min-h-10 rounded-[10px] border border-[#a9b8c6] bg-white px-2 text-[15px]"
+              className="min-h-10 rounded-lg border border-input bg-white px-2 text-[15px]"
             >
               {STATUS_VISIVEIS.map((s) => (
                 <option key={s} value={s}>
@@ -241,7 +241,7 @@ export function FaleConosco() {
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
           Falar com o suporte
         </h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           Dúvida, problema ou sugestão? Escreva aqui. A resposta da equipe Atlas
           aparece nesta tela.
         </p>
@@ -347,7 +347,7 @@ export function AdminTickets() {
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
           Chamados
         </h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           Mensagens de empresas e gestores. Marque como resolvido quando o
           assunto estiver encerrado.
         </p>
@@ -363,11 +363,11 @@ export function AdminTickets() {
             type="button"
             aria-pressed={status === s}
             onClick={() => setStatus(s)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold ${status === s ? "border-ink bg-ink text-white" : "border-[#c9d5e0] bg-white text-ink hover:border-ink"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold ${status === s ? "border-ink bg-ink text-white" : "border-line-mid bg-white text-ink hover:border-ink"}`}
           >
             {s ? STATUS_LABEL[s] : "Todos"}
             <span
-              className={`font-medium ${status === s ? "text-[#c9dbe8]" : "text-[#3d5466]"}`}
+              className={`font-medium ${status === s ? "text-on-dark" : "text-ink-3"}`}
             >
               ({count(s)})
             </span>

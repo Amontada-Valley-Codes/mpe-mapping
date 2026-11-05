@@ -175,7 +175,7 @@ export function Kpi({
   note?: ReactNode;
 }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-[14px] border border-line bg-white px-5 py-5">
+    <div className="flex min-w-0 flex-col gap-1 rounded-xl border border-line bg-white px-5 py-5">
       <p className="text-[15px] font-semibold text-muted-foreground">{label}</p>
       <p className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] tabular-nums">
         {value}
@@ -190,8 +190,11 @@ export function KpiSkeleton({ label }: { label: string }) {
     <div
       role="status"
       aria-label={`Carregando ${label}`}
-      className="h-[124px] animate-pulse rounded-[14px] border border-line bg-white"
-    />
+      className="flex h-[124px] animate-pulse flex-col justify-center gap-3 rounded-xl border border-line bg-white p-5"
+    >
+      <div className="h-3.5 w-2/3 rounded bg-line" />
+      <div className="h-7 w-1/3 rounded bg-line" />
+    </div>
   );
 }
 
@@ -216,7 +219,7 @@ export function MoreLink({
 /** Frase-resumo logo abaixo do título da tela. */
 export function Lead({ children }: { children: ReactNode }) {
   return (
-    <p className="-mt-2 max-w-[760px] text-[17px] leading-relaxed text-[#22394a]">
+    <p className="-mt-2 max-w-[760px] text-[17px] leading-relaxed text-ink-2">
       {children}
     </p>
   );
@@ -249,7 +252,7 @@ export function TableToggle({
       type="button"
       aria-controls={controls}
       onClick={() => onChange(!table)}
-      className="no-print inline-flex min-h-11 shrink-0 items-center gap-2 rounded-[10px] border border-[#a9b8c6] bg-white px-3.5 text-[15px] font-semibold text-ink hover:border-ink hover:bg-canvas"
+      className="no-print inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border border-input bg-white px-3.5 text-[15px] font-semibold text-ink hover:border-ink hover:bg-canvas"
     >
       <Icon size={18} aria-hidden />
       {table ? "Ver como gráfico" : "Ver como tabela"}
@@ -290,7 +293,7 @@ export function NumberTable({
         </thead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} className="border-b border-[#eef2f6] last:border-0">
+            <tr key={r.key} className="border-b border-line-soft last:border-0">
               {r.cells.map((c, i) =>
                 i === 0 ? (
                   <th

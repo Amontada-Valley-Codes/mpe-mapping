@@ -124,14 +124,14 @@ function DemoProfile() {
           title={`CNAEs da empresa (${cnaes.length} de ${MAX_CNAES})`}
           description="São estes códigos que definem as oportunidades compatíveis. Estão no cartão CNPJ."
         >
-          <ul className="flex flex-col divide-y divide-[#eef2f6]">
+          <ul className="flex flex-col divide-y divide-line-soft">
             {cnaes.map((c, i) => (
               <li key={c.cod} className="flex items-center gap-3 py-3 first:pt-0">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-[15px] font-bold tabular-nums">
                     {c.cod}
                     {i === 0 && (
-                      <span className="rounded-full bg-tint px-2.5 py-0.5 text-sm font-semibold text-[#0b4fb3]">
+                      <span className="rounded-full bg-tint px-2.5 py-0.5 text-sm font-semibold text-info">
                         Principal
                       </span>
                     )}
@@ -145,7 +145,7 @@ function DemoProfile() {
                     type="button"
                     aria-label={`Remover CNAE ${c.cod}`}
                     onClick={() => setCnaes(cnaes.filter((x) => x.cod !== c.cod))}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-3 text-[15px] font-semibold text-[#b42318] hover:bg-[#fdf3f2]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[15px] font-semibold text-danger hover:bg-danger-tint"
                   >
                     <X size={16} aria-hidden />
                     Remover
@@ -186,7 +186,7 @@ function DemoProfile() {
               </button>
             </div>
             {cnaeError && (
-              <p id="novo-cnae-e" className="text-sm font-semibold text-[#b42318]">
+              <p id="novo-cnae-e" className="text-sm font-semibold text-danger">
                 {cnaeError}
               </p>
             )}
@@ -199,7 +199,7 @@ function DemoProfile() {
             {PORTES.map((p) => (
               <label
                 key={p.k}
-                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 has-checked:border-2 has-checked:border-ink ${form.size === p.k ? "" : "border-[#c9d5e0]"}`}
+                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 has-checked:border-2 has-checked:border-ink ${form.size === p.k ? "" : "border-line-mid"}`}
               >
                 <span className="flex items-center gap-2 text-[15px] font-bold">
                   <input
@@ -259,7 +259,7 @@ export function EmpresaAssinatura() {
           className="grid gap-6 rounded-2xl border border-line bg-white p-5 md:grid-cols-2 md:p-7"
         >
           <div className="flex flex-col items-start gap-4">
-            <span className="rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-bold text-[#6b4e00]">
+            <span className="rounded-full bg-warning-tint px-3 py-1 text-sm font-bold text-warning">
               Pagamento pendente
             </span>
             <div>
@@ -278,7 +278,7 @@ export function EmpresaAssinatura() {
               Continuar para pagamento
             </Link>
           </div>
-          <div className="flex flex-col gap-3 rounded-xl bg-[#f6f9fb] p-5">
+          <div className="flex flex-col gap-3 rounded-xl bg-surface p-5">
             <h3 className="text-[17px] font-bold">O que o plano inclui</h3>
             <ul className="flex flex-col gap-2.5">
               {PLAN.benefits.map((b) => (

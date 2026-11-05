@@ -73,7 +73,7 @@ export function LineChart({
   return (
     <figure role="img" aria-label={label} className="m-0 flex flex-col gap-3 tabular-nums">
       {series.length > 1 && (
-        <div aria-hidden className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-[#22394a]">
+        <div aria-hidden className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-ink-2">
           {series.map((s) => (
             <span key={s.name} className="inline-flex items-center gap-2">
               <span

@@ -70,17 +70,17 @@ function DemoCheckout() {
               : "Não conseguimos ler o documento automaticamente. Nossa equipe vai conferir e avisar você por e-mail; depois disso, o pagamento é liberado."
           }
         >
-          <div className="flex flex-wrap justify-between gap-3 border-t border-[#eef2f6] pt-4">
+          <div className="flex flex-wrap justify-between gap-3 border-t border-line-soft pt-4">
             <Link
               href="/empresa/assinatura"
-              className="inline-flex min-h-12 items-center rounded-xl border-[1.5px] border-[#c9d5e0] bg-white px-5 text-base font-bold text-ink hover:border-ink"
+              className="inline-flex min-h-12 items-center rounded-xl border-[1.5px] border-line-mid bg-white px-5 text-base font-bold text-ink hover:border-ink"
             >
               Voltar à minha conta
             </Link>
             {validation === "pendencia" && (
               <Link
                 href="/cadastro?perfil=empresa"
-                className="inline-flex min-h-12 items-center rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-[#123a52]"
+                className="inline-flex min-h-12 items-center rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-primary-hover"
               >
                 Enviar outro documento
               </Link>
@@ -106,7 +106,7 @@ function DemoCheckout() {
           <Done>
             <Link
               href="/empresa/dashboard"
-              className="inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-[17px] font-bold text-white hover:bg-[#123a52]"
+              className="inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-[17px] font-bold text-white hover:bg-primary-hover"
             >
               Ver minhas oportunidades
             </Link>
@@ -120,7 +120,7 @@ function DemoCheckout() {
                     size={20}
                     strokeWidth={2.6}
                     aria-hidden
-                    className="mt-0.5 shrink-0 text-[#17603f]"
+                    className="mt-0.5 shrink-0 text-success"
                   />
                   {b}
                 </li>

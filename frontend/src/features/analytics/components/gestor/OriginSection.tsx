@@ -234,7 +234,7 @@ export function OriginSection({
                                 <span className="font-semibold">
                                   {c.name}
                                   {mine && (
-                                    <span className="ml-2 rounded-full bg-tint px-2.5 py-0.5 text-sm font-semibold text-[#0b4fb3]">
+                                    <span className="ml-2 rounded-full bg-tint px-2.5 py-0.5 text-sm font-semibold text-info">
                                       seu município
                                     </span>
                                   )}

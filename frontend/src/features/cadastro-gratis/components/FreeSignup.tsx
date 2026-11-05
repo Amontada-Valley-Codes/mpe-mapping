@@ -5,11 +5,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Eye, EyeOff } from "lucide-react";
 import { getMunicipalities } from "@/features/analytics/api/live";
 import { MunicipalitySelect } from "@/features/analytics/components/MunicipalitySelect";
-import { titleCase } from "@/features/analytics/gestor-contracts";
 import { signUpFree, type SignupInput } from "../api";
 
 const field =
-  "h-12 w-full rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20 aria-invalid:border-[#b42318]";
+  "h-12 w-full rounded-lg border border-input bg-white px-3 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20 aria-invalid:border-danger";
 
 /** Depois de confirmar o e-mail, quem veio pelo Gestor Público segue para assinar. */
 export const DESTINO_DEPOIS_DE_CONFIRMAR = "atlas-destino-confirmacao";
@@ -47,14 +46,7 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
       if (!r.ok) throw new Error(r.message);
       return r.data;
     },
-    select: (d) =>
-      d.data.elements.map((m) => ({
-        ...m,
-        nome_municipio:
-          m.nome_municipio === m.nome_municipio.toUpperCase()
-            ? titleCase(m.nome_municipio)
-            : m.nome_municipio,
-      })),
+    select: (d) => d.data.elements,
   });
 
   const set = <K extends keyof SignupInput>(k: K, v: SignupInput[K]) => {
@@ -89,12 +81,12 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] sm:text-[32px]">
           {plano === "gestor" ? "Criar conta de gestor" : "Criar conta grátis"}
         </h1>
-        <p className="text-[17px] text-[#22394a]">
+        <p className="text-[17px] text-ink-2">
           {plano === "gestor"
             ? "Começa grátis com o seu município. Logo depois do cadastro, você assina e libera todos os municípios."
             : "Valor por porte, quanto fica na cidade e em que a prefeitura gasta. Sem custo."}
         </p>
-        <p className="text-[15px] text-[#3d5466]">
+        <p className="text-[15px] text-ink-3">
           Já tem conta?{" "}
           <Link
             href="/login"
@@ -146,7 +138,7 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
             type="button"
             aria-label={showPassword ? "Esconder senha" : "Mostrar senha"}
             onClick={() => setShowPassword((v) => !v)}
-            className="absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-[10px] text-[#3d5466] hover:text-ink"
+            className="absolute top-0.5 right-0.5 grid size-11 place-items-center rounded-lg text-ink-3 hover:text-ink"
           >
             {showPassword ? (
               <EyeOff size={18} aria-hidden />
@@ -172,7 +164,7 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
           }
         />
         {municipalities.isError ? (
-          <p role="alert" className="text-sm text-[#b42318]">
+          <p role="alert" className="text-sm text-danger">
             Não foi possível carregar a lista de municípios.{" "}
             <button
               type="button"

@@ -173,7 +173,7 @@ export function MunicipalitySummary({
             type="button"
             aria-label="Fechar o resumo"
             onClick={onClose}
-            className="grid size-11 place-items-center rounded-[10px] border border-[#a9b8c6] bg-white hover:border-ink hover:bg-canvas"
+            className="grid size-11 place-items-center rounded-lg border border-input bg-white hover:border-ink hover:bg-canvas"
           >
             <X size={18} aria-hidden />
           </button>

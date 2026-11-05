@@ -98,7 +98,7 @@ export function ScopeHelp({ tone = "light" }: { tone?: "light" | "dark" }) {
         className={`relative grid size-6 place-items-center rounded-full border after:absolute after:-inset-2.5 after:content-[''] text-[13px] leading-none font-bold ${
           tone === "dark"
             ? "border-white/40 text-white hover:bg-white/10 focus-visible:outline-[#8fbfff]"
-            : "border-[#a9b8c6] bg-white text-ink hover:bg-canvas"
+            : "border-input bg-white text-ink hover:bg-canvas"
         }`}
       >
         ?
@@ -117,7 +117,7 @@ export function ScopeHelp({ tone = "light" }: { tone?: "light" | "dark" }) {
               maxHeight: pos?.maxHeight,
               visibility: pos ? "visible" : "hidden",
             }}
-            className="fixed z-[60] flex flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-[14px] border border-line bg-white p-4 text-left text-sm leading-snug font-normal whitespace-normal text-ink shadow-[0_16px_40px_-12px_rgb(0_30_45/0.3)]"
+            className="fixed z-[60] flex flex-col gap-1.5 overflow-y-auto overscroll-contain rounded-xl border border-line bg-white p-4 text-left text-sm leading-snug font-normal whitespace-normal text-ink shadow-[0_16px_40px_-12px_rgb(0_30_45/0.3)]"
           >
             <strong>O que entra neste número</strong>
             <span className="text-muted-foreground">

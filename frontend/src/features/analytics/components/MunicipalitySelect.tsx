@@ -116,7 +116,7 @@ export function MunicipalitySelect({
         aria-controls={`${id}-options`}
         aria-haspopup="listbox"
         onClick={toggleDropdown}
-        className="flex h-11 w-full items-center justify-between gap-3 rounded-[10px] border border-[#a9b8c6] bg-white px-3 text-left text-[15px] text-ink transition-colors hover:border-ink focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-11 w-full items-center justify-between gap-3 rounded-lg border border-input bg-white px-3 text-left text-[15px] text-ink transition-colors hover:border-ink focus:border-primary focus:outline-none focus:ring-[3px] focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <span className="truncate">
           {selected?.nome_municipio ?? placeholder}
@@ -165,7 +165,7 @@ export function MunicipalitySelect({
                     }
                   }
                 }}
-                className="h-10 w-full rounded-lg border border-[#a9b8c6] bg-white pl-9 pr-3 text-[15px] outline-none focus:border-primary"
+                className="h-10 w-full rounded-lg border border-input bg-white pl-9 pr-3 text-[15px] outline-none focus:border-primary"
               />
             </div>
           </div>

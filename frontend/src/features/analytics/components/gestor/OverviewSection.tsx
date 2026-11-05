@@ -47,7 +47,7 @@ function Glossary() {
         aria-label="O que são ME e EPP?"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="grid size-11 place-items-center rounded-full border border-[#c9d5e0] bg-white text-[15px] font-bold text-muted-foreground hover:bg-canvas"
+        className="grid size-11 place-items-center rounded-full border border-line-mid bg-white text-[15px] font-bold text-muted-foreground hover:bg-canvas"
       >
         ?
       </button>
@@ -103,7 +103,7 @@ function YearByYear({
     return (
       <div className="flex h-full flex-col gap-5">
         <CompaniesVsValue filters={filters} />
-        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#eef2f6] pt-4 text-[15px] text-muted-foreground">
+        <div className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-soft pt-4 text-[15px] text-muted-foreground">
           <span>
             {years.length === 1
               ? `Você está vendo só ${years[0]}.`
@@ -155,7 +155,7 @@ function YearByYear({
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="text-[17px] font-bold text-[#22394a]">
+        <h3 className="text-[17px] font-bold text-ink-2">
           {years.length === 2 ? `${years[0]} x ${years[1]}` : "Ano a ano"}
         </h3>
         <p className="text-[15px] text-muted-foreground">
@@ -200,7 +200,7 @@ function YearByYear({
           parte do valor.
         </p>
       )}
-      <p className="border-t border-[#eef2f6] pt-3 text-[15px] text-[#22394a]">
+      <p className="border-t border-line-soft pt-3 text-[15px] text-ink-2">
         Microempresas{" "}
         {verb(share(first.shares, "ME"), share(last.shares, "ME"))}{" "}
         <strong>{pct(share(first.shares, "ME"))}</strong> para{" "}
@@ -246,7 +246,7 @@ function CompaniesVsValue({ filters }: { filters: PublicFilters }) {
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="text-[17px] font-bold text-[#22394a]">
+        <h3 className="text-[17px] font-bold text-ink-2">
           Empresas x valor
         </h3>
         <p className="text-[15px] text-muted-foreground">
@@ -297,7 +297,7 @@ function CompaniesVsValue({ filters }: { filters: PublicFilters }) {
           );
         })}
       </ul>
-      <p className="text-[15px] text-[#22394a]">
+      <p className="text-[15px] text-ink-2">
         Microempresas são <strong>{pct(me.companies)}</strong> das empresas
         vencedoras {me.value < me.companies ? "mas" : "e"} ficaram com{" "}
         <strong>{pct(me.value)}</strong> do valor.
@@ -410,7 +410,7 @@ export function OverviewSection({
                     return (
                       <li
                         key={r.label}
-                        className="flex gap-3 rounded-xl bg-[#f6f9fb] p-4"
+                        className="flex gap-3 rounded-xl bg-surface p-4"
                       >
                         <span
                           aria-hidden
@@ -418,7 +418,7 @@ export function OverviewSection({
                           style={{ backgroundColor: meta.color }}
                         />
                         <div className="min-w-0">
-                          <p className="text-[15px] font-semibold text-[#22394a]">
+                          <p className="text-[15px] font-semibold text-ink-2">
                             {meta.label}
                           </p>
                           <p className="text-[26px] leading-tight font-extrabold tracking-[-0.02em] tabular-nums">
@@ -583,7 +583,7 @@ export function OverviewSection({
             isEmpty={(rows) => rows.length === 0}
           >
             {(rows) => (
-              <ol className="flex flex-col divide-y divide-[#eef2f6]">
+              <ol className="flex flex-col divide-y divide-line-soft">
                 {[...rows]
                   .sort((a, b) => b.valor_total - a.valor_total)
                   .slice(0, 3)
@@ -623,14 +623,14 @@ export function OverviewSection({
               ? `Como ${own ?? "o município"} se compara?`
               : "Compare municípios"}
           </h2>
-          <p className="mt-1 text-[15px] text-[#c9dbe8]">
+          <p className="mt-1 text-[15px] text-on-dark">
             Coloque até 4 municípios lado a lado, no mesmo período.
           </p>
         </div>
         <button
           type="button"
           onClick={onCompare}
-          className="inline-flex min-h-11 items-center rounded-[10px] bg-white px-5 text-[15px] font-bold text-ink hover:bg-[#e6edf3]"
+          className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-[15px] font-bold text-ink hover:bg-[#e6edf3]"
         >
           Comparar municípios
         </button>

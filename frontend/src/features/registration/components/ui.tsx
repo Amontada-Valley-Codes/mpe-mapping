@@ -7,7 +7,7 @@ import { env } from "@/shared/config/env";
 // mensagens de erro ligadas ao campo.
 
 export const inputCls =
-  "min-h-12 w-full rounded-[10px] border border-[#c9d5e0] bg-white px-3.5 text-[17px] text-ink outline-none focus:border-ink focus:ring-2 focus:ring-[#91b9e7] aria-[invalid=true]:border-[#b42318]";
+  "min-h-12 w-full rounded-lg border border-line-mid bg-white px-3.5 text-[17px] text-ink outline-none focus:border-ink focus:ring-2 focus:ring-[#91b9e7] aria-[invalid=true]:border-danger";
 
 export function Field({
   label,
@@ -44,13 +44,13 @@ export function Field({
         <span
           id={`${id}-e`}
           role="alert"
-          className="text-[15px] font-semibold text-[#b42318]"
+          className="text-[15px] font-semibold text-danger"
         >
           {error}
         </span>
       ) : (
         hint && (
-          <span id={`${id}-h`} className="text-sm text-[#3d5466]">
+          <span id={`${id}-h`} className="text-sm text-ink-3">
             {hint}
           </span>
         )
@@ -71,7 +71,7 @@ export function Steps({
     <nav
       aria-label={`Etapa ${current + 1} de ${names.length}: ${names[current]}`}
     >
-      <p className="mb-2 text-[15px] font-bold text-[#3d5466]">
+      <p className="mb-2 text-[15px] font-bold text-ink-3">
         Etapa {current + 1} de {names.length} · {names[current]}
       </p>
       <ol
@@ -99,7 +99,7 @@ export function Steps({
               }}
             />
             <span
-              className={`hidden truncate text-sm [@media(min-width:768px)_and_(min-height:900px)]:block ${i === current ? "font-extrabold text-ink" : i < current ? "font-medium text-[#17603f]" : "font-medium text-[#3d5466]"}`}
+              className={`hidden truncate text-sm [@media(min-width:768px)_and_(min-height:900px)]:block ${i === current ? "font-extrabold text-ink" : i < current ? "font-medium text-success" : "font-medium text-ink-3"}`}
             >
               {name}
             </span>
@@ -122,7 +122,7 @@ export function StepCard({
   return (
     <section
       aria-labelledby="t-etapa"
-      className="flex flex-col gap-5 rounded-[18px] border border-line bg-white p-5 sm:px-7 sm:py-5"
+      className="flex flex-col gap-5 rounded-2xl border border-line bg-white p-5 sm:px-7 sm:py-5"
     >
       <div>
         <h1
@@ -132,7 +132,7 @@ export function StepCard({
           {title}
         </h1>
         {description && (
-          <p className="mt-1 text-base text-[#22394a] sm:text-[17px]">
+          <p className="mt-1 text-base text-ink-2 sm:text-[17px]">
             {description}
           </p>
         )}
@@ -160,12 +160,12 @@ export function StepActions({
   onNext?: () => void;
 }) {
   return (
-    <div className="flex flex-wrap justify-between gap-3 border-t border-[#eef2f6] pt-4">
+    <div className="flex flex-wrap justify-between gap-3 border-t border-line-soft pt-4">
       <button
         type="button"
         onClick={onBack}
         disabled={backDisabled || !onBack}
-        className="min-h-12 rounded-xl border-[1.5px] border-[#c9d5e0] bg-white px-5 text-base font-bold text-ink hover:border-ink disabled:opacity-45 disabled:hover:border-[#c9d5e0]"
+        className="min-h-12 rounded-xl border-[1.5px] border-line-mid bg-white px-5 text-base font-bold text-ink hover:border-ink disabled:opacity-45 disabled:hover:border-line-mid"
       >
         {backLabel}
       </button>
@@ -173,7 +173,7 @@ export function StepActions({
         type={nextType}
         onClick={onNext}
         disabled={nextDisabled}
-        className="min-h-12 rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-[#123a52] disabled:bg-[#9aa9b8]"
+        className="min-h-12 rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-primary-hover disabled:bg-[#9aa9b8]"
       >
         {nextLabel}
       </button>
@@ -206,7 +206,7 @@ export function ChoiceCards<K extends string>({
           return (
             <label
               key={o.k}
-              className={`flex cursor-pointer items-start gap-2.5 rounded-xl px-3.5 py-3 ${on ? "border-2 border-ink" : "border border-[#c9d5e0] hover:border-[#9aa9b8]"}`}
+              className={`flex cursor-pointer items-start gap-2.5 rounded-xl px-3.5 py-3 ${on ? "border-2 border-ink" : "border border-line-mid hover:border-[#9aa9b8]"}`}
             >
               <input
                 type="radio"
@@ -219,7 +219,7 @@ export function ChoiceCards<K extends string>({
               <span className="flex flex-col">
                 <span className="text-base font-bold">{o.label}</span>
                 {o.note && (
-                  <span className="text-sm text-[#3d5466]">{o.note}</span>
+                  <span className="text-sm text-ink-3">{o.note}</span>
                 )}
               </span>
             </label>
@@ -255,7 +255,7 @@ export function PaymentChoice({
 }) {
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-[#f6f9fb] px-4 py-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-surface px-4 py-3">
         <span className="text-[17px] font-bold">{plan}</span>
         <span className="text-[17px]">
           <strong className="text-[22px] tabular-nums">{price}</strong> por mês
@@ -272,7 +272,7 @@ export function PaymentChoice({
           { k: "card", label: "Cartão de crédito" },
         ]}
       />
-      <p className="rounded-xl bg-[#f6f9fb] px-4 py-3 text-[15px] text-[#22394a]">
+      <p className="rounded-xl bg-surface px-4 py-3 text-[15px] text-ink-2">
         {env.USE_MOCK_AUTH
           ? method === "pix"
             ? "Ambiente de teste: o Pix é simulado e confirmado na hora. Nada é cobrado."
@@ -281,7 +281,7 @@ export function PaymentChoice({
             ? "Ao continuar, mostramos o QR Code e o código “copia e cola”. O acesso é liberado assim que o Pix é confirmado."
             : "Ao continuar, você informa o cartão no ambiente seguro do provedor de pagamento. O Atlas não guarda dados de cartão."}
       </p>
-      <label className="flex cursor-pointer items-start gap-3 text-[15px] text-[#22394a]">
+      <label className="flex cursor-pointer items-start gap-3 text-[15px] text-ink-2">
         <input
           type="checkbox"
           checked={accepted}
@@ -295,7 +295,7 @@ export function PaymentChoice({
         </span>
       </label>
       {error && (
-        <p role="alert" className="text-[15px] font-semibold text-[#b42318]">
+        <p role="alert" className="text-[15px] font-semibold text-danger">
           {error}
         </p>
       )}
@@ -308,7 +308,7 @@ export function Done({ children }: { children: ReactNode }) {
     <div className="flex flex-col items-center gap-4 py-2 text-center">
       <span
         aria-hidden
-        className="inline-flex size-[72px] items-center justify-center rounded-[20px] bg-[#e7f5ee] text-[#17603f]"
+        className="inline-flex size-[72px] items-center justify-center rounded-[20px] bg-success-tint text-success"
       >
         <Check size={36} strokeWidth={2.4} />
       </span>
