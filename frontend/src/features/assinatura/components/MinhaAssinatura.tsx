@@ -15,7 +15,7 @@ const fmt = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
 
 const BENEFICIOS = [
-  "Todos os 184 municípios do Ceará",
+  "Todos os municípios",
   ...PLANS.find((p) => p.role === "gestor")!.benefits,
   "Relatórios em PDF e CSV",
 ];

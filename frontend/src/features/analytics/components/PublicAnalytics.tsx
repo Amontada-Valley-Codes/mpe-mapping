@@ -692,7 +692,7 @@ export function PublicAnalytics({
               </h2>
               <p className="mt-2 text-[17px] text-on-dark">
                 {locked
-                  ? "Sua conta grátis continua valendo. Ao assinar, você libera os 184 municípios do Ceará e os relatórios para baixar."
+                  ? "Sua conta grátis continua valendo. Ao assinar, você libera todos os municípios e os relatórios para baixar."
                   : "Com relatórios prontos para baixar. Disponível no plano Gestor Público."}
               </p>
             </div>

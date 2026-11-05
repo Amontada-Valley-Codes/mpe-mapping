@@ -30,7 +30,7 @@ export default async function Page() {
             <AssinarGestor
               preco={preco}
               beneficios={[
-                "Todos os 184 municípios do Ceará",
+                "Todos os municípios",
                 ...PLANS.find((p) => p.role === "gestor")!.benefits,
                 "Relatórios em PDF e CSV",
               ]}

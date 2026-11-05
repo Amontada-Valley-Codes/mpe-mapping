@@ -74,8 +74,8 @@ export function Footer({ cta = false }: { cta?: boolean } = {}) {
         <div className="col-span-2 flex flex-col gap-3 sm:col-span-1">
           <Brand dark className="h-7" />
           <p className="max-w-[260px] text-[15px] leading-6 text-[#b0c4d3]">
-            Compras públicas do Ceará, organizadas para quem decide e para quem
-            vende.
+            Compras públicas municipais, organizadas para quem decide e para
+            quem vende.
           </p>
         </div>
 
