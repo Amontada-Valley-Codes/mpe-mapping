@@ -228,6 +228,24 @@
       "box"
     ]
   },
+  "ranking-funcao": {
+    "eixo_x": "Share MPE (%)",
+    "eixo_y": "Função de governo",
+    "separadores": ",.",
+    "titulo": "Funções de governo pelo share MPE<br><sup>Teste</sup>",
+    "tracos": [
+      "bar"
+    ]
+  },
+  "ranking-municipios": {
+    "eixo_x": "Share MPE (%)",
+    "eixo_y": "Município",
+    "separadores": ",.",
+    "titulo": "Municípios pelo share MPE<br><sup>Teste</sup>",
+    "tracos": [
+      "bar"
+    ]
+  },
   "ranking-orgaos": {
     "eixo_x": "Share MPE (%)",
     "eixo_y": "Órgão",
