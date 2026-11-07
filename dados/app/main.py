@@ -11,6 +11,7 @@ from app.routes.kpis import kpis_router
 from app.routes.pncp_router import pncp_router
 from app.routes.referencias import referencias_router
 from app.service.ingestao_automatica import ingestao_automatica_do_ambiente
+from app.service.ingestao_automatica_pncp import ingestao_automatica_pncp_do_ambiente
 
 # As tabelas são criadas e alteradas pelas migrações, não aqui:
 #   cd dados && .venv/bin/python -m app.database.migrar
@@ -25,9 +26,16 @@ async def lifespan(_app: FastAPI):
     automatica = ingestao_automatica_do_ambiente()
     if automatica:
         automatica.start()
+    # Ligada só com DADOS_INGESTAO_AUTOMATICA_PNCP=1 (ver .env.example e
+    # app/service/ingestao_automatica_pncp.py). Independente da ingestão automática do TCE.
+    automatica_pncp = ingestao_automatica_pncp_do_ambiente()
+    if automatica_pncp:
+        automatica_pncp.start()
     yield
     if automatica:
         automatica.stop()
+    if automatica_pncp:
+        automatica_pncp.stop()
 
 
 app = FastAPI(

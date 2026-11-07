@@ -142,7 +142,10 @@ def test_ambiente(monkeypatch):
 
 
 def test_servidor_sobe_sem_a_ingestao_automatica(monkeypatch):
-    monkeypatch.delenv("DADOS_INGESTAO_AUTOMATICA", raising=False)
+    # setenv (não delenv): o .env real pode ter a automática ligada para valer, e o
+    # dotenv recarrega a variável do arquivo se o teste só apagá-la do ambiente.
+    monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA", "0")
+    monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA_PNCP", "0")
     os.environ.setdefault("DADOS_DATABASE_URL", "postgresql://u:p@localhost:5432/x")
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient

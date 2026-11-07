@@ -46,20 +46,25 @@ def meses_alvo(hoje: date, quantidade: int) -> list[tuple[int, int]]:
 
 
 @contextmanager
-def trava_unica_no_banco():
-    """Rende True se esta instância ganhou a trava; False se outra já está rodando."""
+def trava_unica_no_banco(chave: int = CHAVE_TRAVA):
+    """Rende True se esta instância ganhou a trava `chave`; False se outra já está rodando.
+
+    Cada ingestão automática (TCE, PNCP, ...) deve usar sua própria chave, senão uma trava
+    pela do TCE bloquearia a do PNCP (e vice-versa) sem necessidade — elas não concorrem
+    pelo mesmo recurso.
+    """
     from sqlalchemy import text
 
     from app.database.db import engine
 
     # AUTOCOMMIT: a conexão fica ocupada por horas e não pode ficar "idle in transaction".
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conexao:
-        obtida = bool(conexao.execute(text("select pg_try_advisory_lock(:k)"), {"k": CHAVE_TRAVA}).scalar())
+        obtida = bool(conexao.execute(text("select pg_try_advisory_lock(:k)"), {"k": chave}).scalar())
         try:
             yield obtida
         finally:
             if obtida:
-                conexao.execute(text("select pg_advisory_unlock(:k)"), {"k": CHAVE_TRAVA})
+                conexao.execute(text("select pg_advisory_unlock(:k)"), {"k": chave})
 
 
 def _fluxo_padrao(**kwargs):
