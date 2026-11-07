@@ -44,6 +44,19 @@ def test_dois_anos_sao_24_meses_fechados_e_a_janela_anda_com_o_calendario():
     assert nov[0] == (2026, 10) and nov[-1] == (2024, 11)
 
 
+def test_ciclo_forca_reprocessamento_mesmo_de_mes_ja_concluido():
+    """Todo ciclo reprocessa a janela inteira, para pegar valores que o TCE tenha atualizado depois."""
+    chamadas = []
+
+    def fluxo(**k):
+        chamadas.append(k.get("forcar_reprocessamento"))
+        return OK
+
+    ia = IngestaoAutomatica(fluxo=fluxo, hoje=lambda: date(2026, 10, 29), meses=3, espera_segundos=0)
+    ia.executar_ciclo()
+    assert chamadas == [True, True, True]
+
+
 def test_ciclo_percorre_todos_os_municipios_mes_a_mes():
     ia, chamadas = montar({})
     ia.executar_ciclo()
@@ -116,7 +129,7 @@ def test_ambiente(monkeypatch):
 
     monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA", "1")
     ia = auto.ingestao_automatica_do_ambiente()
-    assert (ia._meses, ia._espera, ia._ocioso) == (24, 600, 6 * 3600)
+    assert (ia._meses, ia._espera, ia._ocioso) == (48, 600, 6 * 3600)
 
     monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA_ANOS", "3")
     monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA_ESPERA_MINUTOS", "15")
