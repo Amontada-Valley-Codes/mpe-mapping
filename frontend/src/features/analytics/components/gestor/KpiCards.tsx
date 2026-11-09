@@ -4,6 +4,7 @@ import type { PublicFilters } from "../../public-contracts";
 import {
   formatKpi,
   KPI_AJUDA,
+  KPI_NOME,
   kpiPorChave,
 } from "../../execucao-contracts";
 import { pct } from "../../gestor-contracts";
@@ -59,7 +60,7 @@ export function KpiCards({
           return (
             <Kpi
               key={chave}
-              label={k.nome}
+              label={KPI_NOME[chave] ?? k.nome}
               value={formatKpi(k)}
               note={
                 <>
