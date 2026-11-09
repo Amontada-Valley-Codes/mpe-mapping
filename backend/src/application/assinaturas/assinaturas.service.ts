@@ -23,7 +23,12 @@ import {
   GatewayAssinaturaError,
   type GatewayAssinatura,
 } from './gateway-assinatura';
-import { proximaCobranca } from './periodo';
+import {
+  mesesDoCiclo,
+  proximaCobranca,
+  valorDoCiclo,
+  type Periodicidade,
+} from './periodo';
 
 export const CONFIG_ASSINATURA = Symbol('CONFIG_ASSINATURA');
 
@@ -58,7 +63,7 @@ export class AssinaturasService {
    * Conta grátis assina o Gestor Público. Cria a assinatura PENDENTE e devolve
    * o link de pagamento; a conta só vira GESTOR quando o pagamento é confirmado.
    */
-  async iniciar(usuarioId: string) {
+  async iniciar(usuarioId: string, periodicidade: Periodicidade = 'MENSAL') {
     const assinante = await this.assinaturas.assinante(usuarioId);
     if (!assinante) throw new NotFoundException('Usuário não encontrado.');
     if (assinante.perfil === GESTOR)
@@ -79,6 +84,7 @@ export class AssinaturasService {
       usuarioId,
       planoCodigo: 'GESTOR',
       precoMensal: plano.precoMensal,
+      periodicidade,
     });
     const retorno = `${this.config.urlDoSite}/assinar/retorno?assinatura=${assinatura.id}`;
 
@@ -93,8 +99,9 @@ export class AssinaturasService {
       const { mercadoPagoId, checkoutUrl } = await this.gateway.criar({
         assinaturaId: assinatura.id,
         email: assinante.email,
-        preco: plano.precoMensal,
-        descricao: `Atlas · ${plano.nome}`,
+        preco: valorDoCiclo(plano.precoMensal, periodicidade),
+        meses: mesesDoCiclo(periodicidade),
+        descricao: `Atlas · ${plano.nome}${periodicidade === 'ANUAL' ? ' (anual)' : ''}`,
         retornoUrl: retorno,
       });
       await this.assinaturas.vincularMercadoPago(assinatura.id, mercadoPagoId);
@@ -119,10 +126,12 @@ export class AssinaturasService {
       id: a.id,
       status: a.status,
       precoMensal: a.precoMensal,
+      periodicidade: a.periodicidade,
+      valorDoCiclo: valorDoCiclo(a.precoMensal, a.periodicidade),
       ativadaEm: a.ativadaEm,
       proximaCobranca:
         a.status === 'ATIVA' && a.ativadaEm
-          ? proximaCobranca(a.ativadaEm, agora)
+          ? proximaCobranca(a.ativadaEm, agora, a.periodicidade)
           : null,
       acessoAte: a.status === 'CANCELADA' ? a.encerradaEm : null,
     };
@@ -153,7 +162,7 @@ export class AssinaturasService {
       }
     }
 
-    const acessoAte = this.fimDoPeriodoPago(ativa.ativadaEm, agora);
+    const acessoAte = this.fimDoPeriodoPago(ativa, agora);
     const a = await this.assinaturas.agendarCancelamento(ativa.id, acessoAte);
     return { id: a.id, status: a.status, acessoAte };
   }
@@ -163,8 +172,10 @@ export class AssinaturasService {
     return this.assinaturas.rebaixarVencidas(agora);
   }
 
-  private fimDoPeriodoPago(ativadaEm: Date | null, agora: Date) {
-    return ativadaEm ? proximaCobranca(ativadaEm, agora) : agora;
+  private fimDoPeriodoPago(a: Assinatura, agora: Date) {
+    return a.ativadaEm
+      ? proximaCobranca(a.ativadaEm, agora, a.periodicidade)
+      : agora;
   }
 
   /** Só em teste, sem Mercado Pago: confirma o pagamento na hora. */
@@ -207,7 +218,7 @@ export class AssinaturasService {
     if (status === 'cancelled' && assinatura.status !== 'CANCELADA')
       return this.assinaturas.agendarCancelamento(
         assinatura.id,
-        this.fimDoPeriodoPago(assinatura.ativadaEm, agora),
+        this.fimDoPeriodoPago(assinatura, agora),
       );
     return assinatura;
   }

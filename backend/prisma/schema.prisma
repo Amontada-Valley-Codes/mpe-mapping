@@ -721,6 +721,13 @@ enum StatusAssinatura {
   CANCELADA
 }
 
+// De quanto em quanto tempo o Mercado Pago cobra.
+enum PeriodicidadeAssinatura {
+  MENSAL
+  // Uma cobrança a cada 12 meses, com 2 meses grátis (paga 10 mensalidades).
+  ANUAL
+}
+
 model Assinatura {
   id String @id @default(cuid())
 
@@ -734,6 +741,8 @@ model Assinatura {
 
   // Preço no momento da assinatura.
   precoMensal Decimal @db.Decimal(10, 2)
+
+  periodicidade PeriodicidadeAssinatura @default(MENSAL)
 
   // Assinatura (preapproval) no Mercado Pago.
   mercadoPagoId String? @unique(map: "assinatura_mercado_pago_uq") @db.VarChar(80)

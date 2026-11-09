@@ -10,6 +10,12 @@ import {
   startSubscription,
   type StatusAssinatura,
 } from "../api";
+import { MESES_PAGOS_NO_ANUAL, valorDoCiclo, type Periodicidade } from "../periodo";
+
+const OPCOES: { k: Periodicidade; label: string }[] = [
+  { k: "MENSAL", label: "Mensal" },
+  { k: "ANUAL", label: "Anual" },
+];
 
 /** Plano, preço e o botão que leva ao pagamento. */
 export function AssinarGestor({
@@ -23,6 +29,9 @@ export function AssinarGestor({
 }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
+  const [ciclo, setCiclo] = useState<Periodicidade>("MENSAL");
+  const anual = ciclo === "ANUAL";
+  const valor = valorDoCiclo(preco, ciclo);
 
   return (
     <div className="flex flex-col gap-6">
@@ -39,10 +48,50 @@ export function AssinarGestor({
 
       <section aria-labelledby="t-plano" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:p-7">
         <h2 id="t-plano" className="sr-only">O que o plano libera</h2>
-        <p>
-          <strong className="text-4xl font-extrabold tabular-nums">{currency(preco)}</strong>
-          <span className="text-muted-foreground"> por mês</span>
-        </p>
+        <fieldset className="flex flex-col gap-2">
+          <legend className="mb-2 text-[15px] font-semibold">Como prefere pagar</legend>
+          <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-line bg-surface p-1.5">
+            {OPCOES.map((o) => (
+              <label
+                key={o.k}
+                className={`relative flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-lg px-3 text-[15px] font-bold has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary ${ciclo === o.k ? "bg-ink text-white" : "text-ink hover:bg-white"}`}
+              >
+                <input
+                  type="radio"
+                  name="ciclo"
+                  value={o.k}
+                  checked={ciclo === o.k}
+                  onChange={() => setCiclo(o.k)}
+                  className="sr-only"
+                />
+                {o.label}
+                {o.k === "ANUAL" && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${ciclo === o.k ? "bg-white/20 text-white" : "bg-success-tint text-success"}`}
+                  >
+                    2 meses grátis
+                  </span>
+                )}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+        <div aria-live="polite">
+          <p>
+            <strong className="text-4xl font-extrabold tabular-nums">{currency(valor)}</strong>
+            <span className="text-muted-foreground">{anual ? " por ano" : " por mês"}</span>
+          </p>
+          <p className="mt-1 text-[15px] text-ink-2">
+            {anual ? (
+              <>
+                Equivale a <strong className="tabular-nums">{currency(valor / 12)}</strong> por
+                mês. Você paga {MESES_PAGOS_NO_ANUAL} mensalidades e leva 12.
+              </>
+            ) : (
+              `No anual sai por ${currency(valorDoCiclo(preco, "ANUAL"))}: 2 meses grátis.`
+            )}
+          </p>
+        </div>
         <ul className="flex flex-col gap-2 text-[15px]">
           {beneficios.map((b) => (
             <li key={b} className="flex items-start gap-2.5">
@@ -63,7 +112,7 @@ export function AssinarGestor({
           onClick={async () => {
             setSending(true);
             setError(undefined);
-            const r = await startSubscription();
+            const r = await startSubscription(ciclo);
             if (r.ok) window.location.assign(r.url);
             else {
               setError(r.message);
@@ -75,8 +124,11 @@ export function AssinarGestor({
           {sending ? "Abrindo o pagamento…" : "Assinar com o Mercado Pago"}
         </button>
         <p className="text-sm text-muted-foreground">
-          Cobrança mensal no Mercado Pago. Se cancelar, a conta volta a ser grátis
-          e continua mostrando o seu município.
+          {anual
+            ? "Uma cobrança por ano no Mercado Pago, renovada a cada 12 meses."
+            : "Cobrança mensal no Mercado Pago."}{" "}
+          Se cancelar, o acesso segue até o fim do período pago; depois a conta
+          volta a ser grátis e continua mostrando o seu município.
         </p>
       </section>
     </div>

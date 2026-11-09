@@ -1,5 +1,5 @@
 /**
- * Cobrança mensal no mesmo dia em que a assinatura foi ativada. Em meses
+ * Cobrança no mesmo dia em que a assinatura foi ativada. Em meses
  * mais curtos (ex.: dia 31), cai no último dia do mês.
  */
 function somarMeses(base: Date, meses: number): Date {
@@ -14,12 +14,31 @@ function somarMeses(base: Date, meses: number): Date {
   return alvo;
 }
 
-/** Próxima cobrança: o primeiro "aniversário" mensal depois de agora. */
-export function proximaCobranca(ativadaEm: Date, agora: Date): Date {
-  let meses = 1;
+export type Periodicidade = 'MENSAL' | 'ANUAL';
+
+/** Meses entre uma cobrança e a próxima. */
+export const mesesDoCiclo = (p: Periodicidade) => (p === 'ANUAL' ? 12 : 1);
+
+/** No anual, paga 10 mensalidades e leva 12 (2 meses grátis). */
+export const MESES_PAGOS_NO_ANUAL = 10;
+
+/** Valor de cada cobrança: a mensalidade, ou 10 mensalidades no anual. */
+export const valorDoCiclo = (precoMensal: number, p: Periodicidade) =>
+  p === 'ANUAL'
+    ? Math.round(precoMensal * MESES_PAGOS_NO_ANUAL * 100) / 100
+    : precoMensal;
+
+/** Próxima cobrança: o primeiro "aniversário" do ciclo depois de agora. */
+export function proximaCobranca(
+  ativadaEm: Date,
+  agora: Date,
+  periodicidade: Periodicidade = 'MENSAL',
+): Date {
+  const passo = mesesDoCiclo(periodicidade);
+  let meses = passo;
   let data = somarMeses(ativadaEm, meses);
   while (data <= agora) {
-    meses += 1;
+    meses += passo;
     data = somarMeses(ativadaEm, meses);
   }
   return data;
