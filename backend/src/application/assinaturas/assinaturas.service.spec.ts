@@ -25,6 +25,7 @@ const pendente: Assinatura = {
   planoCodigo: 'GESTOR',
   status: 'PENDENTE',
   precoMensal: 49.9,
+  periodicidade: 'MENSAL',
   mercadoPagoId: null,
   ativadaEm: null,
   encerradaEm: null,
@@ -157,6 +158,7 @@ describe('AssinaturasService.iniciar', () => {
       usuarioId: 'u1',
       planoCodigo: 'GESTOR',
       precoMensal: 49.9,
+      periodicidade: 'MENSAL',
     });
   });
 
@@ -181,10 +183,26 @@ describe('AssinaturasService.iniciar', () => {
         assinaturaId: 'as1',
         email: 'joana@email.com',
         preco: 49.9,
+        meses: 1,
         retornoUrl: 'http://localhost:3000/assinar/retorno?assinatura=as1',
       }),
     );
     expect(vincularMercadoPago).toHaveBeenCalledWith('as1', 'mp-1');
+  });
+
+  it('no anual, cobra 10 mensalidades a cada 12 meses (2 meses grátis)', async () => {
+    const { service, criar, criarNoGateway } = montar({ configurado: true });
+    await service.iniciar('u1', 'ANUAL');
+    expect(criar).toHaveBeenCalledWith(
+      expect.objectContaining({ precoMensal: 49.9, periodicidade: 'ANUAL' }),
+    );
+    expect(criarNoGateway).toHaveBeenCalledWith(
+      expect.objectContaining({
+        preco: 499,
+        meses: 12,
+        descricao: 'Atlas · Gestor Público (anual)',
+      }),
+    );
   });
 
   it('falha do Mercado Pago vira 502', async () => {

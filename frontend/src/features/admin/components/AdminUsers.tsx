@@ -1,6 +1,13 @@
 "use client";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  Pagination,
+  combina,
+  SearchField,
+  semAcento,
+  usePaged,
+} from "@/shared/components/ListControls";
 import { PERFIL, quando, type Perfil } from "../demo";
 import { useAdminData, useAdminStore } from "../store";
 import { AdminHeader, DemoOnly, FilterTabs, Pill, td, th, wrap } from "./ui";
@@ -11,6 +18,7 @@ function Users({ me }: { me: { nome: string; email: string } }) {
   const d = useAdminData();
   const alternar = useAdminStore((s) => s.alternarUsuario);
   const [aba, setAba] = useState<Aba>("todos");
+  const [q, setQ] = useState("");
 
   // O administrador logado entra na lista e não pode se desativar.
   const todos = [
@@ -26,7 +34,13 @@ function Users({ me }: { me: { nome: string; email: string } }) {
       eu: true,
     },
   ].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  const linhas = todos.filter((u) => aba === "todos" || u.perfil === aba);
+  const termo = semAcento(q);
+  const linhas = todos.filter(
+    (u) =>
+      (aba === "todos" || u.perfil === aba) &&
+      (!termo || combina(`${u.nome} ${u.email} ${u.org}`, q)),
+  );
+  const paged = usePaged(linhas, 20, `${aba}|${q}`);
   const count = (p: Aba) =>
     p === "todos" ? todos.length : todos.filter((u) => u.perfil === p).length;
 
@@ -64,6 +78,12 @@ function Users({ me }: { me: { nome: string; email: string } }) {
         <h2 id="t-us" className="sr-only">
           Lista de usuários
         </h2>
+        <SearchField
+          id="busca-usuario"
+          value={q}
+          onChange={setQ}
+          placeholder="Nome, e-mail, empresa ou órgão"
+        />
         <FilterTabs<Aba>
           label="Filtrar por perfil"
           value={aba}
@@ -96,7 +116,7 @@ function Users({ me }: { me: { nome: string; email: string } }) {
             </tr>
           </thead>
           <tbody>
-            {linhas.map((u) => (
+            {paged.items.map((u) => (
               <tr key={u.id}>
                 <th scope="row" className={`${td} text-left`}>
                   <span className="block font-bold">{u.nome}</span>
@@ -122,7 +142,7 @@ function Users({ me }: { me: { nome: string; email: string } }) {
           </tbody>
         </table>
         <ul className="flex flex-col lg:hidden">
-          {linhas.map((u) => (
+          {paged.items.map((u) => (
             <li
               key={u.id}
               className="flex flex-col gap-1.5 border-b border-line-soft py-3.5 last:border-b-0"
@@ -146,6 +166,12 @@ function Users({ me }: { me: { nome: string; email: string } }) {
             </li>
           ))}
         </ul>
+        {linhas.length === 0 && (
+          <p className="py-6 text-center text-base text-ink-3">
+            Nenhum usuário com essa busca.
+          </p>
+        )}
+        <Pagination paged={paged} label="usuários" />
         <p className="text-sm text-ink-3">
           Um usuário inativo não consegue entrar. Os dados dele continuam
           guardados e ele pode ser reativado.

@@ -10,6 +10,7 @@ Regras:
     - MPE = ME + EPP (+ MEI quando o cadastro indicar). Demais = OUTROS.
     - O porte é o cadastro ATUAL, não o da data do pagamento (RN-06).
     - codigo_ibge vem do nome do município (só CE, que é o que o municipios.json cobre).
+    - CNPJ com dígito verificador inválido é descartado (mesmo algoritmo de limpar_itens.py).
 """
 import re
 import unicodedata
@@ -17,6 +18,7 @@ from datetime import date, datetime
 from functools import lru_cache
 
 from app.database.referencias import carregar_municipios
+from app.limpeza.limpar_itens import validar_cnpj
 
 COLUNAS = (
     "cnpj", "razao_social", "nome_fantasia", "situacao_cadastral", "municipio", "uf",
@@ -30,16 +32,8 @@ PORTES_POR_CODIGO = {"01": "ME", "03": "EPP", "05": "DEMAIS"}
 
 
 def padronizar_cnpj(cnpj):
-    """Mantém só os dígitos do CNPJ e garante que tenha 14 caracteres."""
-    if not cnpj:
-        return None
-
-    cnpj = re.sub(r"\D", "", str(cnpj))
-
-    if len(cnpj) != 14:
-        return None
-
-    return cnpj
+    """Mantém só os dígitos do CNPJ e confere o dígito verificador oficial."""
+    return validar_cnpj(cnpj)
 
 
 def tratar_texto(texto):

@@ -1,5 +1,6 @@
 "use client";
 import { usePrices } from "@/features/planos/hooks";
+import { valorDoCiclo } from "@/features/assinatura/periodo";
 import { CADASTRO_GESTOR } from "@/shared/config/routes";
 
 import Link from "next/link";
@@ -152,6 +153,23 @@ export function Planos() {
                         / mês
                       </span>
                     </div>
+                    <p
+                      className={cn(
+                        "mt-2 text-[15px]",
+                        featured ? "text-[#b0c4d3]" : "text-slate-600",
+                      )}
+                    >
+                      ou{" "}
+                      <strong
+                        className={cn(
+                          "font-semibold tabular-nums",
+                          featured ? "text-white" : "text-[#082638]",
+                        )}
+                      >
+                        {currency(valorDoCiclo(prices[plan.role], "ANUAL"))} por ano
+                      </strong>{" "}
+                      · 2 meses grátis
+                    </p>
 
                     <div
                       className={cn(

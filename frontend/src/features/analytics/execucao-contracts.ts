@@ -134,6 +134,14 @@ export function formatKpi(k: Pick<KpiAtlas, "valor" | "unidade">) {
 }
 
 /** Explicação curta de cada indicador, em palavras simples. */
+/** Nomes em português para os indicadores que a API chama de "share". */
+export const KPI_NOME: Record<string, string> = {
+  share_financeiro_mpe: "Parte do valor pago às MPEs",
+  share_fornecedores_mpe: "Fornecedores que são MPEs",
+  orgaos_acima_da_meta: "Órgãos que cumprem a meta para MPEs",
+  share_mpe_ate_80_mil: "Parte das MPEs nos empenhos até R$ 80 mil",
+};
+
 export const KPI_AJUDA: Record<string, string> = {
   share_financeiro_mpe: "Parte do valor pago que foi para microempresas e empresas de pequeno porte.",
   share_fornecedores_mpe: "Parte dos fornecedores pagos que são MPEs.",
@@ -145,7 +153,7 @@ export const KPI_AJUDA: Record<string, string> = {
   taxa_estorno: "Parte do valor pago que foi devolvida (estornada) depois.",
 };
 
-/** Meta de share MPE por órgão (KPI-17); o serviço de dados é quem define. */
+/** Meta da parte das MPEs por órgão (KPI-17); o serviço de dados é quem define. */
 export const META_PADRAO = 25;
 export function metaOrgaos(r: KpisResposta | undefined) {
   const meta = kpiPorChave(r, "orgaos_acima_da_meta")?.detalhes?.meta;

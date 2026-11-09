@@ -265,6 +265,30 @@ def ranking_orgaos(ler, top: int = 10, ordem: str = "maiores"):
     return fig.update_xaxes(ticksuffix="%")
 
 
+def ranking_municipios(ler, top: int = 10, ordem: str = "maiores"):
+    """Municípios pelo share MPE, com o valor total como rótulo e a média do recorte como referência."""
+    df = ler("municipio").dropna(subset=["share_mpe"])
+    _vazio(df)
+    media = df["valor_mpe"].sum() / df["valor_pago"].sum() * 100
+    df = df.sort_values("share_mpe", ascending=ordem == "menores").head(int(top)).sort_values("share_mpe")
+    fig = px.bar(df, x="share_mpe", y="nome_municipio", orientation="h", text=[brl(v) for v in df["valor_pago"]],
+                 labels={"share_mpe": "Share MPE (%)", "nome_municipio": "Município"}, color_discrete_sequence=[CORES_CLASSIFICACAO["MPE"]])
+    fig.add_vline(x=media, line_dash="dash", annotation_text=f"Média do recorte: {media:.1f}%")
+    return fig.update_xaxes(ticksuffix="%")
+
+
+def ranking_funcao(ler, top: int = 10, ordem: str = "maiores"):
+    """Funções de governo (saúde, educação, obras...) pelo share MPE."""
+    df = ler("funcao").dropna(subset=["share_mpe"])
+    _vazio(df)
+    media = df["valor_mpe"].sum() / df["valor_pago"].sum() * 100
+    df = df.sort_values("share_mpe", ascending=ordem == "menores").head(int(top)).sort_values("share_mpe")
+    fig = px.bar(df, x="share_mpe", y="funcao", orientation="h", text=[brl(v) for v in df["valor_pago"]],
+                 labels={"share_mpe": "Share MPE (%)", "funcao": "Função de governo"}, color_discrete_sequence=[CORES_CLASSIFICACAO["MPE"]])
+    fig.add_vline(x=media, line_dash="dash", annotation_text=f"Média do recorte: {media:.1f}%")
+    return fig.update_xaxes(ticksuffix="%")
+
+
 def pareto_fornecedores(ler, top: int = 20):
     """GRA-09: barras por fornecedor (cor pelo porte), % acumulado e marca de 80%."""
     df = ler("fornecedores", top=top)
@@ -430,6 +454,8 @@ GRAFICOS = {
     "area-acumulada": (area_acumulada, "Acumulado do ano por porte", "Valor pago acumulado no exercício, por porte."),
     "heatmap-mes-natureza": (heatmap_mes_natureza, "Mês x natureza", "Mapa de calor da sazonalidade por tipo de despesa (parâmetro modo=valor|share)."),
     "ranking-orgaos": (ranking_orgaos, "Órgãos pelo share MPE", "Secretarias que mais e menos pagam MPEs (parâmetros top e ordem=maiores|menores)."),
+    "ranking-municipios": (ranking_municipios, "Municípios pelo share MPE", "Municípios que mais e menos pagam MPEs (parâmetros top e ordem=maiores|menores)."),
+    "ranking-funcao": (ranking_funcao, "Funções de governo pelo share MPE", "Saúde, educação, obras... quais funções mais e menos pagam MPEs (parâmetros top e ordem=maiores|menores)."),
     "pareto-fornecedores": (pareto_fornecedores, "Concentração de fornecedores (Pareto)", "Maiores fornecedores e percentual acumulado, com a marca de 80%."),
     "prazo-pagamento": (prazo_pagamento, "Prazo de pagamento por porte", "Dias entre o empenho e o pagamento; a mediana é anotada."),
     "empenhado-pago-estornado": (empenhado_pago_estornado, "Empenhado, pago e estornado", "Execução financeira por porte."),
@@ -452,6 +478,7 @@ GRUPOS = {
     "Evolução no tempo": ["valor-mpe-por-ano", "evolucao-share-mpe", "evolucao-participacao-empresas-mpe", "crescimento-mpe",
                           "mensal-mpe-vs-demais", "area-acumulada", "waterfall-variacao-anual"],
     "Órgãos": ["ranking-orgaos", "sankey-orgao-natureza-porte"],
+    "Municípios e funções": ["ranking-municipios", "ranking-funcao"],
     "Fornecedores": ["pareto-fornecedores", "setores-cnae-por-porte"],
     "Origem geográfica": ["valor-por-origem", "percentual-por-origem", "origem-por-porte", "origem-municipios"],
     "Execução e prazos": ["prazo-pagamento", "empenhado-pago-estornado", "faixas-valor-por-porte"],

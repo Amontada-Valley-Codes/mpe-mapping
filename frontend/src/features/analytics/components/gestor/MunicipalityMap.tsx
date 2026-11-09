@@ -1,6 +1,11 @@
 "use client";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { currency } from "@/shared/config/product";
+import {
+  SearchField,
+  combina,
+  semAcento,
+} from "@/shared/components/ListControls";
 import { int, money, pct } from "../../gestor-contracts";
 import { useGestorQuery } from "../../hooks/useGestorData";
 import {
@@ -313,10 +318,28 @@ function CityTable({
         Number(b.v.reliable) - Number(a.v.reliable) || b.v.share - a.v.share,
   );
   const semDespesa = geo.CE_CITIES.length - rows.length;
+  const [q, setQ] = useState("");
+  const termo = semAcento(q);
+  const visiveis = termo ? rows.filter((r) => combina(r.city.label, q)) : rows;
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="max-h-[520px] overflow-y-auto rounded-xl border border-line">
+      <SearchField
+        id="busca-cidade"
+        label="Buscar cidade"
+        value={q}
+        onChange={setQ}
+        placeholder="Nome da cidade"
+      />
+      {visiveis.length === 0 && (
+        <p className="py-4 text-center text-[15px] text-muted-foreground">
+          Nenhuma cidade com despesa no período tem esse nome.
+        </p>
+      )}
+      <div
+        hidden={visiveis.length === 0}
+        className="max-h-[520px] overflow-y-auto rounded-xl border border-line"
+      >
         <table className="w-full border-collapse text-left text-[15px] tabular-nums">
           <caption className="sr-only">
             Valor pago e parte das micro e pequenas empresas em cada município
@@ -335,7 +358,7 @@ function CityTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map(({ city, v }) => (
+            {visiveis.map(({ city, v }) => (
               <tr
                 key={city.ibge}
                 className={`border-b border-line-soft last:border-0 ${pinned === city.ibge ? "bg-tint" : ""}`}

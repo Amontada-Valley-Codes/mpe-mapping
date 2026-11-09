@@ -90,8 +90,10 @@ export function MinhaAssinatura() {
           <div>
             <h2 id="t-plano" className="text-xl font-bold">Gestor Público</h2>
             <p className="mt-1 text-[34px] leading-tight font-extrabold tracking-[-0.02em] tabular-nums">
-              {currency(a.precoMensal)}
-              <span className="ml-2 text-base font-normal text-muted-foreground">por mês</span>
+              {currency(a.valorDoCiclo)}
+              <span className="ml-2 text-base font-normal text-muted-foreground">
+                {a.periodicidade === "ANUAL" ? "por ano" : "por mês"}
+              </span>
             </p>
           </div>
           <dl className="grid gap-3 border-t border-line pt-4 text-[15px] sm:grid-cols-2">

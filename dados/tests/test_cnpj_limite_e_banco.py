@@ -200,7 +200,7 @@ def test_fluxo_ingestao_para_tudo_quando_o_opencnpj_bloqueia(monkeypatch):
     chamadas, falhas_registradas = [], []
     monkeypatch.setattr(fluxo, "criar_tabela_controle", lambda: None)
     monkeypatch.setattr(fluxo, "iniciar_controle", lambda *a, **k: True)
-    monkeypatch.setattr(fluxo, "registrar_falha", lambda m, a, me, erro: falhas_registradas.append((m, a, me, erro)))
+    monkeypatch.setattr(fluxo, "registrar_falha", lambda m, a, me, erro, **k: falhas_registradas.append((m, a, me, erro)))
     monkeypatch.setattr(fluxo.time, "sleep", lambda _: pytest.fail("não deveria esperar entre meses"))
     monkeypatch.setattr(fluxo, "_atualizar_leitura", lambda: pytest.fail("nada foi gravado"))
 

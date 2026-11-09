@@ -1,9 +1,14 @@
 """Listas de referência (para montar filtros) e operação interna."""
+import hashlib
+import hmac
 import json
+import os
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
+from sqlalchemy import text
 
+from app.database.db import engine
 from app.database.referencias import ARQUIVO_MUNICIPIOS, NATUREZAS, PORTES
 from app.utils.cache import limpar_cache_api
 
@@ -45,3 +50,55 @@ def listar_portes():
                          description="Descarta as respostas guardadas em memória. A ingestão já faz isso sozinha depois de cada carga. Não é exposto pelo nginx.")
 def recarregar_dados():
     return {"status": "cache limpo", "entradas": limpar_cache_api()}
+
+
+class ApagarBancoDadosRequest(BaseModel):
+    senha: str
+
+
+def _senhas_iguais(a: str, b: str) -> bool:
+    # Hash antes de comparar: compare_digest com tamanhos diferentes vaza a diferença de tamanho.
+    hash_a = hashlib.sha256(a.encode()).digest()
+    hash_b = hashlib.sha256(b.encode()).digest()
+    return hmac.compare_digest(hash_a, hash_b)
+
+
+def _reiniciar_ingestoes_automaticas(state) -> list[str]:
+    """Reinicia do zero as automáticas que estiverem ligadas (ver app/main.py)."""
+    reiniciadas = []
+    for nome, atributo in (("tce", "ingestao_automatica"), ("pncp", "ingestao_automatica_pncp")):
+        automatica = getattr(state, atributo, None)
+        if automatica is not None:
+            automatica.reiniciar_agora()
+            reiniciadas.append(nome)
+    return reiniciadas
+
+
+@referencias_router.post("/apagar-banco-dados", tags=["Admin"], summary="Apagar todos os dados do banco",
+                         description="Esvazia todas as tabelas do banco (TRUNCATE CASCADE) e reinicia do zero as "
+                                     "ingestões automáticas do TCE e do PNCP, se estiverem ligadas. Exige a senha "
+                                     "configurada em DADOS_RESET_BANCO_SENHA. Ação irreversível, sem confirmação "
+                                     "adicional. Não é exposto pelo nginx.")
+def apagar_banco_dados(corpo: ApagarBancoDadosRequest, request: Request):
+    senha_configurada = os.getenv("DADOS_RESET_BANCO_SENHA")
+
+    if not senha_configurada:
+        raise HTTPException(
+            503, "Recurso desabilitado: defina DADOS_RESET_BANCO_SENHA no .env para habilitá-lo."
+        )
+
+    if not _senhas_iguais(corpo.senha, senha_configurada):
+        raise HTTPException(401, "Senha inválida.")
+
+    with engine.begin() as conexao:
+        tabelas = conexao.execute(text(
+            "SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'alembic_version'"
+        )).scalars().all()
+
+        if tabelas:
+            nomes = ", ".join(f'"{tabela}"' for tabela in tabelas)
+            conexao.execute(text(f"TRUNCATE TABLE {nomes} RESTART IDENTITY CASCADE"))
+
+    automacoes_reiniciadas = _reiniciar_ingestoes_automaticas(request.app.state)
+
+    return {"tabelas_apagadas": len(tabelas), "automacoes_reiniciadas": automacoes_reiniciadas}

@@ -2,17 +2,22 @@
 
 Com DADOS_INGESTAO_AUTOMATICA=1 o servidor sobe uma thread que, em ciclos:
 
-  1. processa o mês anterior ao atual (todos os municípios) com `fluxo_ingestao`;
+  1. processa o mês anterior ao atual (todos os municípios) com `fluxo_ingestao`,
+     sempre com `forcar_reprocessamento=True`: mesmo um mês já concluído em um ciclo
+     anterior é rebaixado e regravado, para pegar valores que o TCE tenha atualizado
+     depois (upsert por referência: só o que realmente mudou é sobrescrito no banco);
   2. depois o anterior a ele, e assim por diante até completar a janela de
-     DADOS_INGESTAO_AUTOMATICA_ANOS (2 por padrão = os últimos 24 meses fechados);
-  3. se o OpenCNPJ bloquear (ou o mês falhar), espera alguns minutos e repete o mesmo
-     mês: o controle por mês pula o que já foi concluído, então segue de onde parou;
-  4. terminado o ciclo, dorme algumas horas e recomeça. A janela é recalculada a cada ciclo:
-     quando vira o mês, entra o novo mês anterior e sai o mais antigo (nada é apagado).
+     DADOS_INGESTAO_AUTOMATICA_ANOS (4 por padrão = os últimos 48 meses fechados);
+  3. se o OpenCNPJ bloquear (ou o mês falhar), espera alguns minutos e repete o mesmo mês;
+  4. terminado o ciclo, dorme algumas horas e recomeça do mês anterior ao atual outra vez,
+     reprocessando a janela inteira. A janela é recalculada a cada ciclo: quando vira o
+     mês, entra o novo mês anterior e sai o mais antigo.
 
-Mês já concluído não gasta nenhuma requisição. O limite de 100 consultas por minuto ao
-OpenCNPJ é de `opencnpj.LIMITADOR`; uma trava no Postgres garante uma única instância
-rodando por vez, senão dois processos somariam mais de 100 por minuto.
+CNPJ já resolvido com sucesso no OpenCNPJ não é reconsultado (fica salvo em `empresas`/na
+base local da Receita), então reprocessar a janela inteira todo ciclo não repete consultas
+desnecessárias: só os CNPJs ainda pendentes continuam batendo na API. O limite de 100
+consultas por minuto ao OpenCNPJ é de `opencnpj.LIMITADOR`; uma trava no Postgres garante
+uma única instância rodando por vez, senão dois processos somariam mais de 100 por minuto.
 """
 import logging
 import os
@@ -26,7 +31,7 @@ logger = logging.getLogger(__name__)
 ESPERA_PADRAO_SEGUNDOS = 10 * 60
 INTERVALO_OCIOSO_PADRAO_SEGUNDOS = 6 * 3600
 MAX_PASSADAS_POR_MES = 3
-ANOS_PADRAO = 2
+ANOS_PADRAO = 4
 CHAVE_TRAVA = 7_340_021  # pg_advisory_lock: único para a ingestão automática do dados
 
 
@@ -41,20 +46,25 @@ def meses_alvo(hoje: date, quantidade: int) -> list[tuple[int, int]]:
 
 
 @contextmanager
-def trava_unica_no_banco():
-    """Rende True se esta instância ganhou a trava; False se outra já está rodando."""
+def trava_unica_no_banco(chave: int = CHAVE_TRAVA):
+    """Rende True se esta instância ganhou a trava `chave`; False se outra já está rodando.
+
+    Cada ingestão automática (TCE, PNCP, ...) deve usar sua própria chave, senão uma trava
+    pela do TCE bloquearia a do PNCP (e vice-versa) sem necessidade — elas não concorrem
+    pelo mesmo recurso.
+    """
     from sqlalchemy import text
 
     from app.database.db import engine
 
     # AUTOCOMMIT: a conexão fica ocupada por horas e não pode ficar "idle in transaction".
     with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as conexao:
-        obtida = bool(conexao.execute(text("select pg_try_advisory_lock(:k)"), {"k": CHAVE_TRAVA}).scalar())
+        obtida = bool(conexao.execute(text("select pg_try_advisory_lock(:k)"), {"k": chave}).scalar())
         try:
             yield obtida
         finally:
             if obtida:
-                conexao.execute(text("select pg_advisory_unlock(:k)"), {"k": CHAVE_TRAVA})
+                conexao.execute(text("select pg_advisory_unlock(:k)"), {"k": chave})
 
 
 def _fluxo_padrao(**kwargs):
@@ -93,7 +103,9 @@ class IngestaoAutomatica:
         while not self._parar.is_set():
             bloqueado = False
             try:
-                resultado = self._fluxo(municipios=None, **periodo)
+                resultado = self._fluxo(
+                    municipios=None, forcar_reprocessamento=True, sinal_parada=self._parar, **periodo,
+                )
             except Exception:
                 logger.exception("Ingestão automática | %04d-%02d | exceção", ano, mes)
                 resultado = None
@@ -144,13 +156,36 @@ class IngestaoAutomatica:
         if self._thread is None:
             self._thread = threading.Thread(target=self._rodar, name="ingestao-automatica", daemon=True)
             self._thread.start()
-            logger.info("Ingestão automática ligada | últimos %d meses fechados | espera %d s | ciclo a cada %d s",
-                        self._meses, self._espera, self._ocioso)
+            logger.info("Ingestão automática ligada | últimos %d meses fechados (reprocessados a cada ciclo) | "
+                        "espera %d s | ciclo a cada %d s", self._meses, self._espera, self._ocioso)
 
     def stop(self, timeout: float = 5.0) -> None:
         self._parar.set()
         if self._thread is not None:
             self._thread.join(timeout)
+
+    def reiniciar_agora(self, timeout: float = 30.0) -> None:
+        """Interrompe o ciclo atual (mesmo em espera) e começa um novo já do mês mais recente.
+
+        Usado depois de apagar o banco: sem isso, a ingestão só reprocessaria a janela
+        inteira de novo na próxima espera/ciclo (minutos a horas depois). Se a thread
+        estiver no meio de uma chamada ao TCE/OpenCNPJ (não dá para interromper), desiste
+        sem reiniciar: ela vai parar sozinha ao notar o pedido, e segue no ciclo normal
+        (que já reprocessa tudo de qualquer forma).
+        """
+        thread_antiga = self._thread
+        self._parar.set()
+        if thread_antiga is not None:
+            thread_antiga.join(timeout)
+            if thread_antiga.is_alive():
+                logger.warning(
+                    "Ingestão automática | reinício pedido, mas a thread ainda está em uma "
+                    "chamada; ela vai parar sozinha e o reinício não entra em paralelo com ela"
+                )
+                return
+        self._parar = threading.Event()
+        self._thread = None
+        self.start()
 
 
 def _inteiro_positivo(nome: str, padrao: str) -> int:

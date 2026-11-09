@@ -20,6 +20,7 @@ import { Perfil } from '../../domain/enums';
 import { Roles } from '../../infrastructure/auth/decorators/roles.decorator';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { RolesGuard } from '../../infrastructure/auth/guards/roles.guard';
+import { IniciarAssinaturaDto } from './iniciar-assinatura.dto';
 
 /** Upgrade da conta grátis para o Gestor Público. */
 @ApiTags('Assinaturas')
@@ -35,13 +36,21 @@ export class AssinaturasController {
   @ApiOperation({
     summary: 'Assinar o Gestor Público',
     description:
-      'Cria a assinatura pendente e devolve o link de pagamento do Mercado Pago (ou o pagamento simulado, em teste).',
+      'Cria a assinatura pendente (mensal ou anual, com 2 meses grátis) e devolve o link de pagamento do Mercado Pago (ou o pagamento simulado, em teste).',
   })
   @ApiResponse({ status: 201, description: 'Link de pagamento criado.' })
   @ApiResponse({ status: 409, description: 'Já assina o Gestor Público.' })
   @ApiResponse({ status: 502, description: 'Mercado Pago não respondeu.' })
-  async iniciar(@Req() req: FastifyRequest) {
-    return { data: await this.assinaturas.iniciar(req.user.id) };
+  async iniciar(
+    @Req() req: FastifyRequest,
+    @Body() body: IniciarAssinaturaDto,
+  ) {
+    return {
+      data: await this.assinaturas.iniciar(
+        req.user.id,
+        body.periodicidade ?? 'MENSAL',
+      ),
+    };
   }
 
   @Get('minha')

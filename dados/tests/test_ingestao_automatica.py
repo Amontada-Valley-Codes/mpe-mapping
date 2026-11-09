@@ -44,6 +44,19 @@ def test_dois_anos_sao_24_meses_fechados_e_a_janela_anda_com_o_calendario():
     assert nov[0] == (2026, 10) and nov[-1] == (2024, 11)
 
 
+def test_ciclo_forca_reprocessamento_mesmo_de_mes_ja_concluido():
+    """Todo ciclo reprocessa a janela inteira, para pegar valores que o TCE tenha atualizado depois."""
+    chamadas = []
+
+    def fluxo(**k):
+        chamadas.append(k.get("forcar_reprocessamento"))
+        return OK
+
+    ia = IngestaoAutomatica(fluxo=fluxo, hoje=lambda: date(2026, 10, 29), meses=3, espera_segundos=0)
+    ia.executar_ciclo()
+    assert chamadas == [True, True, True]
+
+
 def test_ciclo_percorre_todos_os_municipios_mes_a_mes():
     ia, chamadas = montar({})
     ia.executar_ciclo()
@@ -108,6 +121,60 @@ def test_com_a_trava_o_ciclo_roda_e_repete_depois_do_intervalo():
     assert len(chamadas) >= 6  # pelo menos dois ciclos de 3 meses
 
 
+def test_reiniciar_agora_interrompe_a_espera_ociosa_e_comeca_do_zero():
+    """Sem reiniciar_agora, o próximo ciclo só viria depois do intervalo ocioso (aqui, 999s)."""
+    @contextmanager
+    def livre():
+        yield True
+
+    ia, chamadas = montar({}, trava=livre, intervalo_ocioso_segundos=999)
+    ia.start()
+    time.sleep(0.1)  # primeiro ciclo já rodou; a thread está na espera ociosa longa
+    antes = len(chamadas)
+    assert antes > 0
+
+    ia.reiniciar_agora()
+    time.sleep(0.1)
+    ia.stop()
+
+    assert len(chamadas) > antes  # não ficou esperando os 999s: já reprocessou de novo
+    assert [c[0] for c in chamadas[antes:antes + 3]] == [(2026, 9), (2026, 8), (2026, 7)]
+
+
+def test_reiniciar_agora_sem_nada_rodando_so_comeca():
+    @contextmanager
+    def livre():
+        yield True
+
+    ia, chamadas = montar({}, trava=livre, intervalo_ocioso_segundos=999)
+    assert ia._thread is None
+
+    ia.reiniciar_agora()
+    time.sleep(0.1)
+    ia.stop()
+
+    assert chamadas
+
+
+def test_reiniciar_agora_desiste_se_a_thread_nao_parar_a_tempo():
+    """Chamada ao TCE ainda em andamento: não dá para interromper, então não inicia em paralelo."""
+    class ThreadFalsaViva:
+        def join(self, timeout=None):
+            pass
+
+        def is_alive(self):
+            return True
+
+    ia, _ = montar({})
+    thread_antiga = ThreadFalsaViva()
+    ia._thread = thread_antiga
+
+    ia.reiniciar_agora(timeout=0.01)
+
+    assert ia._thread is thread_antiga
+    assert ia._parar.is_set()
+
+
 def test_ambiente(monkeypatch):
     for nome in ("DADOS_INGESTAO_AUTOMATICA", "DADOS_INGESTAO_AUTOMATICA_ANOS",
                  "DADOS_INGESTAO_AUTOMATICA_ESPERA_MINUTOS", "DADOS_INGESTAO_AUTOMATICA_INTERVALO_HORAS"):
@@ -116,7 +183,7 @@ def test_ambiente(monkeypatch):
 
     monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA", "1")
     ia = auto.ingestao_automatica_do_ambiente()
-    assert (ia._meses, ia._espera, ia._ocioso) == (24, 600, 6 * 3600)
+    assert (ia._meses, ia._espera, ia._ocioso) == (48, 600, 6 * 3600)
 
     monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA_ANOS", "3")
     monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA_ESPERA_MINUTOS", "15")
@@ -129,7 +196,10 @@ def test_ambiente(monkeypatch):
 
 
 def test_servidor_sobe_sem_a_ingestao_automatica(monkeypatch):
-    monkeypatch.delenv("DADOS_INGESTAO_AUTOMATICA", raising=False)
+    # setenv (não delenv): o .env real pode ter a automática ligada para valer, e o
+    # dotenv recarrega a variável do arquivo se o teste só apagá-la do ambiente.
+    monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA", "0")
+    monkeypatch.setenv("DADOS_INGESTAO_AUTOMATICA_PNCP", "0")
     os.environ.setdefault("DADOS_DATABASE_URL", "postgresql://u:p@localhost:5432/x")
     pytest.importorskip("httpx")
     from fastapi.testclient import TestClient
