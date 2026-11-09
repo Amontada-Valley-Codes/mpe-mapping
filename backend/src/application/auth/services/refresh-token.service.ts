@@ -1,6 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { StatusUsuario } from '../../../domain/enums';
+import { EscopoSessao, StatusUsuario } from '../../../domain/enums';
+import {
+  escopoDaSessao,
+  SESSAO_CADASTRO_EXPIRATION_MS,
+} from '../sessao-cadastro';
+import { SessaoInvalidaError } from '../../../domain/errors/sessao-invalida.error';
 import type { UnitOfWork } from '../../../domain/repositories/unit-of-work';
 import {
   ACCESS_TOKEN_SERVICE,
@@ -44,28 +49,28 @@ export class RefreshTokenService {
         await repositorios.sessoes.buscarPorRefreshTokenHash(refreshTokenHash);
 
       if (!sessao) {
-        throw new Error('Refresh token inválido.');
+        throw new SessaoInvalidaError('Refresh token inválido.');
       }
 
       if (sessao.revogadaEm) {
-        throw new Error('Refresh token inválido.');
+        throw new SessaoInvalidaError('Refresh token inválido.');
       }
 
       if (sessao.expiraEm <= new Date()) {
-        throw new Error('Refresh token expirado.');
+        throw new SessaoInvalidaError('Refresh token expirado.');
       }
 
       const usuario = await repositorios.usuarios.buscarPorId(sessao.usuarioId);
 
       if (!usuario) {
-        throw new Error('Usuário não encontrado.');
+        throw new SessaoInvalidaError('Usuário não encontrado.');
       }
 
       if (
         usuario.status === StatusUsuario.INATIVO ||
         usuario.status === StatusUsuario.BLOQUEADO
       ) {
-        throw new Error('Usuário não pode renovar a sessão.');
+        throw new SessaoInvalidaError('Usuário não pode renovar a sessão.');
       }
 
       await repositorios.sessoes.revogar(sessao.id);
@@ -76,7 +81,17 @@ export class RefreshTokenService {
         .update(novoRefreshToken, 'utf8')
         .digest('hex');
 
-      const novaExpiracao = new Date(Date.now() + REFRESH_TOKEN_EXPIRATION_MS);
+      // O escopo acompanha o status do usuário: quem ainda está PENDENTE
+      // continua com sessão limitada (e mais curta) ao renovar.
+      const escopo = escopoDaSessao(usuario.perfil, usuario.status);
+      const sessaoLimitada = escopo === EscopoSessao.CADASTRO;
+
+      const novaExpiracao = new Date(
+        Date.now() +
+          (sessaoLimitada
+            ? SESSAO_CADASTRO_EXPIRATION_MS
+            : REFRESH_TOKEN_EXPIRATION_MS),
+      );
 
       const novaSessao = await repositorios.sessoes.criar({
         usuarioId: usuario.id,
@@ -88,6 +103,7 @@ export class RefreshTokenService {
         sub: usuario.id,
         perfil: usuario.perfil,
         sid: novaSessao.id,
+        ...(sessaoLimitada ? { escopo } : {}),
       });
 
       return {

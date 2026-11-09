@@ -1,8 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import { PrismaClientKnownRequestError } from '@prisma/client/runtime/client';
 
@@ -12,21 +8,16 @@ import {
   RelacionamentoInvalidoError,
 } from '../../../domain/errors/persistence.errors';
 
-import {
-  executarComTratamentoPrisma,
-} from './prisma-error-translator';
+import { executarComTratamentoPrisma } from './prisma-error-translator';
 
 function criarErroPrisma(
   code: string,
   message = 'Mensagem interna sensível do banco',
 ) {
-  return new PrismaClientKnownRequestError(
-    message,
-    {
-      code,
-      clientVersion: '7.10.0',
-    },
-  );
+  return new PrismaClientKnownRequestError(message, {
+    code,
+    clientVersion: '7.10.0',
+  });
 }
 
 describe('PrismaErrorTranslator', () => {
@@ -35,9 +26,7 @@ describe('PrismaErrorTranslator', () => {
       executarComTratamentoPrisma(async () => {
         throw criarErroPrisma('P2002');
       }),
-    ).rejects.toBeInstanceOf(
-      RegistroDuplicadoError,
-    );
+    ).rejects.toBeInstanceOf(RegistroDuplicadoError);
   });
 
   it('não deve expor mensagem interna do Prisma no P2002', async () => {
@@ -48,9 +37,7 @@ describe('PrismaErrorTranslator', () => {
           'duplicate key value violates unique constraint usuario_email_key',
         );
       }),
-    ).rejects.toThrow(
-      'Já existe um registro com os dados informados.',
-    );
+    ).rejects.toThrow('Já existe um registro com os dados informados.');
   });
 
   it('deve traduzir P2025 para RegistroNaoEncontradoError', async () => {
@@ -58,9 +45,7 @@ describe('PrismaErrorTranslator', () => {
       executarComTratamentoPrisma(async () => {
         throw criarErroPrisma('P2025');
       }),
-    ).rejects.toBeInstanceOf(
-      RegistroNaoEncontradoError,
-    );
+    ).rejects.toBeInstanceOf(RegistroNaoEncontradoError);
   });
 
   it('deve traduzir P2003 para RelacionamentoInvalidoError', async () => {
@@ -68,15 +53,11 @@ describe('PrismaErrorTranslator', () => {
       executarComTratamentoPrisma(async () => {
         throw criarErroPrisma('P2003');
       }),
-    ).rejects.toBeInstanceOf(
-      RelacionamentoInvalidoError,
-    );
+    ).rejects.toBeInstanceOf(RelacionamentoInvalidoError);
   });
 
   it('deve propagar erros desconhecidos', async () => {
-    const erro = new Error(
-      'erro desconhecido',
-    );
+    const erro = new Error('erro desconhecido');
 
     await expect(
       executarComTratamentoPrisma(async () => {

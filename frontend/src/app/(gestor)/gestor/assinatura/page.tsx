@@ -1,5 +1,5 @@
-import { GestorSubscription } from "@/features/billing/components/GestorAccount";
+import { MinhaAssinatura } from "@/features/assinatura/components/MinhaAssinatura";
 export const metadata = { title: "Assinatura" };
 export default function Page() {
-  return <GestorSubscription />;
+  return <MinhaAssinatura />;
 }

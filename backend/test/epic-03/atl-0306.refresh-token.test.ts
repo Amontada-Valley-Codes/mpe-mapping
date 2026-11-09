@@ -1,7 +1,10 @@
 import { jest } from '@jest/globals';
 import { Perfil, StatusUsuario } from '../../src/domain/enums';
 import { RefreshTokenService } from '../../src/application/auth/services/refresh-token.service';
-import type { RepositoriosTransacionais, UnitOfWork, } from '../../src/domain/repositories/unit-of-work';
+import type {
+  RepositoriosTransacionais,
+  UnitOfWork,
+} from '../../src/domain/repositories/unit-of-work';
 import type { RefreshTokenGenerator } from '../../src/application/auth/ports/refresh-token-generator';
 import type { AccessTokenService } from '../../src/application/auth/ports/access-token-service';
 import type { SessaoEntity } from '../../src/domain/entities/sessao.entity';
@@ -150,6 +153,23 @@ describe('RefreshTokenService - ATL-0306', () => {
           .fn<(usuarioId: string) => Promise<void>>()
           .mockResolvedValue(undefined),
       },
+
+      consultasCnpj: {
+        registrar: async () => undefined,
+        buscarUltimaPorEmpresa: async () => null,
+      },
+
+      decisoes: {} as never,
+
+      notificacoesCadastro: {} as never,
+      
+      consentimentos: {} as never,
+
+      tokensConfirmacaoEmail: {} as never,
+      processamentos: {} as never,
+      conferencias: {} as RepositoriosTransacionais['conferencias'],
+
+      
     };
 
     const unitOfWork: UnitOfWork = {
@@ -249,11 +269,15 @@ describe('RefreshTokenService - ATL-0306', () => {
   it('deve rejeitar refresh token inexistente', async () => {
     buscarPorRefreshTokenHash.mockResolvedValueOnce(null);
 
-    await expect(
-      service.executar({
-        refreshToken,
-      }),
-    ).rejects.toThrow('Refresh token inválido.');
+    const falha = service.executar({
+      refreshToken,
+    });
+
+    await expect(falha).rejects.toThrow('Refresh token inválido.');
+    await expect(falha).rejects.toMatchObject({
+      code: 'SESSAO_INVALIDA',
+      statusCode: 401,
+    });
 
     expect(revogar).not.toHaveBeenCalled();
 

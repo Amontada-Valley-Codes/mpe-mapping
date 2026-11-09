@@ -8,6 +8,7 @@ import type { EmpresaEntity } from "../../../../domain/entities/empresa.entity";
 import {
   type CriarEmpresaInput,
   type EmpresaRepository,
+  type ListarCadastrosInput,
 } from "../../../../domain/repositories/empresa.repository";
 
 import { PrismaService } from "../prisma.service";
@@ -81,6 +82,67 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
     );
   }
 
+  async listarCadastros(
+    input: ListarCadastrosInput,
+  ) {
+    const pagina = Math.max(input.pagina, 1);
+    const limite = Math.min(Math.max(input.limite, 1), 100);
+
+    const busca = input.busca?.trim();
+
+    const where = {
+      statusCadastro: input.status,
+      ...(busca
+        ? {
+          OR: [
+            {
+              cnpj: {
+                contains: busca,
+              },
+            },
+            {
+              razaoSocial: {
+                contains: busca,
+                mode: 'insensitive' as const,
+              },
+            },
+            {
+              nomeFantasia: {
+                contains: busca,
+                mode: 'insensitive' as const,
+              },
+            },
+          ],
+        }
+        : {}),
+    };
+
+    // Dentro da UnitOfWork o client já é o de uma transação (sem $transaction).
+    const [empresas, total] = await Promise.all([
+      this.prisma.empresa.findMany({
+        where,
+        orderBy: {
+          criadoEm: 'desc',
+        },
+        skip: (pagina - 1) * limite,
+        take: limite,
+      }),
+      this.prisma.empresa.count({
+        where,
+      }),
+    ]);
+
+    return {
+      itens: empresas.map((empresa) =>
+        EmpresaPrismaMapper.paraDominio(empresa),
+      ),
+      pagina,
+      limite,
+      total,
+      totalPaginas: Math.ceil(total / limite),
+    };
+  }
+
   async criar(
     input: CriarEmpresaInput,
   ): Promise<EmpresaEntity> {
@@ -90,6 +152,11 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
           usuarioId: input.usuarioId,
 
           cnpj: input.cnpj,
+
+          // Quando não informado, vale o padrão definido no schema.
+          statusCadastro: input.statusCadastro as
+            | PrismaStatusCadastro
+            | undefined,
 
           razaoSocial: input.razaoSocial,
           nomeFantasia: input.nomeFantasia ?? null,
@@ -128,6 +195,42 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
         data: {
           statusCadastro:
             status as PrismaStatusCadastro,
+        },
+      });
+
+      return EmpresaPrismaMapper.paraDominio(empresa);
+    });
+  }
+
+  async transicionarStatus(input: {
+    id: string;
+    de: readonly StatusCadastro[];
+    para: StatusCadastro;
+  }): Promise<boolean> {
+    return executarComTratamentoPrisma(async () => {
+      const resultado = await this.prisma.empresa.updateMany({
+        where: {
+          id: input.id,
+          statusCadastro: { in: [...input.de] },
+        },
+        data: { statusCadastro: input.para as PrismaStatusCadastro },
+      });
+
+      return resultado.count === 1;
+    });
+  }
+
+  async atualizarLocalizacao(
+    id: string,
+    latitude: number,
+    longitude: number,
+  ): Promise<EmpresaEntity> {
+    return executarComTratamentoPrisma(async () => {
+      const empresa = await this.prisma.empresa.update({
+        where: { id },
+        data: {
+          latitude,
+          longitude,
         },
       });
 

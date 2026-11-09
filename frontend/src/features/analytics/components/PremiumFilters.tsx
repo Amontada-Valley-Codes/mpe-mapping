@@ -78,7 +78,7 @@ export function PremiumFilters({
       {allowComparison && (
         <fieldset className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
           <legend className="sr-only">Modo de análise</legend>
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[#a9b8c6] px-4 text-[15px] font-semibold has-checked:border-primary has-checked:bg-tint has-checked:text-[#084aa8]">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-input px-4 text-[15px] font-semibold has-checked:border-primary has-checked:bg-tint has-checked:text-[#084aa8]">
             <input
               type="radio"
               name="analysis-mode"
@@ -88,7 +88,7 @@ export function PremiumFilters({
             />
             Análise individual
           </label>
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-[#a9b8c6] px-4 text-[15px] font-semibold has-checked:border-primary has-checked:bg-tint has-checked:text-[#084aa8]">
+          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-input px-4 text-[15px] font-semibold has-checked:border-primary has-checked:bg-tint has-checked:text-[#084aa8]">
             <input
               type="radio"
               name="analysis-mode"

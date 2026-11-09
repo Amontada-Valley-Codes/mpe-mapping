@@ -26,9 +26,7 @@ export class SuspenderEmpresaService {
       const empresa = await repositorios.empresas.buscarPorCnpj(cnpj);
 
       if (!empresa) {
-        throw new RegistroNaoEncontradoError(
-          'Empresa não encontrada.',
-        );
+        throw new RegistroNaoEncontradoError('Empresa não encontrada.');
       }
 
       if (empresa.estadoAcesso === EstadoAcesso.SUSPENSO) {

@@ -43,4 +43,23 @@ export interface DocumentoRepository {
   marcarComoNaoAtual(
     id: string,
   ): Promise<void>;
-}
+
+  /**
+   * Transição atômica e condicional: só altera se o documento ainda estiver
+   * na versão informada, for a versão atual e estiver em um dos estados `de`.
+   * Devolve false quando nada foi alterado (versão antiga, outro worker já
+   * avançou, etc.), o que permite descartar resultados obsoletos.
+   */
+  transicionarStatus(input: {
+    id: string;
+    versao: number;
+    de: readonly StatusDocumento[];
+    para: StatusDocumento;
+  }): Promise<boolean>;
+
+  /** Usado quando o arquivo sai da quarentena para a área definitiva. */
+  atualizarStorageKey(
+    id: string,
+    storageKey: string,
+  ): Promise<void>;
+}

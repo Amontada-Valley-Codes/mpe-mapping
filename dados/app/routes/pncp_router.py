@@ -2,9 +2,11 @@ import json
 
 import pandas as pd
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import JSONResponse
 
 from app.analise.analise_pncp import ANALISES_PNCP, executar_analises_pncp, preparar_licitacoes
 from app.database.consultas import FiltroLicitacao, contar_licitacoes_pncp, get_licitacoes_pncp
+from app.graficos.grafico_pncp import GRAFICOS_PNCP, GraficoIndisponivel, catalogo as catalogo_graficos_pncp, construir as construir_grafico_pncp
 from app.ingestion.pncp import ErroValidacaoPNCP, normalizar_data, somente_numeros
 from app.kpis.kpis_pncp import calcular_kpis_pncp
 from app.service.fluxo_pncp import fluxo_pncp
@@ -67,6 +69,12 @@ def _df_para_json(df: pd.DataFrame):
 
 def _dados_preparados(f: FiltrosPNCP) -> pd.DataFrame:
     return preparar_licitacoes(get_licitacoes_pncp(f.filtro))
+
+
+def _subtitulo_pncp(f: FiltrosPNCP) -> str:
+    periodo = f"{f.filtro.data_inicio or '...'} a {f.filtro.data_fim or '...'}" if (
+        f.filtro.data_inicio or f.filtro.data_fim) else "todo o período"
+    return f"PNCP · {periodo} · fonte: pncp.gov.br"
 
 
 @pncp_router.post("/ingestao")
@@ -140,3 +148,26 @@ def analise(nome: str, f: FiltrosPNCP = Depends()):
 @pncp_router.get("/kpis")
 def kpis(f: FiltrosPNCP = Depends()):
     return calcular_kpis_pncp(_dados_preparados(f))
+
+
+@pncp_router.get("/graficos")
+def listar_graficos_pncp():
+    return catalogo_graficos_pncp()
+
+
+@pncp_router.get("/graficos/{nome}")
+def grafico_pncp(nome: str, f: FiltrosPNCP = Depends()):
+    if nome not in GRAFICOS_PNCP:
+        raise HTTPException(404, f"Gráfico '{nome}' não existe. Use: {', '.join(GRAFICOS_PNCP)}.")
+
+    dados = _dados_preparados(f)
+
+    def ler(analise: str):
+        return ANALISES_PNCP[analise](dados)
+
+    try:
+        figura = construir_grafico_pncp(nome, ler, _subtitulo_pncp(f))
+    except GraficoIndisponivel as erro:
+        raise HTTPException(404, str(erro)) from erro
+
+    return JSONResponse(content=json.loads(figura.to_json()))

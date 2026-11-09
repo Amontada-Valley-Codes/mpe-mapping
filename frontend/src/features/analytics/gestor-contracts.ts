@@ -33,6 +33,54 @@ export const originSchema = z
   );
 export type OriginRecord = z.infer<typeof originSchema>[number];
 
+// Origem por categoria (`analise/origem`): o serviço de dados decide se o
+// fornecedor é LOCAL pelo código IBGE da sede, comparado com o do município
+// comprador. É a mesma regra do KPI "Participação de MPEs locais".
+export const originKindSchema = z
+  .object({
+    data: z.array(
+      z.object({
+        origem: z.string(),
+        valor_pago: amount,
+        qtd_fornecedores: count.nullable().optional(),
+      }),
+    ),
+  })
+  .transform((v) =>
+    v.data.map((r) => ({
+      origem: r.origem.toUpperCase(),
+      valor_total: r.valor_pago,
+      quantidade_empresas: r.qtd_fornecedores ?? null,
+    })),
+  );
+export type OriginKindRecord = z.infer<typeof originKindSchema>[number];
+
+// Por município contratante (`analise/municipio`): uma linha por município, com
+// o valor pago, o valor que foi para MPEs (ME, EPP e MEI) e a participação.
+// `share_mpe` vem nulo quando o município não teve despesa no período.
+export const municipalityShareSchema = z
+  .object({
+    data: z.array(
+      z.object({
+        codigo_municipio: z.string(),
+        nome_municipio: z.string().nullable().optional(),
+        valor_pago: amount,
+        valor_mpe: amount.nullable().optional(),
+        share_mpe: amount.nullable().optional(),
+      }),
+    ),
+  })
+  .transform((v) =>
+    v.data.map((r) => ({
+      code: r.codigo_municipio,
+      name: r.nome_municipio ?? null,
+      value: r.valor_pago,
+      mpeValue: r.valor_mpe ?? 0,
+      share: r.share_mpe ?? null,
+    })),
+  );
+export type MunicipalityShare = z.infer<typeof municipalityShareSchema>[number];
+
 export const natureSchema = z
   .object({
     data: z.array(
@@ -62,8 +110,9 @@ export const diagnosticsSchema = z
       z.object({ indicador: z.string(), valor: z.number().finite().nullable() }),
     ),
   })
+  // null = "sem base para calcular" (contrato da API); nunca vira zero.
   .transform((v) =>
-    v.data.map((r) => ({ indicador: r.indicador, valor: r.valor ?? 0 })),
+    v.data.map((r) => ({ indicador: r.indicador, valor: r.valor })),
   );
 export type DiagnosticRecord = z.infer<typeof diagnosticsSchema>[number];
 
@@ -110,53 +159,83 @@ export type OriginGroup = {
 };
 
 /**
- * Agrupa o valor pelo local do fornecedor. Com um município escolhido,
- * separa o próprio município do resto do Ceará; com todos os municípios,
- * só dá para separar Ceará, outros estados e local não informado.
+ * Agrupa o valor pelo local do fornecedor, a partir de `analise/origem`.
+ * Com um município escolhido, separa o próprio município (LOCAL, pelo código
+ * IBGE) do resto do Ceará. Com todos os municípios, LOCAL e CEARÁ viram
+ * "No Ceará", e `localShare` diz quanto ficou na própria cidade compradora.
+ * `municipality` serve só para o rótulo ("Em Caucaia").
  */
 export function groupOrigin(
-  rows: OriginRecord[],
-  municipality?: string,
+  rows: OriginKindRecord[],
+  municipality?: string | null,
+  /** Com um município escolhido, mesmo que o nome ainda não tenha carregado. */
+  scoped = !!municipality,
 ): OriginGroup[] {
   const total = rows.reduce((s, r) => s + r.valor_total, 0);
-  const sum = (pred: (r: OriginRecord) => boolean) =>
-    rows.filter(pred).reduce((s, r) => s + r.valor_total, 0);
-  const isNi = (r: OriginRecord) => !r.municipio || !r.uf;
-  const isLocal = (r: OriginRecord) =>
-    !!municipality && r.uf === "CE" && sameName(r.municipio, municipality);
+  const sum = (...kinds: string[]) =>
+    rows
+      .filter((r) => kinds.includes(r.origem))
+      .reduce((s, r) => s + r.valor_total, 0);
   const groups: Omit<OriginGroup, "share">[] = [
-    ...(municipality
+    ...(scoped
       ? [
           {
             key: "local" as const,
-            label: `Em ${municipality}`,
-            value: sum((r) => !isNi(r) && isLocal(r)),
+            label: municipality ? `Em ${municipality}` : "No próprio município",
+            value: sum("LOCAL"),
             color: "#001e2d",
           },
         ]
       : []),
     {
       key: "ceara",
-      label: municipality ? "Outros municípios do Ceará" : "No Ceará",
-      value: sum((r) => !isNi(r) && r.uf === "CE" && !isLocal(r)),
+      label: scoped ? "Outros municípios do Ceará" : "No Ceará",
+      value: scoped ? sum("CEARÁ", "CEARA") : sum("LOCAL", "CEARÁ", "CEARA"),
       color: "#1677ff",
     },
     {
       key: "fora",
       label: "Outros estados",
-      value: sum((r) => !isNi(r) && r.uf !== "CE"),
+      value: sum("OUTRA UF"),
       color: "#7a8ea3",
     },
     {
       key: "ni",
       label: "Local não informado",
-      value: sum(isNi),
+      value: sum("NÃO INFORMADO", "NAO INFORMADO"),
       color: "#c9d5e0",
     },
   ];
   return groups
     .filter((g) => g.key !== "ni" || g.value > 0)
     .map((g) => ({ ...g, share: total > 0 ? (g.value / total) * 100 : 0 }));
+}
+
+/** % do valor que ficou com fornecedores da própria cidade compradora. */
+export function localShare(rows: OriginKindRecord[]): number | null {
+  const total = rows.reduce((s, r) => s + r.valor_total, 0);
+  if (!(total > 0)) return null;
+  const local = rows
+    .filter((r) => r.origem === "LOCAL")
+    .reduce((s, r) => s + r.valor_total, 0);
+  return (local / total) * 100;
+}
+
+/** Posição da cidade no ranking de cidades fornecedoras (todas as prefeituras). */
+export function rankInState(rows: OriginRecord[], city: string) {
+  const total = rows.reduce((s, r) => s + r.valor_total, 0);
+  const named = rows
+    .filter((r) => r.municipio && r.uf)
+    .sort((a, b) => b.valor_total - a.valor_total);
+  const index = named.findIndex(
+    (r) => r.uf === "CE" && sameName(r.municipio, city),
+  );
+  if (index < 0 || !(total > 0)) return null;
+  return {
+    position: index + 1,
+    of: named.length,
+    share: (named[index].valor_total / total) * 100,
+  };
 }
 
 /** Cidades que mais fornecem, da maior para a menor (sem o "não informado"). */
@@ -314,6 +393,7 @@ export function qualityHelp(indicador: string) {
 }
 /** Valor do indicador no formato certo: R$, % ou contagem. */
 export function qualityValue(row: DiagnosticRecord) {
+  if (row.valor === null) return "Sem dado";
   if (/\(R\$\)/.test(row.indicador)) return money(row.valor);
   if (/^%/.test(row.indicador)) return pct(row.valor);
   return int(row.valor);

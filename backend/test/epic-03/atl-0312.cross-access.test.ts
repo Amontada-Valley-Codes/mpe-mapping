@@ -1,13 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { jest } from '@jest/globals';
-import {
-  Perfil,
-  StatusCadastro,
-  StatusDocumento,
-  StatusUsuario,
-  TipoDocumento,
-} from '../../src/domain/enums';
+import { Perfil, StatusUsuario, TipoDocumento } from '../../src/domain/enums';
 import type { EmpresaEntity } from '../../src/domain/entities/empresa.entity';
 import type { DocumentoEntity } from '../../src/domain/entities/documento.entity';
 import { OwnershipGuard } from '../../src/infrastructure/auth/guards/ownership.guard';

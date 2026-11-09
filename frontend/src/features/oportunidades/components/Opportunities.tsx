@@ -10,11 +10,9 @@ import { useOpportunities, useSaved } from "../hooks";
 import { deadline } from "../format";
 import { OpportunityCard } from "./OpportunityCard";
 import { Followed } from "./Followed";
+import { matchOpportunity } from "../search";
 
 const PAGE = 10;
-
-const normalize = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 function DemoOpportunities() {
   const params = useSearchParams();
@@ -32,7 +30,7 @@ function DemoOpportunities() {
   const categories = [...new Set(data.map((o) => o.category))].sort();
   const states = [...new Set(data.map((o) => o.state))].sort();
   const isOpen = (o: (typeof data)[number]) => o.status === "Aberta" && deadline(o).days >= 0;
-  const term = normalize(search.trim());
+  const term = search.trim();
 
   const filtered = data
     .filter(
@@ -42,7 +40,7 @@ function DemoOpportunities() {
         (status === "" ||
           (status === "Aberta" ? isOpen(o) : status === "Encerrada" ? !isOpen(o) && o.status !== "Em análise" : o.status === status)) &&
         (!onlyCompatible || !!o.compatibility) &&
-        (!term || normalize([o.title, o.agency, o.city, o.state, o.number].join(" ")).includes(term)),
+        (!term || matchOpportunity(o, term) !== null),
     )
     .sort((a, b) =>
       sort === "value"
@@ -93,8 +91,8 @@ function DemoOpportunities() {
               setSearch(e.target.value);
               setShown(PAGE);
             }}
-            placeholder="Objeto, órgão ou cidade"
-            className="h-12 w-full rounded-[10px] border border-[#a9b8c6] bg-white pr-3 pl-11 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
+            placeholder="Objeto, item, órgão ou cidade"
+            className="h-12 w-full rounded-lg border border-input bg-white pr-3 pl-11 text-base text-ink outline-none focus:border-primary focus:ring-[3px] focus:ring-primary/20"
           />
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -140,11 +138,11 @@ function DemoOpportunities() {
               setOnlyCompatible((v) => !v);
               setShown(PAGE);
             }}
-            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 text-[15px] font-semibold ${onlyCompatible ? "border-[#17603f] bg-[#e7f5ee] text-[#17603f]" : "border-[#c9d5e0] bg-white text-[#22394a] hover:border-ink"}`}
+            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2 text-left text-[15px] font-semibold ${onlyCompatible ? "border-success bg-success-tint text-success" : "border-line-mid bg-white text-ink-2 hover:border-ink"}`}
           >
             <span
               aria-hidden
-              className={`grid size-5 place-items-center rounded-[5px] border-2 ${onlyCompatible ? "border-[#17603f] bg-[#17603f] text-white" : "border-[#9aa9b8]"}`}
+              className={`grid size-5 shrink-0 place-items-center rounded-[5px] border-2 ${onlyCompatible ? "border-success bg-success text-white" : "border-[#9aa9b8]"}`}
             >
               {onlyCompatible && "✓"}
             </span>
@@ -202,6 +200,7 @@ function DemoOpportunities() {
                   saved={saved.includes(o.id)}
                   onToggle={() => toggle(o.id)}
                   pending={pending}
+                  term={term}
                 />
               ))}
               {filtered.length > shown && (

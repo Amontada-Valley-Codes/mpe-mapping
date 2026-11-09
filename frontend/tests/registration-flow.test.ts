@@ -5,31 +5,29 @@ import {
   render,
   screen,
   fireEvent,
-  waitFor,
   cleanup,
 } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { GestorRegistrationForm } from "@/features/registration/components/GestorRegistrationForm";
 import { CompanyRegistrationForm } from "@/features/registration/components/CompanyRegistrationForm";
 import { safeCompanyDraft } from "@/features/registration/company-draft";
 const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   refresh: vi.fn(),
-  gestor: vi.fn(),
   company: vi.fn(),
   payment: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
 }));
-vi.mock("@/features/registration/gestor-api", () => ({
-  submitGestorRegistration: mocks.gestor,
-}));
 vi.mock("@/features/registration/api", () => ({
   submitRegistration: mocks.company,
 }));
 vi.mock("@/features/billing/api", () => ({ beginCheckout: mocks.payment }));
-function mount(component: typeof GestorRegistrationForm) {
+vi.mock("@/features/analytics/api/live", () => ({
+  getMunicipalities: async () => ({ ok: true, data: { data: { elements: [] } } }),
+}));
+vi.mock("@/features/cadastro-gratis/api", () => ({ signUpFree: vi.fn() }));
+function mount(component: typeof CompanyRegistrationForm) {
   return render(
     createElement(
       QueryClientProvider,
@@ -53,44 +51,10 @@ async function next() {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  mocks.gestor.mockResolvedValue({ success: true });
   mocks.company.mockResolvedValue({ id: "demo", status: "validado" });
   mocks.payment.mockResolvedValue({ status: "demo_confirmed" });
 });
 afterEach(cleanup);
-describe("Cadastro Gestor Público", () => {
-  it("mostra erros por campo sem enviar dados inválidos", async () => {
-    mount(GestorRegistrationForm);
-    fireEvent.click(
-      screen.getByRole("button", { name: "Continuar para o pagamento" }),
-    );
-    await screen.findByText("Informe o órgão ou instituição.");
-    expect(screen.getAllByRole("alert").length).toBeGreaterThanOrEqual(4);
-    expect(mocks.gestor).not.toHaveBeenCalled();
-    expect(screen.queryByLabelText("CNPJ")).toBeNull();
-    expect(screen.queryByLabelText("Cargo")).toBeNull();
-  });
-  it("cria o acesso só depois do pagamento e leva ao painel do Gestor", async () => {
-    mount(GestorRegistrationForm);
-    fill("Nome completo", "Gestora Teste");
-    fill("E-mail institucional", "gestora@example.com");
-    fill("Órgão ou instituição", "Secretaria Municipal");
-    fill("Senha", "AtlasTeste1!");
-    fill("Confirmar senha", "AtlasTeste1!");
-    fireEvent.click(
-      screen.getByRole("button", { name: "Continuar para o pagamento" }),
-    );
-    await screen.findByText("Plano e pagamento");
-    expect(mocks.gestor).not.toHaveBeenCalled();
-    const pay = screen.getByRole("button", { name: /Gerar Pix de/ });
-    expect((pay as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByRole("checkbox"));
-    fireEvent.click(pay);
-    const link = await screen.findByRole("link", { name: "Abrir o painel" });
-    expect(link.getAttribute("href")).toBe("/gestor/dashboard");
-    expect([...mocks.gestor.mock.calls[0][1].keys()]).toHaveLength(5);
-  });
-});
 describe("Cadastro Empresa", () => {
   it("protege o rascunho de senhas, documentos e estados de aprovação", () => {
     expect(
@@ -157,33 +121,62 @@ describe("Cadastro Empresa", () => {
   });
 });
 
-it("preserva as duas metades do cadastro e alterna os perfis sem perder campos", async () => {
+async function mountRegistration(chooseFirst: boolean) {
   const { Registration } =
     await import("@/features/registration/components/Registration");
-  const view = render(
+  return render(
     createElement(
       QueryClientProvider,
       { client: new QueryClient() },
-      createElement(Registration, {}),
+      createElement(Registration, { chooseFirst }),
     ),
   );
-  expect(view.container.querySelector(".signup-shell")).not.toBeNull();
-  expect(view.container.querySelector(".signup-intro")).not.toBeNull();
+}
+function choose(name: RegExp) {
+  fireEvent.click(screen.getByRole("radio", { name }));
+  // O botão diz para onde vai: "Continuar como gestor", "...com a conta grátis".
+  fireEvent.click(screen.getByRole("button", { name: /^Continuar (como|com a)/ }));
+}
+
+it("link que já diz o plano vai direto ao formulário, sem caixa de alertas", async () => {
+  await mountRegistration(false);
+  expect(screen.queryByRole("heading", { name: "Como você vai usar o Atlas?" })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Criar conta grátis" })).toBeTruthy();
+  // O cadastro não pede consentimento de e-mail (nem newsletter nem alertas).
+  expect(screen.queryByText(/newsletter/i)).toBeNull();
+  expect(screen.queryByRole("checkbox", { name: /alertas/ })).toBeNull();
+  expect(screen.getByText("Seu município")).toBeTruthy();
+});
+
+it("em /cadastro a pessoa escolhe antes; trocar de opção não perde campos", async () => {
+  const view = await mountRegistration(true);
+  expect(screen.getByRole("heading", { name: "Como você vai usar o Atlas?" })).toBeTruthy();
+  expect(screen.getAllByRole("radio")).toHaveLength(3);
+  // O preço aparece no cartão da opção (e no resumo do formulário, ainda escondido).
   expect(
-    view.container
-      .querySelector(".signup-form-gestor.active")
-      ?.getAttribute("aria-hidden"),
-  ).toBe("false");
-  fill("Nome completo", "Gestora Teste");
-  fireEvent.click(screen.getByRole("button", { name: "Empresa" }));
+    screen.getByRole("radio", { name: /Acompanhar meu município/ }).closest("label")
+      ?.textContent,
+  ).toContain("Grátis");
+  // O formulário ainda não aparece.
+  expect(screen.queryByRole("heading", { name: "Criar conta grátis" })).toBeNull();
+
+  choose(/Sou gestor público/);
+  expect(screen.getByRole("heading", { name: "Criar conta de gestor" })).toBeTruthy();
+  // O Gestor vê todos os municípios: escolher o seu é opcional.
+  expect(screen.getByText("Seu município (opcional)")).toBeTruthy();
+  expect(view.container.querySelector(".signup-shell.is-company")).toBeNull();
+
+  fireEvent.click(screen.getAllByRole("button", { name: /Trocar/ })[0]);
+  choose(/Tenho uma empresa/);
+  expect(view.container.querySelector(".signup-shell.is-company")).not.toBeNull();
+  expect(view.container.querySelector(".signup-form-empresa.active")).not.toBeNull();
+  fill("Nome do responsável", "Pessoa Teste");
+
+  fireEvent.click(screen.getAllByRole("button", { name: /Trocar/ })[0]);
+  choose(/Acompanhar meu município/);
+  fireEvent.click(screen.getAllByRole("button", { name: /Trocar/ })[0]);
+  choose(/Tenho uma empresa/);
   expect(
-    view.container.querySelector(".signup-shell.is-company"),
-  ).not.toBeNull();
-  expect(
-    view.container.querySelector(".signup-form-empresa.active"),
-  ).not.toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Gestor Público" }));
-  expect(
-    (screen.getByLabelText("Nome completo") as HTMLInputElement).value,
-  ).toBe("Gestora Teste");
+    (screen.getByLabelText("Nome do responsável") as HTMLInputElement).value,
+  ).toBe("Pessoa Teste");
 });

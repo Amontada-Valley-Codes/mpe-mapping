@@ -28,7 +28,7 @@ export function AdminHeader({
       <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em]">
         {title}
       </h1>
-      {children && <p className="text-[17px] text-[#22394a]">{children}</p>}
+      {children && <p className="text-[17px] text-ink-2">{children}</p>}
     </header>
   );
 }
@@ -59,7 +59,7 @@ export function Card({
             {title}
           </h2>
           {description && (
-            <p className="mt-0.5 text-[15px] text-[#3d5466]">{description}</p>
+            <p className="mt-0.5 text-[15px] text-ink-3">{description}</p>
           )}
         </div>
         {action}
@@ -91,11 +91,11 @@ export function FilterTabs<K extends string>({
             type="button"
             aria-pressed={on}
             onClick={() => onChange(t.key)}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold ${on ? "border-ink bg-ink text-white" : "border-[#c9d5e0] bg-white text-ink hover:border-ink"}`}
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border-[1.5px] px-4 text-[15px] font-bold ${on ? "border-ink bg-ink text-white" : "border-line-mid bg-white text-ink hover:border-ink"}`}
           >
             {t.label}
             <span
-              className={`font-medium ${on ? "text-[#c9dbe8]" : "text-[#3d5466]"}`}
+              className={`font-medium ${on ? "text-on-dark" : "text-ink-3"}`}
             >
               ({t.count})
             </span>
@@ -107,8 +107,8 @@ export function FilterTabs<K extends string>({
 }
 
 export const th =
-  "border-b border-line pr-3 pb-3 text-left text-sm font-semibold whitespace-nowrap text-[#3d5466]";
-export const td = "border-b border-[#eef2f6] py-3.5 pr-3 align-middle";
+  "border-b border-line pr-3 pb-3 text-left text-sm font-semibold whitespace-nowrap text-ink-3";
+export const td = "border-b border-line-soft py-3.5 pr-3 align-middle";
 
 /** Fora do ambiente de teste, a gestão ainda não tem rota no backend. */
 export function DemoOnly({
@@ -126,10 +126,10 @@ export function DemoOnly({
         role="status"
         className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-white p-6 md:p-8"
       >
-        <span className="rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-bold text-[#6b4e00]">
+        <span className="rounded-full bg-warning-tint px-3 py-1 text-sm font-bold text-warning">
           Ainda não disponível
         </span>
-        <p className="max-w-[620px] text-[17px] text-[#22394a]">
+        <p className="max-w-[620px] text-[17px] text-ink-2">
           Esta tela depende de rotas de administração que o backend ainda não
           tem. Ela funciona no ambiente de teste, com dados de exemplo.
         </p>

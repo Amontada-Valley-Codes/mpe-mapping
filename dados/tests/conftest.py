@@ -46,7 +46,7 @@ def recriar_schema():
 TABELAS_DE_DADOS = (
     "estornos", "pagamentos", "empenhos", "unidades_orcamentarias", "orgaos",
     "pendencias_cadastrais", "relatorios_limpeza", "controle_ingestao",
-    "itens_licitacao", "dotacoes", "empresas",
+    "itens_licitacao", "dotacoes", "empresas", "licitacoes_pncp",
 )
 
 
@@ -79,12 +79,12 @@ def banco(banco_migrado):
 # 202500, unidade "01  ", datas ISO, valores float, porte em texto ou código).
 # ---------------------------------------------------------------------------
 
-ME_LOCAL = "11111111000111"      # ME em Acaraú (origem LOCAL)
-EPP_CE = "22222222000122"        # EPP em Fortaleza
-DEMAIS_SP = "33333333000133"     # Demais em São Paulo; cadastro baixado
-PENDENTE = "44444444000144"      # consulta ao OpenCNPJ sem sucesso
-MEI_CE = "55555555000155"        # MEI em Sobral (porte pelo código 01); aberta depois do empenho
-DEMAIS_CE = "66666666000166"     # Demais em Fortaleza
+ME_LOCAL = "11111111000191"      # ME em Acaraú (origem LOCAL)
+EPP_CE = "22222222000191"        # EPP em Fortaleza
+DEMAIS_SP = "33333333000191"     # Demais em São Paulo; cadastro baixado
+PENDENTE = "44444444000191"      # consulta ao OpenCNPJ sem sucesso
+MEI_CE = "55555555000191"        # MEI em Sobral (porte pelo código 01); aberta depois do empenho
+DEMAIS_CE = "66666666000191"     # Demais em Fortaleza
 
 # Total pago líquido da fixture: R$ 178.100,00 (MPE R$ 108.000,00; estornado R$ 300,00).
 TOTAL_LIQUIDO = "178100.00"

@@ -60,9 +60,9 @@ describe('LogoutService', () => {
       refreshToken,
     });
 
-    expect(
-      sessaoRepository.buscarPorRefreshTokenHash,
-    ).toHaveBeenCalledWith(refreshTokenHash);
+    expect(sessaoRepository.buscarPorRefreshTokenHash).toHaveBeenCalledWith(
+      refreshTokenHash,
+    );
 
     expect(sessaoRepository.revogar).toHaveBeenCalledWith('sessao_01');
   });
@@ -76,9 +76,7 @@ describe('LogoutService', () => {
       refreshToken,
     });
 
-    expect(
-      sessaoRepository.buscarPorRefreshTokenHash,
-    ).toHaveBeenCalledTimes(1);
+    expect(sessaoRepository.buscarPorRefreshTokenHash).toHaveBeenCalledTimes(1);
 
     expect(sessaoRepository.revogar).not.toHaveBeenCalled();
   });
@@ -99,9 +97,7 @@ describe('LogoutService', () => {
       refreshToken,
     });
 
-    expect(
-      sessaoRepository.buscarPorRefreshTokenHash,
-    ).toHaveBeenCalledTimes(1);
+    expect(sessaoRepository.buscarPorRefreshTokenHash).toHaveBeenCalledTimes(1);
 
     expect(sessaoRepository.revogar).not.toHaveBeenCalled();
   });
@@ -116,9 +112,7 @@ describe('LogoutService', () => {
     });
 
     expect(unitOfWork.executar).toHaveBeenCalledTimes(1);
-    expect(unitOfWork.executar).toHaveBeenCalledWith(
-      expect.any(Function),
-    );
+    expect(unitOfWork.executar).toHaveBeenCalledWith(expect.any(Function));
   });
 
   it('deve permitir logout repetido sem tentar revogar novamente a sessão', async () => {
@@ -154,15 +148,11 @@ describe('LogoutService', () => {
       refreshToken,
     });
 
-    expect(
-      sessaoRepository.buscarPorRefreshTokenHash,
-    ).toHaveBeenCalledTimes(2);
+    expect(sessaoRepository.buscarPorRefreshTokenHash).toHaveBeenCalledTimes(2);
 
     expect(sessaoRepository.revogar).toHaveBeenCalledTimes(1);
 
-    expect(sessaoRepository.revogar).toHaveBeenCalledWith(
-      'sessao_01',
-    );
+    expect(sessaoRepository.revogar).toHaveBeenCalledWith('sessao_01');
   });
 
   it('não deve revogar novamente uma sessão após um segundo logout', async () => {

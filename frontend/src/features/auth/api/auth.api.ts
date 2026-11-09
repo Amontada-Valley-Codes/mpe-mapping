@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { env } from "@/shared/config/env";
 import { http, request } from "@/shared/lib/http";
 import { mockLogin, mockMe } from "./auth.mock";
+import { csrfHeaders } from "../server/csrf";
 import {
   parseSession,
   readSessionCookies,
@@ -21,25 +22,6 @@ async function persistSession(values: Record<string, string>) {
         path: "/",
       });
   }
-}
-async function csrfHeaders() {
-  const { data, headers } = await request<{ data: { csrfToken: string } }>(
-    "/auth/csrf",
-  );
-  if (!data?.data?.csrfToken) throw new SessionContractError();
-  const csrfCookie = headers
-    .getSetCookie()
-    .map((value) => value.split(";", 1)[0])
-    .find((value) => value.startsWith("_csrf="));
-  if (!csrfCookie) throw new SessionContractError();
-  const jar = await cookies();
-  const session = SESSION_COOKIES.map((name) => jar.get(name))
-    .filter((cookie) => !!cookie)
-    .map((cookie) => `${cookie.name}=${cookie.value}`);
-  return {
-    Cookie: [...session, csrfCookie].join("; "),
-    "csrf-token": data.data.csrfToken,
-  };
 }
 export const authApi = {
   async login(email: string, senha: string) {

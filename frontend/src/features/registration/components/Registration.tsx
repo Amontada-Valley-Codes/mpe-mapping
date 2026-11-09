@@ -1,124 +1,373 @@
 "use client";
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Briefcase,
+  Check,
+  Landmark,
+  MapPin,
+  type LucideIcon,
+} from "lucide-react";
 import { Brand } from "@/shared/components/Brand";
 import { env } from "@/shared/config/env";
+import { currency } from "@/shared/config/product";
+import { authButton } from "@/shared/ui/auth-form";
+import { usePrices } from "@/features/planos/hooks";
+import { FreeSignup } from "@/features/cadastro-gratis/components/FreeSignup";
 import { CompanyRegistrationForm } from "./CompanyRegistrationForm";
-import { GestorRegistrationForm } from "./GestorRegistrationForm";
-export function Registration({
-  initialRole = "gestor",
+
+export type SignupChoice = "gratis" | "gestor" | "empresa";
+
+const CHOICES: {
+  k: SignupChoice;
+  label: string;
+  cta: string;
+  items: string[];
+  icon: LucideIcon;
+}[] = [
+  {
+    k: "gratis",
+    label: "Acompanhar meu município",
+    cta: "Continuar com a conta grátis",
+    items: [
+      "Quanto a prefeitura pagou",
+      "Quanto foi para micro e pequenas",
+      "Em que a prefeitura gasta",
+    ],
+    icon: MapPin,
+  },
+  {
+    k: "gestor",
+    label: "Sou gestor público",
+    cta: "Continuar como gestor",
+    items: [
+      "Todos os municípios",
+      "Comparar cidades e ver a evolução",
+      "Baixar em PDF e CSV",
+    ],
+    icon: Landmark,
+  },
+  {
+    k: "empresa",
+    label: "Tenho uma empresa",
+    cta: "Continuar como empresa",
+    items: [
+      "Veja as licitações abertas",
+      "Um e-mail a cada licitação nova",
+      "Cadastro com CNPJ",
+    ],
+    icon: Briefcase,
+  },
+];
+
+/** Primeiro passo de /cadastro: a pessoa escolhe o tipo de conta e segue. */
+function ChoiceScreen({
+  role,
+  onChange,
+  onContinue,
 }: {
-  initialRole?: "gestor" | "empresa";
+  role: SignupChoice;
+  onChange: (role: SignupChoice) => void;
+  onContinue: () => void;
+}) {
+  const prices = usePrices();
+  const price: Record<SignupChoice, string | null> = {
+    gratis: null,
+    gestor: currency(prices.gestor),
+    empresa: currency(prices.empresa),
+  };
+  const chosen = CHOICES.find((c) => c.k === role)!;
+
+  return (
+    <main className="flex min-h-svh flex-col bg-canvas px-[clamp(16px,3vw,40px)] py-4 text-ink">
+      <div className="flex items-center justify-between gap-3">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold hover:text-info"
+        >
+          <ArrowLeft size={16} aria-hidden />
+          Início
+        </Link>
+        <Brand className="h-7" />
+      </div>
+
+      <div className="m-auto w-full max-w-[960px] py-8">
+        <div className="text-center">
+          <p className="mb-2 text-sm font-bold tracking-[0.14em] text-ink-3">
+            SEU PRÓXIMO MOVIMENTO
+          </p>
+          <h1 className="text-[34px] leading-tight font-extrabold tracking-[-0.02em] sm:text-4xl">
+            Como você vai usar o Atlas?
+          </h1>
+          <p className="mt-2 text-[17px] text-ink-2">
+            Escolha uma opção para criar a sua conta. Dá para trocar depois.
+          </p>
+        </div>
+
+        <fieldset className="mt-8 grid gap-4 md:grid-cols-3">
+          <legend className="sr-only">Tipo de conta</legend>
+          {CHOICES.map((c) => {
+            const on = role === c.k;
+            const Icon = c.icon;
+            return (
+              <label
+                key={c.k}
+                // Borda sempre da mesma espessura: o anel marca a escolha sem o cartão "pular".
+                className={`flex cursor-pointer flex-col rounded-2xl border-[1.5px] bg-white p-6 transition-[border-color,box-shadow] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[#91b9e7] ${on ? "border-ink ring-1 ring-ink" : "border-line hover:border-line-mid"}`}
+              >
+                <input
+                  type="radio"
+                  name="perfil"
+                  value={c.k}
+                  checked={on}
+                  onChange={() => onChange(c.k)}
+                  className="sr-only"
+                />
+                <span className="flex items-start justify-between">
+                  <span
+                    aria-hidden
+                    className={`inline-flex size-11 items-center justify-center rounded-xl transition-colors ${on ? "bg-ink text-white" : "bg-canvas text-ink"}`}
+                  >
+                    <Icon size={22} />
+                  </span>
+                  <span
+                    aria-hidden
+                    className={`inline-flex size-6 items-center justify-center rounded-full border-[1.5px] transition-colors ${on ? "border-ink bg-ink text-white" : "border-line-mid"}`}
+                  >
+                    {on && <Check size={15} strokeWidth={3} />}
+                  </span>
+                </span>
+                <span className="mt-4 text-[19px] leading-snug font-extrabold">
+                  {c.label}
+                </span>
+                <span className="mt-1 flex items-baseline gap-1">
+                  {price[c.k] ? (
+                    <>
+                      <span className="text-[26px] font-extrabold tracking-[-0.02em]">
+                        {price[c.k]}
+                      </span>
+                      <span className="text-[15px] text-ink-3">/mês</span>
+                    </>
+                  ) : (
+                    <span className="text-[26px] font-extrabold tracking-[-0.02em] text-success">
+                      Grátis
+                    </span>
+                  )}
+                </span>
+                <span className="mt-4 flex flex-col gap-2 border-t border-line-soft pt-4">
+                  {c.items.map((item) => (
+                    <span key={item} className="flex gap-2 text-[15px] text-ink-2">
+                      <Check
+                        size={18}
+                        aria-hidden
+                        className="mt-0.5 shrink-0 text-success"
+                      />
+                      {item}
+                    </span>
+                  ))}
+                </span>
+              </label>
+            );
+          })}
+        </fieldset>
+
+        {/* No celular os cartões empilham: o botão fica preso embaixo da tela. */}
+        <div className="sticky bottom-0 mx-auto mt-8 flex w-full max-w-[440px] flex-col gap-4 bg-canvas py-3 md:static md:py-0">
+          <button type="button" onClick={onContinue} className={authButton}>
+            {chosen.cta}
+            <ArrowRight size={20} aria-hidden />
+          </button>
+          <p className="text-center text-base text-ink-2">
+            Já tem conta?{" "}
+            <Link
+              href="/login"
+              className="font-bold text-ink underline underline-offset-4 hover:text-info"
+            >
+              Entrar
+            </Link>
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+const COPY: Record<SignupChoice, { title: React.ReactNode; text: string }> = {
+  gratis: {
+    title: (
+      <>
+        Acompanhe as compras do seu município, <em>de graça.</em>
+      </>
+    ),
+    text: "Crie uma conta em menos de 1 minuto, sem documentos.",
+  },
+  gestor: {
+    title: (
+      <>
+        Todos os municípios <em>num painel só.</em>
+      </>
+    ),
+    text: "Compare cidades, veja a evolução e exporte os dados. Assinatura mensal.",
+  },
+  empresa: {
+    title: (
+      <>
+        Encontre licitações para a <em>sua empresa.</em>
+      </>
+    ),
+    text: "Cadastro com CNPJ. Depois você escolhe o plano Empresa.",
+  },
+};
+
+/**
+ * Cadastro único. Em /cadastro, a pessoa escolhe primeiro o tipo de conta;
+ * quem chega por um link que já diz o plano vai direto ao formulário.
+ * Conta grátis e Gestor usam o mesmo formulário (o Gestor assina depois);
+ * Empresa tem o próprio formulário, no mesmo lado. Trocar de opção não apaga o que já foi digitado.
+ */
+export function Registration({
+  initialRole = "gratis",
+  chooseFirst = false,
+}: {
+  initialRole?: SignupChoice;
+  /** Mostra a tela de escolha antes do formulário. */
+  chooseFirst?: boolean;
 }) {
   const [role, setRole] = useState(initialRole);
+  const [choosing, setChoosing] = useState(chooseFirst);
+  const company = role === "empresa";
   const enabled = env.USE_MOCK_AUTH && env.USE_MOCK_REGISTRATION;
+  const panels = [
+    { k: "conta", active: !company, label: "Criar conta grátis" },
+    { k: "empresa", active: company, label: "Cadastrar empresa" },
+  ] as const;
+  const chosen = CHOICES.find((c) => c.k === role)!;
+  const prices = usePrices();
+
   return (
-    <main className={`signup-shell ${role === "empresa" ? "is-company" : ""}`}>
-      <aside className="signup-intro">
-        <Brand dark />
-        <div className="signup-intro-content">
-          <p className="eyebrow">DADOS, EMPRESAS E DECISÕES CONECTADAS</p>
-          <div className="signup-copy-stack">
-            <div
-              className={`signup-copy ${role === "gestor" ? "active" : ""}`}
-              aria-hidden={role !== "gestor"}
-            >
-              <h2>
-                Transforme dados públicos em <em>decisões melhores.</em>
-              </h2>
-              <p>
-                Uma visão mais clara das contratações públicas para orientar as
-                decisões do seu território.
-              </p>
-            </div>
-            <div
-              className={`signup-copy ${role === "empresa" ? "active" : ""}`}
-              aria-hidden={role !== "empresa"}
-            >
-              <h2>
-                Seu negócio.
-                <br />
-                Um novo <em>horizonte.</em>
-              </h2>
-              <p>
-                Organize o perfil da sua empresa e encontre as licitações certas
-                para o seu negócio.
-              </p>
-            </div>
-          </div>
+    <>
+      {choosing && (
+        <ChoiceScreen
+          role={role}
+          onChange={setRole}
+          onContinue={() => {
+            setChoosing(false);
+            window.scrollTo(0, 0);
+            // O botão some da tela: o foco do teclado vai para o primeiro campo do formulário.
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>(".signup-form-panel.active input")
+                ?.focus(),
+            );
+          }}
+        />
+      )}
+      {/* Fica montado (só escondido) para não perder o que já foi digitado. */}
+      <main
+        hidden={choosing}
+        className={`signup-shell ${company ? "is-company" : ""}`}
+      >
+        <aside className="signup-intro">
+          {/* Mesma foto e degradê do login. */}
+          <Image
+            src="/images/atlas-generated/empreendedora-hero.png"
+            alt=""
+            fill
+            sizes="50vw"
+            className="object-cover object-[80%_center]"
+          />
           <div
-            className="signup-selector"
-            role="group"
-            aria-label="Tipo de cadastro"
-          >
-            {(["gestor", "empresa"] as const).map((profile) => (
-              <button
-                key={profile}
-                type="button"
-                aria-pressed={role === profile}
-                onClick={() => setRole(profile)}
-              >
-                {profile === "gestor" ? "Gestor Público" : "Empresa"}
-              </button>
-            ))}
+            aria-hidden
+            className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,30,45,0.25)_0%,rgba(0,30,45,0.92)_72%)]"
+          />
+          {/* Acima do degradê, senão a camada escura engole o clique no logo. */}
+          <div className="relative z-[1]">
+            <Brand dark className="h-8" />
           </div>
-          <p className="signup-switch-hint">
-            Escolha o perfil que representa você.
-          </p>
-          <div className="signup-brand-grid" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
-            <span />
+          <div className="signup-intro-content relative">
+            <div className="signup-copy-stack">
+              {CHOICES.map((c) => (
+                <div
+                  key={c.k}
+                  className={`signup-copy ${role === c.k ? "active" : ""}`}
+                  aria-hidden={role !== c.k}
+                >
+                  <h2>{COPY[c.k].title}</h2>
+                  <p>{COPY[c.k].text}</p>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
-        <footer className="signup-intro-footer">
-          <span>ATLAS / INTELIGÊNCIA TERRITORIAL</span>
-          <span>DO DADO À DECISÃO</span>
-        </footer>
-      </aside>
-      {(["gestor", "empresa"] as const).map((profile) => (
-        <section
-          key={profile}
-          className={`signup-form-panel signup-form-${profile} ${role === profile ? "active" : ""}`}
-          inert={role !== profile}
-          aria-hidden={role !== profile}
-          aria-label={`Cadastro de ${profile === "gestor" ? "Gestor Público" : "Empresa"}`}
-        >
-          <nav
-            className="signup-form-nav"
-            aria-label={`Navegação do cadastro ${profile}`}
+        </aside>
+        {panels.map((p) => (
+          <section
+            key={p.k}
+            className={`signup-form-panel ${p.k === "empresa" ? "signup-form-empresa" : "signup-form-gestor"} ${p.active ? "active" : ""}`}
+            inert={!p.active}
+            aria-hidden={!p.active}
+            aria-label={p.label}
           >
-            <Link href="/">
-              <ArrowLeft size={16} aria-hidden />
-              Início
-            </Link>
-            <span>
-              CADASTRO / {profile === "gestor" ? "GESTOR PÚBLICO" : "EMPRESA"}
-            </span>
-          </nav>
-          <div className="signup-form-body">
-            {!enabled && (
-              <p className="mb-6 rounded-xl bg-[#fef3c7] px-4 py-3 text-[15px] text-[#6b4e00]">
-                O cadastro estará disponível quando a integração for concluída.{" "}
-                <Link href="/login" className="font-bold underline">
-                  Entrar com uma conta existente
-                </Link>
-              </p>
-            )}
-            <fieldset disabled={!enabled} className="min-w-0">
-              {profile === "gestor" ? (
-                <GestorRegistrationForm />
+            {/* Sem "Início" aqui: "Trocar" volta à escolha (que tem a saída) e o logo leva ao início. */}
+            <div className="signup-form-body">
+              {/* O tipo de conta escolhido, na coluna do formulário, com o jeito de trocar. */}
+              <div className="mb-6 flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
+                <span
+                  aria-hidden
+                  className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-ink text-white"
+                >
+                  <chosen.icon size={20} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[15px] leading-snug font-bold">
+                    {chosen.label}
+                  </span>
+                  <span className="block text-sm text-ink-3">
+                    {chosen.k === "gratis"
+                      ? "Grátis"
+                      : `${currency(chosen.k === "gestor" ? prices.gestor : prices.empresa)}/mês`}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setChoosing(true);
+                    requestAnimationFrame(() =>
+                      document
+                        .querySelector<HTMLElement>('input[name="perfil"]:checked')
+                        ?.focus(),
+                    );
+                  }}
+                  aria-label={`Trocar o tipo de conta (agora: ${chosen.label})`}
+                  className="min-h-10 shrink-0 rounded-lg border-[1.5px] border-line-mid bg-white px-3.5 text-[15px] font-semibold text-ink hover:border-ink"
+                >
+                  Trocar
+                </button>
+              </div>
+              {p.k === "conta" ? (
+                <FreeSignup plano={role === "gestor" ? "gestor" : undefined} />
               ) : (
-                <CompanyRegistrationForm />
+                <>
+                  {!enabled && (
+                    <p className="mb-6 rounded-xl bg-warning-tint px-4 py-3 text-[15px] text-warning">
+                      O cadastro de empresa estará disponível quando a integração
+                      for concluída.{" "}
+                      <Link href="/login" className="font-bold underline">
+                        Entrar com uma conta existente
+                      </Link>
+                    </p>
+                  )}
+                  <fieldset disabled={!enabled} className="min-w-0">
+                    <CompanyRegistrationForm />
+                  </fieldset>
+                </>
               )}
-            </fieldset>
-          </div>
-        </section>
-      ))}
-    </main>
+            </div>
+          </section>
+        ))}
+      </main>
+    </>
   );
 }

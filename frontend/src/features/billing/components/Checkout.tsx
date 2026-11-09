@@ -1,4 +1,5 @@
 "use client";
+import { usePrices } from "@/features/planos/hooks";
 import { useState } from "react";
 import Link from "next/link";
 import { useMutation } from "@tanstack/react-query";
@@ -32,6 +33,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 }
 
 function DemoCheckout() {
+  const prices = usePrices();
   const [method, setMethod] = useState<PayMethod>("pix");
   const [accepted, setAccepted] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
@@ -68,17 +70,17 @@ function DemoCheckout() {
               : "Não conseguimos ler o documento automaticamente. Nossa equipe vai conferir e avisar você por e-mail; depois disso, o pagamento é liberado."
           }
         >
-          <div className="flex flex-wrap justify-between gap-3 border-t border-[#eef2f6] pt-4">
+          <div className="flex flex-wrap justify-between gap-3 border-t border-line-soft pt-4">
             <Link
               href="/empresa/assinatura"
-              className="inline-flex min-h-12 items-center rounded-xl border-[1.5px] border-[#c9d5e0] bg-white px-5 text-base font-bold text-ink hover:border-ink"
+              className="inline-flex min-h-12 items-center rounded-xl border-[1.5px] border-line-mid bg-white px-5 text-base font-bold text-ink hover:border-ink"
             >
               Voltar à minha conta
             </Link>
             {validation === "pendencia" && (
               <Link
                 href="/cadastro?perfil=empresa"
-                className="inline-flex min-h-12 items-center rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-[#123a52]"
+                className="inline-flex min-h-12 items-center rounded-xl bg-ink px-6 text-base font-bold text-white hover:bg-primary-hover"
               >
                 Enviar outro documento
               </Link>
@@ -97,14 +99,14 @@ function DemoCheckout() {
             ? env.USE_MOCK_AUTH
               ? "Pagamento confirmado no ambiente de teste. Nada foi cobrado."
               : "Pagamento confirmado. Sua área já está liberada."
-            : `Plano ${PLAN.name}, ${currency(PLAN.monthlyPrice)} por mês. Escolha como prefere pagar.`
+            : `Plano ${PLAN.name}, ${currency(prices.empresa)} por mês. Escolha como prefere pagar.`
         }
       >
         {confirmed ? (
           <Done>
             <Link
               href="/empresa/dashboard"
-              className="inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-[17px] font-bold text-white hover:bg-[#123a52]"
+              className="inline-flex min-h-[52px] items-center rounded-xl bg-ink px-6 text-[17px] font-bold text-white hover:bg-primary-hover"
             >
               Ver minhas oportunidades
             </Link>
@@ -118,7 +120,7 @@ function DemoCheckout() {
                     size={20}
                     strokeWidth={2.6}
                     aria-hidden
-                    className="mt-0.5 shrink-0 text-[#17603f]"
+                    className="mt-0.5 shrink-0 text-success"
                   />
                   {b}
                 </li>
@@ -126,7 +128,7 @@ function DemoCheckout() {
             </ul>
             <PaymentChoice
               plan={PLAN.name}
-              price={currency(PLAN.monthlyPrice)}
+              price={currency(prices.empresa)}
               method={method}
               onMethod={setMethod}
               accepted={accepted}
@@ -142,8 +144,8 @@ function DemoCheckout() {
                 mutation.isPending
                   ? "Processando…"
                   : method === "pix"
-                    ? `Gerar Pix de ${currency(PLAN.monthlyPrice)}`
-                    : `Pagar ${currency(PLAN.monthlyPrice)}`
+                    ? `Gerar Pix de ${currency(prices.empresa)}`
+                    : `Pagar ${currency(prices.empresa)}`
               }
               onNext={() => {
                 setError(undefined);

@@ -1,9 +1,6 @@
-import { StatusCadastro } from "../enums";
+import { StatusCadastro } from '../enums';
 
-export type ResponsavelTransicaoCadastro =
-  | "MPE"
-  | "SISTEMA"
-  | "ADMIN";
+export type ResponsavelTransicaoCadastro = 'MPE' | 'SISTEMA' | 'ADMIN';
 
 export type TransicaoCadastro = {
   de: StatusCadastro;
@@ -16,61 +13,61 @@ export const CADASTRO_TRANSITIONS: readonly TransicaoCadastro[] = [
   {
     de: StatusCadastro.RASCUNHO,
     para: StatusCadastro.DOCUMENTOS_PENDENTES,
-    responsaveis: ["MPE"],
+    responsaveis: ['MPE'],
     exigeMotivo: false,
   },
   {
     de: StatusCadastro.DOCUMENTOS_PENDENTES,
     para: StatusCadastro.PROCESSANDO,
-    responsaveis: ["SISTEMA"],
+    responsaveis: ['SISTEMA'],
     exigeMotivo: false,
   },
   {
     de: StatusCadastro.PROCESSANDO,
     para: StatusCadastro.EM_ANALISE,
-    responsaveis: ["SISTEMA"],
+    responsaveis: ['SISTEMA'],
     exigeMotivo: false,
   },
   {
     de: StatusCadastro.PROCESSANDO,
     para: StatusCadastro.CORRECAO_NECESSARIA,
-    responsaveis: ["SISTEMA"],
+    responsaveis: ['SISTEMA'],
     exigeMotivo: true,
   },
   {
     de: StatusCadastro.EM_ANALISE,
     para: StatusCadastro.APROVADO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
     exigeMotivo: false,
   },
   {
     de: StatusCadastro.EM_ANALISE,
     para: StatusCadastro.REJEITADO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
     exigeMotivo: true,
   },
   {
     de: StatusCadastro.EM_ANALISE,
     para: StatusCadastro.CORRECAO_NECESSARIA,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
     exigeMotivo: true,
   },
   {
     de: StatusCadastro.CORRECAO_NECESSARIA,
     para: StatusCadastro.PROCESSANDO,
-    responsaveis: ["MPE", "SISTEMA"],
+    responsaveis: ['MPE', 'SISTEMA'],
     exigeMotivo: false,
   },
   {
     de: StatusCadastro.APROVADO,
     para: StatusCadastro.BLOQUEADO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
     exigeMotivo: true,
   },
   {
     de: StatusCadastro.BLOQUEADO,
     para: StatusCadastro.APROVADO,
-    responsaveis: ["ADMIN"],
+    responsaveis: ['ADMIN'],
     exigeMotivo: true,
   },
 ];

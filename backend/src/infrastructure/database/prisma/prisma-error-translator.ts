@@ -6,13 +6,8 @@ import {
   RelacionamentoInvalidoError,
 } from '../../../domain/errors/persistence.errors';
 
-export function traduzirErroPrisma(
-  error: unknown,
-): never {
-  if (
-    error instanceof
-    PrismaClientKnownRequestError
-  ) {
+export function traduzirErroPrisma(error: unknown): never {
+  if (error instanceof PrismaClientKnownRequestError) {
     switch (error.code) {
       case 'P2002':
         throw new RegistroDuplicadoError();

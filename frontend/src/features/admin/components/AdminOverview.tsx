@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, RefreshCw } from "lucide-react";
 import { env } from "@/shared/config/env";
+import { TOTAL_MUNICIPIOS_CE } from "@/shared/config/municipios";
 import { int } from "@/features/analytics/gestor-contracts";
 import {
   getDataBaseSummary,
@@ -71,7 +72,7 @@ function Servicos() {
         <div
           role="status"
           aria-label="Verificando"
-          className="h-[136px] animate-pulse rounded-xl bg-[#f6f9fb]"
+          className="h-[136px] animate-pulse rounded-xl bg-surface"
         />
       ) : q.isError ? (
         <p role="alert" className="text-[15px] text-[#9b1c14]">
@@ -84,7 +85,7 @@ function Servicos() {
             return (
               <li
                 key={s.nome}
-                className="flex items-center gap-3 rounded-xl bg-[#f6f9fb] px-4 py-3.5"
+                className="flex items-center gap-3 rounded-xl bg-surface px-4 py-3.5"
               >
                 <span
                   aria-hidden
@@ -93,7 +94,7 @@ function Servicos() {
                 />
                 <div className="min-w-0 flex-1">
                   <p className="font-bold">{s.nome}</p>
-                  <p className="text-sm break-words text-[#3d5466]">{s.nota}</p>
+                  <p className="text-sm break-words text-ink-3">{s.nota}</p>
                 </div>
                 <span
                   className="rounded-full px-2.5 py-0.5 text-sm font-bold whitespace-nowrap"
@@ -110,7 +111,7 @@ function Servicos() {
         type="button"
         onClick={() => void q.refetch()}
         disabled={q.isFetching}
-        className="inline-flex min-h-12 items-center gap-2 self-start rounded-[10px] border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb] disabled:opacity-60"
+        className="inline-flex min-h-12 items-center gap-2 self-start rounded-lg border-[1.5px] border-ink bg-white px-5 text-[15px] font-bold hover:bg-[#eef4fb] disabled:opacity-60"
       >
         <RefreshCw
           size={16}
@@ -146,14 +147,14 @@ function BaseDeDados() {
         <div
           role="status"
           aria-label="Carregando"
-          className="h-24 animate-pulse rounded-xl bg-[#f6f9fb]"
+          className="h-24 animate-pulse rounded-xl bg-surface"
         />
       ) : q.isError ? (
         <p role="alert" className="text-[15px] text-[#9b1c14]">
           Não foi possível consultar a base.{" "}
           <button
             type="button"
-            className="font-semibold underline"
+            className="inline-flex min-h-11 items-center font-semibold underline"
             onClick={() => void q.refetch()}
           >
             Tentar novamente
@@ -161,15 +162,15 @@ function BaseDeDados() {
         </p>
       ) : (
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2.5 text-[15px]">
-          <dt className="text-[#3d5466]">Municípios com dados</dt>
+          <dt className="text-ink-3">Municípios com dados</dt>
           <dd className="font-bold">
             {q.data.comDados != null
-              ? `${int(q.data.comDados)} de ${int(q.data.municipios)}`
-              : int(q.data.municipios)}
+              ? `${int(q.data.comDados)} de ${int(TOTAL_MUNICIPIOS_CE)}`
+              : int(TOTAL_MUNICIPIOS_CE)}
           </dd>
-          <dt className="text-[#3d5466]">Período</dt>
+          <dt className="text-ink-3">Período</dt>
           <dd className="font-bold">{periodo}</dd>
-          <dt className="text-[#3d5466]">Valor sem porte</dt>
+          <dt className="text-ink-3">Valor sem porte</dt>
           <dd className="font-bold">
             {q.data.semPorte != null && q.data.analisados
               ? `${q.data.semPorte.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% de ${int(q.data.analisados)} pagamentos`
@@ -336,16 +337,16 @@ function Demo() {
           <Link
             key={k.label}
             href={k.href}
-            className="flex flex-col gap-1 rounded-[14px] border border-t-[6px] border-line bg-white px-4 py-4 text-ink hover:border-[#c9d5e0] md:px-5 md:py-5"
+            className="flex flex-col gap-1 rounded-xl border border-t-[6px] border-line bg-white px-4 py-4 text-ink hover:border-line-mid md:px-5 md:py-5"
             style={{ borderTopColor: k.cor }}
           >
-            <span className="text-[15px] font-semibold text-[#3d5466]">
+            <span className="text-[15px] font-semibold text-ink-3">
               {k.label}
             </span>
             <span className="text-[30px] leading-tight font-extrabold tabular-nums">
               {int(k.valor)}
             </span>
-            <span className="text-sm text-[#3d5466]">{k.nota}</span>
+            <span className="text-sm text-ink-3">{k.nota}</span>
           </Link>
         ))}
       </section>
@@ -361,11 +362,11 @@ function Demo() {
               {pend.map((p) => (
                 <li
                   key={p.titulo}
-                  className="flex items-center gap-3.5 border-b border-[#eef2f6] py-3.5 last:border-b-0"
+                  className="flex items-center gap-3.5 border-b border-line-soft py-3.5 last:border-b-0"
                 >
                   <span
                     aria-hidden
-                    className="inline-flex size-10 flex-none items-center justify-center rounded-[10px] text-[17px] font-extrabold"
+                    className="inline-flex size-10 flex-none items-center justify-center rounded-lg text-[17px] font-extrabold"
                     style={{ background: p.bg, color: p.fg }}
                   >
                     {p.n}
@@ -375,11 +376,11 @@ function Demo() {
                       <span className="sr-only">{p.n} · </span>
                       {p.titulo}
                     </p>
-                    <p className="text-[15px] text-[#3d5466]">{p.nota}</p>
+                    <p className="text-[15px] text-ink-3">{p.nota}</p>
                   </div>
                   <Link
                     href={p.href}
-                    className="inline-flex min-h-11 flex-none items-center gap-1 text-[15px] font-bold hover:text-[#0b4fb3]"
+                    className="inline-flex min-h-11 flex-none items-center gap-1 text-[15px] font-bold hover:text-info"
                   >
                     {p.acao}
                     <span className="sr-only">: {p.titulo}</span>
@@ -391,7 +392,7 @@ function Demo() {
           ) : (
             <p
               role="status"
-              className="rounded-xl bg-[#e7f5ee] px-4 py-3.5 font-bold text-[#17603f]"
+              className="rounded-xl bg-success-tint px-4 py-3.5 font-bold text-success"
             >
               Tudo em dia. Nada precisa de atenção agora.
             </p>
@@ -410,7 +411,7 @@ function Demo() {
         action={
           <Link
             href="/admin/usuarios"
-            className="inline-flex min-h-11 items-center gap-1 text-[15px] font-bold hover:text-[#0b4fb3]"
+            className="inline-flex min-h-11 items-center gap-1 text-[15px] font-bold hover:text-info"
           >
             Ver todos os usuários <ArrowRight size={16} aria-hidden />
           </Link>
@@ -446,10 +447,10 @@ function Demo() {
           {ultimos.map((u) => (
             <li
               key={u.id}
-              className="flex flex-col gap-1 border-b border-[#eef2f6] py-3 last:border-b-0"
+              className="flex flex-col gap-1 border-b border-line-soft py-3 last:border-b-0"
             >
               <p className="font-bold">{u.nome}</p>
-              <p className="text-[15px] text-[#3d5466]">
+              <p className="text-[15px] text-ink-3">
                 {u.perfil} · {u.local} · {dataBR(u.data)}
               </p>
               <div>

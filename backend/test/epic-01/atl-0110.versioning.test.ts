@@ -52,7 +52,7 @@ describe('ATL-0110 — Versionamento da API', () => {
       url: '/health',
     });
 
-    expect([200, 503]).toContain(response.statusCode);;
+    expect([200, 503]).toContain(response.statusCode);
   });
 
   it('rota desconhecida em v1 deve retornar 404', async () => {
@@ -63,19 +63,15 @@ describe('ATL-0110 — Versionamento da API', () => {
 
     expect(response.statusCode).toBe(404);
   });
-  
+
   /* adicionado temporariamente */
-  
+
   it('GET /api/health deve retornar 404', async () => {
-  const response = await app.inject({
-    method: 'GET',
-    url: '/api/health',
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/health',
+    });
+
+    expect(response.statusCode).toBe(404);
   });
-
-  expect(response.statusCode).toBe(404);
 });
-});
-
-
-
-

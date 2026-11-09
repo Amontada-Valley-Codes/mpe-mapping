@@ -3,6 +3,7 @@ import { LoginService } from './login.service';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
 import { Perfil, StatusUsuario } from '../../../domain/enums';
 import { FakeUnitOfWork } from '../../../testing/fakes/fake-unit-of-work';
+import { EmailNaoConfirmadoError } from '../../cadastro-leve/errors/email-nao-confirmado.error';
 
 describe('LoginService', () => {
   let unitOfWork: FakeUnitOfWork;
@@ -271,5 +272,41 @@ describe('LoginService', () => {
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
 
     expect(refreshTokenGenerator.gerar).not.toHaveBeenCalled();
+  });
+
+  it('conta grátis com e-mail não confirmado recebe aviso, sem sessão', async () => {
+    const usuario = await criarUsuario(
+      StatusUsuario.PENDENTE,
+      Perfil.CADASTRADO,
+    );
+
+    await expect(
+      criarService().executar({ email: usuario.email, senha: 'senha-teste' }),
+    ).rejects.toBeInstanceOf(EmailNaoConfirmadoError);
+
+    expect(unitOfWork.sessoes.sessoes).toHaveLength(0);
+  });
+
+  it('conta grátis confirmada entra normalmente', async () => {
+    const usuario = await criarUsuario(StatusUsuario.ATIVO, Perfil.CADASTRADO);
+
+    const resultado = await criarService().executar({
+      email: usuario.email,
+      senha: 'senha-teste',
+    });
+
+    expect(resultado.usuario.perfil).toBe(Perfil.CADASTRADO);
+  });
+
+  it('senha errada em conta pendente não revela que falta confirmar', async () => {
+    const usuario = await criarUsuario(
+      StatusUsuario.PENDENTE,
+      Perfil.CADASTRADO,
+    );
+    passwordHasher.verify.mockResolvedValueOnce(false);
+
+    await expect(
+      criarService().executar({ email: usuario.email, senha: 'errada' }),
+    ).rejects.toBeInstanceOf(InvalidCredentialsError);
   });
 });

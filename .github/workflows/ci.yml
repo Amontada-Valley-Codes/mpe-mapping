@@ -26,6 +26,8 @@ jobs:
           cache-dependency-path: frontend/bun.lock
       - run: npm i -g bun
       - run: bun i
+      - run: bun run lint
+      - run: bun run test
       - run: bun run build
 
   api:
@@ -38,6 +40,24 @@ jobs:
       DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
       DIRECT_URL: postgresql://ci:ci@localhost:5432/ci
       MPE_MAPPING_API_URL: http://localhost:8000
+      # O EmpresasModule não sobe sem ela; os testes que montam o AppModule inteiro dependem disso.
+      OPEN_CNPJ_API_URL: https://api.exemplo.com
+      # Infraestrutura descartável dos testes de fila e de persistência do Épico 08
+      # (sem estas variáveis esses testes são pulados).
+      REDIS_TEST_URL: redis://localhost:6379
+      DATABASE_TEST_URL: postgresql://ci:ci@localhost:5432/ci
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: ci, POSTGRES_PASSWORD: ci, POSTGRES_DB: ci }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,6 +67,12 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
       - run: npx prisma generate
+      # Não usa "migrate deploy": a migration 20261028120000_add_conta_empresa_chamados_planos não roda num
+      # banco vazio. O schema atual é gerado direto do schema.prisma (a migration do Épico 08 é conferida contra ele).
+      - name: Criar o schema no Postgres de teste
+        run: |
+          npx prisma migrate diff --from-empty --to-schema prisma/schema.prisma --script > /tmp/schema-teste.sql
+          npx prisma db execute --file /tmp/schema-teste.sql
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

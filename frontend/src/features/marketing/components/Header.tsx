@@ -14,6 +14,9 @@ import {
 import { ArrowUpRight, Menu } from "lucide-react";
 
 import { Brand } from "@/shared/components/Brand";
+import { logoutAction } from "@/features/auth/server/actions";
+import { ROLE_HOME } from "@/shared/config/routes";
+import type { SessionUser } from "@/shared/types/auth";
 import { Button } from "@/shared/ui/button";
 import {
   Sheet,
@@ -44,7 +47,14 @@ const underline =
  * `solid`: para páginas de fundo claro (como a página pública). O header já
  * começa na versão compacta, com o fundo escuro, para o texto branco aparecer.
  */
-export function Header({ solid = false }: { solid?: boolean } = {}) {
+export function Header({
+  solid = false,
+  user,
+}: {
+  solid?: boolean;
+  /** Quem já entrou vê "Meu painel" no lugar de Entrar e Criar conta. */
+  user?: Pick<SessionUser, "role">;
+} = {}) {
   const pathname = usePathname();
   const [active, setActive] = useState("");
   const [open, setOpen] = useState(false);
@@ -180,7 +190,7 @@ export function Header({ solid = false }: { solid?: boolean } = {}) {
                 onClick={(e) => goTo(e, link.id)}
                 className={cn(
                   "group relative rounded-full px-4 py-2 text-sm transition-colors duration-300 focus-visible:outline-[#8fbfff]",
-                  isActive ? "text-white" : "text-[#c9dbe8] hover:text-white",
+                  isActive ? "text-white" : "text-on-dark hover:text-white",
                 )}
               >
                 {/* Bolinha: só na versão compacta, desliza até o item clicado */}
@@ -207,27 +217,51 @@ export function Header({ solid = false }: { solid?: boolean } = {}) {
 
         {/* Ações desktop */}
         <div className="hidden items-center gap-2 lg:flex">
-          <Button
-            variant="ghost"
-            nativeButton={false}
-            render={<Link href="/login" />}
-            className={cn(
-              "group relative rounded-full px-5 text-sm text-[#c9dbe8] hover:text-white focus-visible:outline-[#8fbfff]",
-              compact ? "hover:bg-white/10" : "hover:bg-transparent",
-            )}
-          >
-            Entrar
-            {!compact && <span aria-hidden="true" className={underline} />}
-          </Button>
+          {user?.role === "cadastrado" ? (
+            // A conta grátis já está no painel dela: o que falta aqui é sair.
+            <form action={logoutAction}>
+              <Button
+                type="submit"
+                variant="ghost"
+                className="rounded-full px-5 text-sm text-on-dark hover:bg-white/10 hover:text-white focus-visible:outline-[#8fbfff]"
+              >
+                Sair
+              </Button>
+            </form>
+          ) : user ? (
+            <Button
+              nativeButton={false}
+              render={<Link href={ROLE_HOME[user.role]} />}
+              className="group rounded-full bg-[#0b6bf0] px-5 text-sm font-medium text-white transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-[#0858c8] focus-visible:outline-[#8fbfff]"
+            >
+              Meu painel
+              <ArrowUpRight className="size-4" />
+            </Button>
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                nativeButton={false}
+                render={<Link href="/login" />}
+                className={cn(
+                  "group relative rounded-full px-5 text-sm text-on-dark hover:text-white focus-visible:outline-[#8fbfff]",
+                  compact ? "hover:bg-white/10" : "hover:bg-transparent",
+                )}
+              >
+                Entrar
+                {!compact && <span aria-hidden="true" className={underline} />}
+              </Button>
 
-          <Button
-            nativeButton={false}
-            render={<Link href="/cadastro" />}
-            className="group rounded-full bg-[#1677ff] px-5 text-sm font-medium text-white transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-[#0868e9] hover:shadow-[0_8px_24px_-6px_rgba(22,119,255,0.7)] focus-visible:outline-[#8fbfff]"
-          >
-            Criar conta
-            <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-          </Button>
+              <Button
+                nativeButton={false}
+                render={<Link href="/cadastro" />}
+                className="group rounded-full bg-[#0b6bf0] px-5 text-sm font-medium text-white transition-[transform,background-color,box-shadow] duration-300 hover:-translate-y-0.5 hover:bg-[#0858c8] hover:shadow-[0_8px_24px_-6px_rgba(22,119,255,0.7)] focus-visible:outline-[#8fbfff]"
+              >
+                Criar conta
+                <ArrowUpRight className="size-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </Button>
+            </>
+          )}
         </div>
 
         {/* Menu mobile */}
@@ -238,7 +272,7 @@ export function Header({ solid = false }: { solid?: boolean } = {}) {
                 variant="ghost"
                 size="icon"
                 aria-label="Abrir menu"
-                className="rounded-full text-white hover:bg-white/10 hover:text-white focus-visible:outline-[#8fbfff] lg:hidden"
+                className="size-11 rounded-full text-white hover:bg-white/10 hover:text-white focus-visible:outline-[#8fbfff] lg:hidden"
               />
             }
           >
@@ -269,7 +303,7 @@ export function Header({ solid = false }: { solid?: boolean } = {}) {
                       "rounded-2xl px-4 py-3.5 text-base transition-colors focus-visible:outline-[#8fbfff]",
                       active === link.id
                         ? "bg-white/10 text-white"
-                        : "text-[#c9dbe8] hover:bg-white/5 hover:text-white",
+                        : "text-on-dark hover:bg-white/5 hover:text-white",
                     )}
                   >
                     {link.label}
@@ -278,27 +312,55 @@ export function Header({ solid = false }: { solid?: boolean } = {}) {
               </nav>
 
               <div className="mt-auto flex flex-col gap-3">
-                <Button
-                  variant="outline"
-                  nativeButton={false}
-                  render={
-                    <Link href="/login" onClick={() => setOpen(false)} />
-                  }
-                  className="h-12 rounded-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
-                >
-                  Entrar
-                </Button>
+                {user?.role === "cadastrado" ? (
+                  <form action={logoutAction}>
+                    <Button
+                      type="submit"
+                      variant="outline"
+                      className="h-12 w-full rounded-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                    >
+                      Sair
+                    </Button>
+                  </form>
+                ) : user ? (
+                  <Button
+                    nativeButton={false}
+                    render={
+                      <Link
+                        href={ROLE_HOME[user.role]}
+                        onClick={() => setOpen(false)}
+                      />
+                    }
+                    className="h-12 rounded-full bg-[#0b6bf0] text-white hover:bg-[#0858c8]"
+                  >
+                    Meu painel
+                    <ArrowUpRight className="size-4" />
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      variant="outline"
+                      nativeButton={false}
+                      render={
+                        <Link href="/login" onClick={() => setOpen(false)} />
+                      }
+                      className="h-12 rounded-full border-white/25 bg-transparent text-white hover:bg-white/10 hover:text-white"
+                    >
+                      Entrar
+                    </Button>
 
-                <Button
-                  nativeButton={false}
-                  render={
-                    <Link href="/cadastro" onClick={() => setOpen(false)} />
-                  }
-                  className="h-12 rounded-full bg-[#1677ff] text-white hover:bg-[#0868e9]"
-                >
-                  Criar conta
-                  <ArrowUpRight className="size-4" />
-                </Button>
+                    <Button
+                      nativeButton={false}
+                      render={
+                        <Link href="/cadastro" onClick={() => setOpen(false)} />
+                      }
+                      className="h-12 rounded-full bg-[#0b6bf0] text-white hover:bg-[#0858c8]"
+                    >
+                      Criar conta
+                      <ArrowUpRight className="size-4" />
+                    </Button>
+                  </>
+                )}
               </div>
             </div>
           </SheetContent>

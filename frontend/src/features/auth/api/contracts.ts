@@ -3,21 +3,27 @@ import type { SessionUser, Role } from "@/shared/types/auth";
 const userSchema = z.object({
   data: z.object({
     id: z.string().min(1),
-    perfil: z.enum(["ADMIN", "GESTOR", "MPE"]),
+    perfil: z.enum(["ADMIN", "GESTOR", "MPE", "CADASTRADO"]),
     status: z.string().optional(),
     nome: z.string().optional(),
     email: z.string().optional(),
+    // O cadastro leve guarda como codigoMunicipio; aceita os dois nomes.
+    codigoMunicipio: z.string().regex(/^[\w-]{1,10}$/).nullish(),
+    municipioCodigo: z.string().regex(/^[\w-]{1,10}$/).nullish(),
+    municipioNome: z.string().max(120).nullish(),
   }),
 });
 const roles: Record<string, Role> = {
   ADMIN: "admin",
   GESTOR: "gestor",
   MPE: "empresa",
+  CADASTRADO: "cadastrado",
 };
 const names = {
   admin: "Administrador",
   gestor: "Gestor Público",
   empresa: "Empresa",
+  cadastrado: "Conta grátis",
 };
 export class SessionContractError extends Error {
   constructor() {
@@ -37,6 +43,10 @@ export function parseSession(response: unknown): SessionUser {
     role,
     nome: user.nome || names[role],
     email: user.email || "",
+    ...((user.codigoMunicipio ?? user.municipioCodigo)
+      ? { municipioCodigo: (user.codigoMunicipio ?? user.municipioCodigo)! }
+      : {}),
+    ...(user.municipioNome ? { municipioNome: user.municipioNome } : {}),
   };
 }
 export const SESSION_COOKIES = ["access_token", "refresh_token"] as const;

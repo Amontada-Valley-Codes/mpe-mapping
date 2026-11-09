@@ -23,7 +23,7 @@ from app.limpeza.limpar_pncp import limpar_licitacoes_pncp
 logger = logging.getLogger(__name__)
 
 # Entre uma modalidade e outra: em sequência, o PNCP começa a responder 429.
-PAUSA_ENTRE_MODALIDADES = 2.0
+PAUSA_ENTRE_MODALIDADES = 10.0
 
 
 def fluxo_pncp(
@@ -68,9 +68,9 @@ def fluxo_pncp(
         brutas.extend(resultado)
 
     limpas, resumo_limpeza = limpar_licitacoes_pncp(brutas)
-    gravadas = salvar_licitacoes_pncp(limpas)
+    resultado_gravacao = salvar_licitacoes_pncp(limpas)
 
-    logger.info("PNCP: %d licitação(ões) gravada(s).", gravadas)
+    logger.info("PNCP: %d licitação(ões) gravada(s).", resultado_gravacao["gravadas"])
 
     return {
         "status": "parcial" if falhas else "concluido",
@@ -80,7 +80,9 @@ def fluxo_pncp(
         "recebidas_por_modalidade": por_modalidade,
         "falhas_por_modalidade": falhas,
         "limpeza": resumo_limpeza,
-        "gravadas": gravadas,
+        "gravadas": resultado_gravacao["gravadas"],
+        "atualizadas": resultado_gravacao["atualizadas"],
+        "amostra_atualizacoes": resultado_gravacao["amostra_atualizacoes"],
     }
 
 

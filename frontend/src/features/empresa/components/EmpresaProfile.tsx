@@ -15,6 +15,7 @@ import {
 } from "@/features/billing/components/GestorAccount";
 import { PLAN, currency } from "@/shared/config/product";
 import { useDemoStore, type Profile } from "../store";
+import { AlertasCard, EtiquetasCard } from "./ContaPreferencias";
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 const PORTES: { k: Profile["size"]; name: string; note: string }[] = [
@@ -34,8 +35,6 @@ export function formatCnae(value: string) {
 function DemoProfile() {
   const profile = useDemoStore((s) => s.profile);
   const update = useDemoStore((s) => s.updateProfile);
-  const digest = useDemoStore((s) => s.digest);
-  const setDigest = useDemoStore((s) => s.setDigest);
 
   const [form, setForm] = useState(profile);
   const [cnaes, setCnaes] = useState(
@@ -125,14 +124,14 @@ function DemoProfile() {
           title={`CNAEs da empresa (${cnaes.length} de ${MAX_CNAES})`}
           description="São estes códigos que definem as oportunidades compatíveis. Estão no cartão CNPJ."
         >
-          <ul className="flex flex-col divide-y divide-[#eef2f6]">
+          <ul className="flex flex-col divide-y divide-line-soft">
             {cnaes.map((c, i) => (
               <li key={c.cod} className="flex items-center gap-3 py-3 first:pt-0">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 text-[15px] font-bold tabular-nums">
                     {c.cod}
                     {i === 0 && (
-                      <span className="rounded-full bg-tint px-2.5 py-0.5 text-sm font-semibold text-[#0b4fb3]">
+                      <span className="rounded-full bg-tint px-2.5 py-0.5 text-sm font-semibold text-info">
                         Principal
                       </span>
                     )}
@@ -146,7 +145,7 @@ function DemoProfile() {
                     type="button"
                     aria-label={`Remover CNAE ${c.cod}`}
                     onClick={() => setCnaes(cnaes.filter((x) => x.cod !== c.cod))}
-                    className="inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-3 text-[15px] font-semibold text-[#b42318] hover:bg-[#fdf3f2]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 text-[15px] font-semibold text-danger hover:bg-danger-tint"
                   >
                     <X size={16} aria-hidden />
                     Remover
@@ -187,7 +186,7 @@ function DemoProfile() {
               </button>
             </div>
             {cnaeError && (
-              <p id="novo-cnae-e" className="text-sm font-semibold text-[#b42318]">
+              <p id="novo-cnae-e" className="text-sm font-semibold text-danger">
                 {cnaeError}
               </p>
             )}
@@ -200,7 +199,7 @@ function DemoProfile() {
             {PORTES.map((p) => (
               <label
                 key={p.k}
-                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 has-checked:border-2 has-checked:border-ink ${form.size === p.k ? "" : "border-[#c9d5e0]"}`}
+                className={`flex cursor-pointer flex-col gap-1 rounded-xl border p-4 has-checked:border-2 has-checked:border-ink ${form.size === p.k ? "" : "border-line-mid"}`}
               >
                 <span className="flex items-center gap-2 text-[15px] font-bold">
                   <input
@@ -226,43 +225,22 @@ function DemoProfile() {
         </div>
       </form>
 
-      <Card id="t-pref" title="Preferências">
-        <label className="flex cursor-pointer items-start justify-between gap-4">
-          <span>
-            <span className="block text-[15px] font-semibold">Resumo de novidades por e-mail</span>
-            <span className="mt-0.5 block text-[15px] text-muted-foreground">
-              Receba as novas oportunidades compatíveis em {profile.email}.
-            </span>
-          </span>
-          <span className="relative mt-1 inline-flex shrink-0">
-            <input
-              type="checkbox"
-              role="switch"
-              checked={digest}
-              onChange={(e) => {
-                setDigest(e.target.checked);
-                toast.success(
-                  e.target.checked
-                    ? "Você vai receber o resumo por e-mail."
-                    : "Você não vai mais receber o resumo.",
-                );
-              }}
-              className="peer sr-only"
-            />
-            <span className="h-8 w-14 rounded-full bg-[#c9d5e0] transition-colors peer-checked:bg-[#17603f] peer-focus-visible:ring-2 peer-focus-visible:ring-brand peer-focus-visible:ring-offset-2" />
-            <span className="absolute top-1 left-1 size-6 rounded-full bg-white shadow transition-transform peer-checked:translate-x-6" />
-          </span>
-        </label>
-        <p className={`text-sm font-semibold ${digest ? "text-[#17603f]" : "text-muted-foreground"}`} aria-live="polite">
-          {digest ? "Ligado" : "Desligado"}
-        </p>
-      </Card>
+      <EtiquetasCard />
+      <AlertasCard email={profile.email} />
     </div>
   );
 }
 
 export function EmpresaProfile() {
-  if (!env.USE_MOCK_AUTH) return <UnavailableFeature title="Perfil e preferências" />;
+  // Fora do modo de exemplo, etiquetas e alertas já vêm da API; o perfil ainda não.
+  if (!env.USE_MOCK_AUTH)
+    return (
+      <div className="flex flex-col gap-6">
+        <UnavailableFeature title="Perfil da empresa" />
+        <EtiquetasCard />
+        <AlertasCard />
+      </div>
+    );
   return <DemoProfile />;
 }
 
@@ -281,7 +259,7 @@ export function EmpresaAssinatura() {
           className="grid gap-6 rounded-2xl border border-line bg-white p-5 md:grid-cols-2 md:p-7"
         >
           <div className="flex flex-col items-start gap-4">
-            <span className="rounded-full bg-[#fef3c7] px-3 py-1 text-sm font-bold text-[#6b4e00]">
+            <span className="rounded-full bg-warning-tint px-3 py-1 text-sm font-bold text-warning">
               Pagamento pendente
             </span>
             <div>
@@ -300,7 +278,7 @@ export function EmpresaAssinatura() {
               Continuar para pagamento
             </Link>
           </div>
-          <div className="flex flex-col gap-3 rounded-xl bg-[#f6f9fb] p-5">
+          <div className="flex flex-col gap-3 rounded-xl bg-surface p-5">
             <h3 className="text-[17px] font-bold">O que o plano inclui</h3>
             <ul className="flex flex-col gap-2.5">
               {PLAN.benefits.map((b) => (

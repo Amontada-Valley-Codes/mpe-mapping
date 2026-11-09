@@ -7,13 +7,15 @@ import { RenewSession } from "@/features/auth/components/RenewSession";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 import { Brand } from "@/shared/components/Brand";
 import type { Role } from "@/shared/types/auth";
+import { safeNext } from "@/features/auth/next-path";
 export const metadata = { title: "Entrar" };
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ perfil?: string }>;
+  searchParams: Promise<{ perfil?: string; next?: string }>;
 }) {
-  const { perfil } = await searchParams;
+  const { perfil, next: nextParam } = await searchParams;
+  const next = safeNext(nextParam) ?? undefined;
   const canRenew = !env.USE_MOCK_AUTH && (await cookies()).has("refresh_token");
   const role: Role =
     perfil === "gestor" || perfil === "admin" ? perfil : "empresa";
@@ -54,7 +56,7 @@ export default async function LoginPage({
         <div className="flex items-center justify-between gap-3">
           <Link
             href="/"
-            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold hover:text-[#0b4fb3]"
+            className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold hover:text-info"
           >
             <ArrowLeft size={16} aria-hidden />
             Início
@@ -62,10 +64,10 @@ export default async function LoginPage({
           <Brand className="h-7 lg:hidden" />
         </div>
         <div className="m-auto w-full max-w-[440px] py-3">
-          <LoginForm initialRole={role} />
+          <LoginForm initialRole={role} next={next} />
           {canRenew && <RenewSession />}
         </div>
-        <p className="text-center text-sm text-[#3d5466]">
+        <p className="text-center text-sm text-ink-3">
           Fonte dos dados: TCE-CE e PNCP
         </p>
       </main>

@@ -7,11 +7,17 @@
     "^(\\.{1,2}/.*)\\.js$": "$1"
   },
   "transform": {
-    "^.+\\.ts$": [
+    "^.+\\.(t|j)s$": [
       "ts-jest",
       {
-        "tsconfig": "<rootDir>/../tsconfig.spec.json"
+        "tsconfig": {
+          "module": "CommonJS",
+          "moduleResolution": "Node10",
+          "resolvePackageJsonExports": false,
+          "allowJs": true
+        }
       }
     ]
-  }
+  },
+  "transformIgnorePatterns": ["/node_modules/(?!(jose|cookie|@fastify/cookie)/)"]
 }

@@ -1,4 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { AuthGuard } from '../../src/infrastructure/auth/guards/auth.guard';
 import { jest } from '@jest/globals';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthController } from '../../src/presentation/auth/auth.controller';
@@ -48,7 +49,10 @@ describe('AuthController - Me', () => {
           useValue: refreshTokenService,
         },
       ],
-    }).compile();
+    })
+      .overrideGuard(AuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<AuthController>(AuthController);
   });

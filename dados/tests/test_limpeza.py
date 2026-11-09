@@ -212,7 +212,7 @@ def test_porte_por_texto_e_por_codigo(bruto, esperado):
 
 
 def test_nome_empresarial_com_me_nao_define_porte():
-    empresa = {"cnpj": "12345678000190", "razao_social": "COMERCIO ME LTDA", "porte_empresa": "Demais",
+    empresa = {"cnpj": "12345678000195", "razao_social": "COMERCIO ME LTDA", "porte_empresa": "Demais",
                "status_consulta": "sucesso", "opcao_mei": "N"}
     assert limpar_empresa(empresa)["porte_empresa"] == "DEMAIS"
 
@@ -243,7 +243,7 @@ def test_empresa_mei_e_codigo_ibge_pelo_nome_do_municipio():
 
 def test_empresa_repetida_e_cnpj_invalido():
     empresa = dados_brutos_exemplo()["empresas"][0]
-    mascarada = empresa | {"cnpj": "11.111.111/0001-11"}
+    mascarada = empresa | {"cnpj": "11.111.111/0001-91"}
     assert len(limpar_empresas([empresa, mascarada])[0]) == 1
     assert limpar_empresas([empresa | {"cnpj": "123"}])[0] == []
 

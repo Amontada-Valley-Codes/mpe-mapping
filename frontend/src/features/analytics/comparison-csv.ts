@@ -1,3 +1,4 @@
+import { NOTA_LONGA } from "./natureza";
 import {
   comparisonMetrics,
   type ComparisonInput,
@@ -46,5 +47,6 @@ export function comparisonCsv(
         ]);
       }
   }
+  rows.push([], [NOTA_LONGA]);
   return "\uFEFF" + rows.map((row) => row.map(cell).join(";")).join("\r\n");
 }

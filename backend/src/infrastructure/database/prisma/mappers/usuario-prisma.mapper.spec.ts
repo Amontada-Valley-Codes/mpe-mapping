@@ -1,8 +1,4 @@
-import {
-  describe,
-  expect,
-  it,
-} from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import {
   UsuarioPrismaMapper,
@@ -11,9 +7,7 @@ import {
 
 describe('UsuarioPrismaMapper', () => {
   it('não deve selecionar senhaHash em consultas comuns', () => {
-    expect(usuarioSeguroSelect).not.toHaveProperty(
-      'senhaHash',
-    );
+    expect(usuarioSeguroSelect).not.toHaveProperty('senhaHash');
   });
 
   it('deve selecionar somente os campos seguros esperados', () => {
@@ -25,6 +19,8 @@ describe('UsuarioPrismaMapper', () => {
       perfil: true,
       status: true,
       primeiroAcessoPendente: true,
+      codigoMunicipio: true,
+      interesse: true,
       criadoEm: true,
       atualizadoEm: true,
       inativadoEm: true,
@@ -40,6 +36,8 @@ describe('UsuarioPrismaMapper', () => {
       perfil: 'ADMIN',
       status: 'ATIVO',
       primeiroAcessoPendente: true,
+      codigoMunicipio: null,
+      interesse: null,
       criadoEm: new Date(),
       atualizadoEm: new Date(),
       inativadoEm: null,

@@ -54,7 +54,7 @@ export class FakeDocumentoRepository implements DocumentoRepository {
       sha256: input.sha256,
 
       status: StatusDocumento.RECEBIDO,
-      
+
       criadoEm: agora,
       atualizadoEm: agora,
       substituidoEm: null,
@@ -79,6 +79,39 @@ export class FakeDocumentoRepository implements DocumentoRepository {
     documento.atualizadoEm = new Date();
 
     return documento;
+  }
+
+  async transicionarStatus(input: {
+    id: string;
+    versao: number;
+    de: readonly StatusDocumento[];
+    para: StatusDocumento;
+  }): Promise<boolean> {
+    const documento = await this.buscarPorId(input.id);
+
+    if (
+      !documento ||
+      documento.versao !== input.versao ||
+      !documento.atual ||
+      !input.de.includes(documento.status)
+    ) {
+      return false;
+    }
+
+    documento.status = input.para;
+    documento.atualizadoEm = new Date();
+
+    return true;
+  }
+
+  async atualizarStorageKey(id: string, storageKey: string): Promise<void> {
+    const documento = await this.buscarPorId(id);
+
+    if (!documento) {
+      throw new Error('Documento não encontrado no FakeDocumentoRepository.');
+    }
+
+    documento.storageKey = storageKey;
   }
 
   async marcarComoNaoAtual(id: string): Promise<void> {

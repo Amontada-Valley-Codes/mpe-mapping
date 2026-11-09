@@ -29,6 +29,12 @@ export const sections = {
     description:
       "Compare a distribuição dos recursos entre os municípios da base.",
   },
+  execution: {
+    title: "Órgãos e fornecedores",
+    href: "/gestor/orgaos",
+    description:
+      "Quanto cada secretaria paga às MPEs, quem são os maiores fornecedores e quanto tempo leva para pagar.",
+  },
   diagnostics: {
     title: "Qualidade dos dados",
     href: "/gestor/diagnostico",
@@ -60,7 +66,7 @@ export const resources = {
     hidden: true,
   },
   origin: {
-    path: "analise/origem",
+    path: "analise/origem-municipio",
     title: "Análise por origem",
     section: "origin",
     kind: "analysis",
@@ -79,7 +85,7 @@ export const resources = {
     kind: "analysis",
   },
   mpeAnnual: {
-    path: "analise/mpe-anual",
+    path: "analise/anual",
     title: "MPE por ano",
     section: "evolution",
     kind: "analysis",

@@ -25,6 +25,11 @@ export async function request<T>(
   requestHeaders.set("Accept", "application/json");
   if (body !== undefined && !multipart)
     requestHeaders.set("Content-Type", "application/json");
+  // O backend recusa escrita sem Origin. No servidor (server actions) o
+  // fetch não manda Origin sozinho; o navegador não deixa trocar este valor.
+  const method = (rest.method ?? "GET").toUpperCase();
+  if (method !== "GET" && method !== "HEAD" && !requestHeaders.has("Origin"))
+    requestHeaders.set("Origin", env.SITE_ORIGIN);
   // Atlas autentica por cookie, não por Bearer.
   if (token)
     requestHeaders.set("Cookie", `access_token=${encodeURIComponent(token)}`);
@@ -32,7 +37,7 @@ export async function request<T>(
     ...rest,
     cache: "no-store",
     redirect: "error",
-    // O Render gratuito pode levar quase um minuto para acordar o backend e a API de dados.
+    // A primeira consulta de um recorte grande no serviço de dados pode demorar; o prazo cobre o do backend (60 s).
     signal: rest.signal ?? AbortSignal.timeout(75_000),
     headers: requestHeaders,
     body: multipart

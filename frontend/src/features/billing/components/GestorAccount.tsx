@@ -3,7 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { env } from "@/shared/config/env";
-import { PLAN as PLAN_EMPRESA, PLANS, currency } from "@/shared/config/product";
+import { PLAN as PLAN_EMPRESA, currency } from "@/shared/config/product";
 import { UnavailableFeature } from "@/shared/components/UnavailableFeature";
 import type { SessionUser } from "@/shared/types/auth";
 
@@ -11,14 +11,10 @@ import type { SessionUser } from "@/shared/types/auth";
 // perfil e assinatura: no ambiente de teste tudo fica só nesta página.
 
 type Plan = { name: string; monthlyPrice: number; benefits: readonly string[] };
-const GESTOR_PLAN: Plan = (() => {
-  const p = PLANS.find((x) => x.role === "gestor")!;
-  return { name: p.label, monthlyPrice: p.monthlyPrice, benefits: p.benefits };
-})();
 const EMPRESA_PLAN: Plan = { name: PLAN_EMPRESA.name, monthlyPrice: PLAN_EMPRESA.monthlyPrice, benefits: PLAN_EMPRESA.benefits };
 
 const input =
-  "min-h-12 w-full rounded-[10px] border border-[#a9b8c6] bg-white px-3.5 text-base text-ink outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-brand/40";
+  "min-h-12 w-full rounded-lg border border-input bg-white px-3.5 text-base text-ink outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-brand/40";
 
 function Card({
   id,
@@ -74,7 +70,7 @@ function Field({
         </p>
       )}
       {error && (
-        <p id={`${id}-e`} className="text-sm font-semibold text-[#b42318]">
+        <p id={`${id}-e`} className="text-sm font-semibold text-danger">
           {error}
         </p>
       )}
@@ -88,7 +84,7 @@ function Header({ title, description }: { title: string; description: string }) 
       <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] md:text-[30px]">
         {title}
       </h1>
-      <p className="max-w-[760px] text-[17px] text-[#22394a]">{description}</p>
+      <p className="max-w-[760px] text-[17px] text-ink-2">{description}</p>
     </header>
   );
 }
@@ -310,7 +306,7 @@ function Subscription({
             </div>
           </dl>
         </div>
-        <div className="flex flex-col gap-3 rounded-xl bg-[#f6f9fb] p-5">
+        <div className="flex flex-col gap-3 rounded-xl bg-surface p-5">
           <h3 className="text-[17px] font-bold">Incluído no seu plano</h3>
           <ul className="flex flex-col gap-2.5">
             {PLAN.benefits.map((b) => (
@@ -346,7 +342,7 @@ function Subscription({
             </thead>
             <tbody>
               {payments.map((d) => (
-                <tr key={d.toISOString()} className="border-b border-[#eef2f6] last:border-0">
+                <tr key={d.toISOString()} className="border-b border-line-soft last:border-0">
                   <td className="py-3.5 pr-4 tabular-nums">{fmt(d)}</td>
                   <td className="py-3.5 pr-4">{PLAN.name} · mensal</td>
                   <td className="py-3.5 pr-4 text-right tabular-nums">{currency(PLAN.monthlyPrice)}</td>
@@ -376,7 +372,7 @@ function Subscription({
           description={`Você mantém o acesso até o fim do período já pago (${fmt(paidUntil)}).`}
         >
           {confirming ? (
-            <div role="alert" className="flex flex-col gap-4 rounded-xl border border-[#f2c4bf] bg-[#fdf3f2] p-5">
+            <div role="alert" className="flex flex-col gap-4 rounded-xl border border-[#f2c4bf] bg-danger-tint p-5">
               <p className="text-[15px]">
                 Tem certeza? Depois de {fmt(paidUntil)} você perde o acesso ao
                 plano {PLAN.name}.
@@ -384,7 +380,7 @@ function Subscription({
               <div className="flex flex-wrap gap-3">
                 <button
                   type="button"
-                  className="ds-btn border-[#b42318] bg-[#b42318] text-white hover:bg-[#912018]"
+                  className="ds-btn border-danger bg-danger text-white hover:bg-[#912018]"
                   onClick={() => {
                     setCanceled(true);
                     setConfirming(false);
@@ -402,7 +398,7 @@ function Subscription({
             <div>
               <button
                 type="button"
-                className="ds-btn ds-btn-outline border-[#b42318] text-[#b42318]"
+                className="ds-btn ds-btn-outline border-danger text-danger"
                 onClick={() => setConfirming(true)}
               >
                 Cancelar assinatura
@@ -418,11 +414,6 @@ function Subscription({
 export function GestorProfile({ user }: { user: SessionUser }) {
   if (!env.USE_MOCK_AUTH) return <UnavailableFeature title="Perfil e preferências" />;
   return <Profile user={user} />;
-}
-
-export function GestorSubscription() {
-  if (!env.USE_MOCK_AUTH) return <UnavailableFeature title="Assinatura" />;
-  return <Subscription plan={GESTOR_PLAN} />;
 }
 
 export function EmpresaSubscription() {

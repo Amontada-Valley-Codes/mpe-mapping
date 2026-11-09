@@ -5,6 +5,7 @@ vi.mock("@/features/billing/server/gestor-access", () => ({
   getGestorAccess: mocks.access,
 }));
 vi.mock("@/shared/lib/http", () => ({ http: mocks.http }));
+vi.mock("@/features/auth/server/session", () => ({ getSession: vi.fn() }));
 import { getPremiumResource } from "@/features/analytics/api/extended";
 import { exportPremiumSection } from "@/features/analytics/api/export-section";
 import {

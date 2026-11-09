@@ -1,4 +1,6 @@
 "use client";
+import { usePrices } from "@/features/planos/hooks";
+import { CADASTRO_GESTOR } from "@/shared/config/routes";
 
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -35,6 +37,7 @@ const item = {
 };
 
 export function Planos() {
+  const prices = usePrices();
   return (
     <section
       id="planos"
@@ -137,7 +140,7 @@ export function Planos() {
                     {/* Preço */}
                     <div className="mt-8 flex items-baseline gap-1">
                       <span className="text-4xl font-semibold tracking-tight">
-                        {currency(plan.monthlyPrice)}
+                        {currency(prices[plan.role])}
                       </span>
 
                       <span
@@ -171,7 +174,7 @@ export function Planos() {
                             className={cn(
                               "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
                               featured
-                                ? "bg-[#1677ff] text-white"
+                                ? "bg-[#0b6bf0] text-white"
                                 : "bg-[#1677ff]/10 text-[#1677ff]",
                             )}
                           >
@@ -187,13 +190,17 @@ export function Planos() {
                     <Button
                       nativeButton={false}
                       render={
-                        <Link href={`/cadastro?perfil=${plan.role}`} />
+                        <Link href={
+                          plan.role === "gestor"
+                            ? CADASTRO_GESTOR
+                            : "/cadastro?perfil=empresa"
+                        } />
                       }
                       className={cn(
                         "group/btn mt-auto h-12 w-full rounded-full text-sm font-medium transition-[transform,background-color,box-shadow] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5",
                         featured
                           ? "bg-white text-[#082638] hover:bg-[#e9f1fa] hover:shadow-[0_12px_28px_-8px_rgba(255,255,255,0.35)]"
-                          : "bg-[#1677ff] text-white hover:bg-[#0868e9] hover:shadow-[0_12px_28px_-8px_rgba(22,119,255,0.75)]",
+                          : "bg-[#0b6bf0] text-white hover:bg-[#0858c8] hover:shadow-[0_12px_28px_-8px_rgba(22,119,255,0.75)]",
                       )}
                     >
                       Cadastrar {roleLabel}
@@ -210,28 +217,28 @@ export function Planos() {
           })}
         </div>
 
-        {/* Consulta gratuita: a página pública continua aberta, sem cadastro */}
+        {/* Conta grátis: o painel de um município, o do cadastro */}
         <motion.div
           variants={item}
           className="mt-6 flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white/80 p-6 shadow-[0_8px_24px_-12px_rgba(8,38,56,0.12)] sm:flex-row sm:items-center sm:justify-between md:px-10"
         >
           <div>
             <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
-              Consulta pública
-              <span className="rounded-full bg-[#e7f5ee] px-2.5 py-0.5 text-sm font-semibold text-[#17603f]">
+              Conta grátis
+              <span className="rounded-full bg-success-tint px-2.5 py-0.5 text-sm font-semibold text-success">
                 Grátis
               </span>
             </h3>
             <p className="mt-1.5 text-[15px] leading-6 text-slate-600">
-              Indicadores gerais por município e ano, com o valor por porte
-              (ME, EPP e demais). Sem cadastro.
+              O painel do seu município: valor por porte, quanto fica na
+              cidade e em que a prefeitura gasta. Cadastro em menos de 1 minuto.
             </p>
           </div>
           <Link
-            href="/poder-publico"
+            href="/cadastro/gratis"
             className="inline-flex h-12 shrink-0 items-center justify-center gap-1.5 rounded-full border border-slate-300 bg-white px-6 text-sm font-medium text-[#082638] transition-colors hover:border-[#082638]"
           >
-            Ver dados públicos
+            Criar conta grátis
             <ArrowUpRight size={16} aria-hidden />
           </Link>
         </motion.div>
@@ -294,9 +301,9 @@ export function Duvidas() {
           {FAQ.map((f) => (
             <details
               key={f.p}
-              className="group rounded-[14px] border border-line bg-white"
+              className="group rounded-xl border border-line bg-white"
             >
-              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-[14px] px-5 py-3 text-lg font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#91b9e7] sm:px-6 [&::-webkit-details-marker]:hidden">
+              <summary className="flex min-h-16 cursor-pointer list-none items-center justify-between gap-4 rounded-xl px-5 py-3 text-lg font-bold focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#91b9e7] sm:px-6 [&::-webkit-details-marker]:hidden">
                 {f.p}
 
                 <Plus
@@ -307,7 +314,7 @@ export function Duvidas() {
                 />
               </summary>
 
-              <p className="px-5 pb-5 text-[17px] leading-relaxed text-[#22394a] sm:px-6 sm:pb-6">
+              <p className="px-5 pb-5 text-[17px] leading-relaxed text-ink-2 sm:px-6 sm:pb-6">
                 {f.r}
               </p>
             </details>
@@ -337,7 +344,7 @@ export function Fechamento() {
             Comece pelo seu município.
           </h2>
 
-          <p className="mt-3 text-lg text-[#c9dbe8]">
+          <p className="mt-3 text-lg text-on-dark">
             Leva menos de um minuto e não precisa de cadastro.
           </p>
         </div>

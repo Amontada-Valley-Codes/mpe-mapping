@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import { ValidationPipe } from '@nestjs/common';
@@ -6,21 +7,26 @@ import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
+
 import fastifyCookie from '@fastify/cookie';
 import fastifyCsrfProtection from '@fastify/csrf-protection';
-import {
-  DocumentBuilder,
-  SwaggerModule,
-} from '@nestjs/swagger';
+import fastifyMultipart from '@fastify/multipart';
+
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+
 import { AppModule } from './app.module';
 import { loadEnv } from './config/env';
 import { registerSecurityHeaders } from './common/plugins/security-headers.plugin';
 import { registerCors } from './common/plugins/cors.plugin';
 import { configureApiVersioning } from './common/http/api-versioning';
+import { ehRotaExterna } from './common/http/rotas-externas';
+import { expoeDocumentacao, hostDeEscuta } from './config/rede';
 
 const safeRequestId = /^[A-Za-z0-9._-]{8,100}$/;
 
 export async function createApplication(): Promise<NestFastifyApplication> {
+  const env = loadEnv();
+
   const adapter = new FastifyAdapter({
     trustProxy: true,
     bodyLimit: 1024 * 1024,
@@ -40,8 +46,15 @@ export async function createApplication(): Promise<NestFastifyApplication> {
     { bufferLogs: true },
   );
 
+  await app.register(fastifyMultipart, {
+    limits: {
+      fileSize: 10 * 1024 * 1024,
+      files: 1,
+    },
+  });
+
   await app.register(fastifyCookie, {
-    secret: process.env.COOKIE_SECRET,
+    secret: env.COOKIE_SECRET,
   });
 
   await app.register(fastifyCsrfProtection);
@@ -59,6 +72,11 @@ export async function createApplication(): Promise<NestFastifyApplication> {
       return;
     }
 
+    // Webhooks não vêm do navegador; conferem a própria assinatura digital.
+    if (ehRotaExterna(request.url)) {
+      return;
+    }
+
     await new Promise<void>((resolve) => {
       fastify.csrfProtection(request, reply, () => {
         resolve();
@@ -68,28 +86,24 @@ export async function createApplication(): Promise<NestFastifyApplication> {
 
   configureApiVersioning(app);
 
-  const swaggerConfig = new DocumentBuilder()
-    .setTitle('Atlas API')
-    .setDescription(
-      'API do Atlas para consulta e mapeamento de Micro e Pequenas Empresas.',
-    )
-    .setVersion('1.0')
-    .build();
-
-  const swaggerDocument = SwaggerModule.createDocument(
-    app,
-    swaggerConfig,
-  );
-
-  SwaggerModule.setup('docs', app, swaggerDocument);
-
-  const env = loadEnv();
-
   const isProduction = env.NODE_ENV === 'production';
 
-  await registerSecurityHeaders(app, isProduction);
+  // A documentação interativa (/docs) lista todas as rotas: só fora de produção.
+  if (expoeDocumentacao(env)) {
+    const swaggerConfig = new DocumentBuilder()
+      .setTitle('Atlas API')
+      .setDescription(
+        'API do Atlas para consulta e mapeamento de Micro e Pequenas Empresas.',
+      )
+      .setVersion('1.0')
+      .build();
 
-  console.log('FRONTEND_ORIGINS:', env.FRONTEND_ORIGINS);
+    const swaggerDocument = SwaggerModule.createDocument(app, swaggerConfig);
+
+    SwaggerModule.setup('docs', app, swaggerDocument);
+  }
+
+  await registerSecurityHeaders(app, isProduction);
 
   await registerCors(app, env.FRONTEND_ORIGINS);
 
@@ -112,7 +126,7 @@ async function bootstrap() {
 
   await app.listen({
     port: env.PORT,
-    host: '0.0.0.0',
+    host: hostDeEscuta(env),
   });
 }
 
