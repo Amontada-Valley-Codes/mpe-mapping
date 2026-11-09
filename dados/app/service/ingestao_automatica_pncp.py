@@ -129,6 +129,29 @@ class IngestaoAutomaticaPNCP:
         if self._thread is not None:
             self._thread.join(timeout)
 
+    def reiniciar_agora(self, timeout: float = 30.0) -> None:
+        """Interrompe o ciclo atual (mesmo em espera) e começa um novo já do mês mais recente.
+
+        Usado depois de apagar o banco: sem isso, a ingestão só reprocessaria a janela
+        inteira de novo na próxima espera/ciclo (minutos a horas depois). Se a thread
+        estiver no meio de uma chamada ao PNCP (não dá para interromper), desiste sem
+        reiniciar: ela vai parar sozinha ao notar o pedido, e segue no ciclo normal (que
+        já reconsulta tudo de qualquer forma).
+        """
+        thread_antiga = self._thread
+        self._parar.set()
+        if thread_antiga is not None:
+            thread_antiga.join(timeout)
+            if thread_antiga.is_alive():
+                logger.warning(
+                    "Ingestão automática PNCP | reinício pedido, mas a thread ainda está em "
+                    "uma chamada; ela vai parar sozinha e o reinício não entra em paralelo com ela"
+                )
+                return
+        self._parar = threading.Event()
+        self._thread = None
+        self.start()
+
 
 def _inteiro_positivo(nome: str, padrao: str) -> int:
     valor = os.getenv(nome, padrao).strip()

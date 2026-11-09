@@ -121,6 +121,60 @@ def test_com_a_trava_o_ciclo_roda_e_repete_depois_do_intervalo():
     assert len(chamadas) >= 6  # pelo menos dois ciclos de 3 meses
 
 
+def test_reiniciar_agora_interrompe_a_espera_ociosa_e_comeca_do_zero():
+    """Sem reiniciar_agora, o próximo ciclo só viria depois do intervalo ocioso (aqui, 999s)."""
+    @contextmanager
+    def livre():
+        yield True
+
+    ia, chamadas = montar({}, trava=livre, intervalo_ocioso_segundos=999)
+    ia.start()
+    time.sleep(0.1)  # primeiro ciclo já rodou; a thread está na espera ociosa longa
+    antes = len(chamadas)
+    assert antes > 0
+
+    ia.reiniciar_agora()
+    time.sleep(0.1)
+    ia.stop()
+
+    assert len(chamadas) > antes  # não ficou esperando os 999s: já reprocessou de novo
+    assert [c[0] for c in chamadas[antes:antes + 3]] == [(2026, 9), (2026, 8), (2026, 7)]
+
+
+def test_reiniciar_agora_sem_nada_rodando_so_comeca():
+    @contextmanager
+    def livre():
+        yield True
+
+    ia, chamadas = montar({}, trava=livre, intervalo_ocioso_segundos=999)
+    assert ia._thread is None
+
+    ia.reiniciar_agora()
+    time.sleep(0.1)
+    ia.stop()
+
+    assert chamadas
+
+
+def test_reiniciar_agora_desiste_se_a_thread_nao_parar_a_tempo():
+    """Chamada ao TCE ainda em andamento: não dá para interromper, então não inicia em paralelo."""
+    class ThreadFalsaViva:
+        def join(self, timeout=None):
+            pass
+
+        def is_alive(self):
+            return True
+
+    ia, _ = montar({})
+    thread_antiga = ThreadFalsaViva()
+    ia._thread = thread_antiga
+
+    ia.reiniciar_agora(timeout=0.01)
+
+    assert ia._thread is thread_antiga
+    assert ia._parar.is_set()
+
+
 def test_ambiente(monkeypatch):
     for nome in ("DADOS_INGESTAO_AUTOMATICA", "DADOS_INGESTAO_AUTOMATICA_ANOS",
                  "DADOS_INGESTAO_AUTOMATICA_ESPERA_MINUTOS", "DADOS_INGESTAO_AUTOMATICA_INTERVALO_HORAS"):

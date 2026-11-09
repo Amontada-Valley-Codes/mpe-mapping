@@ -21,7 +21,7 @@ from app.service.ingestao_automatica_pncp import ingestao_automatica_pncp_do_amb
 # Porta 8000 = a que o backend usa em MPE_MAPPING_API_URL. O backend fica na 3001 e o frontend na 3000.
 
 @asynccontextmanager
-async def lifespan(_app: FastAPI):
+async def lifespan(app: FastAPI):
     # Ligada só com DADOS_INGESTAO_AUTOMATICA=1 (ver .env.example e app/service/ingestao_automatica.py).
     automatica = ingestao_automatica_do_ambiente()
     if automatica:
@@ -31,6 +31,9 @@ async def lifespan(_app: FastAPI):
     automatica_pncp = ingestao_automatica_pncp_do_ambiente()
     if automatica_pncp:
         automatica_pncp.start()
+    # Guardadas aqui para a rota /apagar-banco-dados poder reiniciá-las do zero depois do TRUNCATE.
+    app.state.ingestao_automatica = automatica
+    app.state.ingestao_automatica_pncp = automatica_pncp
     yield
     if automatica:
         automatica.stop()

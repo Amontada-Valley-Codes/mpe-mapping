@@ -99,6 +99,43 @@ def test_com_a_trava_o_ciclo_roda_e_repete_depois_do_intervalo():
     assert len(chamadas) >= 6  # pelo menos dois ciclos de 3 meses
 
 
+def test_reiniciar_agora_interrompe_a_espera_ociosa_e_comeca_do_zero():
+    @contextmanager
+    def livre():
+        yield True
+
+    ia, chamadas = montar({}, trava=livre, intervalo_ocioso_segundos=999)
+    ia.start()
+    time.sleep(0.1)
+    antes = len(chamadas)
+    assert antes > 0
+
+    ia.reiniciar_agora()
+    time.sleep(0.1)
+    ia.stop()
+
+    assert len(chamadas) > antes
+    assert [c[0] for c in chamadas[antes:antes + 3]] == [(2026, 9), (2026, 8), (2026, 7)]
+
+
+def test_reiniciar_agora_desiste_se_a_thread_nao_parar_a_tempo():
+    class ThreadFalsaViva:
+        def join(self, timeout=None):
+            pass
+
+        def is_alive(self):
+            return True
+
+    ia, _ = montar({})
+    thread_antiga = ThreadFalsaViva()
+    ia._thread = thread_antiga
+
+    ia.reiniciar_agora(timeout=0.01)
+
+    assert ia._thread is thread_antiga
+    assert ia._parar.is_set()
+
+
 def test_trava_do_pncp_usa_chave_diferente_da_do_tce():
     from app.service.ingestao_automatica import CHAVE_TRAVA as CHAVE_TCE
 
