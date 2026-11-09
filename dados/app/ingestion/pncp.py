@@ -12,6 +12,7 @@ from urllib3.util.retry import Retry
 logger = logging.getLogger(__name__)
 
 URL_PNCP = "https://pncp.gov.br/api/consulta/v1/contratacoes/publicacao"
+URL_PNCP_PROPOSTAS = ("https://pncp.gov.br/api/consulta/v1/contratacoes/proposta")
 
 PAUSA_ENTRE_PAGINAS = 0.3
 
@@ -434,3 +435,183 @@ def consultar_licitacoes_pncp(
 
     return todos_registros
 
+
+def validar_parametros_propostas(
+    data_final: str,
+    codigo_municipio_ibge: str,
+    tamanho_pagina: int = 50,
+) -> dict:
+
+    data_final = normalizar_data(data_final)
+
+    codigo_municipio_ibge = somente_numeros(
+        str(codigo_municipio_ibge)
+    )
+
+    if len(codigo_municipio_ibge) != 7:
+        raise ErroValidacaoPNCP(
+            "O código IBGE deve possuir 7 números."
+        )
+
+    if (
+        not isinstance(tamanho_pagina, int)
+        or isinstance(tamanho_pagina, bool)
+        or not 1 <= tamanho_pagina <= 500
+    ):
+        raise ErroValidacaoPNCP(
+            "O tamanho da página deve estar entre 1 e 500."
+        )
+
+    return {
+        "dataFinal": data_final,
+        "codigoMunicipioIbge": codigo_municipio_ibge,
+        "tamanhoPagina": tamanho_pagina,
+    }
+
+
+def consultar_licitacoes_abertas_pncp(
+    codigo_municipio_ibge: str,
+    data_final: str,
+    tamanho_pagina: int = 50,
+    limite_paginas: int | None = None,
+) -> list[dict]:
+
+    parametros = validar_parametros_propostas(
+        data_final=data_final,
+        codigo_municipio_ibge=codigo_municipio_ibge,
+        tamanho_pagina=tamanho_pagina,
+    )
+
+    if (
+        limite_paginas is not None
+        and (
+            not isinstance(limite_paginas, int)
+            or isinstance(limite_paginas, bool)
+            or limite_paginas < 1
+        )
+    ):
+        raise ErroValidacaoPNCP(
+            "O limite de páginas deve ser maior que zero."
+        )
+
+    sessao = criar_sessao()
+
+    pagina = 1
+    todas_licitacoes = []
+
+    try:
+        while True:
+
+            parametros["pagina"] = pagina
+
+            try:
+                resposta = sessao.get(
+                    URL_PNCP_PROPOSTAS,
+                    params=parametros,
+                    timeout=(10, 40),
+                )
+
+            except requests.Timeout as erro:
+                raise ErroComunicacaoPNCP(
+                    "O PNCP demorou demais para responder."
+                ) from erro
+
+            except requests.ConnectionError as erro:
+                raise ErroComunicacaoPNCP(
+                    "Não foi possível conectar ao PNCP."
+                ) from erro
+
+            except requests.RequestException as erro:
+                raise ErroComunicacaoPNCP(
+                    "Erro ao realizar a consulta ao PNCP."
+                ) from erro
+
+            if resposta.status_code == 204:
+                logger.info(
+                    "Nenhuma contratação encontrada na página %d.",
+                    pagina,
+                )
+                break
+
+            if resposta.status_code == 400:
+                raise ErroValidacaoPNCP(
+                    "O PNCP recusou os parâmetros da consulta."
+                )
+
+            if resposta.status_code == 429:
+                raise ErroComunicacaoPNCP(
+                    "Muitas requisições ao PNCP. Tente novamente depois."
+                )
+
+            if not resposta.ok:
+                raise ErroComunicacaoPNCP(
+                    f"Erro HTTP {resposta.status_code} "
+                    "ao consultar o PNCP."
+                )
+
+            try:
+                conteudo = resposta.json()
+
+            except requests.JSONDecodeError as erro:
+                raise ErroComunicacaoPNCP(
+                    "O PNCP retornou um JSON inválido."
+                ) from erro
+
+            if not isinstance(conteudo, dict):
+                raise ErroComunicacaoPNCP(
+                    "O PNCP retornou um formato inesperado."
+                )
+
+            registros = conteudo.get("data")
+
+            if registros is None:
+                break
+
+            if not isinstance(registros, list):
+                raise ErroComunicacaoPNCP(
+                    "O campo 'data' não retornou uma lista."
+                )
+
+            if not all(isinstance(item, dict) for item in registros):
+                raise ErroComunicacaoPNCP(
+                    "O PNCP retornou registros em formato inválido."
+                )
+
+            # Mantém os registros originais retornados pela API.
+            todas_licitacoes.extend(registros)
+
+            logger.info(
+                "Página %d: %d licitação(ões) recebida(s). "
+                "Total coletado: %d.",
+                pagina,
+                len(registros),
+                len(todas_licitacoes),
+            )
+
+            total_paginas = conteudo.get("totalPaginas")
+
+            if isinstance(total_paginas, int):
+                if pagina >= total_paginas:
+                    break
+
+            elif len(registros) < tamanho_pagina:
+                break
+
+            if (
+                limite_paginas is not None
+                and pagina >= limite_paginas
+            ):
+                logger.info(
+                    "Limite de %d página(s) atingido.",
+                    limite_paginas,
+                )
+                break
+
+            pagina += 1
+
+            time.sleep(PAUSA_ENTRE_PAGINAS)
+
+    finally:
+        sessao.close()
+
+    return todas_licitacoes

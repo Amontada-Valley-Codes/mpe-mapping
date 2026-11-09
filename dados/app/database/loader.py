@@ -238,13 +238,58 @@ def salvar_despesas_no_banco(
 # PNCP: licitações já limpas (limpeza/limpar_pncp.py)
 # ============================================================
 
-def salvar_licitacoes_pncp(licitacoes: list[dict]) -> int:
-    """Grava (upsert) as licitações do PNCP; rodar de novo só atualiza. Retorna quantas gravou."""
+# Campos que importam para saber se uma licitação já gravada mudou de verdade
+# (valor homologado, situação): o resto (texto descritivo) não é monitorado.
+CAMPOS_MONITORADOS_PNCP = ("valor_estimado", "valor_homologado", "situacao_id", "situacao_nome")
+AMOSTRA_ATUALIZACOES_PNCP = 5
+
+
+def _diferencas_monitoradas(anterior: dict, nova: dict, campos: tuple[str, ...]) -> dict:
+    return {
+        campo: {"antes": anterior.get(campo), "depois": nova.get(campo)}
+        for campo in campos
+        if anterior.get(campo) != nova.get(campo)
+    }
+
+
+def salvar_licitacoes_pncp(licitacoes: list[dict]) -> dict:
+    """
+    Grava (upsert) as licitações do PNCP; rodar de novo só atualiza.
+
+    Antes de gravar, compara com o que já estava no banco: é aqui que a ingestão
+    automática do PNCP percebe quando o próprio PNCP atualizou valor homologado
+    ou situação de uma licitação já carregada em um ciclo anterior.
+
+    Retorna {"gravadas": total, "atualizadas": quantas já existiam com algum
+    campo monitorado diferente, "amostra_atualizacoes": exemplos do que mudou}.
+    """
     agora = datetime.now(timezone.utc)
+    numeros = [licitacao["numero_controle_pncp"] for licitacao in licitacoes]
     linhas = [{**licitacao, "carregado_em": agora} for licitacao in licitacoes]
 
     db = SessionLocal()
     try:
+        colunas = ("numero_controle_pncp", *CAMPOS_MONITORADOS_PNCP)
+        existentes = {}
+        if numeros:
+            registros = db.execute(
+                select(*(getattr(LicitacaoPNCP, coluna) for coluna in colunas))
+                .where(LicitacaoPNCP.numero_controle_pncp.in_(numeros))
+            )
+            existentes = {linha[0]: dict(zip(colunas[1:], linha[1:])) for linha in registros}
+
+        atualizacoes = []
+        for licitacao in licitacoes:
+            anterior = existentes.get(licitacao["numero_controle_pncp"])
+            if anterior is None:
+                continue
+            diferencas = _diferencas_monitoradas(anterior, licitacao, CAMPOS_MONITORADOS_PNCP)
+            if diferencas:
+                atualizacoes.append({
+                    "numero_controle_pncp": licitacao["numero_controle_pncp"],
+                    "diferencas": diferencas,
+                })
+
         salvar_em_lotes(db, LicitacaoPNCP, linhas, "numero_controle_pncp")
         db.commit()
     except Exception:
@@ -253,4 +298,12 @@ def salvar_licitacoes_pncp(licitacoes: list[dict]) -> int:
     finally:
         db.close()
 
-    return len(linhas)
+    if atualizacoes:
+        logger.info("PNCP: %d licitação(ões) já carregada(s) tiveram valor/situação atualizados.",
+                    len(atualizacoes))
+
+    return {
+        "gravadas": len(linhas),
+        "atualizadas": len(atualizacoes),
+        "amostra_atualizacoes": atualizacoes[:AMOSTRA_ATUALIZACOES_PNCP],
+    }

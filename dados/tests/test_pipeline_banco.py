@@ -149,6 +149,35 @@ def test_fluxo_marca_falha_quando_a_validacao_reprova(banco, monkeypatch):
     assert escalar(banco, "SELECT count(*) FROM pagamentos") == 0
 
 
+def test_fluxo_so_tolera_controle_apagado_quando_recebe_sinal_de_parada_ligado(banco, monkeypatch):
+    """Sem sinal_parada (rotas manuais): RuntimeError sobe e some o controle apagado fica
+    só no log. Com sinal_parada ligado (ingestão automática em reinício): tolera."""
+    import threading
+
+    from app.service import fluxo_ingestao as fluxo
+
+    brutos = dados_brutos_exemplo()
+    brutos["pagamentos"].append(brutos["pagamentos"][0] | {"numero_empenho": "9999", "numero_nota_pagamento": "77"})
+
+    original = fluxo.registrar_falha
+    chamadas = []
+
+    def espia(*args, **kwargs):
+        chamadas.append(kwargs.get("ignorar_se_ausente", False))
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(fluxo, "registrar_falha", espia)
+
+    _fluxo(monkeypatch, brutos)
+    assert chamadas == [False]
+
+    chamadas.clear()
+    sinal_ligado = threading.Event()
+    sinal_ligado.set()
+    _fluxo(monkeypatch, brutos, sinal_parada=sinal_ligado)
+    assert chamadas == [True]
+
+
 def test_fluxo_mes_sem_dados_e_parcial_quando_o_periodo_nao_e_o_mes_todo(banco, monkeypatch):
     vazio = {c: [] for c in ("empenhos", "pagamentos", "estornos", "orgaos", "unidades_orcamentarias", "empresas", "pendencias")}
     resultado, _ = _fluxo(monkeypatch, vazio)
