@@ -23,7 +23,7 @@ from app.limpeza.limpar_pncp import limpar_licitacoes_pncp
 logger = logging.getLogger(__name__)
 
 # Entre uma modalidade e outra: em sequência, o PNCP começa a responder 429.
-PAUSA_ENTRE_MODALIDADES = 2.0
+PAUSA_ENTRE_MODALIDADES = 10.0
 
 
 def fluxo_pncp(
