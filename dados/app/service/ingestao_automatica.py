@@ -103,7 +103,9 @@ class IngestaoAutomatica:
         while not self._parar.is_set():
             bloqueado = False
             try:
-                resultado = self._fluxo(municipios=None, forcar_reprocessamento=True, **periodo)
+                resultado = self._fluxo(
+                    municipios=None, forcar_reprocessamento=True, sinal_parada=self._parar, **periodo,
+                )
             except Exception:
                 logger.exception("Ingestão automática | %04d-%02d | exceção", ano, mes)
                 resultado = None
