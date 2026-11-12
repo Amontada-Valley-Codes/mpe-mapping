@@ -42,6 +42,32 @@ def economia(dados):
     }
 
 
+def qualidade_processo(dados):
+    """
+    Cobertura/qualidade do PNCP (sem equivalente ao KPI-05 do TCE, que mede
+    cobertura cadastral): % de licitações cujo prazo de proposta já encerrou e
+    continuam sem homologação registrada (indício de processo parado ou
+    cadastro desatualizado), e o tempo entre a publicação e a última
+    atualização nas que já homologaram (proxy do tempo até a homologação).
+    """
+    prazo_encerrado = dados["data_encerramento_proposta"].notna() & (
+        dados["data_encerramento_proposta"] < pd.Timestamp.now()
+    )
+    sem_homologacao_apos_prazo = prazo_encerrado & ~dados["homologada"]
+
+    homologadas = dados[dados["homologada"] & dados["data_atualizacao"].notna()]
+    tempo_ate_homologacao = (
+        homologadas["data_atualizacao"] - homologadas["data_publicacao"]
+    ).dt.total_seconds() / 86400
+
+    return {
+        "percentual_sem_homologacao_apos_prazo": _percentual_ou_none(
+            sem_homologacao_apos_prazo.sum(), prazo_encerrado.sum()
+        ),
+        "tempo_medio_publicacao_homologacao_dias": _numero(tempo_ate_homologacao.mean(), 1),
+    }
+
+
 def calcular_kpis_pncp(dados):
     total = len(dados)
     homologadas = int(dados["homologada"].sum())
@@ -66,6 +92,7 @@ def calcular_kpis_pncp(dados):
         ),
         "prazo_medio_proposta_dias": _numero(dados["prazo_proposta_dias"].mean(), 1),
         "prazo_mediano_proposta_dias": _numero(dados["prazo_proposta_dias"].median(), 1),
+        **qualidade_processo(dados),
     }
 
 

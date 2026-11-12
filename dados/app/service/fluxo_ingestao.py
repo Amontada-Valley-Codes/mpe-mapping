@@ -1,4 +1,5 @@
 import logging
+import threading
 import time
 from datetime import datetime
 
@@ -31,12 +32,18 @@ def fluxo_ingestao(
     data_final: str = "20260131",
     pausa_segundos: float = 3.0,
     forcar_reprocessamento: bool = False,
+    sinal_parada: threading.Event | None = None,
 ) -> dict:
     """
     Para cada município e mês: coleta (buscar_dados), limpa, valida e grava
     no banco numa única transação. Mês já concluído é ignorado, a menos que
     forcar_reprocessamento=True (que substitui os pagamentos e estornos do mês).
     Ao final, atualiza os agregados do banco e limpa o cache da API.
+
+    sinal_parada: Event da ingestão automática. Se já estiver ligado quando um
+    município/mês falha, é porque outra chamada (ex.: /apagar-banco-dados) pediu
+    para essa automação reiniciar — nesse caso, o controle pode ter desaparecido
+    no meio desta chamada, e isso é tolerado em vez de virar um segundo erro.
     """
     if not municipios:
         municipios = lista_municipio()
@@ -134,7 +141,10 @@ def fluxo_ingestao(
                 logger.error("OpenCNPJ bloqueou as consultas (%s); ingestão interrompida", erro)
                 if iniciado:
                     try:
-                        registrar_falha(municipio, ano, mes, str(erro))
+                        registrar_falha(
+                            municipio, ano, mes, str(erro),
+                            ignorar_se_ausente=bool(sinal_parada and sinal_parada.is_set()),
+                        )
                     except Exception:
                         logger.exception("Falha ao atualizar controle | Município: %s | %04d-%02d", municipio, ano, mes)
                 falhas.append(
@@ -153,7 +163,10 @@ def fluxo_ingestao(
                 logger.exception("Falha na ingestão | Município: %s | %04d-%02d", municipio, ano, mes)
                 if iniciado:
                     try:
-                        registrar_falha(municipio, ano, mes, str(erro))
+                        registrar_falha(
+                            municipio, ano, mes, str(erro),
+                            ignorar_se_ausente=bool(sinal_parada and sinal_parada.is_set()),
+                        )
                     except Exception:
                         logger.exception(
                             "Falha ao atualizar controle | Município: %s | %04d-%02d", municipio, ano, mes,

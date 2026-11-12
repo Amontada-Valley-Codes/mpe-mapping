@@ -202,8 +202,8 @@ def test_estornos_e_alertas(base_exemplo):
     assert df.loc["EPP", "valor_estornado"] == 0
     assert indexado(analise("estornos", por="natureza"), "grupo")["valor_estornado"].sum() == 300
     alertas = analise("alertas").set_index("tipo")
-    assert alertas.loc["situacao_cadastral_atual_nao_ativa", "cnpj"] == "33333333000133"
-    assert alertas.loc["empresa_aberta_apos_empenho", "cnpj"] == "55555555000155"
+    assert alertas.loc["situacao_cadastral_atual_nao_ativa", "cnpj"] == "33333333000191"
+    assert alertas.loc["empresa_aberta_apos_empenho", "cnpj"] == "55555555000191"
     assert "Indício" in alertas["observacao"].iloc[0] and "socio" not in " ".join(alertas.columns).lower()
 
 

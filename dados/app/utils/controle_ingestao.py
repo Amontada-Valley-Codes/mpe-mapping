@@ -1,3 +1,4 @@
+import logging
 from datetime import date, datetime, timezone
 
 from sqlalchemy import inspect, select
@@ -5,6 +6,7 @@ from sqlalchemy import inspect, select
 from app.database.db import SessionLocal, engine
 from app.models.model import ControleIngestao
 
+logger = logging.getLogger(__name__)
 
 STATUS_FINALIZADOS = {"concluido", "sem_dados"}
 
@@ -76,7 +78,11 @@ def iniciar_controle(
     return True
 
 
-def registrar_falha(municipio: str, ano: int, mes: int, erro: str) -> None:
+def registrar_falha(
+    municipio: str, ano: int, mes: int, erro: str, *, ignorar_se_ausente: bool = False,
+) -> None:
+    """ignorar_se_ausente=True: se o controle já não existe (banco apagado no meio da
+    chamada), só loga e segue — em vez de levantar, o que abafaria o erro original."""
     with SessionLocal.begin() as db:
         stmt = select(ControleIngestao).where(
             ControleIngestao.codigo_municipio == municipio,
@@ -85,6 +91,12 @@ def registrar_falha(municipio: str, ano: int, mes: int, erro: str) -> None:
         ).with_for_update()
         registro = db.execute(stmt).scalar_one_or_none()
         if registro is None:
+            if ignorar_se_ausente:
+                logger.warning(
+                    "Controle inexistente (banco provavelmente apagado durante a ingestão): "
+                    "%s/%04d-%02d", municipio, ano, mes,
+                )
+                return
             raise RuntimeError(f"Controle inexistente: {municipio}/{ano}-{mes:02d}")
         registro.status = "falhou"
         registro.erro = str(erro)[:3000]
