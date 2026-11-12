@@ -6,8 +6,10 @@ import { http } from "@/shared/lib/http";
 import { csrfHeaders } from "@/features/auth/server/csrf";
 import { mockTickets } from "./mock-store";
 import {
+  CATEGORIAS_CHAMADO,
   STATUS_CHAMADO,
   chamadoSchema,
+  type CategoriaChamado,
   resumoSchema,
   type Chamado,
   type ResumoChamado,
@@ -30,15 +32,21 @@ function text(value: string, min: number, max: number, label: string) {
   return v;
 }
 
-export async function openTicket(assunto: string, texto: string): Promise<Chamado> {
+export async function openTicket(
+  categoria: CategoriaChamado,
+  assunto: string,
+  texto: string,
+): Promise<Chamado> {
   const user = await requireRole([...ALL_ROLES]);
+  if (!CATEGORIAS_CHAMADO.includes(categoria))
+    throw new Error("Escolha a categoria do chamado.");
   const a = text(assunto, 3, 150, "O assunto");
   const t = text(texto, 3, 4000, "A mensagem");
-  if (env.USE_MOCK_AUTH) return mockTickets.open(user, a, t);
+  if (env.USE_MOCK_AUTH) return mockTickets.open(user, categoria, a, t);
   return one.parse(
     await http("/chamados", {
       method: "POST",
-      body: { assunto: a, texto: t },
+      body: { categoria, assunto: a, texto: t },
       headers: await csrfHeaders(),
     }),
   ).data;

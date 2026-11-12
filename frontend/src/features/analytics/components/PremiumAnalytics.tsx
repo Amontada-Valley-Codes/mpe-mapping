@@ -73,7 +73,7 @@ export function PremiumAnalytics({
   // seção); o filtro nunca muda sozinho, porque vale para todas as telas.
 
   return (
-    <div className="grid gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] md:text-[30px]">
@@ -96,6 +96,10 @@ export function PremiumAnalytics({
 
       <GestorFilterBar filters={filters} onChange={setFilters} />
 
+      {/* Sem a lista de municípios, o serviço de dados caiu: o aviso fica só na
+          barra de filtros, sem um erro por bloco aqui embaixo. */}
+      {!municipalities.isError && (
+      <>
       {empty && notYet ? (
         <NoDataYet name={scopeName} municipalities={munList} />
       ) : (
@@ -112,13 +116,14 @@ export function PremiumAnalytics({
               dependem delas aparecem vazios; o que tiver dados continua
               aparecendo abaixo.
               {span.length > 0
-                ? ` Os dados disponíveis vão de ${span[0]} a ${span[span.length - 1]}.`
+                ? ` Dados disponíveis: ${span[0] === span[span.length - 1] ? span[0] : `de ${span[0]} a ${span[span.length - 1]}`}.`
                 : " Tente outro município."}
             </p>
+            {/* Azul: é a saída da tela vazia. O tom escuro mantém o texto branco legível (7,5:1). */}
             {span.length > 0 && (
               <button
                 type="button"
-                className="ds-btn ds-btn-outline mt-4"
+                className="ds-btn mt-4 bg-info text-white hover:bg-[#0a4396]"
                 onClick={() =>
                   setFilters({
                     ...filters,
@@ -166,8 +171,11 @@ export function PremiumAnalytics({
       {section === "diagnostics" && (
         <QualitySection filters={filters} scopeName={scopeName} />
       )}
+      </>
+      )}
 
-      <p className="text-sm text-muted-foreground">
+      {/* mt-auto: com pouco conteúdo, a fonte fica no pé da tela, não no meio. */}
+      <p className="mt-auto text-sm text-muted-foreground">
         Fonte: despesas pagas municipais (TCE-CE), organizadas pelo Atlas.
         Dado ausente na fonte não é tratado como zero.
         {section !== "diagnostics" && (

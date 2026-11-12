@@ -1,6 +1,13 @@
 "use client";
 import { useState } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+  Search,
+} from "lucide-react";
+import { OptionSelect } from "./OptionSelect";
 
 /** Texto sem acento e em minúsculas, para a busca achar "sao" em "São". */
 export const semAcento = (s: string) =>
@@ -48,29 +55,36 @@ export function SearchField({
   );
 }
 
+/** Escolhas de "Linhas por página". */
+export const TAMANHOS_PAGINA = [10, 20, 50];
+
 /**
  * Fatia a lista em páginas. Quando `key` muda (busca ou filtro novos), volta
- * para a primeira página, sem efeito colateral.
+ * para a primeira página, sem efeito colateral. `size` é o tamanho inicial;
+ * quem usa a lista pode trocar em "Linhas por página".
  */
 export function usePaged<T>(items: T[], size: number, key: string) {
-  const [state, setState] = useState({ key, page: 1 });
-  const pages = Math.max(1, Math.ceil(items.length / size));
+  const [state, setState] = useState({ key, page: 1, size });
+  const pages = Math.max(1, Math.ceil(items.length / state.size));
   const page = state.key === key ? Math.min(state.page, pages) : 1;
-  const start = (page - 1) * size;
+  const start = (page - 1) * state.size;
   return {
     page,
     pages,
+    size: state.size,
     total: items.length,
     start,
-    items: items.slice(start, start + size),
-    setPage: (p: number) => setState({ key, page: p }),
+    items: items.slice(start, start + state.size),
+    setPage: (p: number) => setState((s) => ({ ...s, key, page: p })),
+    // Com outro tamanho, a página atual muda de sentido: volta para a primeira.
+    setSize: (n: number) => setState({ key, page: 1, size: n }),
   };
 }
 
-const botao =
-  "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-input bg-white px-3.5 text-[15px] font-semibold text-ink hover:border-ink hover:bg-canvas disabled:pointer-events-none disabled:opacity-40";
+const botaoIcone =
+  "inline-grid size-11 place-items-center rounded-lg border border-input bg-white text-ink hover:border-ink hover:bg-canvas disabled:pointer-events-none disabled:opacity-40";
 
-/** "Anterior · Página 2 de 8 · Próxima", com quantos itens aparecem. */
+/** "Mostrando 1–10 de 68 · Linhas por página · Página 1 de 7 · « ‹ › »". */
 export function Pagination({
   paged,
   label,
@@ -82,40 +96,58 @@ export function Pagination({
   /** Como contar os itens, se for diferente do nome da lista. */
   noun?: string;
 }) {
-  const { page, pages, total, start, items, setPage } = paged;
-  // Numa página só, a contagem já aparece acima da lista.
-  if (pages <= 1) return null;
+  const { page, pages, size, total, start, items, setPage, setSize } = paged;
+  // Cabe tudo na menor página: não há o que paginar.
+  if (total <= TAMANHOS_PAGINA[0]) return null;
+  const tamanhos = [...new Set([...TAMANHOS_PAGINA, size])].sort((a, b) => a - b);
+  const botoes = [
+    { rotulo: "Primeira página", icone: ChevronsLeft, ir: 1, off: page === 1 },
+    { rotulo: "Página anterior", icone: ChevronLeft, ir: page - 1, off: page === 1 },
+    { rotulo: "Próxima página", icone: ChevronRight, ir: page + 1, off: page === pages },
+    { rotulo: "Última página", icone: ChevronsRight, ir: pages, off: page === pages },
+  ];
   return (
     <nav
       aria-label={`Páginas da lista de ${label}`}
-      className="no-print flex flex-wrap items-center justify-between gap-3 border-t border-line-soft pt-4"
+      className="no-print flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line-soft pt-4"
     >
       <p aria-live="polite" className="text-[15px] text-ink-3 tabular-nums">
         Mostrando {start + 1}–{start + items.length} de{" "}
         {total.toLocaleString("pt-BR")} {noun}
       </p>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          className={botao}
-          disabled={page === 1}
-          onClick={() => setPage(page - 1)}
-        >
-          <ChevronLeft size={18} aria-hidden />
-          Anterior
-        </button>
-        <span className="px-1 text-[15px] font-semibold tabular-nums">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex items-center gap-2.5">
+          <span aria-hidden className="text-[15px] font-semibold whitespace-nowrap">
+            Linhas por página
+          </span>
+          <div className="w-[88px]">
+            <OptionSelect
+              label="Linhas por página"
+              hideLabel
+              value={String(size)}
+              onChange={(v) => setSize(Number(v))}
+              options={tamanhos.map((n) => ({ value: String(n), label: String(n) }))}
+            />
+          </div>
+        </div>
+        <span className="text-[15px] font-semibold whitespace-nowrap tabular-nums">
           Página {page} de {pages}
         </span>
-        <button
-          type="button"
-          className={botao}
-          disabled={page === pages}
-          onClick={() => setPage(page + 1)}
-        >
-          Próxima
-          <ChevronRight size={18} aria-hidden />
-        </button>
+        <div className="flex items-center gap-2">
+          {botoes.map(({ rotulo, icone: Icone, ir, off }) => (
+            <button
+              key={rotulo}
+              type="button"
+              className={botaoIcone}
+              disabled={off}
+              onClick={() => setPage(ir)}
+              aria-label={rotulo}
+              title={rotulo}
+            >
+              <Icone size={18} aria-hidden />
+            </button>
+          ))}
+        </div>
       </div>
     </nav>
   );

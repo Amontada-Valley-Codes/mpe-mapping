@@ -14,12 +14,15 @@ export function OptionSelect({
   options,
   onChange,
   disabled = false,
+  hideLabel = false,
 }: {
   label: string;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
   disabled?: boolean;
+  /** Rótulo só para leitores de tela, quando o texto visível fica ao lado. */
+  hideLabel?: boolean;
 }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
@@ -53,7 +56,10 @@ export function OptionSelect({
 
   return (
     <div ref={ref} className="relative min-w-0">
-      <label id={`${id}-label`} className="mb-1.5 block text-sm font-semibold text-ink">
+      <label
+        id={`${id}-label`}
+        className={hideLabel ? "sr-only" : "mb-1.5 block text-sm font-semibold text-ink"}
+      >
         {label}
       </label>
       <button

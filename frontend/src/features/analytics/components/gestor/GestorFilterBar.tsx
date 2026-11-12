@@ -81,7 +81,7 @@ export function GestorFilterBar({
           </div>
         )}
         <YearSelect
-          label="De"
+          label="Ano inicial"
           value={start}
           years={years}
           onChange={(s) =>
@@ -93,7 +93,7 @@ export function GestorFilterBar({
           }
         />
         <YearSelect
-          label="Até"
+          label="Ano final"
           value={end}
           years={years}
           onChange={(v) =>
@@ -108,16 +108,20 @@ export function GestorFilterBar({
       <DataUpdateBadge />
       {showMunicipality && <DataCoverageNote municipalities={list} dismissible />}
       {municipalities.isError && (
-        <p role="alert" className="text-[15px] text-danger">
-          Não foi possível carregar a lista de municípios.{" "}
-          <button
-            type="button"
-            className="font-semibold underline"
-            onClick={() => void municipalities.refetch()}
-          >
-            Tentar novamente
-          </button>
-        </p>
+        <div role="alert" className="rounded-xl bg-danger-tint p-4 text-[15px] text-danger">
+          <p className="font-bold">Dados temporariamente indisponíveis</p>
+          <p className="mt-0.5">
+            O serviço que entrega os números do Atlas não respondeu. Tente de novo
+            em alguns minutos.{" "}
+            <button
+              type="button"
+              className="inline-flex min-h-11 items-center font-semibold underline"
+              onClick={() => void municipalities.refetch()}
+            >
+              Tentar de novo
+            </button>
+          </p>
+        </div>
       )}
       {children}
     </section>

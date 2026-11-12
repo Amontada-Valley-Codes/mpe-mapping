@@ -11,6 +11,7 @@ const base: Chamado = {
   usuarioNome: 'Empresa',
   usuarioEmail: 'empresa@atlas.com',
   assunto: 'Erro no PDF',
+  categoria: 'PROBLEMA_TECNICO',
   status: 'ABERTO',
   criadoEm: new Date(),
   atualizadoEm: new Date(),
@@ -19,18 +20,39 @@ const base: Chamado = {
 
 function montar(chamado: Chamado | null = base) {
   const adicionarMensagem = jest.fn().mockResolvedValue(chamado);
+  const criar = jest.fn().mockResolvedValue(chamado);
   const repositorio: jest.Mocked<ChamadoRepository> = {
-    criar: jest.fn(),
+    criar,
     buscar: jest.fn().mockResolvedValue(chamado),
     listarDoUsuario: jest.fn(),
     listar: jest.fn(),
     adicionarMensagem,
     atualizarStatus: jest.fn().mockResolvedValue(chamado),
   };
-  return { service: new ChamadosService(repositorio), adicionarMensagem };
+  return {
+    service: new ChamadosService(repositorio),
+    adicionarMensagem,
+    criar,
+  };
 }
 
 describe('ChamadosService', () => {
+  it('abre o chamado com a categoria escolhida e o texto sem espaços sobrando', async () => {
+    const { service, criar } = montar();
+    await service.abrir(
+      'u1',
+      'PROBLEMA_DADOS',
+      ' Valor errado ',
+      ' O total não bate. ',
+    );
+    expect(criar).toHaveBeenCalledWith({
+      usuarioId: 'u1',
+      categoria: 'PROBLEMA_DADOS',
+      assunto: 'Valor errado',
+      texto: 'O total não bate.',
+    });
+  });
+
   it('outro usuário recebe 404 no chamado de alguém', async () => {
     const { service } = montar();
     await expect(

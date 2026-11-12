@@ -5,6 +5,8 @@ import { Lead } from "@/features/analytics/components/gestor/ui";
 import { useOpportunities, useSaved } from "../hooks";
 import { brl, deadline, fullDate, monthShort, place } from "../format";
 import type { Opportunity } from "../types";
+import { OpportunityTitle } from "./OpportunityCard";
+import { FollowedTimeline } from "./FollowedTimeline";
 
 type Group = "semana" | "depois" | "encerradas";
 const GROUPS: { key: Group; title: string }[] = [
@@ -41,13 +43,15 @@ function Row({ o, onRemove, pending }: { o: Opportunity; onRemove: () => void; p
             ? `Encerrada em ${fullDate(o.opening)}`
             : `Propostas até ${fullDate(o.opening)} · ${d.days === 0 ? "hoje" : d.days === 1 ? "amanhã" : `em ${d.days} dias`}`}
         </p>
-        <h3 className="mt-0.5 text-lg leading-snug font-bold">
-          <Link href={`/empresa/oportunidades/${o.id}`} className="underline-offset-4 hover:underline">
-            {o.title}
-          </Link>
-        </h3>
+        <OpportunityTitle o={o} className="mt-0.5 text-[17px] leading-snug font-bold" />
         <p className="text-[15px] text-muted-foreground">
-          {o.number} · {o.agency} · {place(o)} · <span className="tabular-nums">{brl(o.value)}</span>
+          {[o.modality, o.agency, place(o)].filter(Boolean).join(" · ")}
+          {o.value > 0 && (
+            <>
+              {" · "}
+              <span className="tabular-nums">{brl(o.value)}</span>
+            </>
+          )}
         </p>
       </div>
       <button
@@ -115,7 +119,9 @@ export function Followed() {
           </Link>
         </div>
       ) : (
-        GROUPS.map((g) => {
+        <>
+        {open.length > 0 && <FollowedTimeline items={open} />}
+        {GROUPS.map((g) => {
           const items = list.filter((o) => groupOf(o) === g.key);
           if (!items.length) return null;
           return (
@@ -130,7 +136,8 @@ export function Followed() {
               </ul>
             </section>
           );
-        })
+        })}
+        </>
       )}
     </div>
   );

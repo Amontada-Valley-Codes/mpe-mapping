@@ -63,11 +63,6 @@ export async function refreshSessionAction(
   }
   redirect(home);
 }
-export async function logoutAction() {
-  await authApi.logout();
-  (await cookies()).delete(COOKIE_NAME);
-  redirect("/login");
-}
 export async function demoLoginAction(formData: FormData) {
   if (!env.USE_MOCK_AUTH) throw new Error("Demonstração indisponível.");
   const role = z

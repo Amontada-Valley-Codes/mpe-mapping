@@ -82,14 +82,6 @@ export class AnalisesController {
     };
   }
 
-  @Get('mpe-anual')
-  @Version('1')
-  async mpeAnual(@Query() query: DashboardQueryDto) {
-    return {
-      data: await this.dashboard.analiseMpeAnual(query),
-    };
-  }
-
   @Get('natureza')
   @Version('1')
   async natureza(@Query() query: DashboardQueryDto) {

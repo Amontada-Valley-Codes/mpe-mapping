@@ -1,39 +1,8 @@
 "use client";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import type { ApiResult } from "../api/live";
-import { getPublicSizeCompanies, getPublicSizeValues } from "../api/public";
-import { getPremiumMonthly } from "../api/premium";
-import {
-  getGestorAnnual,
-  getGestorAverage,
-  getGestorDiagnostics,
-  getGestorFornecedores,
-  getGestorKpis,
-  getGestorMunicipios,
-  getGestorMunicipiosPorteConhecido,
-  getGestorNature,
-  getGestorOrgaos,
-  getGestorOrigin,
-  getGestorOriginKinds,
-  getGestorPrazo,
-  getGestorAlertas,
-  getGestorConcentracao,
-  getGestorEstornos,
-  getGestorExecucao,
-  getGestorFaixas,
-  getGestorFuncao,
-  getGestorNovos,
-  getGestorPerfilMpe,
-  getGestorSazonalidade,
-  getGestorSetor,
-} from "../api/gestor";
+import type { Loaders } from "../api/loaders";
 import type { PublicFilters } from "../public-contracts";
-
-async function unwrap<T>(result: Promise<ApiResult<T>>) {
-  const value = await result;
-  if (!value.ok) throw new Error(value.message);
-  return value.data;
-}
 
 const options = {
   staleTime: 120_000,
@@ -41,34 +10,21 @@ const options = {
   refetchOnWindowFocus: false,
 } as const;
 
-const loaders = {
-  values: getPublicSizeValues,
-  companies: getPublicSizeCompanies,
-  average: getGestorAverage,
-  annual: getGestorAnnual,
-  monthly: getPremiumMonthly,
-  origin: getGestorOrigin,
-  originKinds: getGestorOriginKinds,
-  municipios: getGestorMunicipios,
-  municipiosPorteConhecido: getGestorMunicipiosPorteConhecido,
-  nature: getGestorNature,
-  diagnostics: getGestorDiagnostics,
-  kpis: getGestorKpis,
-  orgaos: getGestorOrgaos,
-  fornecedores: getGestorFornecedores,
-  prazo: getGestorPrazo,
-  execucao: getGestorExecucao,
-  estornos: getGestorEstornos,
-  concentracao: getGestorConcentracao,
-  faixas: getGestorFaixas,
-  setor: getGestorSetor,
-  perfilMpe: getGestorPerfilMpe,
-  funcao: getGestorFuncao,
-  novos: getGestorNovos,
-  sazonalidade: getGestorSazonalidade,
-  alertas: getGestorAlertas,
-};
-type Loaders = typeof loaders;
+/** Lê a análise por GET /api/gestor/[tipo]: em paralelo, ao contrário das server actions, que saem em fila. */
+async function carregar<K extends keyof Loaders>(
+  kind: K,
+  filters: PublicFilters,
+): Promise<Data<K>> {
+  const q = new URLSearchParams();
+  if (filters.municipality) q.set("municipio", filters.municipality);
+  if (filters.startYear !== undefined) q.set("de", String(filters.startYear));
+  if (filters.endYear !== undefined) q.set("ate", String(filters.endYear));
+  const res = await fetch(`/api/gestor/${kind}?${q}`);
+  const body = (await res.json().catch(() => null)) as ApiResult<Data<K>> | null;
+  if (!body) throw new Error("Não foi possível carregar os dados. Tente novamente.");
+  if (!body.ok) throw new Error(body.message);
+  return body.data;
+}
 type Data<K extends keyof Loaders> =
   Awaited<ReturnType<Loaders[K]>> extends ApiResult<infer T> ? T : never;
 
@@ -87,12 +43,7 @@ export function useGestorQuery<K extends keyof Loaders>(
         : kind === "monthly"
           ? ["atlas-premium", "monthly", filters]
           : ["atlas-gestor", kind, filters],
-    queryFn: () =>
-      unwrap(
-        (loaders[kind] as (f: PublicFilters) => Promise<ApiResult<Data<K>>>)(
-          filters,
-        ),
-      ),
+    queryFn: () => carregar(kind, filters),
   });
 }
 
@@ -109,7 +60,7 @@ export function useValuesByYear(
         ...options,
         enabled,
         queryKey: ["atlas-public", "values", filters],
-        queryFn: () => unwrap(getPublicSizeValues(filters)),
+        queryFn: () => carregar("values", filters),
       };
     }),
   });
@@ -135,12 +86,7 @@ export function useGestorQueriesFor<K extends keyof Loaders>(
           kind === "values" || kind === "companies"
             ? ["atlas-public", kind, filters]
             : ["atlas-gestor", kind, filters],
-        queryFn: () =>
-          unwrap(
-            (loaders[kind] as (f: PublicFilters) => Promise<ApiResult<Data<K>>>)(
-              filters,
-            ),
-          ),
+        queryFn: () => carregar(kind, filters),
       };
     }),
   });

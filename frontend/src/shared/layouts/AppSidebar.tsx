@@ -91,21 +91,21 @@ export function AppSidebar({ user }: { user: SessionUser }) {
         </nav>
       </SidebarContent>
       <SidebarFooter className="gap-1 px-4 pt-2 pb-6">
-        {footer.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            aria-current={pathname.startsWith(item.href) ? "page" : undefined}
-            className="flex min-h-11 items-center rounded-lg px-3 text-[15px] font-semibold text-[#cfdae4] hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/[0.12] aria-[current=page]:text-white"
-          >
-            {item.label}
-          </Link>
-        ))}
-        <p className="px-3 text-sm text-[#8fa3b6]">
-          {user.role === "empresa"
-            ? "Licitações do PNCP e do TCE-CE"
-            : "Fonte: TCE-CE e PNCP"}
-        </p>
+        {footer.map((item) => {
+          const Icon = icons[item.icon];
+          return (
+            // Mesmo desenho dos itens de cima: ícone de 20px e o texto ao lado.
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={pathname.startsWith(item.href) ? "page" : undefined}
+              className="flex min-h-12 items-center gap-3 rounded-lg px-3.5 text-[15px] font-medium text-[#cfdae4] hover:bg-white/10 hover:text-white aria-[current=page]:bg-white/[0.12] aria-[current=page]:font-bold aria-[current=page]:text-white"
+            >
+              <Icon size={20} aria-hidden className="shrink-0" />
+              {item.label}
+            </Link>
+          );
+        })}
       </SidebarFooter>
     </Sidebar>
   );

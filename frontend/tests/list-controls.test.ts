@@ -42,6 +42,16 @@ describe("usePaged", () => {
     expect(result.current.items).toEqual([21, 22, 23, 24, 25]);
   });
 
+  it("trocar linhas por página refaz as páginas e volta para a primeira", () => {
+    const { result } = renderHook(() => usePaged(itens, 20, ""));
+    act(() => result.current.setPage(2));
+    act(() => result.current.setSize(10));
+    expect(result.current.size).toBe(10);
+    expect(result.current.pages).toBe(5);
+    expect(result.current.page).toBe(1);
+    expect(result.current.items).toEqual(itens.slice(0, 10));
+  });
+
   it("lista vazia tem uma página e nenhum item", () => {
     const { result } = renderHook(() => usePaged([], 20, ""));
     expect(result.current.pages).toBe(1);

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { MessageSquarePlus, Send } from "lucide-react";
+import { CircleCheck, Clock, MessageSquarePlus, Send } from "lucide-react";
 import {
   adminTickets,
   getTicket,
@@ -12,8 +12,12 @@ import {
   setTicketStatus,
 } from "../api";
 import {
+  ATENDIMENTO,
+  CATEGORIAS_CHAMADO,
+  CATEGORIA_LABEL,
   STATUS_LABEL,
   STATUS_VISIVEIS,
+  type CategoriaChamado,
   type ResumoChamado,
   type StatusChamado,
 } from "../types";
@@ -56,7 +60,16 @@ function useScrollTo(selected: string | null) {
 }
 
 /** Conversa de um chamado, com resposta e (para o admin) troca de status. */
-function Thread({ id, admin }: { id: string; admin: boolean }) {
+function Thread({
+  id,
+  admin,
+  created = false,
+}: {
+  id: string;
+  admin: boolean;
+  /** Acabou de ser aberto: mostra a confirmação no topo da conversa. */
+  created?: boolean;
+}) {
   const client = useQueryClient();
   const [text, setText] = useState("");
   const query = useQuery({
@@ -102,10 +115,23 @@ function Thread({ id, admin }: { id: string; admin: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
+      {created && (
+        <p
+          role="status"
+          className="flex items-start gap-2.5 rounded-xl bg-success-tint p-3.5 text-[15px] text-success"
+        >
+          <CircleCheck size={20} aria-hidden className="mt-0.5 shrink-0" />
+          <span>
+            <strong>Chamado enviado com sucesso.</strong> A equipe Atlas responde
+            em {ATENDIMENTO.prazo}, aqui nesta conversa.
+          </span>
+        </p>
+      )}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-xl font-bold">{c.assunto}</h2>
           <p className="text-sm text-muted-foreground">
+            {CATEGORIA_LABEL[c.categoria]} ·{" "}
             {admin && `${c.usuarioNome} · ${c.usuarioEmail} · `}aberto em{" "}
             {when(c.criadoEm)}
           </p>
@@ -206,6 +232,7 @@ function List({
               <StatusTag status={c.status} />
             </span>
             <span className="text-sm text-muted-foreground">
+              {CATEGORIA_LABEL[c.categoria]} ·{" "}
               {admin && `${c.usuarioNome} · `}atualizado {when(c.atualizadoEm)}
             </span>
           </button>
@@ -219,18 +246,23 @@ function List({
 export function FaleConosco() {
   const client = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
+  const [created, setCreated] = useState<string | null>(null);
+  const [categoria, setCategoria] = useState<CategoriaChamado | "">("");
   const [assunto, setAssunto] = useState("");
   const [texto, setTexto] = useState("");
   const list = useQuery({ queryKey: ["tickets", "mine"], queryFn: myTickets });
   const threadRef = useScrollTo(selected);
   const open = useMutation({
-    mutationFn: () => openTicket(assunto, texto),
+    mutationFn: () => openTicket(categoria as CategoriaChamado, assunto, texto),
     onSuccess: (c) => {
+      setCategoria("");
       setAssunto("");
       setTexto("");
+      // Abre a conversa criada, com a confirmação no topo.
       setSelected(c.id);
+      setCreated(c.id);
       void client.invalidateQueries({ queryKey: ["tickets"] });
-      toast.success("Chamado aberto. A equipe Atlas responde por aqui.");
+      toast.success("Chamado enviado com sucesso");
     },
     onError: (e) => toast.error(e.message),
   });
@@ -245,6 +277,13 @@ export function FaleConosco() {
           Dúvida, problema ou sugestão? Escreva aqui. A resposta da equipe Atlas
           aparece nesta tela.
         </p>
+        <p className="mt-1 flex items-start gap-2.5 rounded-xl border border-line bg-white p-3.5 text-[15px] text-ink-2">
+          <Clock size={20} aria-hidden className="mt-0.5 shrink-0 text-info" />
+          <span>
+            Atendimento de {ATENDIMENTO.horario}.{" "}
+            <strong className="text-ink">Respondemos em {ATENDIMENTO.prazo}.</strong>
+          </span>
+        </p>
       </header>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
         <div className="flex flex-col gap-6">
@@ -258,6 +297,29 @@ export function FaleConosco() {
             <h2 className="flex items-center gap-2 text-lg font-bold">
               <MessageSquarePlus size={20} aria-hidden /> Novo chamado
             </h2>
+            {/* A categoria ajuda a equipe a encaminhar o atendimento. */}
+            <fieldset className="flex flex-col gap-1.5">
+              <legend className="mb-1.5 text-sm font-semibold">Categoria</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {CATEGORIAS_CHAMADO.map((cat) => (
+                  <label
+                    key={cat}
+                    className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-[15px] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-primary/20 ${categoria === cat ? "border-ink bg-canvas font-semibold" : "border-input bg-white hover:border-ink"}`}
+                  >
+                    <input
+                      type="radio"
+                      name="categoria"
+                      value={cat}
+                      required
+                      checked={categoria === cat}
+                      onChange={() => setCategoria(cat)}
+                      className="size-4 accent-[var(--ink)]"
+                    />
+                    {CATEGORIA_LABEL[cat]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <label className="flex flex-col gap-1.5 text-sm font-semibold">
               Assunto
               <input
@@ -316,7 +378,12 @@ export function FaleConosco() {
           className="scroll-mt-20 rounded-2xl border border-line bg-white p-5 md:p-6"
         >
           {selected ? (
-            <Thread key={selected} id={selected} admin={false} />
+            <Thread
+              key={selected}
+              id={selected}
+              admin={false}
+              created={selected === created}
+            />
           ) : (
             <p className="text-[15px] text-muted-foreground">
               Escolha um chamado para ver a conversa.

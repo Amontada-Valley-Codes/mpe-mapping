@@ -14,6 +14,23 @@ export interface MpeMappingAnaliseQuery {
   top?: number;
   /** Meta de share MPE por órgão (KPI-17), em %. */
   meta?: number;
+  /** Ordem dos rankings (ranking-orgaos, ranking-municipios, ranking-funcao). */
+  ordem?: 'maiores' | 'menores';
+  /** Escala do heatmap-mes-natureza: R$ ou % do mês. */
+  modo?: 'valor' | 'share';
+}
+
+/** Filtros das rotas /pncp/* do serviço de dados. */
+export interface PncpQuery {
+  codigo_ibge?: string;
+  data_inicio?: string;
+  data_fim?: string;
+  modalidade?: number;
+  situacao?: number;
+  orgao_cnpj?: string;
+  esfera?: string;
+  pagina?: number;
+  tamanho?: number;
 }
 
 export interface MpeMappingMunicipio {

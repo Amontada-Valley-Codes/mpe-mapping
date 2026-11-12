@@ -9,6 +9,7 @@ import { AtualizacaoController } from './controllers/atualizacao.controller';
 import { GraficosController } from './controllers/graficos.controller';
 import { KpisController } from './controllers/kpis.controller';
 import { MunicipiosController } from './controllers/municipios.controller';
+import { PncpController } from './controllers/pncp.controller';
 import { ReferenciasController } from './controllers/referencias.controller';
 
 @Module({
@@ -21,6 +22,7 @@ import { ReferenciasController } from './controllers/referencias.controller';
     AtualizacaoController,
     KpisController,
     ReferenciasController,
+    PncpController,
   ],
 
   providers: [ConsultarDashboardService],

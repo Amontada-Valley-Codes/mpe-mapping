@@ -14,10 +14,11 @@ import {
   MpeMappingKpi,
   MpeMappingKpisResponse,
   MpeMappingMunicipiosResponse,
+  PncpQuery,
 } from './mpe-mapping.types';
-import { AnaliseDados, GraficoDados } from './rotas-dados';
+import { AnaliseDados, GraficoDados, RotaPncp } from './rotas-dados';
 
-type MpeMappingQuery = MpeMappingAnaliseQuery;
+type MpeMappingQuery = MpeMappingAnaliseQuery | PncpQuery;
 
 interface CacheEntry {
   value: unknown;
@@ -162,12 +163,6 @@ export class MpeMappingClient {
     const quantidade = this.cache.size;
     this.cache.clear();
     return quantidade;
-  }
-
-  async getAnaliseMpeAnual(
-    query: MpeMappingAnaliseQuery,
-  ): Promise<MpeMappingAnaliseResponse> {
-    return this.get<MpeMappingAnaliseResponse>('/analise/mpe-anual', query);
   }
 
   async getAnaliseNatureza(
@@ -362,6 +357,11 @@ export class MpeMappingClient {
 
   async getReferencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
     return this.get(`/referencias/${tipo}`);
+  }
+
+  /** Licitações, análises, KPIs e gráficos do PNCP (ver rotas-dados.ts). */
+  async getPncp(caminho: RotaPncp, query?: PncpQuery): Promise<unknown> {
+    return this.get(`/pncp/${caminho}`, query);
   }
 
   private async get<T>(

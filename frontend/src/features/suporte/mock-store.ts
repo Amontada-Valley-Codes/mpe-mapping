@@ -1,6 +1,11 @@
 import "server-only";
 import type { SessionUser } from "@/shared/types/auth";
-import type { Chamado, ResumoChamado, StatusChamado } from "./types";
+import type {
+  CategoriaChamado,
+  Chamado,
+  ResumoChamado,
+  StatusChamado,
+} from "./types";
 
 // Modo de exemplo: chamados na memória do servidor, para a empresa abrir e o
 // admin responder na mesma sessão de dev.
@@ -20,6 +25,7 @@ const resumo = (c: Chamado): ResumoChamado => ({
   usuarioNome: c.usuarioNome,
   usuarioEmail: c.usuarioEmail,
   assunto: c.assunto,
+  categoria: c.categoria,
   status: c.status,
   criadoEm: c.criadoEm,
   atualizadoEm: c.atualizadoEm,
@@ -28,7 +34,7 @@ const sorted = (list: Chamado[]) =>
   list.sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm)).map(resumo);
 
 export const mockTickets = {
-  open(user: SessionUser, assunto: string, texto: string) {
+  open(user: SessionUser, categoria: CategoriaChamado, assunto: string, texto: string) {
     const id = `ch-${++store.seq}`;
     const t = now();
     const chamado: Chamado = {
@@ -37,6 +43,7 @@ export const mockTickets = {
       usuarioNome: user.nome,
       usuarioEmail: user.email,
       assunto,
+      categoria,
       status: "ABERTO",
       criadoEm: t,
       atualizadoEm: t,

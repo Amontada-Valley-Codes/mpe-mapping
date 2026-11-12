@@ -15,6 +15,7 @@ import {
 import { AnalisesController } from '../../../presentation/dashboard/controllers/analises.controller';
 import { GraficosController } from '../../../presentation/dashboard/controllers/graficos.controller';
 import { KpisController } from '../../../presentation/dashboard/controllers/kpis.controller';
+import { PncpController } from '../../../presentation/dashboard/controllers/pncp.controller';
 import { ConsultarDashboardService } from '../../../application/dashboard/services/consultar-dashboard.service';
 import { MpeMappingClient } from './mpe-mapping.client';
 import { ehAnalise, ehGrafico } from './rotas-dados';
@@ -42,9 +43,11 @@ describe('Rotas novas do serviço de dados', () => {
 
   it('só aceita análises e gráficos do catálogo', () => {
     expect(ehAnalise('orgao')).toBe(true);
-    expect(ehAnalise('mpe-anual')).toBe(true);
+    expect(ehAnalise('mpe-anual')).toBe(false);
     expect(ehAnalise('../kpis')).toBe(false);
     expect(ehGrafico('ranking-orgaos')).toBe(true);
+    expect(ehGrafico('ranking-municipios')).toBe(true);
+    expect(ehGrafico('ranking-funcao')).toBe(true);
     expect(ehGrafico('qualquer')).toBe(false);
   });
 
@@ -110,6 +113,34 @@ describe('Rotas novas do serviço de dados', () => {
     await expect(kpis.um('share/../x', {})).rejects.toThrow(
       'Chave de KPI inválida.',
     );
+  });
+
+  it('PNCP: repassa os filtros e recusa nomes fora do catálogo', async () => {
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(json([{ modalidade: 'Pregão' }]));
+    const dashboard = new ConsultarDashboardService(new MpeMappingClient());
+    const pncp = new PncpController(dashboard);
+
+    await expect(
+      pncp.analise('modalidade', {
+        codigo_ibge: '2300754',
+        data_inicio: '2026-10-01',
+      }),
+    ).resolves.toEqual({ data: [{ modalidade: 'Pregão' }] });
+
+    const url = (fetchMock.mock.calls[0][0] as URL).toString();
+    expect(url).toContain('/pncp/analise/modalidade?');
+    expect(url).toContain('codigo_ibge=2300754');
+    expect(url).toContain('data_inicio=2026-10-01');
+
+    await expect(pncp.analise('../kpis', {})).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    await expect(pncp.grafico('outro', {})).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
   it('mensal no formato novo: soma os portes de cada mês e corta o fim zerado', () => {

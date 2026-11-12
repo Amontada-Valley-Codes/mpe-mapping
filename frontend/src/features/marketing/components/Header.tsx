@@ -14,7 +14,6 @@ import {
 import { ArrowUpRight, Menu } from "lucide-react";
 
 import { Brand } from "@/shared/components/Brand";
-import { logoutAction } from "@/features/auth/server/actions";
 import { ROLE_HOME } from "@/shared/config/routes";
 import type { SessionUser } from "@/shared/types/auth";
 import { Button } from "@/shared/ui/button";
@@ -219,7 +218,7 @@ export function Header({
         <div className="hidden items-center gap-2 lg:flex">
           {user?.role === "cadastrado" ? (
             // A conta grátis já está no painel dela: o que falta aqui é sair.
-            <form action={logoutAction}>
+            <form method="post" action="/api/sair">
               <Button
                 type="submit"
                 variant="ghost"
@@ -313,7 +312,7 @@ export function Header({
 
               <div className="mt-auto flex flex-col gap-3">
                 {user?.role === "cadastrado" ? (
-                  <form action={logoutAction}>
+                  <form method="post" action="/api/sair">
                     <Button
                       type="submit"
                       variant="outline"

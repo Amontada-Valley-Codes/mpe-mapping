@@ -34,7 +34,12 @@ export class ChamadosController {
   @Post()
   async abrir(@Req() req: FastifyRequest, @Body() dto: AbrirChamadoDto) {
     return {
-      data: await this.chamados.abrir(req.user.id, dto.assunto, dto.texto),
+      data: await this.chamados.abrir(
+        req.user.id,
+        dto.categoria ?? 'DUVIDA',
+        dto.assunto,
+        dto.texto,
+      ),
     };
   }
 

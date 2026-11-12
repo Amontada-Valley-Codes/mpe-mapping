@@ -1,10 +1,21 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Length } from 'class-validator';
 
+import {
+  CATEGORIAS_CHAMADO,
+  type CategoriaChamado,
+} from '../../domain/repositories/chamado.repository';
+
 const STATUS = ['ABERTO', 'EM_ANDAMENTO', 'RESOLVIDO'] as const;
 type Status = (typeof STATUS)[number];
 
 export class AbrirChamadoDto {
+  // Opcional para quem ainda não manda (vira dúvida); a tela sempre manda.
+  @ApiProperty({ enum: CATEGORIAS_CHAMADO, required: false, default: 'DUVIDA' })
+  @IsOptional()
+  @IsIn(CATEGORIAS_CHAMADO)
+  categoria?: CategoriaChamado;
+
   @ApiProperty({ example: 'Não consigo baixar o relatório' })
   @IsString()
   @Length(3, 150)

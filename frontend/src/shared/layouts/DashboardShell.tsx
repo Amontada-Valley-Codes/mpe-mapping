@@ -6,11 +6,9 @@ import { env } from "@/shared/config/env";
 import type { SessionUser } from "@/shared/types/auth";
 export function DashboardShell({
   user,
-  onLogout,
   children,
 }: {
   user: SessionUser;
-  onLogout: () => Promise<void>;
   children: React.ReactNode;
 }) {
   return (
@@ -20,7 +18,7 @@ export function DashboardShell({
       <AppSidebar user={user} />
       <SidebarInset className="h-svh min-w-0 overflow-y-auto bg-canvas">
         <ScrollReset />
-        <AppTopBar user={user} onLogout={onLogout} />
+        <AppTopBar user={user} />
         {env.USE_MOCK_AUTH && (
           <div className="no-print border-b border-line bg-tint px-4 py-2 text-sm text-ink md:px-10">
             {user.role === "gestor"
@@ -32,7 +30,7 @@ export function DashboardShell({
         )}
         <main
           id="conteudo"
-          className="mx-auto w-full max-w-[1600px] px-4 py-6 md:px-10 md:py-8"
+          className="mx-auto flex w-full max-w-[1600px] flex-1 flex-col px-4 py-6 md:px-10 md:py-8"
         >
           {children}
         </main>
