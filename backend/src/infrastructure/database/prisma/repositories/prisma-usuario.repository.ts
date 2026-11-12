@@ -59,10 +59,33 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
   async buscarParaAutenticacao(
     emailNormalizado: string,
   ): Promise<UsuarioParaAutenticacao | null> {
+    return this.paraAutenticacao({ emailNormalizado });
+  }
+
+  async buscarParaAutenticacaoPorId(
+    id: string,
+  ): Promise<UsuarioParaAutenticacao | null> {
+    return this.paraAutenticacao({ id });
+  }
+
+  async trocarSenha(
+    id: string,
+    senhaHashAtual: string,
+    novaSenhaHash: string,
+  ): Promise<boolean> {
+    const resultado = await this.prisma.usuario.updateMany({
+      where: { id, senhaHash: senhaHashAtual },
+      data: { senhaHash: novaSenhaHash },
+    });
+
+    return resultado.count === 1;
+  }
+
+  private async paraAutenticacao(
+    where: { id: string } | { emailNormalizado: string },
+  ): Promise<UsuarioParaAutenticacao | null> {
     const usuario = await this.prisma.usuario.findUnique({
-      where: {
-        emailNormalizado,
-      },
+      where,
       select: {
         id: true,
         senhaHash: true,

@@ -25,10 +25,20 @@ import { DocumentoOwnershipReader } from '../../infrastructure/auth/ownership/do
 import { OwnershipGuard } from '../../infrastructure/auth/guards/ownership.guard';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
 import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-throttler.guard';
+import { RedefinicaoSenhaService } from '../../application/auth/services/redefinicao-senha.service';
+import { HmacAssinadorDeRedefinicaoSenha } from '../../infrastructure/auth/hmac-assinador-de-redefinicao-senha';
+import { EMAIL_SENDER } from '../../application/alertas/alertas.tokens';
+import type { EmailSender } from '../../application/alertas/ports/email-sender';
+import type { PasswordHasher } from '../../application/auth/ports/password-hasher';
+import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
+import { loadEnv } from '../../config/env';
+import { EmailModule } from '../../infrastructure/providers/email.module';
+import { RedefinicaoSenhaController } from './redefinicao-senha.controller';
 
 @Module({
   imports: [
     PrismaModule,
+    EmailModule,
     ThrottlerModule.forRoot([
       {
         ttl: 60_000,
@@ -37,7 +47,7 @@ import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-thro
     ]),
   ],
 
-  controllers: [AuthController],
+  controllers: [AuthController, RedefinicaoSenhaController],
 
   // Os readers de propriedade são exportados para que outros módulos usem o
   // OwnershipGuard (ex.: consulta de processamento de documentos).
@@ -57,6 +67,26 @@ import { LoginThrottlerGuard } from '../../infrastructure/auth/guards/login-thro
     OwnershipGuard,
     LoginThrottlerGuard,
     AuthGuard,
+
+    {
+      provide: RedefinicaoSenhaService,
+      useFactory: (
+        unitOfWork: UnitOfWork,
+        passwordHasher: PasswordHasher,
+        emailSender: EmailSender,
+      ) => {
+        const env = loadEnv();
+
+        return new RedefinicaoSenhaService(
+          unitOfWork,
+          passwordHasher,
+          new HmacAssinadorDeRedefinicaoSenha(env.JWT_SECRET),
+          emailSender,
+          env.FRONTEND_ORIGINS[0],
+        );
+      },
+      inject: [UNIT_OF_WORK, PASSWORD_HASHER, EMAIL_SENDER],
+    },
 
     {
       provide: UNIT_OF_WORK,

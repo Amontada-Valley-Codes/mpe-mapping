@@ -69,6 +69,9 @@ describe('AuthGuard - ATL-0307', () => {
     buscarPorId: buscarUsuarioPorId,
     buscarPorEmailNormalizado,
     buscarParaAutenticacao,
+    buscarParaAutenticacaoPorId:
+      jest.fn<UsuarioRepository['buscarParaAutenticacaoPorId']>(),
+    trocarSenha: jest.fn<UsuarioRepository['trocarSenha']>(),
     criar: criarUsuario,
     atualizarStatus,
   };

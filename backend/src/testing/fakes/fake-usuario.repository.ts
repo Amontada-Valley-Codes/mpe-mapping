@@ -48,6 +48,30 @@ export class FakeUsuarioRepository implements UsuarioRepository {
     };
   }
 
+  async buscarParaAutenticacaoPorId(
+    id: string,
+  ): Promise<UsuarioParaAutenticacao | null> {
+    const usuario = await this.buscarPorId(id);
+
+    return usuario
+      ? this.buscarParaAutenticacao(usuario.emailNormalizado)
+      : null;
+  }
+
+  trocarSenha(
+    id: string,
+    senhaHashAtual: string,
+    novaSenhaHash: string,
+  ): Promise<boolean> {
+    if (this.senhasHash.get(id) !== senhaHashAtual) {
+      return Promise.resolve(false);
+    }
+
+    this.senhasHash.set(id, novaSenhaHash);
+
+    return Promise.resolve(true);
+  }
+
   async criar(input: CriarUsuarioInput): Promise<UsuarioEntity> {
     const agora = new Date();
 

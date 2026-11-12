@@ -109,6 +109,47 @@ export async function confirmEmail(token: string): Promise<Result> {
   }
 }
 
+/** Manda o link de troca de senha. A resposta é igual exista ou não a conta. */
+export async function requestPasswordReset(email: string): Promise<Result> {
+  const parsed = signupSchema.shape.email.safeParse(email);
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0].message };
+  if (env.USE_MOCK_AUTH) return { ok: true };
+  try {
+    await http("/auth/esqueci-senha", {
+      method: "POST",
+      body: { email: parsed.data },
+      headers: await csrfHeaders(),
+    });
+    return { ok: true };
+  } catch (error) {
+    return failure(error, "Não foi possível enviar agora. Tente novamente.");
+  }
+}
+
+/** Cria a senha nova com o token do link do e-mail. */
+export async function resetPassword(
+  token: string,
+  senha: string,
+): Promise<Result> {
+  if (!tokenSchema.safeParse(token).success)
+    return { ok: false, message: "Este link de troca de senha não vale mais. Peça um novo." };
+  const parsed = signupSchema.shape.senha.safeParse(senha);
+  if (!parsed.success)
+    return { ok: false, message: parsed.error.issues[0].message };
+  if (env.USE_MOCK_AUTH) return { ok: true };
+  try {
+    await http("/auth/redefinir-senha", {
+      method: "POST",
+      body: { token, senha: parsed.data },
+      headers: await csrfHeaders(),
+    });
+    return { ok: true };
+  } catch (error) {
+    return failure(error, "Não foi possível trocar a senha agora. Tente novamente.");
+  }
+}
+
 export async function unsubscribe(token: string): Promise<Result> {
   if (!tokenSchema.safeParse(token).success)
     return { ok: false, message: "Link de descadastro inválido." };

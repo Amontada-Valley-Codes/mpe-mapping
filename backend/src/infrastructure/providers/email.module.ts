@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 
 import { EMAIL_SENDER } from '../../application/alertas/alertas.tokens';
 import { loadEnv } from '../../config/env';
-import { ResendEmailSender } from './resend-email-sender';
+import { BrevoEmailSender } from './brevo-email-sender';
 
 @Module({
   providers: [
@@ -11,8 +11,8 @@ import { ResendEmailSender } from './resend-email-sender';
       useFactory: () => {
         const env = loadEnv();
 
-        return new ResendEmailSender({
-          apiKey: env.RESEND_API_KEY,
+        return new BrevoEmailSender({
+          apiKey: env.BREVO_API_KEY,
           from: env.EMAIL_FROM,
         });
       },

@@ -31,6 +31,17 @@ export interface UsuarioRepository {
     emailNormalizado: string,
   ): Promise<UsuarioParaAutenticacao | null>;
 
+  buscarParaAutenticacaoPorId(
+    id: string,
+  ): Promise<UsuarioParaAutenticacao | null>;
+
+  /** Troca só se a senha ainda for `senhaHashAtual`; devolve se trocou. */
+  trocarSenha(
+    id: string,
+    senhaHashAtual: string,
+    novaSenhaHash: string,
+  ): Promise<boolean>;
+
   criar(input: CriarUsuarioInput): Promise<UsuarioEntity>;
 
   atualizarStatus(id: string, status: StatusUsuario): Promise<UsuarioEntity>;

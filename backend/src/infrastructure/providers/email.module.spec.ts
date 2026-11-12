@@ -4,18 +4,18 @@ import { Test } from '@nestjs/testing';
 import { EMAIL_SENDER } from '../../application/alertas/alertas.tokens';
 import type { EmailSender } from '../../application/alertas/ports/email-sender';
 import { EmailModule } from './email.module';
-import { ResendEmailSender } from './resend-email-sender';
+import { BrevoEmailSender } from './brevo-email-sender';
 
 describe('EmailModule', () => {
   const original = {
     MPE_MAPPING_API_URL: process.env.MPE_MAPPING_API_URL,
-    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    BREVO_API_KEY: process.env.BREVO_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
   };
 
   beforeEach(() => {
     process.env.MPE_MAPPING_API_URL = 'http://127.0.0.1:8000';
-    delete process.env.RESEND_API_KEY;
+    delete process.env.BREVO_API_KEY;
     delete process.env.EMAIL_FROM;
   });
 
@@ -29,13 +29,13 @@ describe('EmailModule', () => {
     }
   });
 
-  it('deve disponibilizar o ResendEmailSender com o token EMAIL_SENDER', async () => {
+  it('deve disponibilizar o BrevoEmailSender com o token EMAIL_SENDER', async () => {
     const modulo = await Test.createTestingModule({
       imports: [EmailModule],
     }).compile();
 
     expect(modulo.get<EmailSender>(EMAIL_SENDER)).toBeInstanceOf(
-      ResendEmailSender,
+      BrevoEmailSender,
     );
   });
 
