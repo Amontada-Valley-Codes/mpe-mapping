@@ -37,8 +37,8 @@ jobs:
         # NEXT_PUBLIC_* são gravadas no bundle em tempo de build, por isso entram aqui e não no servidor.
         env:
           NEXT_PUBLIC_API_URL: ${{ vars.SITE_URL || 'https://atlas.amontadavalley.com.br' }}/api/v1
-          NEXT_PUBLIC_USE_MOCK_AUTH: 'false'
-          NEXT_PUBLIC_USE_MOCK_REGISTRATION: 'false'
+          NEXT_PUBLIC_USE_MOCK_AUTH: 'true'
+          NEXT_PUBLIC_USE_MOCK_REGISTRATION: 'true'
         run: |
           npm i -g bun
           bun i
