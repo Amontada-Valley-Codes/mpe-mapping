@@ -4,6 +4,8 @@ import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
 import {
   buscarEmpresaDoUsuario,
   garantirAcessoLiberado,
+  garantirPlanoEmpresa,
+  type PlanoEmpresaAtivo,
 } from './empresa-do-usuario';
 
 export type PreferenciaAlertaOutput = {
@@ -52,6 +54,7 @@ export class AtualizarPreferenciaAlertaUseCase {
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly preferencias: PreferenciaAlertaRepository,
+    private readonly planoAtivo: PlanoEmpresaAtivo,
     private readonly agora: () => Date = () => new Date(),
   ) {}
 
@@ -63,9 +66,10 @@ export class AtualizarPreferenciaAlertaUseCase {
       input.usuarioId,
     );
 
-    // Desligar é sempre permitido; ligar exige acesso liberado.
+    // Desligar é sempre permitido; ligar exige acesso liberado e o plano Empresa.
     if (input.ativo) {
       garantirAcessoLiberado(empresa);
+      await garantirPlanoEmpresa(this.planoAtivo, input.usuarioId);
     }
 
     // Lido antes de salvar: depois disso o registro já reflete o novo estado.

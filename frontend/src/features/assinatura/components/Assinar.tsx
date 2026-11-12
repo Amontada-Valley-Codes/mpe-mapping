@@ -1,7 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, CheckCircle2, Clock3, LockKeyhole, TriangleAlert } from "lucide-react";
+import {
+  Check,
+  CheckCircle2,
+  Circle,
+  Clock3,
+  Loader2,
+  LockKeyhole,
+  TriangleAlert,
+} from "lucide-react";
 import { currency } from "@/shared/config/product";
 import {
   mySubscription,
@@ -17,15 +25,19 @@ const OPCOES: { k: Periodicidade; label: string }[] = [
   { k: "ANUAL", label: "Anual" },
 ];
 
-/** Plano, preço e o botão que leva ao pagamento. */
-export function AssinarGestor({
+/** Plano, preço, ciclo e o botão que leva ao pagamento no Stripe. */
+export function AssinarPlano({
+  rotulo,
+  titulo,
+  descricao,
   preco,
   beneficios,
-  municipio,
 }: {
+  rotulo: string;
+  titulo: string;
+  descricao: string;
   preco: number;
   beneficios: readonly string[];
-  municipio?: string;
 }) {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
@@ -36,14 +48,11 @@ export function AssinarGestor({
   return (
     <div className="flex flex-col gap-6">
       <header className="flex flex-col gap-1.5">
-        <p className="text-sm font-bold tracking-[0.14em] text-ink-3">PLANO GESTOR PÚBLICO</p>
+        <p className="text-sm font-bold tracking-[0.14em] text-ink-3">{rotulo}</p>
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] sm:text-[32px]">
-          Todos os municípios e as análises completas
+          {titulo}
         </h1>
-        <p className="text-[17px] text-ink-2">
-          Sua conta continua a mesma.
-          {municipio ? ` ${municipio} segue como o seu município principal.` : ""}
-        </p>
+        <p className="text-[17px] text-ink-2">{descricao}</p>
       </header>
 
       <section aria-labelledby="t-plano" className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:p-7">
@@ -121,14 +130,12 @@ export function AssinarGestor({
           }}
         >
           <LockKeyhole size={17} aria-hidden />
-          {sending ? "Abrindo o pagamento…" : "Assinar com o Mercado Pago"}
+          {sending ? "Abrindo o pagamento…" : "Ir para o pagamento"}
         </button>
-        <p className="text-sm text-muted-foreground">
-          {anual
-            ? "Uma cobrança por ano no Mercado Pago, renovada a cada 12 meses."
-            : "Cobrança mensal no Mercado Pago."}{" "}
-          Se cancelar, o acesso segue até o fim do período pago; depois a conta
-          volta a ser grátis e continua mostrando o seu município.
+        <p className="text-center text-sm text-ink-3">
+          Pagamento seguro com cartão pelo Stripe.{" "}
+          {anual ? "Renova a cada 12 meses." : "Renova todo mês."} Cancele quando
+          quiser: o acesso segue até o fim do período pago.
         </p>
       </section>
     </div>
@@ -138,16 +145,38 @@ export function AssinarGestor({
 const ESPERA_MS = 3_000;
 const TENTATIVAS = 40;
 
+type Etapa = "feita" | "agora" | "falta";
+
+const cartao =
+  "rounded-2xl border border-line bg-white p-6 shadow-[0_24px_60px_-32px_rgb(0_30_45/0.35)] sm:p-8";
+
+function IconeEtapa({ etapa }: { etapa: Etapa }) {
+  if (etapa === "feita")
+    return <CheckCircle2 size={22} aria-hidden className="shrink-0 text-success" />;
+  if (etapa === "agora")
+    return <Loader2 size={22} aria-hidden className="shrink-0 text-brand motion-safe:animate-spin" />;
+  return <Circle size={22} aria-hidden className="shrink-0 text-line-mid" />;
+}
+
+const RESUMO_ETAPA: Record<Etapa, string> = {
+  feita: "concluído",
+  agora: "em andamento",
+  falta: "pendente",
+};
+
 /**
- * Volta do pagamento: espera o Mercado Pago confirmar, renova a sessão (a
- * conta virou Gestor) e leva ao painel completo.
+ * Volta do pagamento: espera o webhook do Stripe confirmar (esta página não
+ * libera nada), renova a sessão e leva ao painel do plano.
  */
 export function RetornoPagamento({
   assinaturaId,
   simulado,
+  plano: planoInicial,
 }: {
   assinaturaId: string;
   simulado: boolean;
+  /** Pelo perfil de quem voltou; a assinatura confirma depois. */
+  plano: "GESTOR" | "EMPRESA";
 }) {
   const router = useRouter();
   const [status, setStatus] = useState<StatusAssinatura | "ESPERANDO" | "DEMOROU">(
@@ -155,19 +184,25 @@ export function RetornoPagamento({
   );
   const [confirmando, setConfirmando] = useState(false);
   const [checar, setChecar] = useState(!simulado);
+  const [plano, setPlano] = useState(planoInicial);
+  // "Verificar de novo" recomeça a espera.
+  const [rodada, setRodada] = useState(0);
   const tentativas = useRef(0);
 
   useEffect(() => {
     if (!checar) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
+    tentativas.current = 0;
     const olhar = async () => {
       const a = await mySubscription().catch(() => null);
       if (!alive) return;
+      if (a) setPlano(a.plano);
       if (a?.status === "ATIVA") {
         setStatus("ATIVA");
+        // A conta grátis virou Gestor: a sessão nova traz o perfil novo.
         await renewSession().catch(() => undefined);
-        router.replace("/gestor/dashboard");
+        router.replace(a.plano === "EMPRESA" ? "/empresa/dashboard" : "/gestor/dashboard");
         router.refresh();
         return;
       }
@@ -187,55 +222,27 @@ export function RetornoPagamento({
       alive = false;
       clearTimeout(timer);
     };
-  }, [checar, router]);
+  }, [checar, router, rodada]);
 
-  if (status === "ATIVA")
-    return (
-      <div role="status" className="flex flex-col items-start gap-3">
-        <CheckCircle2 size={32} aria-hidden className="text-success" />
-        <h1 className="text-[28px] leading-tight font-extrabold">Pagamento confirmado</h1>
-        <p className="text-[17px] text-ink-2">Abrindo o painel do Gestor Público…</p>
-      </div>
-    );
-  if (status === "PAUSADA" || status === "CANCELADA")
-    return (
-      <div role="alert" className="flex flex-col items-start gap-3">
-        <TriangleAlert size={32} aria-hidden className="text-[#a86a00]" />
-        <h1 className="text-[28px] leading-tight font-extrabold">O pagamento não foi concluído</h1>
-        <p className="text-[17px] text-ink-2">
-          Sua conta continua grátis. Você pode tentar de novo quando quiser.
-        </p>
-        <a href="/assinar" className="ds-btn ds-btn-primary">Tentar de novo</a>
-      </div>
-    );
-  if (status === "DEMOROU")
-    return (
-      <div role="status" className="flex flex-col items-start gap-3">
-        <Clock3 size={32} aria-hidden className="text-[#a86a00]" />
-        <h1 className="text-[28px] leading-tight font-extrabold">Ainda esperando a confirmação</h1>
-        <p className="text-[17px] text-ink-2">
-          O Mercado Pago ainda não confirmou o pagamento. Assim que confirmar, sua
-          conta vira Gestor Público sozinha. Pode fechar esta página.
-        </p>
-        <a href="/poder-publico" className="ds-btn ds-btn-outline">Voltar ao painel</a>
-      </div>
-    );
+  const empresa = plano === "EMPRESA";
 
   if (simulado && !checar)
     return (
-      <div className="flex flex-col items-start gap-3">
+      <section aria-labelledby="t-retorno" className={`${cartao} flex flex-col items-start gap-3`}>
         <span className="rounded-full bg-warning-tint px-3 py-1 text-sm font-bold text-warning">
           Ambiente de teste
         </span>
-        <h1 className="text-[28px] leading-tight font-extrabold">Pagamento simulado</h1>
-        <p className="text-[17px] text-ink-2">
-          O Mercado Pago não está configurado neste ambiente. Confirme para fazer
-          de conta que o pagamento foi aprovado.
+        <h1 id="t-retorno" className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
+          Pagamento simulado
+        </h1>
+        <p className="text-base text-ink-2">
+          O Stripe não está configurado neste ambiente. Confirme para fazer de
+          conta que o pagamento foi aprovado.
         </p>
         <button
           type="button"
           disabled={confirmando}
-          className="ds-btn ds-btn-primary"
+          className="ds-btn ds-btn-primary mt-2"
           onClick={async () => {
             setConfirmando(true);
             await simulatePayment(assinaturaId);
@@ -244,12 +251,119 @@ export function RetornoPagamento({
         >
           {confirmando ? "Confirmando…" : "Confirmar pagamento de teste"}
         </button>
-      </div>
+      </section>
     );
 
+  if (status === "PAUSADA" || status === "CANCELADA")
+    return (
+      <section role="alert" aria-labelledby="t-retorno" className={`${cartao} flex flex-col items-start gap-4`}>
+        <span className="grid size-12 place-items-center rounded-full bg-danger-tint text-danger">
+          <TriangleAlert size={26} aria-hidden />
+        </span>
+        <div className="flex flex-col gap-1">
+          <h1 id="t-retorno" className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
+            O pagamento não foi concluído
+          </h1>
+          <p className="text-base text-ink-2">
+            A sua conta continua como estava. Você pode tentar de novo quando
+            quiser, com o mesmo cartão ou outro.
+          </p>
+        </div>
+        <a href={empresa ? "/checkout" : "/assinar"} className="ds-btn ds-btn-primary">
+          Tentar de novo
+        </a>
+      </section>
+    );
+
+  const ativa = status === "ATIVA";
+  const demorou = status === "DEMOROU";
+  const etapas: [string, Etapa][] = [
+    ["Pagamento enviado ao Stripe", "feita"],
+    ["Confirmação do pagamento", ativa ? "feita" : demorou ? "falta" : "agora"],
+    [empresa ? "Plano Empresa liberado" : "Gestor Público liberado", ativa ? "feita" : "falta"],
+  ];
+
   return (
-    <p role="status" className="flex items-center gap-2 text-[17px]">
-      <Clock3 size={20} aria-hidden /> Esperando a confirmação do Mercado Pago…
-    </p>
+    <section aria-labelledby="t-retorno" className={cartao}>
+      <div role="status" aria-live="polite" className="flex items-start gap-4">
+        <span
+          className={`grid size-12 shrink-0 place-items-center rounded-full ${
+            ativa
+              ? "bg-success-tint text-success"
+              : demorou
+                ? "bg-warning-tint text-warning"
+                : "bg-tint text-brand"
+          }`}
+        >
+          {ativa ? (
+            <CheckCircle2 size={26} aria-hidden />
+          ) : demorou ? (
+            <Clock3 size={26} aria-hidden />
+          ) : (
+            <Loader2 size={26} aria-hidden className="motion-safe:animate-spin" />
+          )}
+        </span>
+        <div className="flex flex-col gap-1">
+          <h1 id="t-retorno" className="text-[26px] leading-tight font-extrabold tracking-[-0.02em]">
+            {ativa
+              ? "Pagamento confirmado"
+              : demorou
+                ? "Ainda esperando o Stripe"
+                : "Confirmando o seu pagamento"}
+          </h1>
+          <p className="text-base text-ink-2">
+            {ativa
+              ? "Tudo certo. Abrindo o seu painel…"
+              : demorou
+                ? "A confirmação está demorando mais que o normal. Assim que chegar, o acesso é liberado sozinho; você pode fechar esta página."
+                : "Costuma levar poucos segundos. Não precisa recarregar a página."}
+          </p>
+        </div>
+      </div>
+
+      <ol aria-label="Etapas da assinatura" className="mt-6 flex flex-col gap-3.5 border-t border-line-soft pt-5">
+        {etapas.map(([texto, etapa]) => (
+          <li
+            key={texto}
+            className={`flex items-center gap-3 text-[15px] ${etapa === "falta" ? "text-ink-3" : "font-semibold text-ink"}`}
+          >
+            <IconeEtapa etapa={etapa} />
+            {texto}
+            <span className="sr-only"> ({RESUMO_ETAPA[etapa]})</span>
+          </li>
+        ))}
+      </ol>
+
+      {(ativa || demorou) && (
+        <div className="mt-6 flex flex-wrap gap-3">
+          {ativa ? (
+            <a href={empresa ? "/empresa/dashboard" : "/gestor/dashboard"} className="ds-btn ds-btn-primary">
+              Ir para o painel
+            </a>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="ds-btn ds-btn-primary"
+                onClick={() => {
+                  setStatus("ESPERANDO");
+                  setRodada((r) => r + 1);
+                }}
+              >
+                Verificar de novo
+              </button>
+              <a href={empresa ? "/empresa/dashboard" : "/poder-publico"} className="ds-btn ds-btn-outline">
+                Voltar ao painel
+              </a>
+            </>
+          )}
+        </div>
+      )}
+
+      <p className="mt-6 flex items-center gap-2 border-t border-line-soft pt-4 text-sm text-ink-3">
+        <LockKeyhole size={14} aria-hidden className="shrink-0" />
+        Pagamento processado pelo Stripe. O Atlas não vê os dados do seu cartão.
+      </p>
+    </section>
   );
 }

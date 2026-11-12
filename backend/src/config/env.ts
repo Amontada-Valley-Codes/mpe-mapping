@@ -112,6 +112,24 @@ export const envSchema = z.object({
   // Remetente, ex.: "Atlas <alertas@seudominio.com.br>" (remetente verificado no Brevo).
   EMAIL_FROM: z.string().min(1).optional(),
 
+  // Pagamentos (Stripe). Sem a chave, fora de produção, o pagamento é simulado.
+  STRIPE_SECRET_KEY: z
+    .string()
+    .regex(/^(sk|rk)_(test|live)_/, 'precisa começar com sk_test_ ou sk_live_')
+    .optional(),
+
+  // Segredo do webhook (stripe listen em dev, o endpoint do painel em produção).
+  STRIPE_WEBHOOK_SECRET: z
+    .string()
+    .startsWith('whsec_', 'precisa começar com whsec_ (não é a chave da API)')
+    .optional(),
+
+  // Mantém o acesso enquanto o Stripe ainda tenta cobrar uma renovação recusada.
+  ACCESS_GRACE_PAST_DUE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((valor) => valor === 'true'),
+
   GOOGLE_MAPS_API_KEY: z
     .string()
     .min(1)
@@ -165,6 +183,16 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   ) {
     throw new Error(
       'Variáveis de ambiente inválidas:\n- UNSUBSCRIBE_SECRET: obrigatória em produção.',
+    );
+  }
+
+  // A chave decide o ambiente: produção só cobra de verdade, o resto só testa.
+  const chave = result.data.STRIPE_SECRET_KEY;
+  if (chave && chave.includes('_live_') !== (result.data.NODE_ENV === 'production')) {
+    throw new Error(
+      result.data.NODE_ENV === 'production'
+        ? 'Variáveis de ambiente inválidas:\n- STRIPE_SECRET_KEY: em produção use a chave sk_live_ (ou rk_live_).'
+        : 'Variáveis de ambiente inválidas:\n- STRIPE_SECRET_KEY: fora de produção use só a chave de teste sk_test_.',
     );
   }
 

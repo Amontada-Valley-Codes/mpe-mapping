@@ -65,7 +65,7 @@ describe('PrismaPreferenciaAlertaRepository', () => {
     });
   });
 
-  it('deve listar só destinatários ativos, aprovados, liberados e com usuário ativo', async () => {
+  it('deve listar só destinatários ativos, aprovados, liberados, com usuário ativo e plano Empresa', async () => {
     const findMany = mockAsync([
       {
         empresaId: 'empresa-1',
@@ -98,7 +98,11 @@ describe('PrismaPreferenciaAlertaRepository', () => {
         statusCadastro: 'APROVADO',
         estadoAcesso: 'LIBERADO',
         inativadoEm: null,
-        usuario: { status: 'ATIVO', inativadoEm: null },
+        usuario: {
+          status: 'ATIVO',
+          inativadoEm: null,
+          assinaturas: { some: { planoCodigo: 'EMPRESA', status: 'ATIVA' } },
+        },
       },
     });
   });

@@ -9,12 +9,14 @@ import {
   PLANO_REPOSITORY,
   type CodigoPlano,
   type PlanoRepository,
+  type StripeDoPlano,
 } from '../../domain/repositories/plano.repository';
 import {
-  GATEWAY_PAGAMENTO,
-  GatewayRecusouError,
-  type GatewayPagamento,
-} from './gateway-pagamento';
+  GATEWAY_ASSINATURA,
+  GatewayAssinaturaError,
+  precosNoStripe,
+  type GatewayAssinatura,
+} from '../assinaturas/gateway-assinatura';
 import { PrecoInvalidoError, planejarAlteracao } from './regras-preco';
 
 @Injectable()
@@ -22,8 +24,8 @@ export class PlanosService {
   constructor(
     @Inject(PLANO_REPOSITORY)
     private readonly repositorio: PlanoRepository,
-    @Inject(GATEWAY_PAGAMENTO)
-    private readonly gateway: GatewayPagamento,
+    @Inject(GATEWAY_ASSINATURA)
+    private readonly gateway: GatewayAssinatura,
   ) {}
 
   /** Preços públicos (landing, /poder-publico, checkout). */
@@ -67,20 +69,19 @@ export class PlanosService {
       throw erro;
     }
 
-    let statusGateway: Awaited<
-      ReturnType<GatewayPagamento['atualizarPrecoPlano']>
-    >;
-    try {
-      statusGateway = await this.gateway.atualizarPrecoPlano(
-        plano.mercadoPagoPlanoId,
-        precoNovo,
-      );
-    } catch (erro) {
-      if (erro instanceof GatewayRecusouError)
-        throw new BadGatewayException(
-          'O Mercado Pago não confirmou o novo preço. Nada foi alterado.',
-        );
-      throw erro;
+    // Preço no Stripe não muda: cria os preços novos (mensal e anual) e o
+    // portal passa a oferecer só eles. Quem já assina muda no prazo da regra.
+    let stripe: StripeDoPlano | null = null;
+    if (this.gateway.configurado()) {
+      try {
+        stripe = await precosNoStripe(this.gateway, plano, precoNovo);
+      } catch (erro) {
+        if (erro instanceof GatewayAssinaturaError)
+          throw new BadGatewayException(
+            'O Stripe não confirmou o novo preço. Nada foi alterado.',
+          );
+        throw erro;
+      }
     }
 
     return this.repositorio.registrarAlteracao({
@@ -89,8 +90,9 @@ export class PlanosService {
       precoNovo,
       tipo: regra.tipo,
       aplicaAssinantesEm: regra.aplicaAssinantesEm,
-      statusGateway,
+      statusGateway: stripe ? 'CONFIRMADO' : 'NAO_CONFIGURADO',
       autorId,
+      stripe,
     });
   }
 }

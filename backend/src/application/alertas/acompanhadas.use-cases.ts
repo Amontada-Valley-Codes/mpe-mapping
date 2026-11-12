@@ -3,6 +3,8 @@ import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
 import {
   buscarEmpresaDoUsuario,
   garantirAcessoLiberado,
+  garantirPlanoEmpresa,
+  type PlanoEmpresaAtivo,
 } from './empresa-do-usuario';
 import { LimiteAcompanhadasError } from './errors/limite-acompanhadas.error';
 
@@ -46,6 +48,7 @@ export class AcompanharOportunidadeUseCase {
   constructor(
     private readonly unitOfWork: UnitOfWork,
     private readonly acompanhadas: AcompanhadaRepository,
+    private readonly planoAtivo: PlanoEmpresaAtivo,
     private readonly limite: number = MAX_ACOMPANHADAS_POR_EMPRESA,
   ) {}
 
@@ -58,6 +61,7 @@ export class AcompanharOportunidadeUseCase {
     );
 
     garantirAcessoLiberado(empresa);
+    await garantirPlanoEmpresa(this.planoAtivo, input.usuarioId);
 
     const atuais = await this.acompanhadas.listarNumerosPorEmpresa(empresa.id);
 

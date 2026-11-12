@@ -68,6 +68,8 @@ export class PrismaPreferenciaAlertaRepository implements PreferenciaAlertaRepos
           usuario: {
             status: StatusUsuario.ATIVO,
             inativadoEm: null,
+            // Alerta é recurso do plano Empresa: quem cancelou para de receber.
+            assinaturas: { some: { planoCodigo: 'EMPRESA', status: 'ATIVA' } },
           },
         },
       },

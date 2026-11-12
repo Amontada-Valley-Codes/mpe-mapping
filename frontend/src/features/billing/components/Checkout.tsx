@@ -16,6 +16,7 @@ import {
   type PayMethod,
 } from "@/features/registration/components/ui";
 import { beginCheckout } from "../api";
+import { AssinarPlano } from "@/features/assinatura/components/Assinar";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -159,22 +160,22 @@ function DemoCheckout() {
   );
 }
 
+/** Plano Empresa pago pelo Stripe (o mesmo fluxo do Gestor). */
+function StripeCheckout() {
+  const prices = usePrices();
+  return (
+    <Shell>
+      <AssinarPlano
+        rotulo={`PLANO ${PLAN.name.toUpperCase()}`}
+        titulo="Licitações acompanhadas e alertas por e-mail"
+        descricao="O acesso é liberado assim que o Stripe confirmar o pagamento."
+        preco={prices.empresa}
+        beneficios={PLAN.benefits}
+      />
+    </Shell>
+  );
+}
+
 export function Checkout() {
-  if (!env.USE_MOCK_AUTH)
-    return (
-      <Shell>
-        <StepCard
-          title="Pagamento ainda não disponível"
-          description="A contratação do plano ainda não está ligada ao provedor de pagamento. Nada foi cobrado."
-        >
-          <Link
-            href="/empresa/dashboard"
-            className="self-start text-base font-bold underline underline-offset-4"
-          >
-            Voltar para o início
-          </Link>
-        </StepCard>
-      </Shell>
-    );
-  return <DemoCheckout />;
+  return env.USE_MOCK_AUTH ? <DemoCheckout /> : <StripeCheckout />;
 }

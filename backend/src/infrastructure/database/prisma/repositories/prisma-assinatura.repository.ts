@@ -3,24 +3,15 @@ import { Inject, Injectable } from '@nestjs/common';
 import type {
   Assinatura,
   AssinaturaRepository,
+  DadosDoStripe,
   PeriodicidadeAssinatura,
-  StatusAssinatura,
 } from '../../../../domain/repositories/assinatura.repository';
 import type { CodigoPlano } from '../../../../domain/repositories/plano.repository';
 import { PrismaService } from '../prisma.service';
 import { executarComTratamentoPrisma } from '../prisma-error-translator';
 
-type Linha = {
-  id: string;
-  usuarioId: string;
-  planoCodigo: CodigoPlano;
-  status: StatusAssinatura;
+type Linha = Omit<Assinatura, 'precoMensal'> & {
   precoMensal: { toString(): string };
-  periodicidade: PeriodicidadeAssinatura;
-  mercadoPagoId: string | null;
-  ativadaEm: Date | null;
-  encerradaEm: Date | null;
-  criadoEm: Date;
 };
 
 const selecao = {
@@ -30,7 +21,9 @@ const selecao = {
   status: true,
   precoMensal: true,
   periodicidade: true,
-  mercadoPagoId: true,
+  stripeSubscriptionId: true,
+  statusStripe: true,
+  fimDoPeriodo: true,
   ativadaEm: true,
   encerradaEm: true,
   criadoEm: true,
@@ -52,9 +45,29 @@ export class PrismaAssinaturaRepository implements AssinaturaRepository {
     return executarComTratamentoPrisma(() =>
       this.prisma.usuario.findUnique({
         where: { id: usuarioId },
-        select: { id: true, email: true, perfil: true },
+        select: {
+          id: true,
+          email: true,
+          nome: true,
+          perfil: true,
+          stripeCustomerId: true,
+        },
       }),
     );
+  }
+
+  vincularCliente(usuarioId: string, clienteId: string) {
+    return executarComTratamentoPrisma(async () => {
+      await this.prisma.usuario.updateMany({
+        where: { id: usuarioId, stripeCustomerId: null },
+        data: { stripeCustomerId: clienteId },
+      });
+      const u = await this.prisma.usuario.findUniqueOrThrow({
+        where: { id: usuarioId },
+        select: { stripeCustomerId: true },
+      });
+      return u.stripeCustomerId ?? clienteId;
+    });
   }
 
   criar(input: {
@@ -73,46 +86,78 @@ export class PrismaAssinaturaRepository implements AssinaturaRepository {
     );
   }
 
-  buscar(id: string) {
-    return executarComTratamentoPrisma(async () => {
-      const l = await this.prisma.assinatura.findUnique({
-        where: { id },
-        select: selecao,
-      });
-      return l ? paraAssinatura(l) : null;
+  private async uma(where: { id: string } | { stripeSubscriptionId: string }) {
+    const l = await this.prisma.assinatura.findUnique({
+      where,
+      select: selecao,
     });
+    return l ? paraAssinatura(l) : null;
   }
 
-  buscarPorMercadoPagoId(mercadoPagoId: string) {
-    return executarComTratamentoPrisma(async () => {
-      const l = await this.prisma.assinatura.findUnique({
-        where: { mercadoPagoId },
-        select: selecao,
-      });
-      return l ? paraAssinatura(l) : null;
-    });
+  buscar(id: string) {
+    return executarComTratamentoPrisma(() => this.uma({ id }));
+  }
+
+  buscarPorStripeId(stripeSubscriptionId: string) {
+    return executarComTratamentoPrisma(() =>
+      this.uma({ stripeSubscriptionId }),
+    );
   }
 
   ultimaDoUsuario(usuarioId: string) {
     return executarComTratamentoPrisma(async () => {
-      const l = await this.prisma.assinatura.findFirst({
-        where: { usuarioId },
-        orderBy: { criadoEm: 'desc' },
-        select: selecao,
-      });
+      // Um checkout abandonado (PENDENTE) não esconde a assinatura que vale.
+      const l =
+        (await this.prisma.assinatura.findFirst({
+          where: { usuarioId, status: { not: 'PENDENTE' } },
+          orderBy: { criadoEm: 'desc' },
+          select: selecao,
+        })) ??
+        (await this.prisma.assinatura.findFirst({
+          where: { usuarioId },
+          orderBy: { criadoEm: 'desc' },
+          select: selecao,
+        }));
       return l ? paraAssinatura(l) : null;
     });
   }
 
-  ativaDoUsuario(usuarioId: string) {
+  temPlanoAtivo(usuarioId: string, plano: CodigoPlano) {
+    return executarComTratamentoPrisma(
+      async () =>
+        (await this.prisma.assinatura.count({
+          where: { usuarioId, planoCodigo: plano, status: 'ATIVA' },
+        })) > 0,
+    );
+  }
+
+  ativasNoStripe(plano: CodigoPlano) {
     return executarComTratamentoPrisma(async () => {
-      const l = await this.prisma.assinatura.findFirst({
-        where: { usuarioId, status: 'ATIVA' },
-        orderBy: { criadoEm: 'desc' },
-        select: selecao,
+      const linhas = await this.prisma.assinatura.findMany({
+        where: {
+          planoCodigo: plano,
+          status: 'ATIVA',
+          stripeSubscriptionId: { not: null },
+        },
+        select: { stripeSubscriptionId: true, periodicidade: true },
       });
-      return l ? paraAssinatura(l) : null;
+      return linhas.map((l) => ({
+        stripeSubscriptionId: l.stripeSubscriptionId!,
+        periodicidade: l.periodicidade,
+      }));
     });
+  }
+
+  atualizarDoStripe(id: string, dados: DadosDoStripe) {
+    return executarComTratamentoPrisma(async () =>
+      paraAssinatura(
+        await this.prisma.assinatura.update({
+          where: { id },
+          data: { ...dados, precoMensal: dados.precoMensal.toFixed(2) },
+          select: selecao,
+        }),
+      ),
+    );
   }
 
   agendarCancelamento(id: string, acessoAte: Date) {
@@ -143,28 +188,29 @@ export class PrismaAssinaturaRepository implements AssinaturaRepository {
     });
   }
 
-  async vincularMercadoPago(id: string, mercadoPagoId: string) {
-    await executarComTratamentoPrisma(() =>
-      this.prisma.assinatura.update({
-        where: { id },
-        data: { mercadoPagoId },
-      }),
-    );
-  }
-
   ativar(id: string, agora: Date) {
     return executarComTratamentoPrisma(() =>
       this.prisma.$transaction(async (tx) => {
+        const antes = await tx.assinatura.findUniqueOrThrow({
+          where: { id },
+          select: { ativadaEm: true },
+        });
         const l = await tx.assinatura.update({
           where: { id },
-          data: { status: 'ATIVA', ativadaEm: agora, encerradaEm: null },
+          // Voltar de um cancelamento ou de um atraso mantém a data de início.
+          data: {
+            status: 'ATIVA',
+            ativadaEm: antes.ativadaEm ?? agora,
+            encerradaEm: null,
+          },
           select: selecao,
         });
-        // Só a conta grátis sobe para Gestor; admin, por exemplo, não muda.
-        await tx.usuario.updateMany({
-          where: { id: l.usuarioId, perfil: 'CADASTRADO' },
-          data: { perfil: 'GESTOR' },
-        });
+        // Só a conta grátis sobe para Gestor; admin e empresa não mudam.
+        if (l.planoCodigo === 'GESTOR')
+          await tx.usuario.updateMany({
+            where: { id: l.usuarioId, perfil: 'CADASTRADO' },
+            data: { perfil: 'GESTOR' },
+          });
         return paraAssinatura(l);
       }),
     );
@@ -188,6 +234,23 @@ export class PrismaAssinaturaRepository implements AssinaturaRepository {
             data: { perfil: 'CADASTRADO' },
           });
         return paraAssinatura(l);
+      }),
+    );
+  }
+
+  eventoProcessado(id: string) {
+    return executarComTratamentoPrisma(
+      async () => (await this.prisma.eventoStripe.count({ where: { id } })) > 0,
+    );
+  }
+
+  async registrarEvento(id: string, tipo: string) {
+    // upsert: duas cópias do mesmo aviso terminando juntas não dão erro.
+    await executarComTratamentoPrisma(() =>
+      this.prisma.eventoStripe.upsert({
+        where: { id },
+        create: { id, tipo },
+        update: {},
       }),
     );
   }
