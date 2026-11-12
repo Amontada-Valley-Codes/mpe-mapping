@@ -15,9 +15,9 @@ import {
 } from './http-client';
 import {
   MAX_PAGINAS,
-  NUMEROS_POR_CONSULTA,
   PncpLicitacoesProvider,
   ROTA_LICITACOES_PNCP,
+  TAMANHO_MAXIMO_PAGINA,
   TAMANHO_PAGINA,
 } from './pncp-licitacoes.provider';
 
@@ -147,9 +147,9 @@ describe('PncpLicitacoesProvider', () => {
 
       expect(`${url.origin}${url.pathname}`).toBe(`${BASE}/pncp/licitacoes`);
       expect(url.searchParams.get(P.codigoIbge)).toBe(AMONTADA);
-      expect(url.searchParams.get(P.publicadoDesde)).toBe(
-        '2026-09-01T00:00:00.000Z',
-      );
+      // 01/09 00:00 UTC ainda é 31/08 em Fortaleza.
+      expect(url.searchParams.get(P.dataInicio)).toBe('2026-08-31');
+      expect(url.searchParams.has('publicado_desde')).toBe(false);
       expect(url.searchParams.get(P.pagina)).toBe('1');
       expect(url.searchParams.get(P.tamanho)).toBe(String(TAMANHO_PAGINA));
     });
@@ -359,70 +359,102 @@ describe('PncpLicitacoesProvider', () => {
   });
 
   describe('buscarPorNumeros', () => {
-    /** Responde com os itens cujos números foram pedidos na URL. */
-    function responderComOsPedidos(
-      get: jest.MockedFunction<HttpClient['get']>,
-    ) {
-      get.mockImplementation((url: string) => {
-        const pedidos = new URL(url).searchParams.getAll(P.numeroControle);
+    const ORGAO_A = '07954480000179';
+    const ORGAO_B = '43008975000179';
+    const n = (orgao: string, seq: number) =>
+      `${orgao}-1-${String(seq).padStart(6, '0')}/2026`;
 
-        return Promise.resolve(resposta(pedidos.map((n) => item(n))));
+    /** Cada órgão publicou as licitações 1 a 3; a rota devolve as do órgão pedido. */
+    function responderPorOrgao(get: jest.MockedFunction<HttpClient['get']>) {
+      get.mockImplementation((url: string) => {
+        const orgao = new URL(url).searchParams.get(P.orgaoCnpj) ?? '';
+
+        return Promise.resolve(
+          resposta([1, 2, 3].map((seq) => item(n(orgao, seq)))),
+        );
       });
     }
 
-    it('deve pedir os números e devolver as licitações encontradas', async () => {
+    it('deve buscar pelo CNPJ do órgão e devolver só o que foi pedido', async () => {
       const { provider, get } = criarCenario();
-      responderComOsPedidos(get);
+      responderPorOrgao(get);
 
       const licitacoes = await provider.buscarPorNumeros([
-        '07954480000179-1-025006/2026',
-        '43008975000179-1-000015/2026',
+        n(ORGAO_A, 2),
+        n(ORGAO_B, 1),
       ]);
 
       expect(licitacoes.map((l) => l.numeroControlePncp)).toEqual([
-        '07954480000179-1-025006/2026',
-        '43008975000179-1-000015/2026',
+        n(ORGAO_A, 2),
+        n(ORGAO_B, 1),
       ]);
+      expect(get).toHaveBeenCalledTimes(2);
 
-      // A barra do número de controle precisa sobreviver à URL.
-      expect(
-        urlDaChamada(get, 0).searchParams.getAll(P.numeroControle),
-      ).toEqual([
-        '07954480000179-1-025006/2026',
-        '43008975000179-1-000015/2026',
-      ]);
+      const url = urlDaChamada(get, 0);
+      expect(url.searchParams.get(P.orgaoCnpj)).toBe(ORGAO_A);
+      expect(url.searchParams.get(P.tamanho)).toBe(
+        String(TAMANHO_MAXIMO_PAGINA),
+      );
+      expect(url.searchParams.has('numero_controle_pncp')).toBe(false);
     });
 
-    it(`deve dividir em consultas de ${NUMEROS_POR_CONSULTA} números`, async () => {
+    it('deve consultar cada órgão uma única vez e não repetir números', async () => {
       const { provider, get } = criarCenario();
-      responderComOsPedidos(get);
+      responderPorOrgao(get);
 
-      const numeros = Array.from(
-        { length: NUMEROS_POR_CONSULTA + 5 },
-        (_, i) => `N-${i}`,
+      const licitacoes = await provider.buscarPorNumeros([
+        n(ORGAO_A, 1),
+        n(ORGAO_A, 3),
+        n(ORGAO_A, 1),
+      ]);
+
+      expect(get).toHaveBeenCalledTimes(1);
+      expect(licitacoes).toHaveLength(2);
+    });
+
+    it('deve seguir para a próxima página até achar todos os pedidos', async () => {
+      const { provider, get } = criarCenario();
+      const pagina = (seq: number) =>
+        resposta([item(n(ORGAO_A, seq))], {
+          total: 250,
+          tamanho: TAMANHO_MAXIMO_PAGINA,
+        });
+      get.mockResolvedValueOnce(pagina(9)).mockResolvedValueOnce(pagina(1));
+
+      const licitacoes = await provider.buscarPorNumeros([n(ORGAO_A, 1)]);
+
+      expect(licitacoes.map((l) => l.numeroControlePncp)).toEqual([
+        n(ORGAO_A, 1),
+      ]);
+      // Achou na 2ª página: não pede a 3ª, mesmo havendo mais.
+      expect(get).toHaveBeenCalledTimes(2);
+      expect(urlDaChamada(get, 1).searchParams.get(P.pagina)).toBe('2');
+    });
+
+    it('não deve incluir o que a rota não encontrou', async () => {
+      const { provider, get } = criarCenario();
+      responderPorOrgao(get);
+
+      const licitacoes = await provider.buscarPorNumeros([
+        n(ORGAO_A, 1),
+        n(ORGAO_A, 99),
+      ]);
+
+      expect(licitacoes.map((l) => l.numeroControlePncp)).toEqual([
+        n(ORGAO_A, 1),
+      ]);
+      expect(get).toHaveBeenCalledTimes(1);
+    });
+
+    it('deve ignorar e avisar números sem o CNPJ do órgão', async () => {
+      const { provider, get, warn } = criarCenario();
+
+      await expect(provider.buscarPorNumeros(['A', 'outra'])).resolves.toEqual(
+        [],
       );
 
-      const licitacoes = await provider.buscarPorNumeros(numeros);
-
-      expect(get).toHaveBeenCalledTimes(2);
-      expect(
-        urlDaChamada(get, 0).searchParams.getAll(P.numeroControle),
-      ).toHaveLength(NUMEROS_POR_CONSULTA);
-      expect(
-        urlDaChamada(get, 1).searchParams.getAll(P.numeroControle),
-      ).toHaveLength(5);
-      expect(licitacoes).toHaveLength(NUMEROS_POR_CONSULTA + 5);
-    });
-
-    it('deve pedir cada número uma única vez', async () => {
-      const { provider, get } = criarCenario();
-      responderComOsPedidos(get);
-
-      await provider.buscarPorNumeros(['A', 'A', 'B']);
-
-      expect(
-        urlDaChamada(get, 0).searchParams.getAll(P.numeroControle),
-      ).toEqual(['A', 'B']);
+      expect(get).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('2 número(s)'));
     });
 
     it('não deve chamar a rota sem números', async () => {
@@ -433,33 +465,14 @@ describe('PncpLicitacoesProvider', () => {
       expect(get).not.toHaveBeenCalled();
     });
 
-    it('deve devolver só o que foi pedido e avisar quando a rota ignora o filtro', async () => {
-      const { provider, get, warn } = criarCenario();
-      get.mockResolvedValueOnce(resposta([item('A'), item('outra')]));
-
-      const licitacoes = await provider.buscarPorNumeros(['A']);
-
-      expect(licitacoes.map((l) => l.numeroControlePncp)).toEqual(['A']);
-      expect(warn).toHaveBeenCalledWith(
-        expect.stringContaining('ignorando o filtro'),
-      );
-    });
-
-    it('não deve incluir o que a rota não encontrou', async () => {
-      const { provider, get } = criarCenario();
-      get.mockResolvedValueOnce(resposta([item('A')]));
-
-      const licitacoes = await provider.buscarPorNumeros(['A', 'inexistente']);
-
-      expect(licitacoes.map((l) => l.numeroControlePncp)).toEqual(['A']);
-    });
-
     it('deve propagar os erros do cliente HTTP', async () => {
       const { provider, get } = criarCenario();
       const erro = new HttpClientTimeoutError();
       get.mockRejectedValueOnce(erro);
 
-      await expect(provider.buscarPorNumeros(['A'])).rejects.toBe(erro);
+      await expect(provider.buscarPorNumeros([n(ORGAO_A, 1)])).rejects.toBe(
+        erro,
+      );
     });
   });
 });

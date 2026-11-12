@@ -4,33 +4,35 @@ import type {
   FiltroPublicadasDesde,
   LicitacoesProvider,
 } from '../../application/alertas/ports/licitacoes-provider';
-import { paraInstante } from '../../domain/alertas/datas-alerta';
+import { diaCivil, paraInstante } from '../../domain/alertas/datas-alerta';
 import type { LicitacaoPncp } from '../../domain/alertas/licitacao-pncp';
 import { HttpClient, HttpClientInvalidResponseError } from './http-client';
 
-// CONTRATO ASSUMIDO da rota GET /pncp/licitacoes do serviço de dados.
-// A resposta foi vista (total, pagina, tamanho, licitacoes[]), mas os nomes dos
-// parâmetros de entrada ainda não foram confirmados contra a rota real:
-// se algum for diferente, a correção é só nesta constante.
+// Contrato da rota GET /pncp/licitacoes do serviço de dados (conferido no /openapi.json).
+// Parâmetro que a rota não declara é ignorado sem erro, por isso os nomes ficam aqui.
 export const ROTA_LICITACOES_PNCP = {
   caminho: '/pncp/licitacoes',
   parametros: {
     codigoIbge: 'codigo_ibge',
-    publicadoDesde: 'publicado_desde',
-    numeroControle: 'numero_controle_pncp',
+    /** Dia (AAAA-MM-DD) de publicação inicial, inclusivo. */
+    dataInicio: 'data_inicio',
+    orgaoCnpj: 'orgao_cnpj',
     pagina: 'pagina',
     tamanho: 'tamanho',
   },
 } as const;
 
-/** Tamanho de página pedido (o que a rota devolveu por padrão na amostra). */
+/** Tamanho de página pedido (o padrão da rota). */
 export const TAMANHO_PAGINA = 20;
+
+/** Maior página que a rota aceita; usada na busca por órgão, que lê mais itens. */
+export const TAMANHO_MAXIMO_PAGINA = 100;
 
 /** Trava de segurança: no máximo este número de páginas por consulta. */
 export const MAX_PAGINAS = 20;
 
-/** Quantos números de controle vão em cada consulta de `buscarPorNumeros`. */
-export const NUMEROS_POR_CONSULTA = TAMANHO_PAGINA;
+/** O número de controle começa com o CNPJ do órgão: 07954480000179-1-025006/2026. */
+const CNPJ_DO_NUMERO = /^(\d{14})-/;
 
 type PaginaBruta = {
   licitacoes: unknown[];
@@ -58,7 +60,8 @@ export class PncpLicitacoesProvider implements LicitacoesProvider {
     for (let pagina = 1; pagina <= MAX_PAGINAS; pagina += 1) {
       const resposta = await this.buscarPagina([
         [parametros.codigoIbge, codigoIbge],
-        [parametros.publicadoDesde, desde.toISOString()],
+        // A rota filtra pelo dia; o corte exato (hora) é feito logo abaixo.
+        [parametros.dataInicio, diaCivil(desde)],
         [parametros.pagina, String(pagina)],
         [parametros.tamanho, String(TAMANHO_PAGINA)],
       ]);
@@ -104,54 +107,72 @@ export class PncpLicitacoesProvider implements LicitacoesProvider {
   async buscarPorNumeros(
     numerosControlePncp: string[],
   ): Promise<LicitacaoPncp[]> {
-    const parametros = ROTA_LICITACOES_PNCP.parametros;
-    const pedidos = [...new Set(numerosControlePncp)];
+    // A rota não filtra por número de controle; filtra pelo CNPJ do órgão,
+    // que abre o número. Então: uma busca por órgão, guardando só o que foi pedido.
+    const porOrgao = new Map<string, Set<string>>();
+    let foraDoFormato = 0;
 
-    if (pedidos.length === 0) {
-      return [];
+    for (const numero of new Set(numerosControlePncp)) {
+      const cnpj = CNPJ_DO_NUMERO.exec(numero)?.[1];
+
+      if (!cnpj) {
+        foraDoFormato += 1;
+        continue;
+      }
+
+      const pedidos = porOrgao.get(cnpj) ?? new Set<string>();
+      pedidos.add(numero);
+      porOrgao.set(cnpj, pedidos);
     }
 
-    const pedidosSet = new Set(pedidos);
+    if (foraDoFormato > 0) {
+      this.logger.warn(
+        `${foraDoFormato} número(s) de controle sem o CNPJ do órgão no início foram ignorados.`,
+      );
+    }
+
+    const parametros = ROTA_LICITACOES_PNCP.parametros;
     const encontradas: LicitacaoPncp[] = [];
     let descartadas = 0;
-    let devolveuNaoPedidas = false;
 
-    for (let i = 0; i < pedidos.length; i += NUMEROS_POR_CONSULTA) {
-      const lote = pedidos.slice(i, i + NUMEROS_POR_CONSULTA);
+    for (const [cnpj, faltam] of porOrgao) {
+      let terminou = false;
 
-      const resposta = await this.buscarPagina([
-        ...lote.map((numero): [string, string] => [
-          parametros.numeroControle,
-          numero,
-        ]),
-        [parametros.pagina, '1'],
-        [parametros.tamanho, String(TAMANHO_PAGINA)],
-      ]);
+      for (let pagina = 1; pagina <= MAX_PAGINAS; pagina += 1) {
+        const resposta = await this.buscarPagina([
+          [parametros.orgaoCnpj, cnpj],
+          [parametros.pagina, String(pagina)],
+          [parametros.tamanho, String(TAMANHO_MAXIMO_PAGINA)],
+        ]);
 
-      const { validas, descartadas: invalidas } = this.mapearLista(
-        resposta.licitacoes,
-      );
+        const { validas, descartadas: invalidas } = this.mapearLista(
+          resposta.licitacoes,
+        );
 
-      descartadas += invalidas;
+        descartadas += invalidas;
 
-      for (const licitacao of validas) {
-        if (pedidosSet.has(licitacao.numeroControlePncp)) {
-          encontradas.push(licitacao);
-        } else {
-          devolveuNaoPedidas = true;
+        for (const licitacao of validas) {
+          if (faltam.delete(licitacao.numeroControlePncp)) {
+            encontradas.push(licitacao);
+          }
+        }
+
+        if (faltam.size === 0 || this.eUltimaPagina(resposta, pagina)) {
+          terminou = true;
+          break;
         }
       }
-    }
 
-    if (devolveuNaoPedidas) {
-      this.logger.warn(
-        'A rota devolveu licitações que não foram pedidas; ela pode estar ignorando o filtro por número de controle.',
-      );
+      if (!terminou) {
+        this.logger.warn(
+          `Limite de ${MAX_PAGINAS} páginas atingido ao buscar licitações do órgão ${cnpj}; ${faltam.size} número(s) não foram encontrados.`,
+        );
+      }
     }
 
     this.avisarDescartadas(descartadas);
 
-    return this.semDuplicadas(encontradas);
+    return encontradas;
   }
 
   private async buscarPagina(

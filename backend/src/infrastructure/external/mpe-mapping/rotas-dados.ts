@@ -33,8 +33,6 @@ export const ANALISES_DADOS = [
   'alertas',
   'funcao',
   'diagnostico',
-  // Nome antigo de "anual"; o serviço de dados ainda aceita.
-  'mpe-anual',
 ] as const;
 
 export const GRAFICOS_DADOS = [
@@ -60,6 +58,8 @@ export const GRAFICOS_DADOS = [
   'area-acumulada',
   'heatmap-mes-natureza',
   'ranking-orgaos',
+  'ranking-municipios',
+  'ranking-funcao',
   'pareto-fornecedores',
   'prazo-pagamento',
   'empenhado-pago-estornado',
@@ -73,6 +73,40 @@ export const GRAFICOS_DADOS = [
   'setores-cnae-por-porte',
 ] as const;
 
+/** Análises e gráficos das rotas /pncp/* do serviço de dados. */
+export const ANALISES_PNCP = [
+  'modalidade',
+  'situacao',
+  'municipio',
+  'orgao',
+  'mensal',
+  'faixa-valor',
+  'concentracao-orgaos',
+  'sazonalidade',
+  'recorrencia-modalidade-orgao',
+  'prazo-modalidade',
+] as const;
+
+export const GRAFICOS_PNCP = [
+  'valor-por-modalidade',
+  'valor-por-mes',
+  'economia-por-faixa-valor',
+  'prazo-proposta-por-modalidade',
+  'sazonalidade-mensal',
+] as const;
+
+export type AnalisePncp = (typeof ANALISES_PNCP)[number];
+export type GraficoPncp = (typeof GRAFICOS_PNCP)[number];
+
+/** Caminhos de /pncp/* que o backend repassa. */
+export type RotaPncp =
+  | 'licitacoes'
+  | 'analise'
+  | `analise/${AnalisePncp}`
+  | 'kpis'
+  | 'graficos'
+  | `graficos/${GraficoPncp}`;
+
 export type AnaliseDados = (typeof ANALISES_DADOS)[number];
 export type GraficoDados = (typeof GRAFICOS_DADOS)[number];
 
@@ -85,4 +119,12 @@ export function ehAnalise(nome: string): nome is AnaliseDados {
 
 export function ehGrafico(nome: string): nome is GraficoDados {
   return (GRAFICOS_DADOS as readonly string[]).includes(nome);
+}
+
+export function ehAnalisePncp(nome: string): nome is AnalisePncp {
+  return (ANALISES_PNCP as readonly string[]).includes(nome);
+}
+
+export function ehGraficoPncp(nome: string): nome is GraficoPncp {
+  return (GRAFICOS_PNCP as readonly string[]).includes(nome);
 }

@@ -88,4 +88,14 @@ export class DashboardQueryDto {
   @Min(0)
   @Max(100)
   meta?: number;
+
+  /** Ordem dos rankings (ranking-orgaos, ranking-municipios, ranking-funcao). */
+  @IsOptional()
+  @IsIn(['maiores', 'menores'])
+  ordem?: 'maiores' | 'menores';
+
+  /** Escala do heatmap-mes-natureza: R$ ou % do mês. */
+  @IsOptional()
+  @IsIn(['valor', 'share'])
+  modo?: 'valor' | 'share';
 }

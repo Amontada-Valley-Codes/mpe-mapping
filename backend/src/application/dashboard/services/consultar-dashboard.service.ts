@@ -10,10 +10,12 @@ import {
   MpeMappingKpi,
   MpeMappingKpisResponse,
   MpeMappingMunicipiosResponse,
+  PncpQuery,
 } from '../../../infrastructure/external/mpe-mapping/mpe-mapping.types';
 import {
   AnaliseDados,
   GraficoDados,
+  RotaPncp,
 } from '../../../infrastructure/external/mpe-mapping/rotas-dados';
 
 /** De quanto em quanto tempo conferir se a base ganhou uma competência nova. */
@@ -93,12 +95,6 @@ export class ConsultarDashboardService {
     query: MpeMappingAnaliseQuery,
   ): Promise<MpeMappingAnaliseResponse> {
     return this.mpeMapping.getAnaliseAnual(query);
-  }
-
-  analiseMpeAnual(
-    query: MpeMappingAnaliseQuery,
-  ): Promise<MpeMappingAnaliseResponse> {
-    return this.mpeMapping.getAnaliseMpeAnual(query);
   }
 
   analiseNatureza(
@@ -243,5 +239,9 @@ export class ConsultarDashboardService {
 
   referencia(tipo: 'naturezas' | 'portes'): Promise<unknown> {
     return this.mpeMapping.getReferencia(tipo);
+  }
+
+  pncp(caminho: RotaPncp, query?: PncpQuery): Promise<unknown> {
+    return this.mpeMapping.getPncp(caminho, query);
   }
 }
