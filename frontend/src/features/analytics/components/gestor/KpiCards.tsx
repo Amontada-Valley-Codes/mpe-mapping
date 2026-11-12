@@ -3,7 +3,8 @@ import { TriangleAlert } from "lucide-react";
 import type { PublicFilters } from "../../public-contracts";
 import {
   formatKpi,
-  KPI_AJUDA,
+  kpiAjuda,
+  KPI_NOME,
   kpiPorChave,
 } from "../../execucao-contracts";
 import { pct } from "../../gestor-contracts";
@@ -59,11 +60,11 @@ export function KpiCards({
           return (
             <Kpi
               key={chave}
-              label={k.nome}
+              label={KPI_NOME[chave] ?? k.nome}
               value={formatKpi(k)}
               note={
                 <>
-                  {KPI_AJUDA[chave] ?? k.formula}
+                  {kpiAjuda(chave, k)}
                   <span className="sr-only"> Fórmula: {k.formula}</span>
                 </>
               }

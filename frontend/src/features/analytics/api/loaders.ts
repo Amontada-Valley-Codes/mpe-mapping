@@ -1,0 +1,57 @@
+import "server-only";
+import { getPublicSizeCompanies, getPublicSizeValues } from "./public";
+import { getPremiumMonthly } from "./premium";
+import {
+  getGestorAnnual,
+  getGestorAverage,
+  getGestorDiagnostics,
+  getGestorFornecedores,
+  getGestorKpis,
+  getGestorMunicipios,
+  getGestorMunicipiosPorteConhecido,
+  getGestorNature,
+  getGestorOrgaos,
+  getGestorOrigin,
+  getGestorOriginKinds,
+  getGestorPrazo,
+  getGestorAlertas,
+  getGestorConcentracao,
+  getGestorEstornos,
+  getGestorExecucao,
+  getGestorFaixas,
+  getGestorFuncao,
+  getGestorNovos,
+  getGestorPerfilMpe,
+  getGestorSazonalidade,
+  getGestorSetor,
+} from "./gestor";
+
+/** As análises do painel, lidas por GET /api/gestor/[tipo]. Cada uma confere o acesso. */
+export const loaders = {
+  values: getPublicSizeValues,
+  companies: getPublicSizeCompanies,
+  average: getGestorAverage,
+  annual: getGestorAnnual,
+  monthly: getPremiumMonthly,
+  origin: getGestorOrigin,
+  originKinds: getGestorOriginKinds,
+  municipios: getGestorMunicipios,
+  municipiosPorteConhecido: getGestorMunicipiosPorteConhecido,
+  nature: getGestorNature,
+  diagnostics: getGestorDiagnostics,
+  kpis: getGestorKpis,
+  orgaos: getGestorOrgaos,
+  fornecedores: getGestorFornecedores,
+  prazo: getGestorPrazo,
+  execucao: getGestorExecucao,
+  estornos: getGestorEstornos,
+  concentracao: getGestorConcentracao,
+  faixas: getGestorFaixas,
+  setor: getGestorSetor,
+  perfilMpe: getGestorPerfilMpe,
+  funcao: getGestorFuncao,
+  novos: getGestorNovos,
+  sazonalidade: getGestorSazonalidade,
+  alertas: getGestorAlertas,
+};
+export type Loaders = typeof loaders;

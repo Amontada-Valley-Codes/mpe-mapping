@@ -133,6 +133,44 @@ export function formatKpi(k: Pick<KpiAtlas, "valor" | "unidade">) {
   }
 }
 
+/** Nomes em português simples; a API chama vários de "share". */
+export const KPI_NOME: Record<string, string> = {
+  share_financeiro_mpe: "Dinheiro que foi para MPEs",
+  share_fornecedores_mpe: "Fornecedores que são MPEs",
+  participacao_mpes_locais: "Dinheiro que ficou com MPEs da cidade",
+  prazo_mediano_gap: "Tempo para pagar as MPEs",
+  concentracao_hhi: "Concentração dos fornecedores",
+  orgaos_acima_da_meta: "Órgãos que cumprem a meta para MPEs",
+  share_mpe_ate_80_mil: "MPEs nas compras até R$ 80 mil",
+  taxa_estorno: "Pagamentos devolvidos",
+};
+
+/** Indicadores em %: a explicação diz o número em "de cada R$ 100", mais fácil que um percentual solto. */
+const AJUDA_COM_VALOR: Record<string, (reais: string, n: string) => string> = {
+  share_financeiro_mpe: (r) =>
+    `De cada R$ 100 pagos, ${r} foram para micro e pequenas empresas.`,
+  share_fornecedores_mpe: (_, n) =>
+    `De cada 100 empresas que receberam, ${n} são micro ou pequenas.`,
+  participacao_mpes_locais: (r) =>
+    `De cada R$ 100 pagos, ${r} ficaram com micro e pequenas empresas da própria cidade.`,
+  share_mpe_ate_80_mil: (r) =>
+    `Nas compras de até R$ 80 mil (faixa reservada às MPEs pela LC 123/2006), de cada R$ 100, ${r} foram para MPEs.`,
+  taxa_estorno: (r) => `De cada R$ 100 pagos, ${r} foram devolvidos depois.`,
+};
+
+export function kpiAjuda(
+  chave: string,
+  k: Pick<KpiAtlas, "valor" | "unidade" | "formula">,
+): string {
+  const comValor = AJUDA_COM_VALOR[chave];
+  if (comValor && k.valor !== null && k.unidade === "%")
+    return comValor(
+      k.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }),
+      Math.round(k.valor).toLocaleString("pt-BR"),
+    );
+  return KPI_AJUDA[chave] ?? k.formula;
+}
+
 /** Explicação curta de cada indicador, em palavras simples. */
 export const KPI_AJUDA: Record<string, string> = {
   share_financeiro_mpe: "Parte do valor pago que foi para microempresas e empresas de pequeno porte.",
@@ -145,7 +183,7 @@ export const KPI_AJUDA: Record<string, string> = {
   taxa_estorno: "Parte do valor pago que foi devolvida (estornada) depois.",
 };
 
-/** Meta de share MPE por órgão (KPI-17); o serviço de dados é quem define. */
+/** Meta da parte das MPEs por órgão (KPI-17); o serviço de dados é quem define. */
 export const META_PADRAO = 25;
 export function metaOrgaos(r: KpisResposta | undefined) {
   const meta = kpiPorChave(r, "orgaos_acima_da_meta")?.detalhes?.meta;
