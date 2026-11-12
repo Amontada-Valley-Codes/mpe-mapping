@@ -1,9 +1,7 @@
 "use client";
-import { useTransition } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname, unstable_rethrow } from "next/navigation";
-import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { usePathname } from "next/navigation";
 import { ChevronDown, LogOut, Menu } from "lucide-react";
 import { useSidebar } from "@/shared/ui/sidebar";
 import {
@@ -29,33 +27,24 @@ function initials(nome: string) {
 
 // Barra superior: onde a pessoa está (Perfil › Tela) e, à direita, o menu
 // do perfil com conta e saída. No celular, também abre o menu lateral.
-export function AppTopBar({
-  user,
-  onLogout,
-}: {
-  user: SessionUser;
-  onLogout: () => Promise<void>;
-}) {
+export function AppTopBar({ user }: { user: SessionUser }) {
   const pathname = usePathname();
   const { toggleSidebar } = useSidebar();
-  const client = useQueryClient();
-  const [pending, startTransition] = useTransition();
+  const formRef = useRef<HTMLFormElement>(null);
+  const [pending, setPending] = useState(false);
   const title = pageTitle(user.role, pathname);
   const home = NAV[user.role][0]?.href ?? `/${user.role}`;
 
-  const logout = () =>
-    startTransition(async () => {
-      try {
-        client.clear();
-        await onLogout();
-      } catch (error) {
-        unstable_rethrow(error);
-        toast.error("Não foi possível encerrar a sessão. Tente novamente.");
-      }
-    });
+  // Formulário comum para /api/sair: não entra na fila das server actions e a
+  // página recarrega inteira no login, sem sobrar dado da conta na memória.
+  const logout = () => {
+    setPending(true);
+    formRef.current?.requestSubmit();
+  };
 
   return (
     <header className="no-print sticky top-0 z-40 flex min-h-16 items-center gap-3 border-b border-line bg-white px-4 md:px-10">
+      <form ref={formRef} method="post" action="/api/sair" hidden />
       <div className="md:hidden">
         <button
           type="button"

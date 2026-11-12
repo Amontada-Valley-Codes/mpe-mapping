@@ -2,7 +2,6 @@ import { GestorFiltersProvider } from "@/features/analytics/components/GestorFil
 import { getGestorAccess } from "@/features/billing/server/gestor-access";
 import { PremiumNotice } from "@/features/billing/components/PremiumPrompt";
 import { requireRole } from "@/features/auth/server/session";
-import { logoutAction } from "@/features/auth/server/actions";
 import { DashboardShell } from "@/shared/layouts/DashboardShell";
 import { getMunicipalities } from "@/features/analytics/api/live";
 import { sameName } from "@/features/analytics/gestor-contracts";
@@ -31,7 +30,7 @@ export default async function Layout({
   const user = await requireRole(["gestor"]);
   const access = await getGestorAccess();
   return (
-    <DashboardShell user={user} onLogout={logoutAction}>
+    <DashboardShell user={user}>
       {access.premium ? (
         <GestorFiltersProvider municipioPrincipal={await municipioPrincipal(user)}>
           {children}
