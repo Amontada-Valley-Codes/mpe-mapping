@@ -4,12 +4,7 @@ import { CADASTRO_GESTOR } from "@/shared/config/routes";
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "motion/react";
-import {
-  ArrowRight,
-  Building2,
-  Landmark,
-  MousePointerClick,
-} from "lucide-react";
+import { ArrowRight, Building2, Landmark, Repeat } from "lucide-react";
 
 const PERFIS = {
   gestor: {
@@ -63,70 +58,6 @@ const PERFIS = {
 type Key = keyof typeof PERFIS;
 const KEYS: Key[] = ["gestor", "empresa"];
 
-// Raio da borda do seletor (rounded-2xl do tema = 18px).
-const RADIUS = 18;
-// Segundos por volta completa.
-const LAP = 6;
-
-const NEON_CSS = `
-@keyframes atlas-neon-tail { to { stroke-dashoffset: -100; } }
-@keyframes atlas-neon-head { from { stroke-dashoffset: -2.4; } to { stroke-dashoffset: -102.4; } }
-.atlas-neon-tail { animation: atlas-neon-tail ${LAP}s linear infinite; }
-.atlas-neon-head { animation: atlas-neon-head ${LAP}s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .atlas-neon-tail, .atlas-neon-head { display: none; }
-}
-`;
-
-/** Ponto neon com rastro curto percorrendo a borda do seletor. */
-function NeonBorder() {
-  return (
-    <div
-      aria-hidden
-      className="pointer-events-none absolute inset-0 z-20 [filter:drop-shadow(0_0_3px_#38a0ff)_drop-shadow(0_0_9px_rgba(30,144,255,0.9))]"
-    >
-      <svg className="absolute inset-0 size-full overflow-visible">
-        <style>{NEON_CSS}</style>
-
-        {/* Rastro */}
-        <rect
-          className="atlas-neon-tail"
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          rx={RADIUS}
-          fill="none"
-          stroke="#1e90ff"
-          strokeOpacity={0.6}
-          strokeWidth={2}
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray="3 97"
-          strokeDashoffset={0}
-        />
-
-        {/* Cabeça do ponto, na frente do rastro */}
-        <rect
-          className="atlas-neon-head"
-          x="0"
-          y="0"
-          width="100%"
-          height="100%"
-          rx={RADIUS}
-          fill="none"
-          stroke="#d6edff"
-          strokeWidth={4}
-          strokeLinecap="round"
-          pathLength={100}
-          strokeDasharray="0.6 99.4"
-          strokeDashoffset={-2.4}
-        />
-      </svg>
-    </div>
-  );
-}
-
 export function ParaQuem() {
   const [aud, setAud] = useState<Key>("gestor");
   // Só para o fade de imagem e texto: na primeira carga não anima.
@@ -146,22 +77,22 @@ export function ParaQuem() {
       className="scroll-mt-20 bg-[#f3f6f9] py-14 sm:py-20 lg:py-24"
     >
       <div className="ds-wrap flex flex-col gap-8">
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
           <h2
             id="t-quem"
-            className="max-w-[620px] text-[clamp(30px,3.2vw,44px)] leading-[1.1] font-extrabold tracking-[-0.025em]"
+            className="max-w-[620px] text-[clamp(30px,3.2vw,44px)] leading-[1.1] font-extrabold tracking-[-0.025em] text-balance"
           >
             Quem decide e quem vende olhando para os mesmos dados
           </h2>
 
-          {/* Seletor de perfil: grande, com ícones e o ponto neon na borda */}
-          <div className="flex flex-col gap-3">
+          {/* Seletor de perfil: à direita do título no desktop, alinhado à borda do card */}
+          <div className="flex w-full max-w-[580px] flex-col gap-3 lg:w-[520px] lg:shrink-0">
             <p className="flex items-center gap-2 text-[15px] font-bold text-info">
-              <MousePointerClick size={18} aria-hidden />
+              <Repeat size={18} aria-hidden />
               Escolha o seu perfil
             </p>
 
-            <div className="relative w-full max-w-[580px]">
+            <div className="relative w-full">
               <div
                 role="tablist"
                 aria-label="Escolha o seu perfil"
@@ -217,8 +148,6 @@ export function ParaQuem() {
                   );
                 })}
               </div>
-
-              <NeonBorder />
             </div>
           </div>
         </div>
