@@ -1,8 +1,14 @@
 "use client";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Search } from "lucide-react";
 import { OptionSelect } from "@/shared/components/OptionSelect";
+import {
+  Pagination,
+  combina,
+  SearchField,
+  semAcento as norm,
+  usePaged,
+} from "@/shared/components/ListControls";
 import { PORTE, STATUS, dataBR, type Assinatura, type Cadastro } from "../demo";
 import { useAdminData } from "../store";
 import { AdminHeader, DemoOnly, Pill, td, th, wrap } from "./ui";
@@ -15,8 +21,6 @@ const ASSINATURAS: Assinatura[] = [
   "cancelada",
   "semplano",
 ];
-const norm = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 function Companies() {
   const d = useAdminData();
@@ -37,12 +41,13 @@ function Companies() {
     .filter(
       (e) =>
         (!termo ||
-          norm(`${e.nome} ${e.local}`).includes(termo) ||
+          combina(`${e.nome} ${e.local}`, q) ||
           (digits.length >= 3 && e.cnpj.replace(/\D/g, "").includes(digits))) &&
         (!cad || e.cadastro === cad) &&
         (!ass || e.assinatura === ass),
     )
     .sort((a, b) => b.desde.getTime() - a.desde.getTime());
+  const paged = usePaged(linhas, 20, `${q}|${cad}|${ass}`);
 
   return (
     <div className={wrap}>
@@ -58,29 +63,13 @@ function Companies() {
         <h2 id="t-lista" className="sr-only">
           Lista de empresas
         </h2>
-        <div
-          role="search"
-          className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px_220px] md:items-end"
-        >
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="busca-empresa"
-              className="text-[15px] font-semibold"
-            >
-              Buscar
-            </label>
-            <div className="flex min-h-12 items-center gap-2 rounded-lg border border-line-mid bg-white px-3 focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/20">
-              <Search size={18} aria-hidden className="text-ink-3" />
-              <input
-                id="busca-empresa"
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder="Nome, CNPJ ou município"
-                className="min-w-0 flex-1 bg-transparent text-base outline-none"
-              />
-            </div>
-          </div>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px_220px] md:items-end">
+          <SearchField
+            id="busca-empresa"
+            value={q}
+            onChange={setQ}
+            placeholder="Nome, CNPJ ou município"
+          />
           <OptionSelect
             label="Cadastro"
             value={cad}
@@ -145,7 +134,7 @@ function Companies() {
                 </tr>
               </thead>
               <tbody>
-                {linhas.map((e) => (
+                {paged.items.map((e) => (
                   <tr key={e.id}>
                     <th scope="row" className={`${td} text-left`}>
                       <span className="block font-bold">{e.nome}</span>
@@ -176,14 +165,15 @@ function Companies() {
               </tbody>
             </table>
             <ul className="flex flex-col lg:hidden">
-              {linhas.map((e) => (
+              {paged.items.map((e) => (
                 <li
                   key={e.id}
                   className="flex flex-col gap-1.5 border-b border-line-soft py-3.5 last:border-b-0"
                 >
                   <p className="font-bold">{e.nome}</p>
                   <p className="text-[15px] text-ink-3 tabular-nums">
-                    CNPJ {e.cnpj} · {e.local} · {e.porte === "Outros" ? "Demais" : e.porte} · desde{" "}
+                    CNPJ {e.cnpj} · {e.local} ·{" "}
+                    {e.porte === "Outros" ? "Demais" : e.porte} · desde{" "}
                     {dataBR(e.desde)}
                   </p>
                   <div className="flex flex-wrap gap-2">
@@ -197,6 +187,7 @@ function Companies() {
                 </li>
               ))}
             </ul>
+            <Pagination paged={paged} label="empresas" />
           </>
         )}
       </section>

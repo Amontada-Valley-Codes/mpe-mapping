@@ -3,6 +3,13 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { FileText, Info } from "lucide-react";
+import {
+  Pagination,
+  combina,
+  SearchField,
+  semAcento,
+  usePaged,
+} from "@/shared/components/ListControls";
 import { PORTE, dataBR, diasAtras, haDias, horaBR } from "../demo";
 import { useAdminData, useAdminStore } from "../store";
 import { AdminHeader, DemoOnly, Pill, wrap } from "./ui";
@@ -17,6 +24,7 @@ function Reviews() {
   const [pedindo, setPedindo] = useState(false);
   const [msg, setMsg] = useState(MSG_PADRAO);
   const [erro, setErro] = useState("");
+  const [q, setQ] = useState("");
   const detalhe = useRef<HTMLElement>(null);
 
   // Mostra primeiro o que ainda está na fila, do mais antigo para o mais novo.
@@ -26,6 +34,16 @@ function Reviews() {
       a.enviado.getTime() - b.enviado.getTime(),
   );
   const atual = lista.find((r) => r.id === selId) ?? lista[0];
+  const termo = semAcento(q);
+  const digitos = q.replace(/\D/g, "");
+  const filtrada = lista.filter(
+    (r) =>
+      !termo ||
+      combina(`${r.empresa.nome} ${r.empresa.local}`, q) ||
+      (digitos.length >= 3 &&
+        r.empresa.cnpj.replace(/\D/g, "").includes(digitos)),
+  );
+  const paged = usePaged(filtrada, 10, q);
 
   if (!atual)
     return (
@@ -76,12 +94,21 @@ function Reviews() {
         >
           <h2 id="t-fila" className="text-xl font-bold">
             Na fila{" "}
-            <span className="font-medium text-ink-3">
-              ({d.fila.length})
-            </span>
+            <span className="font-medium text-ink-3">({d.fila.length})</span>
           </h2>
+          <SearchField
+            id="busca-revisao"
+            value={q}
+            onChange={setQ}
+            placeholder="Empresa, CNPJ ou município"
+          />
+          {filtrada.length === 0 && (
+            <p className="py-4 text-center text-[15px] text-ink-3">
+              Nenhum cadastro com essa busca.
+            </p>
+          )}
           <ul className="flex flex-col gap-2">
-            {lista.map((r) => {
+            {paged.items.map((r) => {
               const on = r.id === atual.id;
               return (
                 <li key={r.id}>
@@ -108,6 +135,7 @@ function Reviews() {
               );
             })}
           </ul>
+          <Pagination paged={paged} label="cadastros" />
         </section>
 
         <section

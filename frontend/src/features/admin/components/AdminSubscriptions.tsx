@@ -1,6 +1,13 @@
 "use client";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
+import {
+  Pagination,
+  combina,
+  SearchField,
+  semAcento,
+  usePaged,
+} from "@/shared/components/ListControls";
 import { brl, plural } from "../demo";
 import { useAdminData, type Cobranca } from "../store";
 import { AdminHeader, DemoOnly, FilterTabs, Pill, td, th, wrap } from "./ui";
@@ -22,6 +29,7 @@ function Subscriptions() {
     const v = params.get("situacao") as Aba | null;
     return v && ABAS.some((a) => a.key === v) ? v : "todas";
   });
+  const [q, setQ] = useState("");
   const atencao = d.cobrancas.filter(
     (c) => c.situacao === "pix" || c.situacao === "recusado",
   ).length;
@@ -35,9 +43,13 @@ function Subscriptions() {
       receita: ativas.reduce((s, c) => s + c.valor, 0),
     };
   });
+  const termo = semAcento(q);
   const linhas = d.cobrancas.filter(
-    (c) => aba === "todas" || c.situacao === aba,
+    (c) =>
+      (aba === "todas" || c.situacao === aba) &&
+      (!termo || combina(c.cliente, q)),
   );
+  const paged = usePaged(linhas, 20, `${aba}|${q}`);
 
   return (
     <div className={wrap}>
@@ -60,9 +72,7 @@ function Subscriptions() {
           >
             <p className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="text-[17px] font-bold">{p.nome}</span>
-              <span className="text-[15px] text-ink-3">
-                {brl(p.preco)}/mês
-              </span>
+              <span className="text-[15px] text-ink-3">{brl(p.preco)}/mês</span>
             </p>
             <p className="text-[30px] leading-tight font-extrabold tabular-nums">
               {p.ativas}{" "}
@@ -70,9 +80,7 @@ function Subscriptions() {
                 {p.ativas === 1 ? "ativa" : "ativas"}
               </span>
             </p>
-            <p className="text-[15px] text-ink-3">
-              {brl(p.receita)} por mês
-            </p>
+            <p className="text-[15px] text-ink-3">{brl(p.receita)} por mês</p>
           </div>
         ))}
       </section>
@@ -89,6 +97,12 @@ function Subscriptions() {
             Filtre pela situação do pagamento
           </p>
         </div>
+        <SearchField
+          id="busca-cobranca"
+          value={q}
+          onChange={setQ}
+          placeholder="Nome do cliente"
+        />
         <FilterTabs<Aba>
           label="Filtrar por situação"
           value={aba}
@@ -104,7 +118,7 @@ function Subscriptions() {
 
         {linhas.length === 0 ? (
           <p className="py-6 text-center text-base text-ink-3">
-            Nenhuma cobrança nesta situação.
+            Nenhuma cobrança com esse filtro.
           </p>
         ) : (
           <>
@@ -126,7 +140,7 @@ function Subscriptions() {
                 </tr>
               </thead>
               <tbody>
-                {linhas.map((c) => (
+                {paged.items.map((c) => (
                   <tr key={c.id}>
                     <th scope="row" className={`${td} text-left font-bold`}>
                       {c.cliente}
@@ -143,7 +157,7 @@ function Subscriptions() {
               </tbody>
             </table>
             <ul className="flex flex-col lg:hidden">
-              {linhas.map((c) => (
+              {paged.items.map((c) => (
                 <li
                   key={c.id}
                   className="flex flex-col gap-1.5 border-b border-line-soft py-3.5 last:border-b-0"
@@ -161,6 +175,7 @@ function Subscriptions() {
                 </li>
               ))}
             </ul>
+            <Pagination paged={paged} label="cobranças" />
           </>
         )}
         <p className="text-sm text-ink-3">
