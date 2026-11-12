@@ -61,7 +61,7 @@ function DemoEmpresaDashboard() {
   const digest = useDemoStore((s) => s.digest);
 
   const all = query.data ?? [];
-  const open = all.filter((o) => o.status === "Aberta" && deadline(o).days >= 0);
+  const open = all.filter((o) => o.status === "Aberta" && !deadline(o).closed);
   const compatible = open
     .filter((o) => o.compatibility)
     .sort((a, b) => a.opening.localeCompare(b.opening));
@@ -141,7 +141,7 @@ function DemoEmpresaDashboard() {
                   {next.number} · {next.agency} · {place(next)}
                 </p>
                 <Link
-                  href={`/empresa/oportunidades/${next.id}`}
+                  href={`/empresa/oportunidades/${encodeURIComponent(next.id)}`}
                   className="mt-auto inline-flex min-h-11 items-center gap-2 self-start text-[15px] font-semibold text-ink underline-offset-4 hover:underline"
                 >
                   Ver detalhes

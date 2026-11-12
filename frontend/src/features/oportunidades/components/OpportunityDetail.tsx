@@ -1,12 +1,10 @@
 "use client";
 import Link from "next/link";
 import { ArrowLeft, Check, ExternalLink, FileText, Minus } from "lucide-react";
-import { env } from "@/shared/config/env";
-import { UnavailableFeature } from "@/shared/components/UnavailableFeature";
 import { Panel } from "@/features/analytics/components/gestor/ui";
 import { useDemoStore } from "@/features/empresa/store";
 import { useOpportunities, useSaved } from "../hooks";
-import { brl, deadline, fullDate, place } from "../format";
+import { brl, closingLabel, deadline, fullDate, place } from "../format";
 import { CompatBadge, FollowButton } from "./OpportunityCard";
 
 // Requisitos que o Atlas já conferiu no cadastro da empresa.
@@ -48,7 +46,10 @@ function DemoOpportunityDetail({ id }: { id: string }) {
       </div>
     );
 
-  const o = query.data.find((x) => x.id === id);
+  // O número do PNCP tem "/", então o link leva o id codificado.
+  const o = query.data.find(
+    (x) => x.id === id || encodeURIComponent(x.id) === id,
+  );
   if (!o)
     return (
       <div className="grid gap-4">
@@ -64,14 +65,16 @@ function DemoOpportunityDetail({ id }: { id: string }) {
 
   const d = deadline(o);
   const isSaved = saved.includes(o.id);
-  const facts: [string, string][] = [
-    ["Valor estimado", brl(o.value)],
-    ["Prazo para propostas", fullDate(o.opening)],
-    ["Publicação", fullDate(o.published)],
-    ["Modalidade", o.modality],
-    ["Categoria", o.category],
-    ["Fonte", o.source ?? "—"],
-  ];
+  const facts = (
+    [
+      ["Valor estimado", o.value ? brl(o.value) : "Não informado"],
+      ["Prazo para propostas", fullDate(o.opening)],
+      ["Publicação", fullDate(o.published)],
+      ["Modalidade", o.modality],
+      ["Categoria", o.category],
+      ["Fonte", o.source ?? "—"],
+    ] as [string, string][]
+  ).filter(([, v]) => v);
 
   return (
     <div className="grid gap-6">
@@ -80,9 +83,9 @@ function DemoOpportunityDetail({ id }: { id: string }) {
       <header className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 md:p-8">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${d.closed ? "bg-[#eef2f6] text-ink-3" : "bg-[#e8f1ff] text-info"}`}
+            className={`inline-flex rounded-full px-3 py-1 text-sm font-bold ${d.closed ? "bg-[#eef2f6] text-ink-3" : o.suspended ? "bg-[#fff4e5] text-[#5c3a00]" : "bg-[#e8f1ff] text-info"}`}
           >
-            {d.closed ? "Encerrada" : o.status}
+            {d.closed ? "Encerrada" : o.suspended ? "Suspensa" : o.status}
           </span>
           <CompatBadge o={o} />
         </div>
@@ -117,7 +120,8 @@ function DemoOpportunityDetail({ id }: { id: string }) {
         </div>
       </header>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {/* Com o menu lateral, abaixo de 1280px a coluna principal ficaria estreita demais. */}
+      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_360px]">
         <div className="grid gap-6">
           {o.compatibility && o.reason && (
             <Panel id="t-porque" title="Por que combina com sua empresa">
@@ -125,6 +129,62 @@ function DemoOpportunityDetail({ id }: { id: string }) {
             </Panel>
           )}
 
+          {!!o.facts?.length && (
+            <Panel id="t-dados" title="Dados da contratação" description={`Como estão no ${o.source ?? "portal de origem"}`}>
+              <div className="flex flex-col divide-y divide-line-soft">
+                {o.facts.map((g) => (
+                  <section key={g.title} className="py-4 first:pt-0 last:pb-0">
+                    <h3 className="mb-3 text-[15px] font-bold text-ink">{g.title}</h3>
+                    {/* Duas colunas só quando cabem; num espaço estreito, uma só. */}
+                    <dl className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-8 gap-y-3">
+                      {g.rows.map(([k, v]) => (
+                        <div key={k} className="min-w-0">
+                          <dt className="text-sm text-muted-foreground">{k}</dt>
+                          <dd className="mt-0.5 text-[15px] font-semibold break-words text-ink">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                ))}
+              </div>
+            </Panel>
+          )}
+
+          {/* Sem a lista de exigências (o PNCP não traz), o passo a passo geral e o prazo exato. */}
+          {o.requirements.length === 0 && !d.closed && (
+            <Panel id="t-participar" title="Como participar">
+              {o.suspended && (
+                <p role="note" className="mb-4 rounded-xl bg-[#fff4e5] p-3.5 text-[15px] text-[#5c3a00]">
+                  Esta licitação está suspensa. Confira no portal de origem antes de preparar a proposta.
+                </p>
+              )}
+              <ol className="flex list-decimal flex-col gap-2 pl-5 text-[15px] leading-relaxed text-ink-2">
+                <li>Leia o edital no portal de origem: lá estão os itens, as quantidades e as exigências.</li>
+                <li>
+                  Separe os documentos de habilitação que o edital pede, como as certidões de
+                  regularidade fiscal e trabalhista.
+                </li>
+                <li>
+                  Envie a proposta pelo sistema indicado no edital até{" "}
+                  <strong className="text-ink">{closingLabel(o)}</strong>.
+                </li>
+              </ol>
+              {o.sourceUrl && (
+                <a
+                  href={o.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ds-btn ds-btn-primary mt-5 inline-flex w-fit items-center gap-2"
+                >
+                  Abrir o edital no portal de origem
+                  <ExternalLink size={16} aria-hidden />
+                  <span className="sr-only">(abre em nova aba)</span>
+                </a>
+              )}
+            </Panel>
+          )}
+
+          {o.requirements.length > 0 && (
           <Panel
             id="t-requisitos"
             title="O que é preciso para participar"
@@ -156,10 +216,13 @@ function DemoOpportunityDetail({ id }: { id: string }) {
               })}
             </ul>
           </Panel>
+          )}
 
-          <Panel id="t-sobre" title="Sobre a contratação">
-            <p className="text-[15px] leading-relaxed text-ink-2">{o.description}</p>
-          </Panel>
+          {o.description && (
+            <Panel id="t-sobre" title="Sobre a contratação">
+              <p className="text-[15px] leading-relaxed text-ink-2">{o.description}</p>
+            </Panel>
+          )}
 
           {o.items.length > 0 && (
             <Panel id="t-itens" title="Itens">
@@ -211,7 +274,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
                 />
                 <p className="text-[15px] font-bold">Envio de propostas até</p>
                 <p className={`text-sm ${d.urgent ? "font-bold text-warning" : "text-muted-foreground"}`}>
-                  {fullDate(o.opening)}
+                  {closingLabel(o)}
                   {!d.closed && ` · ${d.days === 0 ? "hoje" : d.days === 1 ? "amanhã" : `em ${d.days} dias`}`}
                 </p>
               </li>
@@ -223,6 +286,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
             </ol>
           </Panel>
 
+          {o.documents.length > 0 && (
           <Panel id="t-docs" title="Documentos do processo">
             <ul className="flex flex-col gap-2">
               {o.documents.map((doc) => (
@@ -252,6 +316,7 @@ function DemoOpportunityDetail({ id }: { id: string }) {
               </p>
             )}
           </Panel>
+          )}
         </aside>
       </div>
     </div>
@@ -259,12 +324,5 @@ function DemoOpportunityDetail({ id }: { id: string }) {
 }
 
 export function OpportunityDetail({ id }: { id: string }) {
-  if (!env.USE_MOCK_AUTH)
-    return (
-      <UnavailableFeature
-        title="Oportunidade"
-        description="Os detalhes aparecem aqui quando o serviço de licitações estiver disponível."
-      />
-    );
   return <DemoOpportunityDetail id={id} />;
 }

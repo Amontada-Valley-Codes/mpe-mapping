@@ -2,10 +2,10 @@
 import { z } from "zod";
 import { getToken, requireRole } from "@/features/auth/server/session";
 import { env } from "@/shared/config/env";
-import { unavailable } from "@/shared/config/backend";
 import { http } from "@/shared/lib/http";
 import { csrfHeaders } from "@/features/auth/server/csrf";
 import { buildOpportunityFixtures } from "./fixtures";
+import { fromPncp } from "./pncp";
 import type { Opportunity } from "./types";
 
 // /alertas/acompanhadas (módulo de alertas, por empresa): a oportunidade é
@@ -22,10 +22,34 @@ async function authed() {
   return { token: (await getToken()) ?? undefined };
 }
 
+const paginaPncpSchema = z.object({
+  data: z.object({ total: z.number(), licitacoes: z.array(z.unknown()) }),
+});
+/** Janela de publicação lida do PNCP e quantas páginas de 100 no máximo. */
+const DIAS_PNCP = 90;
+const PAGINAS_PNCP = 5;
+
 export async function getOpportunities(): Promise<Opportunity[]> {
   await requireRole(["empresa"]);
   if (env.USE_MOCK_AUTH) return buildOpportunityFixtures();
-  return unavailable("Oportunidades");
+  // shortcut: lê até 500 licitações dos últimos 90 dias e filtra na tela; se a base crescer além disso, passar busca e filtros para a rota.
+  const desde = new Date(Date.now() - DIAS_PNCP * 86_400_000)
+    .toISOString()
+    .slice(0, 10);
+  const lista: Opportunity[] = [];
+  for (let pagina = 1; pagina <= PAGINAS_PNCP; pagina++) {
+    const { data } = paginaPncpSchema.parse(
+      await http(
+        `/dashboard/pncp/licitacoes?data_inicio=${desde}&tamanho=100&pagina=${pagina}`,
+      ),
+    );
+    for (const item of data.licitacoes) {
+      const o = fromPncp(item);
+      if (o) lista.push(o);
+    }
+    if (pagina * 100 >= data.total) break;
+  }
+  return lista;
 }
 export async function setOpportunitySaved(id: string, saved: boolean) {
   await requireRole(["empresa"]);
