@@ -23,7 +23,8 @@
     "start:worker:dev": "tsx watch src/worker.ts",
     "start:worker:prod": "node dist/src/worker.js",
     "test:smoke:documentos": "tsx test/epic-08/atl-0803.orquestracao-real.smoke.ts",
-    "documentos:falhas": "tsx prisma/listar-falhas-documentos.ts"
+    "documentos:falhas": "tsx prisma/listar-falhas-documentos.ts",
+    "contas:teste": "tsx prisma/contas-teste.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.2",
