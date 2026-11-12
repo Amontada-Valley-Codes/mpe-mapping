@@ -9,7 +9,10 @@ export type NovaAssinaturaNoGateway = {
   /** Id da assinatura no Atlas (vai como referência externa). */
   assinaturaId: string;
   email: string;
+  /** Valor de cada cobrança. */
   preco: number;
+  /** Meses entre uma cobrança e a próxima (1 no mensal, 12 no anual). */
+  meses: number;
   descricao: string;
   /** Para onde o Mercado Pago devolve a pessoa depois do pagamento. */
   retornoUrl: string;

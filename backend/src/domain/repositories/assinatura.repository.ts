@@ -4,12 +4,15 @@ export const ASSINATURA_REPOSITORY = Symbol('ASSINATURA_REPOSITORY');
 
 export type StatusAssinatura = 'PENDENTE' | 'ATIVA' | 'PAUSADA' | 'CANCELADA';
 
+export type PeriodicidadeAssinatura = 'MENSAL' | 'ANUAL';
+
 export type Assinatura = {
   id: string;
   usuarioId: string;
   planoCodigo: CodigoPlano;
   status: StatusAssinatura;
   precoMensal: number;
+  periodicidade: PeriodicidadeAssinatura;
   mercadoPagoId: string | null;
   ativadaEm: Date | null;
   encerradaEm: Date | null;
@@ -29,6 +32,7 @@ export interface AssinaturaRepository {
     usuarioId: string;
     planoCodigo: CodigoPlano;
     precoMensal: number;
+    periodicidade: PeriodicidadeAssinatura;
   }): Promise<Assinatura>;
 
   buscar(id: string): Promise<Assinatura | null>;

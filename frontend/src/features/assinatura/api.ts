@@ -7,7 +7,7 @@ import { readPublicPlans } from "@/features/planos/public";
 import { env } from "@/shared/config/env";
 import { HttpError, http } from "@/shared/lib/http";
 import { mockAssinaturas } from "./mock-store";
-import { proximaCobranca } from "./periodo";
+import { proximaCobranca, valorDoCiclo, type Periodicidade } from "./periodo";
 
 export type StatusAssinatura = "PENDENTE" | "ATIVA" | "PAUSADA" | "CANCELADA";
 
@@ -25,6 +25,8 @@ const minhaSchema = z.object({
       id: z.string(),
       status: z.enum(["PENDENTE", "ATIVA", "PAUSADA", "CANCELADA"]),
       precoMensal: z.coerce.number(),
+      // Backend antigo não manda: era sempre mensal.
+      periodicidade: z.enum(["MENSAL", "ANUAL"]).catch("MENSAL"),
       ativadaEm: data,
       proximaCobranca: data,
       acessoAte: data,
@@ -39,6 +41,9 @@ export type MinhaAssinatura = {
   id: string;
   status: StatusAssinatura;
   precoMensal: number;
+  periodicidade: Periodicidade;
+  /** Valor de cada cobrança (a mensalidade, ou o ano no anual). */
+  valorDoCiclo: number;
   /** Datas em ISO. */
   ativadaEm: string | null;
   proximaCobranca: string | null;
@@ -48,20 +53,24 @@ export type MinhaAssinatura = {
 const ID = /^[\w-]{1,80}$/;
 
 export type StartResult =
-  | { ok: true; url: string }
-  | { ok: false; message: string };
+  { ok: true; url: string } | { ok: false; message: string };
 
 /**
  * Conta grátis assina o Gestor Público. Devolve o link de pagamento do
  * Mercado Pago (ou, em teste, a tela de pagamento simulado).
  */
-export async function startSubscription(): Promise<StartResult> {
+export async function startSubscription(
+  periodicidade: Periodicidade = "MENSAL",
+): Promise<StartResult> {
   const user = await requireRole(["cadastrado"]);
+  // Server action: o valor vem do navegador e precisa ser conferido.
+  if (periodicidade !== "MENSAL" && periodicidade !== "ANUAL")
+    return { ok: false, message: "Escolha o plano mensal ou o anual." };
   if (env.USE_MOCK_AUTH) {
     const preco =
       (await readPublicPlans()).find((p) => p.codigo === "GESTOR")
         ?.precoMensal ?? 0;
-    const id = mockAssinaturas.iniciar(user.id, preco);
+    const id = mockAssinaturas.iniciar(user.id, preco, periodicidade);
     return { ok: true, url: `/assinar/retorno?assinatura=${id}&simulado=1` };
   }
   try {
@@ -69,6 +78,7 @@ export async function startSubscription(): Promise<StartResult> {
       await http("/assinaturas", {
         method: "POST",
         headers: await csrfHeaders(),
+        body: { periodicidade },
       }),
     );
     return { ok: true, url: data.checkoutUrl };
@@ -92,10 +102,16 @@ export async function mySubscription(): Promise<MinhaAssinatura | null> {
       id: a.id,
       status: a.status,
       precoMensal: a.precoMensal,
+      periodicidade: a.periodicidade,
+      valorDoCiclo: valorDoCiclo(a.precoMensal, a.periodicidade),
       ativadaEm: a.ativadaEm?.toISOString() ?? null,
       proximaCobranca:
         a.status === "ATIVA" && a.ativadaEm
-          ? proximaCobranca(a.ativadaEm, new Date()).toISOString()
+          ? proximaCobranca(
+              a.ativadaEm,
+              new Date(),
+              a.periodicidade,
+            ).toISOString()
           : null,
       acessoAte: a.acessoAte?.toISOString() ?? null,
     };
@@ -108,6 +124,7 @@ export async function mySubscription(): Promise<MinhaAssinatura | null> {
   return r
     ? {
         ...r,
+        valorDoCiclo: valorDoCiclo(r.precoMensal, r.periodicidade),
         ativadaEm: r.ativadaEm ?? null,
         proximaCobranca: r.proximaCobranca ?? null,
         acessoAte: r.acessoAte ?? null,
@@ -116,8 +133,7 @@ export async function mySubscription(): Promise<MinhaAssinatura | null> {
 }
 
 export type CancelResult =
-  | { ok: true; acessoAte: string }
-  | { ok: false; message: string };
+  { ok: true; acessoAte: string } | { ok: false; message: string };
 
 /**
  * Cancela pelo Atlas: o Mercado Pago para de cobrar e o acesso segue até o

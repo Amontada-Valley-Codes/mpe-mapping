@@ -3,6 +3,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type {
   Assinatura,
   AssinaturaRepository,
+  PeriodicidadeAssinatura,
   StatusAssinatura,
 } from '../../../../domain/repositories/assinatura.repository';
 import type { CodigoPlano } from '../../../../domain/repositories/plano.repository';
@@ -15,6 +16,7 @@ type Linha = {
   planoCodigo: CodigoPlano;
   status: StatusAssinatura;
   precoMensal: { toString(): string };
+  periodicidade: PeriodicidadeAssinatura;
   mercadoPagoId: string | null;
   ativadaEm: Date | null;
   encerradaEm: Date | null;
@@ -27,6 +29,7 @@ const selecao = {
   planoCodigo: true,
   status: true,
   precoMensal: true,
+  periodicidade: true,
   mercadoPagoId: true,
   ativadaEm: true,
   encerradaEm: true,
@@ -58,6 +61,7 @@ export class PrismaAssinaturaRepository implements AssinaturaRepository {
     usuarioId: string;
     planoCodigo: CodigoPlano;
     precoMensal: number;
+    periodicidade: PeriodicidadeAssinatura;
   }) {
     return executarComTratamentoPrisma(async () =>
       paraAssinatura(

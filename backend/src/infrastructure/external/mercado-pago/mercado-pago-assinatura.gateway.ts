@@ -43,7 +43,7 @@ export class MercadoPagoAssinaturaGateway implements GatewayAssinatura {
       back_url: input.retornoUrl,
       status: 'pending',
       auto_recurring: {
-        frequency: 1,
+        frequency: input.meses,
         frequency_type: 'months',
         transaction_amount: input.preco,
         currency_id: 'BRL',
