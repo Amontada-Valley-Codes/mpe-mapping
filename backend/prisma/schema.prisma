@@ -606,6 +606,13 @@ model EtiquetaEmpresa {
 // CHAMADOS (E5)
 // ======================================================
 
+enum CategoriaChamado {
+  DUVIDA
+  PROBLEMA_TECNICO
+  PROBLEMA_DADOS
+  SUGESTAO
+}
+
 enum StatusChamado {
   ABERTO
   EM_ANDAMENTO
@@ -618,6 +625,8 @@ model Chamado {
   usuarioId String
   usuario   Usuario @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
   assunto String        @db.VarChar(150)
+  // Ajuda a equipe a encaminhar o atendimento.
+  categoria CategoriaChamado @default(DUVIDA)
   status  StatusChamado @default(ABERTO)
 
   mensagens MensagemChamado[]

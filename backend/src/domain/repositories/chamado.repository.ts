@@ -2,6 +2,14 @@ export const CHAMADO_REPOSITORY = Symbol('CHAMADO_REPOSITORY');
 
 export type StatusChamado = 'ABERTO' | 'EM_ANDAMENTO' | 'RESOLVIDO';
 
+export const CATEGORIAS_CHAMADO = [
+  'DUVIDA',
+  'PROBLEMA_TECNICO',
+  'PROBLEMA_DADOS',
+  'SUGESTAO',
+] as const;
+export type CategoriaChamado = (typeof CATEGORIAS_CHAMADO)[number];
+
 export type MensagemChamado = {
   id: string;
   autorId: string;
@@ -16,6 +24,7 @@ export type ResumoChamado = {
   usuarioNome: string;
   usuarioEmail: string;
   assunto: string;
+  categoria: CategoriaChamado;
   status: StatusChamado;
   criadoEm: Date;
   atualizadoEm: Date;
@@ -26,6 +35,7 @@ export type Chamado = ResumoChamado & { mensagens: MensagemChamado[] };
 export interface ChamadoRepository {
   criar(input: {
     usuarioId: string;
+    categoria: CategoriaChamado;
     assunto: string;
     texto: string;
   }): Promise<Chamado>;

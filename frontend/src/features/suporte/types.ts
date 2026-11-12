@@ -12,12 +12,35 @@ export const STATUS_LABEL: Record<StatusChamado, string> = {
   RESOLVIDO: "Resolvido",
 };
 
+export const CATEGORIAS_CHAMADO = [
+  "DUVIDA",
+  "PROBLEMA_TECNICO",
+  "PROBLEMA_DADOS",
+  "SUGESTAO",
+] as const;
+export type CategoriaChamado = (typeof CATEGORIAS_CHAMADO)[number];
+
+export const CATEGORIA_LABEL: Record<CategoriaChamado, string> = {
+  DUVIDA: "Dúvida",
+  PROBLEMA_TECNICO: "Problema técnico",
+  PROBLEMA_DADOS: "Problema nos dados",
+  SUGESTAO: "Sugestão",
+};
+
+/** Compromisso de atendimento mostrado a quem abre chamado. */
+export const ATENDIMENTO = {
+  horario: "segunda a sexta, das 8h às 18h (horário de Fortaleza)",
+  prazo: "até 1 dia útil",
+};
+
 export const resumoSchema = z.object({
   id: z.string(),
   usuarioId: z.string(),
   usuarioNome: z.string(),
   usuarioEmail: z.string(),
   assunto: z.string(),
+  // Chamados antigos não têm categoria: contam como dúvida.
+  categoria: z.enum(CATEGORIAS_CHAMADO).default("DUVIDA"),
   status: z.enum(STATUS_CHAMADO),
   criadoEm: z.string(),
   atualizadoEm: z.string(),

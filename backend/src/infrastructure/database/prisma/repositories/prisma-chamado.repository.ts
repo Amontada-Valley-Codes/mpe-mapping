@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  CategoriaChamado,
   Chamado,
   ChamadoRepository,
   ResumoChamado,
@@ -12,6 +13,7 @@ const resumo = {
   id: true,
   usuarioId: true,
   assunto: true,
+  categoria: true,
   status: true,
   criadoEm: true,
   atualizadoEm: true,
@@ -36,6 +38,7 @@ type LinhaResumo = {
   id: string;
   usuarioId: string;
   assunto: string;
+  categoria: CategoriaChamado;
   status: StatusChamado;
   criadoEm: Date;
   atualizadoEm: Date;
@@ -59,13 +62,19 @@ export class PrismaChamadoRepository implements ChamadoRepository {
     private readonly prisma: PrismaService,
   ) {}
 
-  criar(input: { usuarioId: string; assunto: string; texto: string }) {
+  criar(input: {
+    usuarioId: string;
+    categoria: CategoriaChamado;
+    assunto: string;
+    texto: string;
+  }) {
     return executarComTratamentoPrisma(async () =>
       paraChamado(
         await this.prisma.chamado.create({
           data: {
             usuarioId: input.usuarioId,
             assunto: input.assunto,
+            categoria: input.categoria,
             mensagens: {
               create: { autorId: input.usuarioId, texto: input.texto },
             },

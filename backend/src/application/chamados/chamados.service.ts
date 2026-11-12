@@ -1,6 +1,7 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
   CHAMADO_REPOSITORY,
+  type CategoriaChamado,
   type ChamadoRepository,
   type StatusChamado,
 } from '../../domain/repositories/chamado.repository';
@@ -17,9 +18,15 @@ export class ChamadosService {
     private readonly repositorio: ChamadoRepository,
   ) {}
 
-  abrir(usuarioId: string, assunto: string, texto: string) {
+  abrir(
+    usuarioId: string,
+    categoria: CategoriaChamado,
+    assunto: string,
+    texto: string,
+  ) {
     return this.repositorio.criar({
       usuarioId,
+      categoria,
       assunto: assunto.trim(),
       texto: texto.trim(),
     });
