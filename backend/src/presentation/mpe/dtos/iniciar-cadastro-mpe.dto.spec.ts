@@ -6,7 +6,7 @@ import { IniciarCadastroMpeDto } from './iniciar-cadastro-mpe.dto';
 const corpoValido = {
   responsavelNome: 'Maria da Silva',
   email: 'responsavel@empresa.com.br',
-  senha: 'senha-forte-123',
+  senha: 'Senha-forte-123',
   cnpj: '11222333000181',
 };
 
@@ -53,7 +53,11 @@ describe('IniciarCadastroMpeDto', () => {
       'responsavelNome',
     ],
     ['e-mail inválido', { email: 'nao-e-email' }, 'email'],
-    ['senha curta', { senha: '1234567' }, 'senha'],
+    ['senha curta', { senha: 'Ab1!xyz' }, 'senha'],
+    ['senha sem maiúscula', { senha: 'senha-forte-123' }, 'senha'],
+    ['senha sem minúscula', { senha: 'SENHA-FORTE-123' }, 'senha'],
+    ['senha sem número', { senha: 'Senha-forte-abc' }, 'senha'],
+    ['senha sem símbolo', { senha: 'SenhaForte123' }, 'senha'],
     ['senha longa demais', { senha: 'a'.repeat(129) }, 'senha'],
     ['senha que não é texto', { senha: 12345678 }, 'senha'],
     ['CNPJ com poucos dígitos', { cnpj: '123' }, 'cnpj'],

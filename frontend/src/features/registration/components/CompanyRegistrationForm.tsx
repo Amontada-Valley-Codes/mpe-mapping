@@ -10,6 +10,7 @@ import { PLAN, currency } from "@/shared/config/product";
 import { useDemoStore } from "@/features/empresa/store";
 import { beginCheckout } from "@/features/billing/api";
 import { responsibleStepSchema } from "../schemas/registration-schemas";
+import { RequisitosSenha } from "@/shared/components/RequisitosSenha";
 import {
   companyDetailsSchema,
   companyProfileSchema,
@@ -97,6 +98,7 @@ export function CompanyRegistrationForm() {
     defaultValues: { size: "ME", tradeName: "", state: "CE" },
   });
   const size = useWatch({ control, name: "size" });
+  const senha = useWatch({ control, name: "senha" });
 
   // O rascunho fica neste navegador (nunca senhas, arquivos ou pagamento).
   useEffect(() => {
@@ -218,6 +220,8 @@ export function CompanyRegistrationForm() {
 
         {step < 4 && (
           <form
+            // POST: se enviar antes do JS carregar, a senha não vai para o endereço.
+            method="post"
             noValidate
             className="flex flex-col gap-5"
             onSubmit={(e) => {
@@ -274,12 +278,9 @@ export function CompanyRegistrationForm() {
                     />
                   )}
                 </Field>
-                {Object.keys(errors).length === 0 && (
-                  <p className="text-sm text-ink-3 sm:col-span-2">
-                    A senha precisa de 8 ou mais caracteres, com letra
-                    maiúscula, minúscula, número e símbolo.
-                  </p>
-                )}
+                <div className="sm:col-span-2">
+                  <RequisitosSenha id="senha-requisitos" senha={senha ?? ""} />
+                </div>
               </div>
             )}
 

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Eye, EyeOff, TriangleAlert } from "lucide-react";
+import { RequisitosSenha } from "@/shared/components/RequisitosSenha";
 import { authButton, authField, authFieldBorder, authLabel } from "@/shared/ui/auth-form";
 import {
   confirmEmail,
@@ -141,6 +142,7 @@ export function ResetPassword({ token }: { token: string }) {
   const [result, setResult] = useState<Result>();
   const [sending, setSending] = useState(false);
   const [visible, setVisible] = useState(false);
+  const [senha, setSenha] = useState("");
   const comLink = token !== "";
 
   if (result?.ok)
@@ -169,10 +171,17 @@ export function ResetPassword({ token }: { token: string }) {
 
   return (
     <form
+      // POST: se enviar antes do JS carregar, a senha não vai para o endereço.
+      method="post"
       className="flex flex-col gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
-        const valor = String(new FormData(e.currentTarget).get("valor") ?? "");
+        const dados = new FormData(e.currentTarget);
+        const valor = String(dados.get("valor") ?? "");
+        if (comLink && valor !== dados.get("confirmar")) {
+          setResult({ ok: false, message: "As senhas não são iguais.", field: "senha" });
+          return;
+        }
         setSending(true);
         setResult(
           comLink
@@ -198,7 +207,8 @@ export function ResetPassword({ token }: { token: string }) {
           className="flex flex-col items-start gap-1 rounded-xl border border-[#f3c9c5] bg-[#fde8e7] px-4 py-3.5 text-[15px] text-[#7a1a12]"
         >
           <span>{result.message}</span>
-          {comLink && (
+          {/* Só o link vencido pede um link novo; senha fraca ou diferente, não. */}
+          {comLink && !result.field && (
             <Link href="/redefinir-senha" className="font-semibold underline underline-offset-4">
               Pedir um novo link
             </Link>
@@ -220,8 +230,10 @@ export function ResetPassword({ token }: { token: string }) {
               ? {
                   type: visible ? "text" : "password",
                   autoComplete: "new-password",
-                  minLength: 8,
                   maxLength: 128,
+                  value: senha,
+                  onChange: (e: React.ChangeEvent<HTMLInputElement>) =>
+                    setSenha(e.target.value),
                   "aria-describedby": "redefinir-ajuda",
                 }
               : {
@@ -244,12 +256,24 @@ export function ResetPassword({ token }: { token: string }) {
             </button>
           )}
         </div>
-        {comLink && (
-          <p id="redefinir-ajuda" className="text-sm text-muted-foreground">
-            Pelo menos 8 caracteres.
-          </p>
-        )}
+        {comLink && <RequisitosSenha id="redefinir-ajuda" senha={senha} />}
       </div>
+      {comLink && (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="redefinir-confirmar" className={authLabel}>
+            Confirme a senha nova
+          </label>
+          <input
+            id="redefinir-confirmar"
+            name="confirmar"
+            required
+            type={visible ? "text" : "password"}
+            autoComplete="new-password"
+            maxLength={128}
+            className={`${authField} ${authFieldBorder}`}
+          />
+        </div>
+      )}
       <button type="submit" disabled={sending} className={authButton}>
         {comLink
           ? sending

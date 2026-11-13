@@ -21,7 +21,7 @@ import {
 const valido: SignupInput = {
   nome: "Maria da Silva",
   email: "maria@email.com",
-  senha: "senha-forte-123",
+  senha: "Senha-forte-123",
   codigoMunicipio: "2301000",
 };
 

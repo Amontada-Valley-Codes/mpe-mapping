@@ -83,7 +83,7 @@ export function LoginForm({
             </label>
             <Link
               href="/redefinir-senha"
-              className="inline-flex min-h-11 items-center text-[15px] font-semibold underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink-2 underline underline-offset-4 hover:text-info"
             >
               Esqueci minha senha
             </Link>
