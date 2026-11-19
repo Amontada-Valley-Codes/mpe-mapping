@@ -66,9 +66,9 @@ const CHOICES: {
     items: [
       "Veja as licitações abertas",
       "Acompanhe as que interessam",
-      "Um e-mail a cada licitação nova",
+      "Resumo das licitações novas por e-mail",
     ],
-    nota: "Precisa do CNPJ da empresa.",
+    nota: "Precisa do CNPJ e do cartão CNPJ da empresa.",
     icon: Briefcase,
   },
 ];

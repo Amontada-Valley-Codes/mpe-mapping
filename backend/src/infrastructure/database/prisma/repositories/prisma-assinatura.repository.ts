@@ -5,6 +5,9 @@ import type {
   AssinaturaRepository,
   DadosDoStripe,
   PeriodicidadeAssinatura,
+  ListarAssinaturasAdminInput,
+  PaginaAssinaturasAdmin,
+  StatusAssinatura,
 } from '../../../../domain/repositories/assinatura.repository';
 import type { CodigoPlano } from '../../../../domain/repositories/plano.repository';
 import { PrismaService } from '../prisma.service';
@@ -186,6 +189,83 @@ export class PrismaAssinaturaRepository implements AssinaturaRepository {
       });
       return r.count;
     });
+  }
+
+  async listarParaAdmin(
+    input: ListarAssinaturasAdminInput,
+  ): Promise<PaginaAssinaturasAdmin> {
+    const pagina = Math.max(input.pagina, 1);
+    const limite = Math.min(Math.max(input.limite, 1), 100);
+    const busca = input.busca?.trim();
+    const contem = (v: string) => ({ contains: v, mode: 'insensitive' as const });
+    const where = {
+      status: input.status,
+      ...(busca
+        ? {
+            usuario: {
+              OR: [
+                { nome: contem(busca) },
+                { empresa: { razaoSocial: contem(busca) } },
+              ],
+            },
+          }
+        : {}),
+    };
+
+    const [linhas, total, porStatus, ativas] = await Promise.all([
+      this.prisma.assinatura.findMany({
+        where,
+        orderBy: { criadoEm: 'desc' },
+        skip: (pagina - 1) * limite,
+        take: limite,
+        select: {
+        ...selecao,
+        usuario: {
+          select: {
+            nome: true,
+            email: true,
+            empresa: { select: { razaoSocial: true } },
+          },
+        },
+      },
+      }),
+      this.prisma.assinatura.count({ where }),
+      this.prisma.assinatura.groupBy({ by: ['status'], _count: { _all: true } }),
+      this.prisma.assinatura.groupBy({
+        by: ['planoCodigo'],
+        where: { status: 'ATIVA' },
+        _count: { _all: true },
+        _sum: { precoMensal: true },
+      }),
+    ]);
+
+    const resumoStatus: Record<StatusAssinatura, number> = {
+      PENDENTE: 0,
+      ATIVA: 0,
+      PAUSADA: 0,
+      CANCELADA: 0,
+    };
+    for (const g of porStatus) resumoStatus[g.status] = g._count._all;
+    const ativasPorPlano: PaginaAssinaturasAdmin['ativasPorPlano'] = {
+      GESTOR: { quantidade: 0, receitaMensal: 0 },
+      EMPRESA: { quantidade: 0, receitaMensal: 0 },
+    };
+    for (const g of ativas)
+      ativasPorPlano[g.planoCodigo] = {
+        quantidade: g._count._all,
+        receitaMensal: Number(g._sum.precoMensal?.toString() ?? 0),
+      };
+
+    return {
+      itens: linhas.map(({ usuario, ...l }) => ({
+        ...paraAssinatura(l),
+        cliente: usuario.empresa?.razaoSocial ?? usuario.nome,
+        email: usuario.email,
+      })),
+      total,
+      porStatus: resumoStatus,
+      ativasPorPlano,
+    };
   }
 
   ativar(id: string, agora: Date) {

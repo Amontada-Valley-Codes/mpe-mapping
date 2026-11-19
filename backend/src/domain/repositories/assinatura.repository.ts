@@ -23,6 +23,30 @@ export type Assinatura = {
   criadoEm: Date;
 };
 
+/** Assinatura na lista da admin, com quem paga. */
+export type AssinaturaAdmin = Assinatura & {
+  /** Razão social da empresa, ou o nome de quem assina. */
+  cliente: string;
+  email: string;
+};
+
+export type ListarAssinaturasAdminInput = {
+  pagina: number;
+  limite: number;
+  status?: StatusAssinatura;
+  /** Nome de quem assina ou razão social da empresa. */
+  busca?: string;
+};
+
+export type PaginaAssinaturasAdmin = {
+  itens: AssinaturaAdmin[];
+  /** Total com os filtros aplicados. */
+  total: number;
+  /** Na base inteira, sem filtros: para as abas e os cartões da tela. */
+  porStatus: Record<StatusAssinatura, number>;
+  ativasPorPlano: Record<CodigoPlano, { quantidade: number; receitaMensal: number }>;
+};
+
 export type Assinante = {
   id: string;
   email: string;
@@ -81,6 +105,11 @@ export interface AssinaturaRepository {
    * No plano Empresa, liga o alerta diário se a empresa ainda não escolheu.
    */
   ativar(id: string, agora: Date): Promise<Assinatura>;
+
+  /** Da mais nova para a mais antiga, paginada, com o resumo da base inteira. */
+  listarParaAdmin(
+    input: ListarAssinaturasAdminInput,
+  ): Promise<PaginaAssinaturasAdmin>;
 
   /**
    * Assinatura PAUSADA ou CANCELADA e a conta volta a ser CADASTRADO (conta

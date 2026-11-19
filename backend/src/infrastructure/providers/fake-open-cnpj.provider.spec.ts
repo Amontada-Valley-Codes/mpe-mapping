@@ -1,4 +1,3 @@
-import { jest } from '@jest/globals';
 import { CnpjNotFoundError } from '../../application/empresas/errors/cnpj-not-found.error';
 import { FakeOpenCnpjProvider } from './fake-open-cnpj.provider';
 

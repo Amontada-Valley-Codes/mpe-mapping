@@ -1,6 +1,30 @@
 import { z } from "zod";
 import type { Opportunity } from "./types";
 
+// Siglas que continuam em maiúsculas quando o título é convertido.
+const SIGLAS = new Set([
+  "ME", "EPP", "MEI", "CNPJ", "CPF", "CRAS", "CREAS", "CAPS", "UBS", "UPA",
+  "SUS", "SRP", "TI", "EPI", "EPIS", "GLP", "LTDA", "CE", "PNCP", "ABNT", "NBR",
+]);
+
+/**
+ * Título todo em maiúsculas (comum no PNCP) vira texto normal, com a primeira
+ * letra maiúscula e as siglas conhecidas preservadas. Os outros não mudam.
+ */
+export function semCaixaAlta(texto: string) {
+  const letras = texto.replace(/[^\p{L}]/gu, "");
+  if (letras.length < 8) return texto;
+  const maiusculas = letras.replace(/[^\p{Lu}]/gu, "").length;
+  if (maiusculas / letras.length < 0.7) return texto;
+  return texto
+    .toLocaleLowerCase("pt-BR")
+    .replace(/\p{L}+/gu, (w) => {
+      const sigla = w.toLocaleUpperCase("pt-BR");
+      return SIGLAS.has(sigla) ? sigla : w;
+    })
+    .replace(/^\P{L}*\p{L}/u, (c) => c.toLocaleUpperCase("pt-BR"));
+}
+
 // Uma licitação de /dashboard/pncp/licitacoes no formato das telas de oportunidades.
 const dataHora = z.string().regex(/^\d{4}-\d{2}-\d{2}/);
 const licitacaoSchema = z.object({
@@ -44,7 +68,7 @@ const cnpj = (v: string) =>
  * Página da licitação no PNCP, montada do número de controle (CNPJ-1-SEQUENCIAL/ANO).
  * Toda licitação tem; o link do órgão (link_processo) falta em 3 de cada 4.
  */
-const paginaPncp = (numero: string) => {
+export const paginaPncp = (numero: string) => {
   const m = /^(\d{14})-\d+-(\d+)\/(\d{4})$/.exec(numero);
   return m ? `https://pncp.gov.br/app/editais/${m[1]}/${m[3]}/${Number(m[2])}` : undefined;
 };
@@ -120,7 +144,7 @@ export function fromPncp(item: unknown): Opportunity | null {
   return {
     id: l.numero_controle_pncp,
     number: l.numero_controle_pncp,
-    title: l.objeto?.trim() || "Objeto não informado",
+    title: semCaixaAlta(l.objeto?.trim() || "Objeto não informado"),
     agency: l.orgao_nome ?? "",
     city: l.municipio_nome ?? "",
     state: l.uf ?? "",

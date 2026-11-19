@@ -44,6 +44,20 @@ function repositorioEmMemoria(perfil: string) {
   };
   const repo: AssinaturaRepository = {
     assinante: () => Promise.resolve({ ...usuario }),
+    listarParaAdmin: () =>
+      Promise.resolve({
+        itens: linhas.map((l) => ({
+          ...l,
+          cliente: usuario.nome,
+          email: usuario.email,
+        })),
+        total: linhas.length,
+        porStatus: { PENDENTE: 0, ATIVA: 0, PAUSADA: 0, CANCELADA: 0 },
+        ativasPorPlano: {
+          GESTOR: { quantidade: 0, receitaMensal: 0 },
+          EMPRESA: { quantidade: 0, receitaMensal: 0 },
+        },
+      }),
     vincularCliente: (_u, clienteId) => {
       usuario.stripeCustomerId ??= clienteId;
       return Promise.resolve(usuario.stripeCustomerId);
@@ -365,6 +379,22 @@ describe('AssinaturasService.processarEvento', () => {
     });
     expect(m.usuario.perfil).toBe('GESTOR');
     expect(m.email.enviados).toEqual([]);
+  });
+
+  it('lista da admin traz as assinaturas com quem paga', async () => {
+    const m = montar();
+    await assinarEPagar(m);
+
+    const lista = await m.service.listarParaAdmin({ pagina: 1, limite: 20 });
+
+    expect(lista).toMatchObject({ total: 1, pagina: 1, totalPaginas: 1 });
+    expect(lista.itens).toEqual([
+      expect.objectContaining({
+        status: 'ATIVA',
+        cliente: 'Joana',
+        email: 'joana@email.com',
+      }),
+    ]);
   });
 
   it('primeiro pagamento da empresa manda o e-mail de cadastro aprovado', async () => {

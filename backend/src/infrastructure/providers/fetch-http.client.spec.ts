@@ -3,7 +3,6 @@ import { afterEach, jest } from '@jest/globals';
 import { FetchHttpClient, OPEN_CNPJ_TIMEOUT_MS } from './fetch-http.client';
 import {
   HttpClientConnectionError,
-  HttpClientError,
   HttpClientInvalidResponseError,
   HttpClientTimeoutError,
 } from './http-client';

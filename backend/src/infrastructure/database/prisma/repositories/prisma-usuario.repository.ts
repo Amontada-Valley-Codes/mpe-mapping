@@ -1,14 +1,11 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import {
-  Perfil as PrismaPerfil,
-  StatusUsuario as PrismaStatusUsuario,
-} from '../../../../generated/prisma/client';
-
 import type { UsuarioEntity } from '../../../../domain/entities/usuario.entity';
 
 import {
   type CriarUsuarioInput,
+  type ListarUsuariosAdminInput,
+  type PaginaUsuariosAdmin,
   type UsuarioRepository,
   type UsuarioParaAutenticacao,
 } from '../../../../domain/repositories/usuario.repository';
@@ -143,5 +140,77 @@ export class PrismaUsuarioRepository implements UsuarioRepository {
 
       return UsuarioPrismaMapper.paraDominio(usuario);
     });
+  }
+
+  async listarParaAdmin(
+    input: ListarUsuariosAdminInput,
+  ): Promise<PaginaUsuariosAdmin> {
+    const pagina = Math.max(input.pagina, 1);
+    const limite = Math.min(Math.max(input.limite, 1), 100);
+    const busca = input.busca?.trim();
+
+    const where = {
+      perfil: input.perfil,
+      ...(busca
+        ? {
+            OR: [
+              { nome: { contains: busca, mode: 'insensitive' as const } },
+              { emailNormalizado: { contains: busca.toLowerCase() } },
+              {
+                empresa: {
+                  razaoSocial: { contains: busca, mode: 'insensitive' as const },
+                },
+              },
+            ],
+          }
+        : {}),
+    };
+
+    const [linhas, total, porPerfil] = await Promise.all([
+      this.prisma.usuario.findMany({
+        where,
+        orderBy: { criadoEm: 'desc' },
+        skip: (pagina - 1) * limite,
+        take: limite,
+        // Só o que a tela usa: nada de senhaHash, tokens ou Stripe.
+        select: {
+          id: true,
+          nome: true,
+          email: true,
+          perfil: true,
+          status: true,
+          criadoEm: true,
+          empresa: { select: { razaoSocial: true } },
+          sessoes: {
+            orderBy: { criadoEm: 'desc' },
+            take: 1,
+            select: { criadoEm: true },
+          },
+        },
+      }),
+      this.prisma.usuario.count({ where }),
+      this.prisma.usuario.groupBy({ by: ['perfil'], _count: { _all: true } }),
+    ]);
+
+    const totaisPorPerfil = Object.fromEntries(
+      Object.values(Perfil).map((perfil) => [perfil, 0]),
+    ) as Record<Perfil, number>;
+    for (const grupo of porPerfil)
+      totaisPorPerfil[grupo.perfil as Perfil] = grupo._count._all;
+
+    return {
+      itens: linhas.map((u) => ({
+        id: u.id,
+        nome: u.nome,
+        email: u.email,
+        perfil: u.perfil as Perfil,
+        status: u.status as StatusUsuario,
+        organizacao: u.empresa?.razaoSocial ?? null,
+        criadoEm: u.criadoEm,
+        ultimoAcessoEm: u.sessoes[0]?.criadoEm ?? null,
+      })),
+      total,
+      totaisPorPerfil,
+    };
   }
 }

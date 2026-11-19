@@ -2,6 +2,8 @@ import { Perfil, StatusUsuario } from '../../domain/enums';
 import type { UsuarioEntity } from '../../domain/entities/usuario.entity';
 import type {
   CriarUsuarioInput,
+  ListarUsuariosAdminInput,
+  PaginaUsuariosAdmin,
   UsuarioParaAutenticacao,
   UsuarioRepository,
 } from '../../domain/repositories/usuario.repository';
@@ -112,5 +114,48 @@ export class FakeUsuarioRepository implements UsuarioRepository {
     usuario.inativadoEm = status === StatusUsuario.INATIVO ? new Date() : null;
 
     return usuario;
+  }
+
+  /** Sem empresas nem sessões no fake: organização e último acesso vêm nulos. */
+  async listarParaAdmin(
+    input: ListarUsuariosAdminInput,
+  ): Promise<PaginaUsuariosAdmin> {
+    const pagina = Math.max(input.pagina, 1);
+    const limite = Math.min(Math.max(input.limite, 1), 100);
+    const busca = input.busca?.trim().toLowerCase();
+
+    const filtrados = this.usuarios
+      .filter(
+        (u) =>
+          (!input.perfil || u.perfil === input.perfil) &&
+          (!busca ||
+            u.nome.toLowerCase().includes(busca) ||
+            u.emailNormalizado.includes(busca)),
+      )
+      .sort((a, b) => b.criadoEm.getTime() - a.criadoEm.getTime());
+
+    const totaisPorPerfil = Object.fromEntries(
+      Object.values(Perfil).map((perfil) => [
+        perfil,
+        this.usuarios.filter((u) => u.perfil === perfil).length,
+      ]),
+    ) as Record<Perfil, number>;
+
+    return {
+      itens: filtrados
+        .slice((pagina - 1) * limite, pagina * limite)
+        .map((u) => ({
+          id: u.id,
+          nome: u.nome,
+          email: u.email,
+          perfil: u.perfil,
+          status: u.status,
+          organizacao: null,
+          criadoEm: u.criadoEm,
+          ultimoAcessoEm: null,
+        })),
+      total: filtrados.length,
+      totaisPorPerfil,
+    };
   }
 }

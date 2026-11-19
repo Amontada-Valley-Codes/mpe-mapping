@@ -44,7 +44,7 @@ export function EtiquetasCard() {
     <Card
       id="t-etiquetas"
       title="O que sua empresa vende"
-      description={`Escolha até ${limit} etiquetas. Elas ajudam a mostrar as oportunidades certas.`}
+      description={`Escolha até ${limit} etiquetas com os assuntos em que sua empresa atua. Por enquanto elas ficam guardadas no seu perfil; ainda não filtram as oportunidades nem os alertas.`}
     >
       {!mock && query.isPending ? (
         <div role="status" aria-label="Carregando etiquetas" className="h-24 animate-pulse rounded-xl bg-canvas" />

@@ -7,6 +7,7 @@ import { Pagination, usePaged } from "@/shared/components/ListControls";
 import { Lead } from "@/features/analytics/components/gestor/ui";
 import { useOpportunities, useSaved } from "../hooks";
 import { deadline, FAIXAS, ufName } from "../format";
+import type { Opportunity } from "../types";
 import { OpportunityCard } from "./OpportunityCard";
 import { Followed } from "./Followed";
 import { matchOpportunity } from "../search";
@@ -22,6 +23,8 @@ function DemoOpportunities() {
   const { saved, toggle, pending } = useSaved();
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("");
+  const [fonte, setFonte] = useState("");
+  const [modalidade, setModalidade] = useState("");
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
   const [range, setRange] = useState("");
@@ -30,32 +33,35 @@ function DemoOpportunities() {
   const [onlyCompatible, setOnlyCompatible] = useState(params.get("compativeis") === "1");
 
   const data = query.data ?? [];
-  const categories = [...new Set(data.map((o) => o.category))]
-    .filter(Boolean)
-    .sort();
   // As licitações do PNCP não trazem área nem compatibilidade; sem dado, o filtro some.
   const hasCompat = data.some((o) => o.compatibility);
+  // Um link antigo com ?compativeis=1 não pode zerar a lista quando não há compatibilidade.
+  const soCompativeis = onlyCompatible && hasCompat;
   const states = distinct(data.map((o) => o.state));
-  const cities = distinct(data.map((o) => o.city));
-  const ranges = FAIXAS.filter((f) => data.some((o) => f.has(o.value)));
   const inRange = FAIXAS.find((f) => f.value === range)?.has;
-  const isOpen = (o: (typeof data)[number]) => o.status === "Aberta" && !deadline(o).closed;
+  const isOpen = (o: Opportunity) => o.status === "Aberta" && !deadline(o).closed;
   const term = search.trim();
+  const closed = tab === "encerradas";
+  const daAba = (o: Opportunity) => (closed ? !isOpen(o) : isOpen(o));
+
+  // Todos os filtros, menos um (`exceto`): assim cada filtro mostra só as opções que,
+  // somadas aos outros, ainda trazem resultado na aba aberta.
+  type Campo = "fonte" | "modalidade" | "state" | "city" | "range" | "category";
+  const passa = (o: Opportunity, exceto?: Campo) =>
+    (exceto === "category" || !category || o.category === category) &&
+    (exceto === "fonte" || !fonte || o.source === fonte) &&
+    (exceto === "modalidade" || !modalidade || o.modality === modalidade) &&
+    (exceto === "state" || !state || o.state === state) &&
+    (exceto === "city" || !city || o.city === city) &&
+    (exceto === "range" || !inRange || inRange(o.value)) &&
+    (!soCompativeis || !!o.compatibility) &&
+    (!term || matchOpportunity(o, term) !== null);
 
   // Os mesmos filtros valem nas duas abas; a aba só separa abertas de encerradas.
-  const matching = data.filter(
-    (o) =>
-      (!category || o.category === category) &&
-      (!state || o.state === state) &&
-      (!city || o.city === city) &&
-      (!inRange || inRange(o.value)) &&
-      (!onlyCompatible || !!o.compatibility) &&
-      (!term || matchOpportunity(o, term) !== null),
-  );
+  const matching = data.filter((o) => passa(o));
   // Suspensas ficam em Abertas, com selo: ainda podem voltar a valer.
   const openList = matching.filter(isOpen);
   const closedList = matching.filter((o) => !isOpen(o));
-  const closed = tab === "encerradas";
   const filtered = (closed ? closedList : openList).sort((a, b) =>
     sort === "value"
       ? b.value - a.value
@@ -67,12 +73,48 @@ function DemoOpportunities() {
           : a.opening.localeCompare(b.opening),
   );
 
+  /** Quantas da aba aberta cada opção traz, com os outros filtros aplicados. */
+  const contagem = (campo: Campo, valorDe: (o: Opportunity) => string) => {
+    const m = new Map<string, number>();
+    for (const o of data)
+      if (daAba(o) && passa(o, campo)) {
+        const v = valorDe(o);
+        if (v) m.set(v, (m.get(v) ?? 0) + 1);
+      }
+    return m;
+  };
+  /** Opções com a contagem; a escolhida continua na lista mesmo que zere. */
+  const opcoes = (
+    m: Map<string, number>,
+    todos: string,
+    atual: string,
+    rotulo: (v: string) => string = (v) => v,
+  ) => [
+    { value: "", label: todos },
+    ...distinct([...m.keys(), atual]).map((v) => ({
+      value: v,
+      label: `${rotulo(v)} (${(m.get(v) ?? 0).toLocaleString("pt-BR")})`,
+    })),
+  ];
+  const porFonte = contagem("fonte", (o) => o.source ?? "");
+  const porModalidade = contagem("modalidade", (o) => o.modality);
+  const porCategoria = contagem("category", (o) => o.category);
+  const porCidade = contagem("city", (o) => o.city);
+  const porFaixa = new Map(
+    FAIXAS.map((f) => [
+      f.value,
+      data.filter((o) => daAba(o) && passa(o, "range") && f.has(o.value)).length,
+    ]),
+  );
+
   const changed =
-    !!search || !!category || !!state || !!city || !!range ||
-    onlyCompatible || sort !== "opening";
+    !!search || !!category || !!fonte || !!modalidade || !!state || !!city || !!range ||
+    soCompativeis || sort !== "opening";
   const reset = () => {
     setSearch("");
     setCategory("");
+    setFonte("");
+    setModalidade("");
     setState("");
     setCity("");
     setRange("");
@@ -83,16 +125,20 @@ function DemoOpportunities() {
   const paged = usePaged(
     filtered,
     10,
-    [tab, term, category, state, city, range, sort, onlyCompatible].join("|"),
+    [tab, term, category, fonte, modalidade, state, city, range, sort, soCompativeis].join("|"),
   );
-  const all = (label: string, values: string[]) => [
-    { value: "", label },
-    ...values.map((v) => ({ value: v, label: v })),
-  ];
-  // Filtro com uma opção só não filtra nada: some. O Estado é a exceção (veja abaixo).
+  // Filtro com uma opção só não filtra nada: some (a não ser que esteja escolhido). O Estado é a exceção.
+  const mostra = (m: Map<string, number>, atual: string) => m.size > 1 || !!atual;
   const onlyState = states.length === 1 ? ufName(states[0]) : null;
   const selects = [
-    categories.length > 1 && { label: "Categoria", value: category, onChange: setCategory, options: all("Todas", categories) },
+    mostra(porFonte, fonte) && { label: "Fonte", value: fonte, onChange: setFonte, options: opcoes(porFonte, "Todas", fonte) },
+    mostra(porModalidade, modalidade) && {
+      label: "Modalidade",
+      value: modalidade,
+      onChange: setModalidade,
+      options: opcoes(porModalidade, "Todas", modalidade),
+    },
+    mostra(porCategoria, category) && { label: "Categoria", value: category, onChange: setCategory, options: opcoes(porCategoria, "Todas", category) },
     // Com um estado só, ele fica travado à vista: a empresa precisa saber que a lista cobre só ele.
     states.length > 0 && {
       label: "Estado",
@@ -101,14 +147,19 @@ function DemoOpportunities() {
       disabled: !!onlyState,
       options: onlyState
         ? [{ value: states[0], label: onlyState }]
-        : [{ value: "", label: "Todos" }, ...states.map((s) => ({ value: s, label: ufName(s) }))],
+        : [{ value: "", label: "Todos" }, ...states.map((st) => ({ value: st, label: ufName(st) }))],
     },
-    cities.length > 1 && { label: "Cidade", value: city, onChange: setCity, options: all("Todas", cities) },
-    ranges.length > 0 && {
+    mostra(porCidade, city) && { label: "Cidade", value: city, onChange: setCity, options: opcoes(porCidade, "Todas", city) },
+    FAIXAS.some((f) => (porFaixa.get(f.value) ?? 0) > 0 || f.value === range) && {
       label: "Valor estimado",
       value: range,
       onChange: setRange,
-      options: [{ value: "", label: "Todos" }, ...ranges.map(({ value, label }) => ({ value, label }))],
+      options: [
+        { value: "", label: "Todos" },
+        ...FAIXAS.filter((f) => (porFaixa.get(f.value) ?? 0) > 0 || f.value === range).map(
+          ({ value, label }) => ({ value, label: `${label} (${porFaixa.get(value) ?? 0})` }),
+        ),
+      ],
     },
     {
       label: "Ordenar por",
@@ -120,9 +171,9 @@ function DemoOpportunities() {
         { value: "recent", label: "Publicadas por último" },
       ],
     },
-  ].filter((s) => s !== false);
+  ].filter((x) => x !== false);
   const word = closed ? "encerrada" : "aberta";
-  const countText = `${filtered.length} ${filtered.length === 1 ? `licitação ${word}` : `licitações ${word}s`}${onlyCompatible ? " compatíveis com sua empresa" : ""}`;
+  const countText = `${filtered.length} ${filtered.length === 1 ? `licitação ${word}` : `licitações ${word}s`}${soCompativeis ? " compatíveis com sua empresa" : ""}`;
   const tabs = [
     { key: "abertas", label: "Abertas", count: openList.length },
     { key: "encerradas", label: "Encerradas", count: closedList.length },
@@ -136,8 +187,8 @@ function DemoOpportunities() {
         </h1>
         <Lead>
           {hasCompat
-            ? "Licitações reunidas do PNCP e do TCE-CE. A compatibilidade é calculada a partir do CNAE e das atividades da sua empresa."
-            : "Licitações do Ceará publicadas no PNCP nos últimos 90 dias. As encerradas ajudam a ver o que cada órgão já comprou."}
+            ? `Licitações reunidas ${[...porFonte.keys()].map((f) => `do ${f}`).join(" e ") || "do PNCP"}. A compatibilidade é calculada a partir do CNAE e das atividades da sua empresa.`
+            : "Licitações do Ceará publicadas no PNCP em que sua empresa pode disputar: todas com propostas abertas e as encerradas mais recentes, que ajudam a ver o que cada órgão já comprou."}
         </Lead>
       </header>
 
@@ -194,15 +245,15 @@ function DemoOpportunities() {
           {hasCompat && (
           <button
             type="button"
-            aria-pressed={onlyCompatible}
+            aria-pressed={soCompativeis}
             onClick={() => setOnlyCompatible((v) => !v)}
-            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2 text-left text-[15px] font-semibold ${onlyCompatible ? "border-success bg-success-tint text-success" : "border-line-mid bg-white text-ink-2 hover:border-ink"}`}
+            className={`inline-flex min-h-11 items-center gap-2.5 rounded-full border px-4 py-2 text-left text-[15px] font-semibold ${soCompativeis ? "border-success bg-success-tint text-success" : "border-line-mid bg-white text-ink-2 hover:border-ink"}`}
           >
             <span
               aria-hidden
-              className={`grid size-5 shrink-0 place-items-center rounded-[5px] border-2 ${onlyCompatible ? "border-success bg-success text-white" : "border-[#9aa9b8]"}`}
+              className={`grid size-5 shrink-0 place-items-center rounded-[5px] border-2 ${soCompativeis ? "border-success bg-success text-white" : "border-[#9aa9b8]"}`}
             >
-              {onlyCompatible && "✓"}
+              {soCompativeis && "✓"}
             </span>
             Só compatíveis com minha empresa
           </button>
@@ -247,7 +298,7 @@ function DemoOpportunities() {
               <p className="text-[15px] text-muted-foreground">
                 {hasCompat
                   ? "Tente outra palavra, outro estado ou desligue o filtro de compatíveis."
-                  : "Tente outra palavra, outra cidade ou outra faixa de valor."}
+                  : "Tente outra palavra, outra modalidade, outra cidade ou outra faixa de valor."}
               </p>
               <button type="button" className="ds-btn ds-btn-outline" onClick={reset}>
                 Limpar filtros

@@ -122,7 +122,7 @@ export class AdminCadastrosController {
   @ApiOperation({
     summary: 'Aprovar cadastro',
     description:
-      'Exige os quatro documentos lidos. Ativa o usuário MPE, audita e notifica. Repetir a chamada não duplica nada.',
+      'Exige os documentos obrigatórios lidos (hoje, só o cartão CNPJ). Ativa o usuário MPE, audita e notifica. Repetir a chamada não duplica nada. Com a aprovação automática, só sobra para cadastros antigos em análise.',
   })
   @ApiResponse({ status: 200, description: 'Cadastro aprovado.' })
   @ApiResponse({ status: 404, description: 'Cadastro não encontrado.' })

@@ -91,7 +91,9 @@ export class PrismaEmpresaRepository implements EmpresaRepository {
     const busca = input.busca?.trim();
 
     const where = {
-      statusCadastro: input.status,
+      statusCadastro: Array.isArray(input.status)
+        ? { in: input.status }
+        : input.status,
       ...(busca
         ? {
           OR: [

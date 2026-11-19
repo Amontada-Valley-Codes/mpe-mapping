@@ -138,6 +138,9 @@ describe('RefreshTokenService - ATL-0306', () => {
           jest.fn<
             (id: string, status: StatusUsuario) => Promise<UsuarioEntity>
           >(),
+        listarParaAdmin: jest.fn<
+          RepositoriosTransacionais['usuarios']['listarParaAdmin']
+        >(),
       },
 
       empresas: {} as RepositoriosTransacionais['empresas'],

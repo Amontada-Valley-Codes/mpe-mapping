@@ -15,7 +15,7 @@ import { useAdminData, useAdminStore } from "../store";
 import { AdminHeader, DemoOnly, Pill, wrap } from "./ui";
 
 const MSG_PADRAO =
-  "O documento enviado está ilegível. Envie o cartão CNPJ ou o contrato social em PDF, ou uma foto nítida e com boa luz.";
+  "O documento enviado está ilegível. Envie o cartão CNPJ em PDF, de preferência o baixado da Receita, ou uma foto nítida e com boa luz.";
 
 function Reviews() {
   const d = useAdminData();

@@ -11,7 +11,12 @@ import {
   setOpportunitySaved,
 } from "./api";
 export function useOpportunities() {
-  return useQuery({ queryKey: ["opportunities"], queryFn: getOpportunities });
+  return useQuery({
+    queryKey: ["opportunities"],
+    queryFn: getOpportunities,
+    // O serviço de dados atualiza o PNCP uma vez por dia.
+    staleTime: 10 * 60_000,
+  });
 }
 export function useSaved() {
   const local = useDemoStore((s) => s.saved);
@@ -53,9 +58,32 @@ export function useSaved() {
     },
     onError: () => toast.error("Não foi possível atualizar o acompanhamento."),
   });
+  // Várias de uma vez (ex.: todas as encerradas), com um aviso só no fim.
+  const limpeza = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) await setOpportunitySaved(id, false);
+    },
+    onSuccess: (_, ids) => {
+      if (env.USE_MOCK_AUTH) ids.forEach(toggle);
+      else void client.invalidateQueries({ queryKey: ["saved-opportunities"] });
+      toast.success(
+        ids.length === 1
+          ? "Oportunidade removida do acompanhamento."
+          : `${ids.length} oportunidades removidas do acompanhamento.`,
+      );
+    },
+    onError: () => {
+      void client.invalidateQueries({ queryKey: ["saved-opportunities"] });
+      toast.error("Não foi possível remover todas. Confira a lista e tente de novo.");
+    },
+  });
   return {
     saved,
-    pending: mutation.isPending,
+    pending: mutation.isPending || limpeza.isPending,
     toggle: (id: string) => mutation.mutate({ id, next: !saved.includes(id) }),
+    removerVarias: (ids: string[]) => {
+      const alvo = ids.filter((id) => saved.includes(id));
+      if (alvo.length) limpeza.mutate(alvo);
+    },
   };
 }

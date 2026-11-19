@@ -21,6 +21,7 @@ import {
   type Cadastro,
 } from "../demo";
 import { useAdminData } from "../store";
+import { useContagemEmpresas, useTotaisUsuarios } from "../hooks";
 import { AdminHeader, Card, Pill, td, th, wrap } from "./ui";
 
 const ESTADO: Record<
@@ -36,6 +37,63 @@ const ESTADO: Record<
     fg: "#3d5466",
   },
 };
+
+/** Usuários por perfil e empresas pela situação do cadastro (rotas /admin/usuarios e /admin/cadastros). */
+function Contas() {
+  const totais = useTotaisUsuarios();
+  const cadastros = useContagemEmpresas();
+  const linhas: { rotulo: string; valor: number; href: string }[] = totais
+    ? [
+        { rotulo: "Empresas", valor: totais.empresa, href: "/admin/usuarios" },
+        { rotulo: "Gestores Públicos", valor: totais.gestor, href: "/admin/usuarios" },
+        { rotulo: "Contas grátis", valor: totais.gratis, href: "/admin/usuarios" },
+        { rotulo: "Administradores", valor: totais.admin, href: "/admin/usuarios" },
+      ]
+    : [];
+  return (
+    <Card
+      id="t-contas"
+      title="Contas"
+      description={
+        totais ? `${int(totais.todos)} usuários no Atlas` : "Usuários e cadastros"
+      }
+    >
+      {!totais ? (
+        <div role="status" aria-label="Carregando" className="h-[136px] animate-pulse rounded-xl bg-surface" />
+      ) : (
+        <div className="flex flex-col gap-5">
+          <ul className="grid grid-cols-2 gap-3">
+            {linhas.map((l) => (
+              <li key={l.rotulo}>
+                <Link
+                  href={l.href}
+                  className="flex flex-col rounded-xl border border-line p-3.5 hover:border-ink"
+                >
+                  <span className="text-[26px] leading-tight font-extrabold tabular-nums">
+                    {int(l.valor)}
+                  </span>
+                  <span className="text-[15px] text-ink-3">{l.rotulo}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {cadastros && (
+            <p className="text-[15px] text-ink-2">
+              Cadastros de empresa:{" "}
+              <Link href="/admin/empresas?cadastro=validado" className="font-bold underline underline-offset-4">
+                {int(cadastros.validado)} validados
+              </Link>
+              {" · "}
+              <Link href="/admin/empresas?cadastro=pendencia" className="font-bold underline underline-offset-4">
+                {int(cadastros.pendencia)} em andamento
+              </Link>
+            </p>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+}
 
 function Servicos() {
   const q = useQuery({
@@ -466,14 +524,14 @@ function Demo() {
 
 export function AdminOverview() {
   if (env.USE_MOCK_AUTH) return <Demo />;
-  // Sem rotas de administração no backend: mostra só o que é real.
   return (
     <div className={wrap}>
       <AdminHeader title="Visão geral">
-        A gestão de cadastros, usuários e assinaturas ainda não tem rotas no
-        backend. Aqui está a situação dos serviços e da base de dados.
+        Contas e cadastros do Atlas, a situação dos serviços e da base de
+        dados. Assinaturas ainda não têm rota no backend.
       </AdminHeader>
       <div className="grid items-start gap-6 lg:grid-cols-2">
+        <Contas />
         <Servicos />
         <BaseDeDados />
       </div>

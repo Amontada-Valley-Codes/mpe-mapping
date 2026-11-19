@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
@@ -32,9 +32,13 @@ export class ListarPendentesDto {
 }
 
 export class ListarCadastrosDto extends ListarPendentesDto {
+  // Aceita um status ou vários separados por vírgula: ?status=RASCUNHO,PROCESSANDO
   @IsOptional()
-  @IsEnum(StatusCadastro, { message: 'status inválido.' })
-  status?: StatusCadastro;
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.split(',').map((v) => v.trim()) : value,
+  )
+  @IsEnum(StatusCadastro, { each: true, message: 'status inválido.' })
+  status?: StatusCadastro[];
 }
 
 export class ListarHistoricoDto {

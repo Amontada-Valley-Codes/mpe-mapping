@@ -63,12 +63,12 @@ function DemoCheckout() {
           title={
             validation === "pendencia"
               ? "Falta corrigir o documento"
-              : "Seu cadastro está em revisão"
+              : "Envie outro cartão CNPJ"
           }
           description={
             validation === "pendencia"
-              ? "O documento enviado não corresponde ao CNPJ informado. Envie o cartão CNPJ ou o contrato social para liberar o pagamento."
-              : "Não conseguimos ler o documento automaticamente. Nossa equipe vai conferir e avisar você por e-mail; depois disso, o pagamento é liberado."
+              ? "O cartão CNPJ enviado não é desta empresa. Envie o cartão CNPJ dela para liberar o pagamento."
+              : "Não conseguimos ler o CNPJ no arquivo. Envie outro, de preferência o PDF baixado da Receita; o pagamento é liberado assim que o CNPJ conferir."
           }
         >
           <div className="flex flex-wrap justify-between gap-3 border-t border-line-soft pt-4">

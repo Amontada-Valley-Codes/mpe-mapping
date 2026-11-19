@@ -1,8 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Info } from "lucide-react";
-import { UnavailableFeature } from "@/shared/components/UnavailableFeature";
 import { env } from "@/shared/config/env";
+import { mySubscription } from "@/features/assinatura/api";
+import { PainelLicitacoes } from "@/features/oportunidades/components/PainelLicitacoes";
+import { getAlerts } from "../api/conta";
 import { Lead, Panel } from "@/features/analytics/components/gestor/ui";
 import { useOpportunities, useSaved } from "@/features/oportunidades/hooks";
 import { OpportunityCard } from "@/features/oportunidades/components/OpportunityCard";
@@ -52,20 +55,59 @@ function StatusCard({
   );
 }
 
-function DemoEmpresaDashboard() {
-  const query = useOpportunities();
-  const { saved, toggle, pending } = useSaved();
+/** Situação da conta no Início; null = ainda carregando. */
+type Conta = {
+  nome: string | null;
+  cadastroOk: boolean;
+  assinaturaOk: boolean | null;
+  resumoOk: boolean | null;
+};
+
+function useContaDeExemplo(): Conta {
   const profile = useDemoStore((s) => s.profile);
   const validation = useDemoStore((s) => s.validation);
   const paid = useDemoStore((s) => s.paid);
   const digest = useDemoStore((s) => s.digest);
+  return {
+    nome: profile.name,
+    cadastroOk: validation === "validado",
+    assinaturaOk: paid,
+    resumoOk: digest,
+  };
+}
+
+function useContaDaApi(): Conta {
+  // Mesmas chaves das telas de assinatura e de preferências: o cache é compartilhado.
+  const assinatura = useQuery({ queryKey: ["minha-assinatura"], queryFn: mySubscription });
+  const alertas = useQuery({ queryKey: ["empresa-alerts"], queryFn: getAlerts });
+  return {
+    nome: null,
+    // Quem chega ao Início já teve o cartão CNPJ aprovado.
+    cadastroOk: true,
+    assinaturaOk: assinatura.isSuccess ? assinatura.data?.status === "ATIVA" : null,
+    resumoOk: alertas.isSuccess ? alertas.data.ativo : null,
+  };
+}
+
+/** O modo é fixo no build, então o hook escolhido nunca muda entre renders. */
+const useConta = env.USE_MOCK_AUTH ? useContaDeExemplo : useContaDaApi;
+
+/** Início da empresa: o mesmo para dados reais e de exemplo. */
+export function EmpresaDashboard() {
+  const query = useOpportunities();
+  const { saved, toggle, pending } = useSaved();
+  const conta = useConta();
 
   const all = query.data ?? [];
   const open = all.filter((o) => o.status === "Aberta" && !deadline(o).closed);
-  const compatible = open
-    .filter((o) => o.compatibility)
+  // Os dados reais do PNCP ainda não trazem compatibilidade: aí o destaque são as abertas.
+  const temCompat = open.some((o) => o.compatibility);
+  const compatible = (temCompat ? open.filter((o) => o.compatibility) : open)
     .sort((a, b) => a.opening.localeCompare(b.opening));
   const high = compatible.filter((o) => o.compatibility === "Alta").length;
+  const linkLista = temCompat
+    ? "/empresa/oportunidades?compativeis=1"
+    : "/empresa/oportunidades";
   const followedOpen = open
     .filter((o) => saved.includes(o.id))
     .sort((a, b) => a.opening.localeCompare(b.opening));
@@ -76,14 +118,16 @@ function DemoEmpresaDashboard() {
     <div className="grid gap-6">
       <header className="flex flex-col gap-2">
         <h1 className="text-[28px] leading-tight font-extrabold tracking-[-0.02em] md:text-[30px]">
-          Olá, {shortName(profile.name)}
+          {conta.nome ? `Olá, ${shortName(conta.nome)}` : "Olá"}
         </h1>
         {query.isSuccess && (
           <Lead>
             <strong className="text-ink">
               {compatible.length} {compatible.length === 1 ? "oportunidade aberta" : "oportunidades abertas"}
             </strong>{" "}
-            {compatible.length === 1 ? "combina" : "combinam"} com sua empresa.
+            {temCompat
+              ? `${compatible.length === 1 ? "combina" : "combinam"} com sua empresa.`
+              : `${compatible.length === 1 ? "está" : "estão"} com propostas abertas.`}
             {followedOpen[0] && nextDays !== null && (
               <>
                 {" "}O prazo de propostas de uma das que você acompanha termina{" "}
@@ -110,16 +154,17 @@ function DemoEmpresaDashboard() {
         <div className="grid gap-6 lg:grid-cols-2">
           <section aria-labelledby="t-combinam" className="flex flex-col gap-4 rounded-2xl bg-ink p-6 text-white md:p-8">
             <h2 id="t-combinam" className="text-[17px] font-bold text-on-dark">
-              Combinam com sua empresa
+              {temCompat ? "Combinam com sua empresa" : "Com propostas abertas"}
             </h2>
             <p className="flex flex-wrap items-baseline gap-x-3">
               <span className="text-[48px] leading-none font-extrabold tabular-nums">{compatible.length}</span>
               <span className="text-[17px] text-[#e6edf3]">
-                oportunidades abertas · {high} com compatibilidade alta
+                oportunidades abertas
+                {temCompat && ` · ${high} com compatibilidade alta`}
               </span>
             </p>
             <Link
-              href="/empresa/oportunidades?compativeis=1"
+              href={linkLista}
               className="mt-auto inline-flex min-h-11 items-center gap-2 self-start rounded-lg bg-white px-5 text-[15px] font-bold text-ink hover:bg-[#e6edf3]"
             >
               Ver oportunidades
@@ -157,32 +202,52 @@ function DemoEmpresaDashboard() {
         </div>
       )}
 
+      <PainelLicitacoes />
+
       <section aria-labelledby="t-conta" className="flex flex-col gap-3">
         <h2 id="t-conta" className="text-xl font-bold">
           Sua conta
         </h2>
         <div className="grid gap-3 md:grid-cols-3">
           <StatusCard
-            ok={validation === "validado"}
-            title={validation === "validado" ? "Cadastro validado" : "Cadastro em análise"}
+            ok={conta.cadastroOk}
+            title={conta.cadastroOk ? "Cadastro validado" : "Cadastro em análise"}
             note={
-              validation === "validado"
-                ? "Documentos aprovados no cadastro"
+              conta.cadastroOk
+                ? "Cartão CNPJ conferido no cadastro"
                 : "Avisaremos por e-mail quando terminar"
             }
             href="/empresa/perfil"
           />
           <StatusCard
-            ok={paid}
-            title={paid ? "Assinatura ativa" : "Assinatura pendente"}
-            note={paid ? "Plano Atlas Essencial" : "Conclua o pagamento para manter o acesso"}
-            href={paid ? "/empresa/assinatura" : "/checkout"}
-            action={paid ? undefined : "Pagar agora"}
+            ok={conta.assinaturaOk !== false}
+            title={
+              conta.assinaturaOk === null
+                ? "Assinatura"
+                : conta.assinaturaOk
+                  ? "Assinatura ativa"
+                  : "Assinatura pendente"
+            }
+            note={
+              conta.assinaturaOk === false
+                ? "Conclua o pagamento para manter o acesso"
+                : "Plano Atlas Essencial"
+            }
+            href={conta.assinaturaOk === false ? "/checkout" : "/empresa/assinatura"}
+            action={conta.assinaturaOk === false ? "Pagar agora" : undefined}
           />
           <StatusCard
-            ok={digest}
-            title={digest ? "Resumo por e-mail ligado" : "Resumo por e-mail desligado"}
-            note={digest ? "Novas oportunidades compatíveis" : "Ligue em Perfil e preferências"}
+            ok={conta.resumoOk !== false}
+            title={
+              conta.resumoOk === false
+                ? "Resumo por e-mail desligado"
+                : "Resumo por e-mail ligado"
+            }
+            note={
+              conta.resumoOk === false
+                ? "Ligue em Perfil e preferências"
+                : "Novas oportunidades por e-mail"
+            }
             href="/empresa/perfil"
           />
         </div>
@@ -192,10 +257,14 @@ function DemoEmpresaDashboard() {
         <Panel
           id="t-novas"
           title="Novas para você"
-          description="Abertas e compatíveis com o perfil da empresa, pela data de abertura"
+          description={
+            temCompat
+              ? "Abertas e compatíveis com o perfil da empresa, pela data de abertura"
+              : "Com propostas abertas, pela data de abertura"
+          }
           action={
             <Link
-              href="/empresa/oportunidades?compativeis=1"
+              href={linkLista}
               className="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-ink underline-offset-4 hover:underline"
             >
               Ver todas
@@ -228,13 +297,3 @@ function DemoEmpresaDashboard() {
   );
 }
 
-export function EmpresaDashboard() {
-  if (!env.USE_MOCK_AUTH)
-    return (
-      <UnavailableFeature
-        title="Início"
-        description="As oportunidades aparecem aqui quando o serviço de licitações estiver disponível."
-      />
-    );
-  return <DemoEmpresaDashboard />;
-}

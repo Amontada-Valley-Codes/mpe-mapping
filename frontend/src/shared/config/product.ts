@@ -2,11 +2,11 @@ export const PLAN = {
   name: "Atlas Essencial",
   monthlyPrice: 29.9,
   benefits: [
-    "Oportunidades reunidas em um só lugar",
-    "Compatibilidade com o perfil da empresa",
-    "Acompanhamento de processos",
-    "Filtros por categoria e localidade",
-    "Perfil da empresa com CNAEs e porte",
+    "Licitações do Ceará no PNCP, reunidas em um só lugar",
+    "Filtros por modalidade, cidade e valor",
+    "Acompanhamento dos prazos, com linha do tempo",
+    "Resumo das licitações novas por e-mail",
+    "Panorama das licitações do estado",
   ],
 };
 export const currency = (value: number) =>

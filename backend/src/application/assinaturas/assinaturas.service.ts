@@ -14,6 +14,7 @@ import {
   ASSINATURA_REPOSITORY,
   type Assinatura,
   type AssinaturaRepository,
+  type ListarAssinaturasAdminInput,
   type StatusAssinatura,
 } from '../../domain/repositories/assinatura.repository';
 import {
@@ -245,6 +246,14 @@ export class AssinaturasService {
   /** Volta à conta grátis quem já passou do período pago (tarefa periódica). */
   rebaixarVencidas(agora = new Date()) {
     return this.assinaturas.rebaixarVencidas(agora);
+  }
+
+  /** Lista da admin: paginada, com quem paga e o resumo da base inteira. */
+  async listarParaAdmin(input: ListarAssinaturasAdminInput) {
+    const limite = Math.min(Math.max(input.limite, 1), 100);
+    const pagina = Math.max(input.pagina, 1);
+    const r = await this.assinaturas.listarParaAdmin({ ...input, pagina, limite });
+    return { ...r, pagina, limite, totalPaginas: Math.ceil(r.total / limite) };
   }
 
   /** Só em teste, sem Stripe: confirma o pagamento na hora. */

@@ -1,3 +1,6 @@
+import { AlterarSituacaoUsuarioService } from '../../application/auth/services/alterar-situacao-usuario.service';
+import { AdminUsuariosController } from './admin-usuarios.controller';
+import { ListarUsuariosService } from '../../application/auth/services/listar-usuarios.service';
 import { Module } from '@nestjs/common';
 
 import {
@@ -37,11 +40,14 @@ import { NotificacoesCadastroJob } from './notificacoes-cadastro.job';
     AdminController,
     AdminCadastrosController,
     AdminDocumentosController,
+    AdminUsuariosController,
   ],
   providers: [
     AuthGuard,
     RolesGuard,
     ListarCadastrosService,
+    ListarUsuariosService,
+    AlterarSituacaoUsuarioService,
     LiberarEmpresaService,
     SuspenderEmpresaService,
     ListarEmpresasService,

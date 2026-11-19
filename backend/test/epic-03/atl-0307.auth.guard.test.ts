@@ -74,6 +74,7 @@ describe('AuthGuard - ATL-0307', () => {
     trocarSenha: jest.fn<UsuarioRepository['trocarSenha']>(),
     criar: criarUsuario,
     atualizarStatus,
+    listarParaAdmin: jest.fn<UsuarioRepository['listarParaAdmin']>(),
   };
 
   const unitOfWork: UnitOfWork = {

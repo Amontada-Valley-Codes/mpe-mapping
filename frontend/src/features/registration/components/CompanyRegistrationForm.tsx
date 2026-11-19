@@ -444,7 +444,7 @@ export function CompanyRegistrationForm() {
                   </span>
                 </div>
                 <p className="text-[15px] text-ink-2">
-                  Pode ser o cartão CNPJ ou o contrato social. Usamos para
+                  O cartão CNPJ emitido pela Receita Federal. Usamos para
                   confirmar que a empresa existe e está ativa.
                 </p>
                 <input
@@ -600,14 +600,14 @@ export function CompanyRegistrationForm() {
                       ? "Cadastro validado"
                       : status === "pendencia"
                         ? "Encontramos uma pendência"
-                        : "Cadastro em revisão"}
+                        : "Envie outro cartão CNPJ"}
                   </p>
                   <p className="mt-1 text-base text-ink-2">
                     {status === "validado"
                       ? "Está tudo certo. Agora é só escolher a forma de pagamento."
                       : status === "pendencia"
-                        ? "O documento enviado não corresponde ao CNPJ informado. Envie o cartão CNPJ ou o contrato social desta empresa."
-                        : "Não conseguimos ler o documento automaticamente. Nossa equipe vai conferir e avisar você por e-mail."}
+                        ? "O cartão CNPJ enviado não é desta empresa. Envie o cartão CNPJ dela."
+                        : "Não conseguimos ler o CNPJ no arquivo. Envie outro, de preferência o PDF baixado da Receita."}
                   </p>
                 </div>
                 <ul className="flex flex-col">

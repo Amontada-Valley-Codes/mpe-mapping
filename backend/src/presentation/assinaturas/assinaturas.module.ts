@@ -18,10 +18,15 @@ import {
   StripeWebhookController,
 } from './assinaturas.controller';
 import { RebaixamentoDeAssinaturasJob } from './rebaixamento.job';
+import { AdminAssinaturasController } from './admin-assinaturas.controller';
 
 @Module({
   imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]), EmailModule],
-  controllers: [AssinaturasController, StripeWebhookController],
+  controllers: [
+    AssinaturasController,
+    StripeWebhookController,
+    AdminAssinaturasController,
+  ],
   providers: [
     AssinaturasService,
     RebaixamentoDeAssinaturasJob,
