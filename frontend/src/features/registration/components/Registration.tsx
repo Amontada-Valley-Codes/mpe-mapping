@@ -18,6 +18,7 @@ import { authButton } from "@/shared/ui/auth-form";
 import { usePrices } from "@/features/planos/hooks";
 import { valorDoCiclo } from "@/features/assinatura/periodo";
 import { FreeSignup } from "@/features/cadastro-gratis/components/FreeSignup";
+import { CadastroEmpresa } from "./CadastroEmpresa";
 import { CompanyRegistrationForm } from "./CompanyRegistrationForm";
 
 export type SignupChoice = "gratis" | "gestor" | "empresa";
@@ -115,8 +116,8 @@ function ChoiceScreen({
             Como você vai usar o Atlas?
           </h1>
           <p className="mt-2 text-[17px] text-ink-2">
-            Escolha uma opção para criar a sua conta. A conta grátis vira
-            Gestor Público quando você quiser.
+            Escolha uma opção para criar a sua conta. A conta grátis vira Gestor
+            Público quando você quiser.
           </p>
         </div>
 
@@ -179,7 +180,10 @@ function ChoiceScreen({
                 <span className="text-sm text-ink-3">{abaixoDoPreco[c.k]}</span>
                 <span className="mt-4 flex flex-col gap-2 border-t border-line-soft pt-4">
                   {c.items.map((item) => (
-                    <span key={item} className="flex gap-2 text-[15px] text-ink-2">
+                    <span
+                      key={item}
+                      className="flex gap-2 text-[15px] text-ink-2"
+                    >
                       <Check
                         size={18}
                         aria-hidden
@@ -190,7 +194,9 @@ function ChoiceScreen({
                   ))}
                 </span>
                 {c.nota && (
-                  <span className="mt-auto pt-4 text-sm text-ink-3">{c.nota}</span>
+                  <span className="mt-auto pt-4 text-sm text-ink-3">
+                    {c.nota}
+                  </span>
                 )}
               </label>
             );
@@ -261,6 +267,8 @@ export function Registration({
 }) {
   const [role, setRole] = useState(initialRole);
   const [choosing, setChoosing] = useState(chooseFirst);
+  // Depois que a conta da empresa existe, trocar o tipo de conta não faz sentido.
+  const [contaCriada, setContaCriada] = useState(false);
   const company = role === "empresa";
   const enabled = env.USE_MOCK_AUTH && env.USE_MOCK_REGISTRATION;
   const panels = [
@@ -353,30 +361,37 @@ export function Registration({
                       : `${currency(chosen.k === "gestor" ? prices.gestor : prices.empresa)}/mês`}
                   </span>
                 </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setChoosing(true);
-                    requestAnimationFrame(() =>
-                      document
-                        .querySelector<HTMLElement>('input[name="perfil"]:checked')
-                        ?.focus(),
-                    );
-                  }}
-                  aria-label={`Trocar o tipo de conta (agora: ${chosen.label})`}
-                  className="min-h-10 shrink-0 rounded-lg border-[1.5px] border-line-mid bg-white px-3.5 text-[15px] font-semibold text-ink hover:border-ink"
-                >
-                  Trocar
-                </button>
+                {!contaCriada && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setChoosing(true);
+                      requestAnimationFrame(() =>
+                        document
+                          .querySelector<HTMLElement>(
+                            'input[name="perfil"]:checked',
+                          )
+                          ?.focus(),
+                      );
+                    }}
+                    aria-label={`Trocar o tipo de conta (agora: ${chosen.label})`}
+                    className="min-h-10 shrink-0 rounded-lg border-[1.5px] border-line-mid bg-white px-3.5 text-[15px] font-semibold text-ink hover:border-ink"
+                  >
+                    Trocar
+                  </button>
+                )}
               </div>
               {p.k === "conta" ? (
                 <FreeSignup plano={role === "gestor" ? "gestor" : undefined} />
+              ) : // Com backend, o cadastro real; no modo de exemplo, a demonstração.
+              !env.USE_MOCK_AUTH ? (
+                <CadastroEmpresa onEtapa={(e) => setContaCriada(e > 0)} />
               ) : (
                 <>
                   {!enabled && (
                     <p className="mb-6 rounded-xl bg-warning-tint px-4 py-3 text-[15px] text-warning">
-                      O cadastro de empresa estará disponível quando a integração
-                      for concluída.{" "}
+                      O cadastro de empresa estará disponível quando a
+                      integração for concluída.{" "}
                       <Link href="/login" className="font-bold underline">
                         Entrar com uma conta existente
                       </Link>

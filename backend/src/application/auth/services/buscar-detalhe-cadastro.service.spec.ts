@@ -26,7 +26,7 @@ describe('BuscarDetalheCadastroService', () => {
   const buscar = (empresaId: string, adminId = 'admin-1') =>
     service.executar({ empresaId, adminId, requestId: 'req-d' });
 
-  it('monta cabeçalho, dados declarados e os quatro documentos', async () => {
+  it('monta cabeçalho, dados declarados e o cartão CNPJ', async () => {
     const { empresa, usuarioMpe } = semearCadastro(unitOfWork);
 
     const detalhe = await buscar(empresa.id);
@@ -39,12 +39,7 @@ describe('BuscarDetalheCadastroService', () => {
       responsavel: { nome: usuarioMpe.nome, email: usuarioMpe.email },
     });
     expect(detalhe.dadosDeclarados.endereco).toMatchObject({ municipio: 'Fortaleza', uf: 'CE' });
-    expect(detalhe.documentos.map((d) => d.tipo)).toEqual([
-      TipoDocumento.CARTAO_CNPJ,
-      TipoDocumento.CONTRATO_SOCIAL,
-      TipoDocumento.COMPROVANTE_ENDERECO,
-      TipoDocumento.DOCUMENTO_SOCIO,
-    ]);
+    expect(detalhe.documentos.map((d) => d.tipo)).toEqual([TipoDocumento.CARTAO_CNPJ]);
     expect(detalhe.documentos.every((d) => d.presente && d.status === StatusDocumento.LIDO)).toBe(
       true,
     );
@@ -52,11 +47,11 @@ describe('BuscarDetalheCadastroService', () => {
 
   it('marca como ausente o tipo sem documento, sem inventar dados', async () => {
     const { empresa } = semearCadastro(unitOfWork, {
-      tiposPresentes: [TipoDocumento.CARTAO_CNPJ],
+      tiposPresentes: [],
     });
 
     const detalhe = await buscar(empresa.id);
-    const ausente = detalhe.documentos.find((d) => d.tipo === TipoDocumento.DOCUMENTO_SOCIO);
+    const ausente = detalhe.documentos.find((d) => d.tipo === TipoDocumento.CARTAO_CNPJ);
 
     expect(ausente).toMatchObject({
       presente: false,

@@ -106,6 +106,13 @@ export const envSchema = z.object({
 
   OPEN_CNPJ_API_URL: z.string().url().min(1).optional(),
 
+  // true: consulta de CNPJ falsa ("Empresa Teste LTDA") para testar o cadastro,
+  // inclusive no deploy. Desligue quando empresas reais forem se cadastrar.
+  OPEN_CNPJ_FAKE: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((valor) => valor === 'true'),
+
   // E-mail transacional (Brevo). Opcionais: sem elas o app sobe e só o envio falha.
   BREVO_API_KEY: z.string().min(1).optional(),
 

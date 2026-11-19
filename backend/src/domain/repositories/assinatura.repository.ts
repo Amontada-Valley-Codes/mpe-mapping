@@ -76,7 +76,10 @@ export interface AssinaturaRepository {
   /** Copia o estado do Stripe; o status do Atlas muda pelas transições abaixo. */
   atualizarDoStripe(id: string, dados: DadosDoStripe): Promise<Assinatura>;
 
-  /** Assinatura ATIVA e a conta grátis vira GESTOR, juntas (uma transação). */
+  /**
+   * Assinatura ATIVA e a conta grátis vira GESTOR, juntas (uma transação).
+   * No plano Empresa, liga o alerta diário se a empresa ainda não escolheu.
+   */
   ativar(id: string, agora: Date): Promise<Assinatura>;
 
   /**

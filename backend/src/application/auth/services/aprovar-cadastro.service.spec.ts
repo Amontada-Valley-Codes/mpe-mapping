@@ -113,17 +113,17 @@ describe('AprovarCadastroService', () => {
     expect(email.enviados).toHaveLength(1);
   });
 
-  it('exige os quatro documentos atuais', async () => {
+  it('exige o cartão CNPJ atual', async () => {
+    // Só um documento opcional enviado: falta o obrigatório.
     const { admin, empresa } = semearCadastro(unitOfWork, {
-      tiposPresentes: [TipoDocumento.CARTAO_CNPJ, TipoDocumento.CONTRATO_SOCIAL],
+      tiposPresentes: [TipoDocumento.CONTRATO_SOCIAL],
     });
 
     const erro = await aprovar(empresa.id, admin.id).catch((e: unknown) => e);
 
     expect(erro).toBeInstanceOf(DocumentosObrigatoriosPendentesError);
     expect((erro as DocumentosObrigatoriosPendentesError).safeDetails).toEqual([
-      { field: TipoDocumento.COMPROVANTE_ENDERECO, message: 'Documento não enviado.' },
-      { field: TipoDocumento.DOCUMENTO_SOCIO, message: 'Documento não enviado.' },
+      { field: TipoDocumento.CARTAO_CNPJ, message: 'Documento não enviado.' },
     ]);
     expect(unitOfWork.empresas.empresas[0].statusCadastro).toBe(StatusCadastro.EM_ANALISE);
     expect(unitOfWork.decisoes.decisoes).toHaveLength(0);

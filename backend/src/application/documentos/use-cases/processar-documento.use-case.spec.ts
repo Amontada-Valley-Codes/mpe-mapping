@@ -1,6 +1,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import {
+  EstadoAcesso,
   Perfil,
   StatusCadastro,
   StatusDocumento,
@@ -40,6 +41,7 @@ type Opcoes = {
   statusInicial?: StatusDocumento;
   storageKey?: string;
   statusCadastro?: StatusCadastro;
+  tipo?: TipoDocumento;
   scanSeguro?: boolean;
   paginasPdf?: string[];
 };
@@ -75,7 +77,7 @@ async function criarCenario(opcoes: Opcoes = {}) {
 
   const documento = await unitOfWork.documentos.criar({
     empresaId: empresa.id,
-    tipo: TipoDocumento.CARTAO_CNPJ,
+    tipo: opcoes.tipo ?? TipoDocumento.CONTRATO_SOCIAL,
     storageKey: opcoes.storageKey ?? 'quarantine/arquivo-1',
     nomeOriginal: 'arquivo',
     mimeType: opcoes.mimeType ?? 'application/pdf',
@@ -286,8 +288,11 @@ describe('ProcessarDocumentoUseCase', () => {
       expect(await statusDe(c.unitOfWork, c.documento.id)).toBe(StatusDocumento.ILEGIVEL);
     });
 
-    it('documento legível não mexe no cadastro', async () => {
-      const c = await criarCenario({ statusCadastro: StatusCadastro.PROCESSANDO });
+    it('documento opcional legível não mexe no cadastro sem o cartão CNPJ', async () => {
+      const c = await criarCenario({
+        statusCadastro: StatusCadastro.PROCESSANDO,
+        tipo: TipoDocumento.CONTRATO_SOCIAL,
+      });
 
       await c.useCase.executar(c.entrada());
 
@@ -297,21 +302,14 @@ describe('ProcessarDocumentoUseCase', () => {
   });
 
   describe('avanço do cadastro depois da leitura', () => {
-    const OUTROS_TIPOS = [
-      TipoDocumento.CONTRATO_SOCIAL,
-      TipoDocumento.COMPROVANTE_ENDERECO,
-      TipoDocumento.DOCUMENTO_SOCIO,
-    ];
-
     async function adicionarOutros(
       c: Awaited<ReturnType<typeof criarCenario>>,
       statusPorTipo: Partial<Record<TipoDocumento, StatusDocumento>>,
     ) {
-      for (const tipo of OUTROS_TIPOS) {
-        const status = statusPorTipo[tipo];
-
-        if (!status) continue;
-
+      for (const [tipo, status] of Object.entries(statusPorTipo) as [
+        TipoDocumento,
+        StatusDocumento,
+      ][]) {
         const criado = await c.unitOfWork.documentos.criar({
           empresaId: c.empresa.id,
           tipo,
@@ -326,34 +324,49 @@ describe('ProcessarDocumentoUseCase', () => {
       }
     }
 
-    it('com os quatro documentos lidos, o cadastro vai para EM_ANALISE e a transição é auditada', async () => {
-      const c = await criarCenario({ statusCadastro: StatusCadastro.PROCESSANDO });
-      await adicionarOutros(c, {
-        CONTRATO_SOCIAL: StatusDocumento.LIDO,
-        COMPROVANTE_ENDERECO: StatusDocumento.LIDO,
-        DOCUMENTO_SOCIO: StatusDocumento.LIDO,
+    it('cartão CNPJ lido com o número da empresa: aprova e libera sozinho', async () => {
+      const c = await criarCenario({
+        statusCadastro: StatusCadastro.PROCESSANDO,
+        tipo: TipoDocumento.CARTAO_CNPJ,
+        paginasPdf: ['COMPROVANTE DE INSCRICAO CNPJ 11.222.333/0001-81'],
       });
 
       await c.useCase.executar(c.entrada());
 
       const empresa = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
 
-      expect(empresa?.statusCadastro).toBe(StatusCadastro.EM_ANALISE);
+      expect(empresa?.statusCadastro).toBe(StatusCadastro.APROVADO);
+      expect(empresa?.estadoAcesso).toBe(EstadoAcesso.LIBERADO);
       expect(c.unitOfWork.auditorias.auditorias).toEqual([
         expect.objectContaining({
           autorId: null,
-          acao: 'CADASTRO_ENVIADO_PARA_ANALISE',
+          acao: 'CADASTRO_MPE_APROVADO',
           dadosAntes: { statusCadastro: StatusCadastro.PROCESSANDO },
-          dadosDepois: { statusCadastro: StatusCadastro.EM_ANALISE },
+          dadosDepois: { statusCadastro: StatusCadastro.APROVADO },
         }),
       ]);
     });
 
-    it('espera enquanto falta um tipo de documento', async () => {
-      const c = await criarCenario({ statusCadastro: StatusCadastro.PROCESSANDO });
-      await adicionarOutros(c, {
-        CONTRATO_SOCIAL: StatusDocumento.LIDO,
-        COMPROVANTE_ENDERECO: StatusDocumento.LIDO,
+    it('cartão CNPJ sem o número da empresa no texto: pede outro arquivo', async () => {
+      const c = await criarCenario({
+        statusCadastro: StatusCadastro.PROCESSANDO,
+        tipo: TipoDocumento.CARTAO_CNPJ,
+        paginasPdf: ['uma foto qualquer, sem o CNPJ'],
+      });
+
+      await c.useCase.executar(c.entrada());
+
+      const empresa = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
+
+      expect(await statusDe(c.unitOfWork, c.documento.id)).toBe(StatusDocumento.ILEGIVEL);
+      expect(empresa?.statusCadastro).toBe(StatusCadastro.CORRECAO_NECESSARIA);
+      expect(empresa?.estadoAcesso).not.toBe(EstadoAcesso.LIBERADO);
+    });
+
+    it('espera enquanto falta o cartão CNPJ', async () => {
+      const c = await criarCenario({
+        statusCadastro: StatusCadastro.PROCESSANDO,
+        tipo: TipoDocumento.CONTRATO_SOCIAL,
       });
 
       await c.useCase.executar(c.entrada());
@@ -364,12 +377,11 @@ describe('ProcessarDocumentoUseCase', () => {
     });
 
     it('espera enquanto outro documento ainda está sendo processado', async () => {
-      const c = await criarCenario({ statusCadastro: StatusCadastro.PROCESSANDO });
-      await adicionarOutros(c, {
-        CONTRATO_SOCIAL: StatusDocumento.LIDO,
-        COMPROVANTE_ENDERECO: StatusDocumento.EXTRAINDO_TEXTO,
-        DOCUMENTO_SOCIO: StatusDocumento.LIDO,
+      const c = await criarCenario({
+        statusCadastro: StatusCadastro.PROCESSANDO,
+        tipo: TipoDocumento.CONTRATO_SOCIAL,
       });
+      await adicionarOutros(c, { CARTAO_CNPJ: StatusDocumento.EXTRAINDO_TEXTO });
 
       await c.useCase.executar(c.entrada());
 
@@ -379,12 +391,11 @@ describe('ProcessarDocumentoUseCase', () => {
     });
 
     it('se todos terminaram e algum ficou ilegível, devolve ao MPE em vez de travar', async () => {
-      const c = await criarCenario({ statusCadastro: StatusCadastro.PROCESSANDO });
-      await adicionarOutros(c, {
-        CONTRATO_SOCIAL: StatusDocumento.ILEGIVEL,
-        COMPROVANTE_ENDERECO: StatusDocumento.LIDO,
-        DOCUMENTO_SOCIO: StatusDocumento.LIDO,
+      const c = await criarCenario({
+        statusCadastro: StatusCadastro.PROCESSANDO,
+        tipo: TipoDocumento.CONTRATO_SOCIAL,
       });
+      await adicionarOutros(c, { CARTAO_CNPJ: StatusDocumento.ILEGIVEL });
 
       await c.useCase.executar(c.entrada());
 

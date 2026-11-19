@@ -5,6 +5,7 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 
+import { FakeEmailSender } from '../../infrastructure/providers/fake-email-sender';
 import type {
   Assinatura,
   AssinaturaRepository,
@@ -180,16 +181,24 @@ function montar({
     historico: jest.fn(() => Promise.resolve([...alteracoes].reverse())),
     marcarAplicada,
   } as unknown as jest.Mocked<PlanoRepository>;
-  const service = new AssinaturasService(memoria.repo, planos, gateway, {
-    urlDoSite: 'http://localhost:3000',
-    producao,
-    carenciaPastDue: carencia,
-  });
+  const email = new FakeEmailSender();
+  const service = new AssinaturasService(
+    memoria.repo,
+    planos,
+    gateway,
+    {
+      urlDoSite: 'http://localhost:3000',
+      producao,
+      carenciaPastDue: carencia,
+    },
+    email,
+  );
   const definirNoStripe = (s: Partial<AssinaturaNoGateway>) => {
     noStripe = s;
   };
   return {
     service,
+    email,
     gateway,
     salvarStripe,
     marcarAplicada,
@@ -355,6 +364,26 @@ describe('AssinaturasService.processarEvento', () => {
       fimDoPeriodo,
     });
     expect(m.usuario.perfil).toBe('GESTOR');
+    expect(m.email.enviados).toEqual([]);
+  });
+
+  it('primeiro pagamento da empresa manda o e-mail de cadastro aprovado', async () => {
+    const m = montar({
+      perfil: 'MPE',
+      plano: { ...planoGestor, codigo: 'EMPRESA' },
+    });
+    m.definirNoStripe({ plano: 'EMPRESA' });
+
+    await assinarEPagar(m);
+    // Aviso repetido do Stripe não manda de novo.
+    await m.service.sincronizar('sub_1', agora);
+
+    expect(m.email.enviados).toEqual([
+      expect.objectContaining({
+        para: 'joana@email.com',
+        assunto: 'Seu cadastro foi aprovado',
+      }),
+    ]);
   });
 
   it('o mesmo evento repetido é ignorado', async () => {

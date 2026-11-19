@@ -96,7 +96,8 @@ describe('ATL-1002 / ATL-1003 — ADMIN consulta a análise do cadastro (HTTP)',
       valorReferencia: 'Razão da Receita SA',
       valorExtraido: 'Outra Razão',
     });
-    expect(resposta.corpo.documentos).toHaveLength(4);
+    // A análise lista os documentos obrigatórios: só o cartão CNPJ.
+    expect(resposta.corpo.documentos).toHaveLength(1);
     expect(resposta.corpo.documentos[0]).toMatchObject({
       tipo: TipoDocumento.CARTAO_CNPJ,
       status: StatusDocumento.ILEGIVEL,

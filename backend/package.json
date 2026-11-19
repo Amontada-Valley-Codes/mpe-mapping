@@ -20,7 +20,7 @@
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "jest --config ./test/jest-e2e.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "start:worker:dev": "tsx watch src/worker.ts",
+    "start:worker:dev": "node --watch --enable-source-maps dist/src/worker.js",
     "start:worker:prod": "node dist/src/worker.js",
     "test:smoke:documentos": "tsx test/epic-08/atl-0803.orquestracao-real.smoke.ts",
     "documentos:falhas": "tsx prisma/listar-falhas-documentos.ts",

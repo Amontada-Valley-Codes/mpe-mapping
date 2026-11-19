@@ -29,6 +29,13 @@ export const CADASTRO_TRANSITIONS: readonly TransicaoCadastro[] = [
     exigeMotivo: false,
   },
   {
+    // Aprovação automática: o cartão CNPJ foi lido e traz o CNPJ da empresa.
+    de: StatusCadastro.PROCESSANDO,
+    para: StatusCadastro.APROVADO,
+    responsaveis: ['SISTEMA'],
+    exigeMotivo: false,
+  },
+  {
     de: StatusCadastro.PROCESSANDO,
     para: StatusCadastro.CORRECAO_NECESSARIA,
     responsaveis: ['SISTEMA'],

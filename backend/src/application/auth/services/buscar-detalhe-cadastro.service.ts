@@ -51,7 +51,7 @@ export type VersaoDocumentoDetalhe = {
   enviadoEm: Date;
 };
 
-/** Um dos quatro documentos exigidos. Nunca carrega storageKey nem hash. */
+/** Um dos documentos exigidos. Nunca carrega storageKey nem hash. */
 export type DocumentoAnalise = {
   tipo: TipoDocumento;
   presente: boolean;

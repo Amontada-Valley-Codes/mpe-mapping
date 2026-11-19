@@ -10,7 +10,13 @@ import {
   listarPendenciasDocumentos,
   todosOsTiposEnviados,
 } from '../../../domain/empresas/documentos-obrigatorios';
-import { StatusCadastro, StatusDocumento } from '../../../domain/enums';
+import {
+  EstadoAcesso,
+  StatusCadastro,
+  StatusDocumento,
+  StatusUsuario,
+  TipoDocumento,
+} from '../../../domain/enums';
 import type { RepositoriosTransacionais, UnitOfWork } from '../../../domain/repositories/unit-of-work';
 import { podeTransicionarCadastro } from '../../../domain/transitions/cadastro.transitions';
 import {
@@ -513,7 +519,19 @@ export class ProcessarDocumentoUseCase {
     const confiancaGeral = this.confianca.calcularGeral(confiancaPorPagina);
 
     const texto = paginas.map((pagina) => pagina.texto).join('\n');
-    const ilegivel = this.legibilidade.ehIlegivel(texto);
+    // Cartão CNPJ sem o número da empresa no texto não serve: pede outro.
+    const cnpjDaEmpresa =
+      documento.tipo === TipoDocumento.CARTAO_CNPJ
+        ? (
+            await this.unitOfWork.executar((repos) =>
+              repos.empresas.buscarPorId(documento.empresaId),
+            )
+          )?.cnpj
+        : undefined;
+    const ilegivel =
+      this.legibilidade.ehIlegivel(texto) ||
+      (cnpjDaEmpresa !== undefined &&
+        !this.legibilidade.temCnpj(texto, cnpjDaEmpresa));
 
     const statusFinal = ilegivel
       ? StatusDocumento.ILEGIVEL
@@ -584,9 +602,9 @@ export class ProcessarDocumentoUseCase {
   }
 
   /**
-   * Quando os quatro documentos atuais estão lidos, o cadastro sai de
-   * PROCESSANDO e entra na fila do ADMIN (EM_ANALISE). Se todos já terminaram
-   * mas algum ficou ilegível ou falhou, volta para o MPE corrigir.
+   * Quando os documentos obrigatórios atuais estão lidos, o cadastro é aprovado
+   * e liberado na hora, sem fila do ADMIN. Se todos já terminaram mas algum
+   * ficou ilegível ou falhou, volta para o MPE enviar de novo.
    */
   private async avancarCadastroAposLeitura(
     repos: RepositoriosTransacionais,
@@ -613,7 +631,7 @@ export class ProcessarDocumentoUseCase {
 
     const proximo =
       pendencias.length === 0
-        ? StatusCadastro.EM_ANALISE
+        ? StatusCadastro.APROVADO
         : pendencias.every((pendencia) =>
               SITUACOES_SEM_NOVO_PROCESSAMENTO.has(pendencia.situacao),
             )
@@ -637,20 +655,30 @@ export class ProcessarDocumentoUseCase {
       return;
     }
 
-    const paraAnalise = proximo === StatusCadastro.EM_ANALISE;
+    const aprovado = proximo === StatusCadastro.APROVADO;
+
+    if (aprovado) {
+      await repos.empresas.atualizarEstadoAcesso(empresa.id, EstadoAcesso.LIBERADO);
+      const usuario = await repos.usuarios.buscarPorId(empresa.usuarioId);
+      if (usuario && usuario.status !== StatusUsuario.ATIVO)
+        await repos.usuarios.atualizarStatus(usuario.id, StatusUsuario.ATIVO);
+    }
 
     await new AuditService(repos.auditorias).registrar({
       autorId: null,
-      acao: paraAnalise
-        ? AuditAction.CADASTRO_ENVIADO_PARA_ANALISE
+      acao: aprovado
+        ? AuditAction.CADASTRO_MPE_APROVADO
         : AuditAction.CORRECAO_SOLICITADA,
       recurso: AuditResource.EMPRESA,
       recursoId: empresa.id,
       requestId: input.requestId ?? input.jobId,
-      motivo: paraAnalise ? null : 'Documento ilegível ou com falha.',
+      motivo: aprovado ? null : 'Documento ilegível ou com falha.',
       antes: { statusCadastro: statusAnterior },
       depois: { statusCadastro: proximo },
-      metadados: { origem: 'worker-documentos' },
+      metadados: {
+        origem: 'worker-documentos',
+        ...(aprovado ? { aprovacao: 'automatica' } : {}),
+      },
     });
   }
 
@@ -763,3 +791,4 @@ export class ProcessarDocumentoUseCase {
     );
   }
 }
+

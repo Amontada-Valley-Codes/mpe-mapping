@@ -4,6 +4,8 @@ import { AuthModule } from '../auth/auth.module';
 import { EmpresasController } from './empresas.controller';
 import { loadEnv } from '../../config/env';
 import { OpenCnpjApiProvider } from '../../infrastructure/providers/open-cnpj-api.provider';
+import { FakeOpenCnpjProvider } from '../../infrastructure/providers/fake-open-cnpj.provider';
+import type { OpenCnpjProvider } from '../../domain/empresas/open-cnpj.provider';
 import { FetchHttpClient } from '../../infrastructure/providers/fetch-http.client';
 import { RegisterCompanyUseCase } from '../../application/empresas/register-empresa.use-case';
 import { ConfirmarCadastroEmpresaUseCase } from '../../application/empresas/confirmar-cadastro-empresa.use-case';
@@ -34,7 +36,10 @@ export const OPEN_CNPJ_PROVIDER = 'OPEN_CNPJ_PROVIDER';
     },
     {
       provide: OPEN_CNPJ_PROVIDER,
-      useExisting: OpenCnpjApiProvider,
+      // OPEN_CNPJ_FAKE=true devolve "Empresa Teste LTDA" para qualquer CNPJ válido.
+      useFactory: (api: OpenCnpjApiProvider): OpenCnpjProvider =>
+        loadEnv().OPEN_CNPJ_FAKE ? new FakeOpenCnpjProvider() : api,
+      inject: [OpenCnpjApiProvider],
     },
     {
       provide: PrismaEmpresaRepository,
@@ -46,7 +51,7 @@ export const OPEN_CNPJ_PROVIDER = 'OPEN_CNPJ_PROVIDER';
       provide: RegisterCompanyUseCase,
       useFactory: (
         empresaRepository: PrismaEmpresaRepository,
-        openCnpjProvider: OpenCnpjApiProvider,
+        openCnpjProvider: OpenCnpjProvider,
       ) => new RegisterCompanyUseCase(empresaRepository, openCnpjProvider),
       inject: [PrismaEmpresaRepository, OPEN_CNPJ_PROVIDER],
     },

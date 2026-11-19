@@ -174,7 +174,7 @@ export class ReceberDocumentoUseCase {
   }
 
   /**
-   * Primeiro envio completo (os quatro tipos) ou reenvio depois de uma
+   * Primeiro envio completo (os tipos obrigatórios) ou reenvio depois de uma
    * solicitação de correção: o cadastro volta a PROCESSANDO.
    */
   private async avancarCadastro(

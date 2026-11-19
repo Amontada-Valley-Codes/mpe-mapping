@@ -178,7 +178,7 @@ describe('Épico 10 — correção, rejeição e status do MPE (HTTP)', () => {
           { tipoDocumento: TipoDocumento.DOCUMENTO_SOCIO, motivo: 'Documento vencido.' },
         ],
       });
-      expect(resposta.corpo.data.documentos).toHaveLength(4);
+      expect(resposta.corpo.data.documentos).toHaveLength(1);
 
       const texto = JSON.stringify(resposta.corpo);
 
@@ -189,18 +189,24 @@ describe('Épico 10 — correção, rejeição e status do MPE (HTTP)', () => {
       expect(texto).not.toContain('sha256');
     });
 
-    it('traduz estados internos de documento para a linguagem do MPE', async () => {
-      cenario.documentos[0].status = StatusDocumento.EM_QUARENTENA;
-      cenario.documentos[1].status = StatusDocumento.FALHOU;
-      cenario.documentos[2].status = StatusDocumento.ILEGIVEL;
-      http.unitOfWork.documentos.documentos.pop();
+    it.each([
+      [StatusDocumento.EM_QUARENTENA, 'EM_PROCESSAMENTO'],
+      // Falhou de vez: para a empresa é "envie outro", não "lendo".
+      [StatusDocumento.FALHOU, 'ILEGIVEL'],
+      [StatusDocumento.ILEGIVEL, 'ILEGIVEL'],
+      [null, 'NAO_ENVIADO'],
+    ])('traduz o estado interno %s do cartão CNPJ para %s', async (status, esperado) => {
+      const docs = http.unitOfWork.documentos.documentos;
+      const cartao = docs.findIndex((d) => d.tipo === TipoDocumento.CARTAO_CNPJ);
+      if (status) docs[cartao].status = status;
+      else docs.splice(cartao, 1);
 
       cenario.usuarioMpe.status = StatusUsuario.ATIVO;
       const resposta = await statusMpe(await http.autenticar(cenario.usuarioMpe));
 
       expect(
         resposta.corpo.data.documentos.map((d: { situacao: string }) => d.situacao),
-      ).toEqual(['EM_PROCESSAMENTO', 'EM_PROCESSAMENTO', 'ILEGIVEL', 'NAO_ENVIADO']);
+      ).toEqual([esperado]);
     });
 
     it('mostra a justificativa quando o cadastro foi rejeitado', async () => {

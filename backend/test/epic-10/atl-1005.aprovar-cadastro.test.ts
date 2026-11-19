@@ -109,27 +109,30 @@ describe('ATL-1005 — ADMIN aprova cadastro (HTTP)', () => {
   });
 
   it('bloqueia com 422 quando falta documento e informa quais', async () => {
-    await preparar({ tiposPresentes: [TipoDocumento.CARTAO_CNPJ] });
+    // Só um documento opcional: falta o cartão CNPJ.
+    await preparar({ tiposPresentes: [TipoDocumento.CONTRATO_SOCIAL] });
 
     const resposta = await aprovar(cookieAdmin);
 
     expect(resposta.status).toBe(422);
     expect(resposta.corpo.error.code).toBe('DOCUMENTOS_OBRIGATORIOS_PENDENTES');
-    expect(resposta.corpo.error.details).toHaveLength(3);
+    expect(resposta.corpo.error.details).toEqual([
+      { field: TipoDocumento.CARTAO_CNPJ, message: 'Documento não enviado.' },
+    ]);
     expect(http.unitOfWork.empresas.empresas[0].statusCadastro).toBe(StatusCadastro.EM_ANALISE);
     expect(http.email.enviados).toHaveLength(0);
   });
 
   it('bloqueia com 422 quando um documento atual não foi lido', async () => {
     await preparar({ statusDocumentos: StatusDocumento.LIDO });
-    cenario.documentos[2].status = StatusDocumento.ILEGIVEL;
+    cenario.documentos[0].status = StatusDocumento.ILEGIVEL;
 
     const resposta = await aprovar(cookieAdmin);
 
     expect(resposta.status).toBe(422);
     expect(resposta.corpo.error.details).toEqual([
       {
-        field: TipoDocumento.COMPROVANTE_ENDERECO,
+        field: TipoDocumento.CARTAO_CNPJ,
         message: 'Documento ainda não está lido (ILEGIVEL).',
       },
     ]);

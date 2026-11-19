@@ -211,6 +211,19 @@ export class PrismaAssinaturaRepository implements AssinaturaRepository {
             where: { id: l.usuarioId, perfil: 'CADASTRADO' },
             data: { perfil: 'GESTOR' },
           });
+        // Empresa que paga já sai recebendo o resumo diário; quem já escolheu
+        // (tem preferência salva) não é mexido.
+        if (l.planoCodigo === 'EMPRESA') {
+          const empresa = await tx.empresa.findFirst({
+            where: { usuarioId: l.usuarioId },
+            select: { id: true },
+          });
+          if (empresa)
+            await tx.preferenciaAlerta.createMany({
+              data: [{ empresaId: empresa.id, ativo: true, frequencia: 'DIARIA' }],
+              skipDuplicates: true,
+            });
+        }
         return paraAssinatura(l);
       }),
     );

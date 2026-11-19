@@ -210,7 +210,10 @@ export function CompanyRegistrationForm() {
   return (
     <div className="flex flex-col gap-4">
       <Steps names={STEPS} current={step} />
-      <StepCard title={TITLES[step]} description={descriptions(currency(prices.empresa))[step]}>
+      <StepCard
+        title={TITLES[step]}
+        description={descriptions(currency(prices.empresa))[step]}
+      >
         {step === 0 && (
           <TestNote>
             Ambiente de teste: cadastro, análise e pagamento simulados, sem
@@ -468,9 +471,7 @@ export function CompanyRegistrationForm() {
                     >
                       <FileText
                         size={22}
-                        className={
-                          fileError ? "text-danger" : "text-success"
-                        }
+                        className={fileError ? "text-danger" : "text-success"}
                       />
                     </span>
                     <div className="min-w-0 flex-1">

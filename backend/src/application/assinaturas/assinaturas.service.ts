@@ -9,8 +9,10 @@ import {
   ServiceUnavailableException,
 } from '@nestjs/common';
 
+import { TipoDecisaoCadastro } from '../../domain/enums';
 import {
   ASSINATURA_REPOSITORY,
+  type Assinatura,
   type AssinaturaRepository,
   type StatusAssinatura,
 } from '../../domain/repositories/assinatura.repository';
@@ -35,6 +37,9 @@ import {
   valorDoCiclo,
   type Periodicidade,
 } from './periodo';
+import { EMAIL_SENDER } from '../alertas/alertas.tokens';
+import type { EmailSender } from '../alertas/ports/email-sender';
+import { montarEmailDecisaoCadastro } from '../auth/templates/email-decisao-cadastro';
 
 export const CONFIG_ASSINATURA = Symbol('CONFIG_ASSINATURA');
 
@@ -96,6 +101,7 @@ export class AssinaturasService {
     private readonly gateway: GatewayAssinatura,
     @Inject(CONFIG_ASSINATURA)
     private readonly config: ConfigAssinatura,
+    @Inject(EMAIL_SENDER) private readonly email: EmailSender,
   ) {}
 
   /** Sem chave do Stripe, só fora de produção: pagamento de teste. */
@@ -249,7 +255,7 @@ export class AssinaturasService {
     if (!assinatura || assinatura.usuarioId !== usuarioId)
       throw new NotFoundException('Assinatura não encontrada.');
     if (assinatura.status === 'ATIVA') return assinatura;
-    return this.assinaturas.ativar(id, agora);
+    return this.ativar(assinatura, agora);
   }
 
   /** Aviso do Stripe com a assinatura digital já conferida. */
@@ -305,7 +311,7 @@ export class AssinaturasService {
 
     switch (statusNoAtlas(s, this.config.carenciaPastDue)) {
       case 'ATIVA':
-        return a.status === 'ATIVA' ? a : this.assinaturas.ativar(a.id, agora);
+        return a.status === 'ATIVA' ? a : this.ativar(a, agora);
       case 'PAUSADA':
         return a.status === 'PAUSADA'
           ? a
@@ -364,6 +370,43 @@ export class AssinaturasService {
   }
 
   /** Preços e portal do plano no Stripe; cria na primeira venda. */
+  /**
+   * Ativa a assinatura. No primeiro pagamento da empresa, é só agora que ela
+   * recebe o e-mail de cadastro aprovado (a aprovação do cartão CNPJ não avisa).
+   */
+  private async ativar(a: Assinatura, agora: Date) {
+    const ativa = await this.assinaturas.ativar(a.id, agora);
+    if (a.status === 'PENDENTE' && a.planoCodigo === PLANO_DO_PERFIL.MPE)
+      await this.avisarCadastroAprovado(a);
+    return ativa;
+  }
+
+  /** Falha no envio só vira log: nunca desfaz o pagamento confirmado. */
+  private async avisarCadastroAprovado(a: Assinatura) {
+    try {
+      const assinante = await this.assinaturas.assinante(a.usuarioId);
+      if (!assinante) return;
+      const email = montarEmailDecisaoCadastro({
+        tipo: TipoDecisaoCadastro.APROVAR,
+        nomeResponsavel: assinante.nome,
+        razaoSocial: null,
+        motivo: null,
+        tipoDocumento: null,
+      });
+      await this.email.enviar({
+        para: assinante.email,
+        assunto: email.assunto,
+        html: email.html,
+        texto: email.texto,
+        chaveIdempotencia: `cadastro-aprovado-${a.id}`,
+      });
+    } catch (erro) {
+      this.logger.warn(
+        `E-mail de cadastro aprovado não saiu (assinatura ${a.id}): ${erro instanceof Error ? erro.name : 'erro'}`,
+      );
+    }
+  }
+
   private async stripeDoPlano(plano: Plano): Promise<StripeDoPlano> {
     const {
       stripeProdutoId,

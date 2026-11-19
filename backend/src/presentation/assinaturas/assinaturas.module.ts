@@ -9,6 +9,7 @@ import { loadEnv } from '../../config/env';
 import { ASSINATURA_REPOSITORY } from '../../domain/repositories/assinatura.repository';
 import { PLANO_REPOSITORY } from '../../domain/repositories/plano.repository';
 import { GUARD_PROVIDERS } from '../../infrastructure/auth/guard-providers';
+import { EmailModule } from '../../infrastructure/providers/email.module';
 import { PrismaAssinaturaRepository } from '../../infrastructure/database/prisma/repositories/prisma-assinatura.repository';
 import { PrismaPlanoRepository } from '../../infrastructure/database/prisma/repositories/prisma-plano.repository';
 import { STRIPE_GATEWAY_PROVIDER } from '../../infrastructure/external/stripe/stripe.provider';
@@ -19,7 +20,7 @@ import {
 import { RebaixamentoDeAssinaturasJob } from './rebaixamento.job';
 
 @Module({
-  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }])],
+  imports: [ThrottlerModule.forRoot([{ ttl: 60_000, limit: 10 }]), EmailModule],
   controllers: [AssinaturasController, StripeWebhookController],
   providers: [
     AssinaturasService,
