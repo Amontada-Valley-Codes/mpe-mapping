@@ -44,8 +44,9 @@ export class FakeEmpresaRepository implements EmpresaRepository {
     let empresas = [...this.empresas];
 
     if (input.status) {
-      empresas = empresas.filter(
-        (empresa) => empresa.statusCadastro === input.status,
+      const status = [input.status].flat();
+      empresas = empresas.filter((empresa) =>
+        status.includes(empresa.statusCadastro),
       );
     }
 

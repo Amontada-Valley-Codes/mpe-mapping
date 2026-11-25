@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Header } from "@/features/marketing/components/Header";
 import { Footer } from "@/features/marketing/components/Footer";
-import { AssinarGestor } from "@/features/assinatura/components/Assinar";
+import { AssinarPlano } from "@/features/assinatura/components/Assinar";
 import { getSession } from "@/features/auth/server/session";
 import { readPublicPlans } from "@/features/planos/public";
 import { PLANS } from "@/shared/config/product";
@@ -27,14 +27,16 @@ export default async function Page() {
       <main className="min-h-[70vh] bg-canvas text-ink">
         <div className="mx-auto flex max-w-[620px] flex-col px-5 pt-32 pb-20 md:px-8">
           {user.role === "cadastrado" ? (
-            <AssinarGestor
+            <AssinarPlano
+              rotulo="PLANO GESTOR PÚBLICO"
+              titulo="Todos os municípios e as análises completas"
+              descricao={`Sua conta continua a mesma.${user.municipioNome ? ` ${user.municipioNome} segue como o seu município principal.` : ""}`}
               preco={preco}
               beneficios={[
                 "Todos os municípios",
                 ...PLANS.find((p) => p.role === "gestor")!.benefits,
                 "Relatórios em PDF e CSV",
               ]}
-              municipio={user.municipioNome}
             />
           ) : (
             <div className="flex flex-col items-start gap-3">

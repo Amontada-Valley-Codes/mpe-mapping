@@ -1,10 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
-    ResultadoConferencia as PrismaResultadoConferencia,
-} from '../../../../generated/prisma/client';
-
-import {
     ResultadoConferencia,
 } from '../../../../domain/enums';
 

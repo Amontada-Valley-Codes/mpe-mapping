@@ -43,7 +43,8 @@ export async function createApplication(): Promise<NestFastifyApplication> {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     adapter,
-    { bufferLogs: true },
+    // rawBody: o webhook do Stripe confere a assinatura sobre os bytes exatos.
+    { bufferLogs: true, rawBody: true },
   );
 
   await app.register(fastifyMultipart, {

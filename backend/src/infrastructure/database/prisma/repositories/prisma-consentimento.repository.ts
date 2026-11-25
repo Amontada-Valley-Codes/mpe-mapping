@@ -1,6 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
 
-import { TipoConsentimento as PrismaTipoConsentimento } from '../../../../generated/prisma/client';
 
 import type { ConsentimentoEntity } from '../../../../domain/entities/consentimento.entity';
 import { TipoConsentimento } from '../../../../domain/enums';

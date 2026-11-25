@@ -28,7 +28,8 @@ export type ListarCadastrosInput = {
   pagina: number;
   limite: number;
 
-  status?: StatusCadastro;
+  /** Um status ou vários (ex.: todos os "em andamento"). */
+  status?: StatusCadastro | StatusCadastro[];
   busca?: string;
 };
 

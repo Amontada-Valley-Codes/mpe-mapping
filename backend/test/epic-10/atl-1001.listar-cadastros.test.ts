@@ -150,4 +150,22 @@ describe('ATL-1001 — ADMIN lista cadastros (HTTP)', () => {
       expect(resposta.status).toBe(403);
     }
   });
+
+  it('aceita vários status separados por vírgula (ex.: os em andamento)', async () => {
+    const resposta = await http.requisitar({
+      metodo: 'GET',
+      url: '/api/v1/admin/cadastros?status=PROCESSANDO,APROVADO',
+      cookie: cookieAdmin,
+    });
+
+    expect(resposta.status).toBe(200);
+    expect(resposta.corpo.total).toBe(2);
+
+    const invalido = await http.requisitar({
+      metodo: 'GET',
+      url: '/api/v1/admin/cadastros?status=PROCESSANDO,QUALQUER',
+      cookie: cookieAdmin,
+    });
+    expect(invalido.status).toBe(400);
+  });
 });

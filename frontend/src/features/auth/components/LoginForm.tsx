@@ -28,7 +28,6 @@ export function LoginForm({
   const [state, action, pending] = useActionState(loginAction, undefined);
   const client = useQueryClient();
   const [visible, setVisible] = useState(false);
-  const [forgot, setForgot] = useState(false);
   const error = state?.error;
   const border = error ? "border-danger" : "border-line-mid";
 
@@ -82,15 +81,12 @@ export function LoginForm({
             <label htmlFor="login-senha" className="text-[15px] font-semibold">
               Senha
             </label>
-            <button
-              type="button"
-              aria-expanded={forgot}
-              aria-controls="esqueci"
-              onClick={() => setForgot(!forgot)}
-              className="min-h-11 text-[15px] font-semibold underline-offset-4 hover:underline"
+            <Link
+              href="/redefinir-senha"
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold text-ink-2 underline underline-offset-4 hover:text-info"
             >
               Esqueci minha senha
-            </button>
+            </Link>
           </div>
           <div className="relative">
             <input
@@ -116,17 +112,6 @@ export function LoginForm({
               )}
             </button>
           </div>
-          {forgot && (
-            <p
-              id="esqueci"
-              role="status"
-              className="rounded-xl bg-surface px-4 py-3 text-[15px] text-ink-2"
-            >
-              A troca de senha pelo e-mail ainda não está disponível nesta
-              versão do Atlas. Se precisar, fale com quem administra o seu
-              acesso.
-            </p>
-          )}
         </div>
         <button
           type="submit"

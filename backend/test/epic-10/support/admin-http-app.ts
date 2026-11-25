@@ -39,7 +39,7 @@ export type AppAdminHttp = {
     escopo?: EscopoSessao,
   ): Promise<string>;
   requisitar(opcoes: {
-    metodo: 'GET' | 'POST';
+    metodo: 'GET' | 'POST' | 'PATCH';
     url: string;
     cookie?: string;
     corpo?: unknown;

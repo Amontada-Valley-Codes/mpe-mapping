@@ -18,7 +18,11 @@ export default async function Page({
       <Header solid user={user} />
       <main className="min-h-[70vh] bg-canvas text-ink">
         <div className="mx-auto flex max-w-[620px] flex-col px-5 pt-32 pb-20 md:px-8">
-          <RetornoPagamento assinaturaId={id} simulado={simulado === "1"} />
+          <RetornoPagamento
+            assinaturaId={id}
+            simulado={simulado === "1"}
+            plano={user.role === "empresa" ? "EMPRESA" : "GESTOR"}
+          />
         </div>
       </main>
       <Footer />

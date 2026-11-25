@@ -15,9 +15,14 @@ import {
 } from '../../application/alertas/preferencia-alerta.use-cases';
 import { UNIT_OF_WORK } from '../../application/auth/auth.tokens';
 import type { AcompanhadaRepository } from '../../domain/repositories/acompanhada.repository';
+import {
+  ASSINATURA_REPOSITORY,
+  type AssinaturaRepository,
+} from '../../domain/repositories/assinatura.repository';
 import type { PreferenciaAlertaRepository } from '../../domain/repositories/preferencia-alerta.repository';
 import type { UnitOfWork } from '../../domain/repositories/unit-of-work';
 import { AuthGuard } from '../../infrastructure/auth/guards/auth.guard';
+import { PrismaAssinaturaRepository } from '../../infrastructure/database/prisma/repositories/prisma-assinatura.repository';
 import { AuthModule } from '../auth/auth.module';
 import { AlertasController } from './alertas.controller';
 
@@ -27,6 +32,7 @@ import { AlertasController } from './alertas.controller';
   controllers: [AlertasController],
   providers: [
     AuthGuard,
+    { provide: ASSINATURA_REPOSITORY, useClass: PrismaAssinaturaRepository },
     {
       provide: ConsultarPreferenciaAlertaUseCase,
       useFactory: (
@@ -40,8 +46,16 @@ import { AlertasController } from './alertas.controller';
       useFactory: (
         unitOfWork: UnitOfWork,
         preferencias: PreferenciaAlertaRepository,
-      ) => new AtualizarPreferenciaAlertaUseCase(unitOfWork, preferencias),
-      inject: [UNIT_OF_WORK, PREFERENCIA_ALERTA_REPOSITORY],
+        assinaturas: AssinaturaRepository,
+      ) =>
+        new AtualizarPreferenciaAlertaUseCase(unitOfWork, preferencias, (id) =>
+          assinaturas.temPlanoAtivo(id, 'EMPRESA'),
+        ),
+      inject: [
+        UNIT_OF_WORK,
+        PREFERENCIA_ALERTA_REPOSITORY,
+        ASSINATURA_REPOSITORY,
+      ],
     },
     {
       provide: ListarAcompanhadasUseCase,
@@ -56,8 +70,12 @@ import { AlertasController } from './alertas.controller';
       useFactory: (
         unitOfWork: UnitOfWork,
         acompanhadas: AcompanhadaRepository,
-      ) => new AcompanharOportunidadeUseCase(unitOfWork, acompanhadas),
-      inject: [UNIT_OF_WORK, ACOMPANHADA_REPOSITORY],
+        assinaturas: AssinaturaRepository,
+      ) =>
+        new AcompanharOportunidadeUseCase(unitOfWork, acompanhadas, (id) =>
+          assinaturas.temPlanoAtivo(id, 'EMPRESA'),
+        ),
+      inject: [UNIT_OF_WORK, ACOMPANHADA_REPOSITORY, ASSINATURA_REPOSITORY],
     },
     {
       provide: DeixarDeAcompanharOportunidadeUseCase,

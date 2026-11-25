@@ -42,7 +42,7 @@ export class DocumentosObrigatoriosPendentesError extends AppError {
     super(
       'DOCUMENTOS_OBRIGATORIOS_PENDENTES',
       422,
-      'Os quatro documentos obrigatórios precisam estar presentes e lidos para aprovar o cadastro.',
+      'Os documentos obrigatórios precisam estar presentes e lidos para aprovar o cadastro.',
       // Formato aceito pelo filtro global: lista de { field, message }.
       pendencias.map((pendencia) => ({
         field: pendencia.tipo,

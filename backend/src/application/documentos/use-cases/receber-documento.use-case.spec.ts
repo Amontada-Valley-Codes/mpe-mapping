@@ -241,17 +241,18 @@ describe('ReceberDocumentoUseCase', () => {
       TipoDocumento.DOCUMENTO_SOCIO,
     ];
 
-    it('só passa para PROCESSANDO quando os quatro tipos foram enviados', async () => {
+    it('só passa para PROCESSANDO quando o cartão CNPJ foi enviado', async () => {
       const c = await criarCenario();
 
-      for (const tipo of TIPOS.slice(0, 3)) {
+      // Documentos opcionais não completam o cadastro.
+      for (const tipo of TIPOS.filter((t) => t !== TipoDocumento.CARTAO_CNPJ)) {
         await c.useCase.executar(c.entrada({ tipo }));
 
         const parcial = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
         expect(parcial?.statusCadastro).toBe(StatusCadastro.DOCUMENTOS_PENDENTES);
       }
 
-      await c.useCase.executar(c.entrada({ tipo: TIPOS[3] }));
+      await c.useCase.executar(c.entrada({ tipo: TipoDocumento.CARTAO_CNPJ }));
 
       const completo = await c.unitOfWork.empresas.buscarPorId(c.empresa.id);
       expect(completo?.statusCadastro).toBe(StatusCadastro.PROCESSANDO);

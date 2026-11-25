@@ -27,6 +27,13 @@ vi.mock("@/features/analytics/api/live", () => ({
   getMunicipalities: async () => ({ ok: true, data: { data: { elements: [] } } }),
 }));
 vi.mock("@/features/cadastro-gratis/api", () => ({ signUpFree: vi.fn() }));
+// Cadastro real de empresa (servidor): aqui só o modo de exemplo é testado.
+vi.mock("@/features/registration/cadastro-empresa", () => ({
+  iniciarCadastroEmpresa: vi.fn(),
+  statusCadastroEmpresa: vi.fn(async () => ({ ok: false, message: "" })),
+  confirmarDadosEmpresa: vi.fn(),
+  enviarDocumentoEmpresa: vi.fn(),
+}));
 function mount(component: typeof CompanyRegistrationForm) {
   return render(
     createElement(

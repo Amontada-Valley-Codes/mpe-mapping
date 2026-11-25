@@ -19,6 +19,15 @@ export type SituacaoDocumentoMpe =
 
 export type StatusCadastroMpe = {
   statusCadastro: StatusCadastro;
+  /** O que a consulta do CNPJ trouxe, para o MPE conferir antes de confirmar. */
+  empresa: {
+    cnpj: string;
+    razaoSocial: string | null;
+    nomeFantasia: string | null;
+    situacaoCadastral: string | null;
+    municipio: string | null;
+    uf: string | null;
+  };
   documentos: {
     tipo: TipoDocumento;
     situacao: SituacaoDocumentoMpe;
@@ -39,6 +48,7 @@ function situacaoParaMpe(status: StatusDocumento): SituacaoDocumentoMpe {
     case StatusDocumento.LIDO:
       return 'LIDO';
     case StatusDocumento.ILEGIVEL:
+    case StatusDocumento.FALHOU:
       return 'ILEGIVEL';
     case StatusDocumento.REJEITADO:
       return 'REJEITADO';
@@ -72,6 +82,14 @@ export class ConsultarStatusCadastroMpeUseCase {
 
       return {
         statusCadastro: empresa.statusCadastro,
+        empresa: {
+          cnpj: empresa.cnpj,
+          razaoSocial: empresa.razaoSocial,
+          nomeFantasia: empresa.nomeFantasia,
+          situacaoCadastral: empresa.situacaoCadastral,
+          municipio: empresa.municipio,
+          uf: empresa.uf,
+        },
         documentos: TIPOS_DOCUMENTO_OBRIGATORIOS.map((tipo) => {
           const atual = atuais.find((documento) => documento.tipo === tipo);
 

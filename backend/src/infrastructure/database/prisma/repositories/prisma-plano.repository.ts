@@ -5,6 +5,7 @@ import type {
   Plano,
   PlanoRepository,
   StatusGateway,
+  StripeDoPlano,
   TipoAlteracaoPreco,
 } from '../../../../domain/repositories/plano.repository';
 import { PrismaService } from '../prisma.service';
@@ -16,9 +17,28 @@ const plano = (linha: {
   codigo: CodigoPlano;
   nome: string;
   precoMensal: Decimalish;
-  mercadoPagoPlanoId: string | null;
+  stripeProdutoId: string | null;
+  stripePrecoMensalId: string | null;
+  stripePrecoAnualId: string | null;
+  stripePortalId: string | null;
   atualizadoEm: Date;
-}): Plano => ({ ...linha, precoMensal: Number(linha.precoMensal.toString()) });
+}): Plano => ({
+  codigo: linha.codigo,
+  nome: linha.nome,
+  precoMensal: Number(linha.precoMensal.toString()),
+  stripeProdutoId: linha.stripeProdutoId,
+  stripePrecoMensalId: linha.stripePrecoMensalId,
+  stripePrecoAnualId: linha.stripePrecoAnualId,
+  stripePortalId: linha.stripePortalId,
+  atualizadoEm: linha.atualizadoEm,
+});
+
+const colunasStripe = (s: StripeDoPlano) => ({
+  stripeProdutoId: s.produtoId,
+  stripePrecoMensalId: s.mensalId,
+  stripePrecoAnualId: s.anualId,
+  stripePortalId: s.portalId,
+});
 
 const selecaoAlteracao = {
   id: true,
@@ -76,7 +96,19 @@ export class PrismaPlanoRepository implements PlanoRepository {
     });
   }
 
-  registrarAlteracao(input: {
+  async salvarStripe(codigo: CodigoPlano, stripe: StripeDoPlano) {
+    await executarComTratamentoPrisma(() =>
+      this.prisma.plano.update({
+        where: { codigo },
+        data: colunasStripe(stripe),
+      }),
+    );
+  }
+
+  registrarAlteracao({
+    stripe,
+    ...input
+  }: {
     planoCodigo: CodigoPlano;
     precoAnterior: number;
     precoNovo: number;
@@ -84,24 +116,65 @@ export class PrismaPlanoRepository implements PlanoRepository {
     aplicaAssinantesEm: Date;
     statusGateway: StatusGateway;
     autorId: string;
+    stripe: StripeDoPlano | null;
   }) {
     return executarComTratamentoPrisma(async () => {
       const [, linha] = await this.prisma.$transaction([
         this.prisma.plano.update({
           where: { codigo: input.planoCodigo },
-          data: { precoMensal: input.precoNovo.toFixed(2) },
+          data: {
+            precoMensal: input.precoNovo.toFixed(2),
+            ...(stripe ? colunasStripe(stripe) : {}),
+          },
         }),
         this.prisma.alteracaoPreco.create({
           data: {
             ...input,
             precoAnterior: input.precoAnterior.toFixed(2),
             precoNovo: input.precoNovo.toFixed(2),
+            stripePrecoMensalId: stripe?.mensalId ?? null,
+            stripePrecoAnualId: stripe?.anualId ?? null,
           },
           select: selecaoAlteracao,
         }),
       ]);
       return alteracao(linha);
     });
+  }
+
+  paraAplicar(agora: Date) {
+    return executarComTratamentoPrisma(async () => {
+      const linhas = await this.prisma.alteracaoPreco.findMany({
+        where: {
+          aplicadaEm: null,
+          aplicaAssinantesEm: { lte: agora },
+          stripePrecoMensalId: { not: null },
+          stripePrecoAnualId: { not: null },
+        },
+        orderBy: { criadoEm: 'asc' },
+        select: {
+          id: true,
+          planoCodigo: true,
+          stripePrecoMensalId: true,
+          stripePrecoAnualId: true,
+          criadoEm: true,
+        },
+      });
+      return linhas.map((l) => ({
+        ...l,
+        stripePrecoMensalId: l.stripePrecoMensalId!,
+        stripePrecoAnualId: l.stripePrecoAnualId!,
+      }));
+    });
+  }
+
+  async marcarAplicada(id: string, agora: Date) {
+    await executarComTratamentoPrisma(() =>
+      this.prisma.alteracaoPreco.update({
+        where: { id },
+        data: { aplicadaEm: agora },
+      }),
+    );
   }
 
   historico(codigo: CodigoPlano) {

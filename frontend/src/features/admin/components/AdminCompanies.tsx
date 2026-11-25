@@ -4,16 +4,22 @@ import { useSearchParams } from "next/navigation";
 import { OptionSelect } from "@/shared/components/OptionSelect";
 import {
   Pagination,
-  combina,
   SearchField,
-  semAcento as norm,
-  usePaged,
+  paginaRemota,
+  useAtrasado,
+  usePaginaRemota,
 } from "@/shared/components/ListControls";
 import { PORTE, STATUS, dataBR, type Assinatura, type Cadastro } from "../demo";
-import { useAdminData } from "../store";
-import { AdminHeader, DemoOnly, Pill, td, th, wrap } from "./ui";
+import { useEmpresas } from "../hooks";
+import { AdminHeader, Pill, td, th, wrap } from "./ui";
 
-const CADASTROS: Cadastro[] = ["validado", "pendencia", "revisao"];
+const CADASTROS: Cadastro[] = [
+  "validado",
+  "pendencia",
+  "revisao",
+  "rejeitado",
+  "bloqueado",
+];
 const ASSINATURAS: Assinatura[] = [
   "ativa",
   "pix",
@@ -22,8 +28,8 @@ const ASSINATURAS: Assinatura[] = [
   "semplano",
 ];
 
-function Companies() {
-  const d = useAdminData();
+/** Empresas cadastradas: dados reais da API ou de exemplo, conforme o modo (ver hooks.ts). */
+export function AdminCompanies() {
   const params = useSearchParams();
   const [q, setQ] = useState("");
   const [cad, setCad] = useState(() => {
@@ -35,19 +41,19 @@ function Companies() {
     return (ASSINATURAS as string[]).includes(v) ? v : "";
   });
 
-  const termo = norm(q.trim());
-  const digits = q.replace(/\D/g, "");
-  const linhas = d.empresas
-    .filter(
-      (e) =>
-        (!termo ||
-          combina(`${e.nome} ${e.local}`, q) ||
-          (digits.length >= 3 && e.cnpj.replace(/\D/g, "").includes(digits))) &&
-        (!cad || e.cadastro === cad) &&
-        (!ass || e.assinatura === ass),
-    )
-    .sort((a, b) => b.desde.getTime() - a.desde.getTime());
-  const paged = usePaged(linhas, 20, `${q}|${cad}|${ass}`);
+  const busca = useAtrasado(q);
+  const filtro = {
+    busca,
+    cadastro: cad as Cadastro | "",
+    assinatura: ass as Assinatura | "",
+  };
+  // Só a página da tela vem do servidor; busca ou filtro novo volta para a primeira.
+  const pagina = usePaginaRemota(`${busca}|${cad}|${ass}`);
+  const { itens, total, carregando, erro } = useEmpresas(filtro, pagina);
+  const paged = paginaRemota(pagina, itens, total);
+  // Porte e assinatura só existem nos dados de exemplo; sem eles, a coluna e o filtro somem.
+  const temPorte = itens.some((e) => e.porte);
+  const temAssinatura = itens.some((e) => e.assinatura) || !!ass;
 
   return (
     <div className={wrap}>
@@ -63,7 +69,9 @@ function Companies() {
         <h2 id="t-lista" className="sr-only">
           Lista de empresas
         </h2>
-        <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_200px_220px] md:items-end">
+        <div
+          className={`grid gap-3 md:items-end ${temAssinatura ? "md:grid-cols-[minmax(0,1fr)_200px_220px]" : "md:grid-cols-[minmax(0,1fr)_200px]"}`}
+        >
           <SearchField
             id="busca-empresa"
             value={q}
@@ -79,18 +87,20 @@ function Companies() {
               ...CADASTROS.map((k) => ({ value: k, label: STATUS[k].txt })),
             ]}
           />
-          <OptionSelect
-            label="Assinatura"
-            value={ass}
-            onChange={setAss}
-            options={[
-              { value: "", label: "Todas" },
-              ...ASSINATURAS.map((k) => ({ value: k, label: STATUS[k].txt })),
-            ]}
-          />
+          {temAssinatura && (
+            <OptionSelect
+              label="Assinatura"
+              value={ass}
+              onChange={setAss}
+              options={[
+                { value: "", label: "Todas" },
+                ...ASSINATURAS.map((k) => ({ value: k, label: STATUS[k].txt })),
+              ]}
+            />
+          )}
         </div>
         <p aria-live="polite" className="text-[15px] text-ink-3">
-          {linhas.length} {linhas.length === 1 ? "empresa" : "empresas"} nesta
+          {total.toLocaleString("pt-BR")} {total === 1 ? "empresa" : "empresas"} nesta
           lista
           {(q || cad || ass) && (
             <>
@@ -110,7 +120,15 @@ function Companies() {
           )}
         </p>
 
-        {linhas.length === 0 ? (
+        {erro ? (
+          <p role="alert" className="py-6 text-center text-base text-danger">
+            {erro}
+          </p>
+        ) : carregando ? (
+          <p role="status" className="py-6 text-center text-base text-ink-3">
+            Carregando as empresas…
+          </p>
+        ) : total === 0 ? (
           <p className="py-6 text-center text-base text-ink-3">
             Nenhuma empresa com esses filtros.
           </p>
@@ -122,9 +140,9 @@ function Companies() {
                   {[
                     "Empresa",
                     "Município",
-                    "Porte",
+                    ...(temPorte ? ["Porte"] : []),
                     "Cadastro",
-                    "Assinatura",
+                    ...(temAssinatura ? ["Assinatura"] : []),
                     "Desde",
                   ].map((h) => (
                     <th key={h} scope="col" className={th}>
@@ -143,22 +161,30 @@ function Companies() {
                       </span>
                     </th>
                     <td className={td}>{e.local}</td>
-                    <td className={td}>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span
-                          aria-hidden
-                          className="size-2.5 rounded-[3px]"
-                          style={{ background: PORTE[e.porte].color }}
-                        />
-                        {e.porte === "Outros" ? "Demais" : e.porte}
-                      </span>
-                    </td>
+                    {temPorte && (
+                      <td className={td}>
+                        {e.porte ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <span
+                              aria-hidden
+                              className="size-2.5 rounded-[3px]"
+                              style={{ background: PORTE[e.porte].color }}
+                            />
+                            {e.porte === "Outros" ? "Demais" : e.porte}
+                          </span>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                    )}
                     <td className={td}>
                       <Pill s={e.cadastro} />
                     </td>
-                    <td className={td}>
-                      <Pill s={e.assinatura} />
-                    </td>
+                    {temAssinatura && (
+                      <td className={td}>
+                        {e.assinatura ? <Pill s={e.assinatura} /> : "—"}
+                      </td>
+                    )}
                     <td className={`${td} tabular-nums`}>{dataBR(e.desde)}</td>
                   </tr>
                 ))}
@@ -172,17 +198,20 @@ function Companies() {
                 >
                   <p className="font-bold">{e.nome}</p>
                   <p className="text-[15px] text-ink-3 tabular-nums">
-                    CNPJ {e.cnpj} · {e.local} ·{" "}
-                    {e.porte === "Outros" ? "Demais" : e.porte} · desde{" "}
-                    {dataBR(e.desde)}
+                    CNPJ {e.cnpj} · {e.local}
+                    {e.porte &&
+                      ` · ${e.porte === "Outros" ? "Demais" : e.porte}`}{" "}
+                    · desde {dataBR(e.desde)}
                   </p>
                   <div className="flex flex-wrap gap-2">
                     <span className="inline-flex items-center gap-1.5 text-sm">
                       Cadastro <Pill s={e.cadastro} />
                     </span>
-                    <span className="inline-flex items-center gap-1.5 text-sm">
-                      Assinatura <Pill s={e.assinatura} />
-                    </span>
+                    {e.assinatura && (
+                      <span className="inline-flex items-center gap-1.5 text-sm">
+                        Assinatura <Pill s={e.assinatura} />
+                      </span>
+                    )}
                   </div>
                 </li>
               ))}
@@ -192,13 +221,5 @@ function Companies() {
         )}
       </section>
     </div>
-  );
-}
-
-export function AdminCompanies() {
-  return (
-    <DemoOnly title="Empresas">
-      <Companies />
-    </DemoOnly>
   );
 }

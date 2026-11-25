@@ -18,7 +18,7 @@ describe('acompanhar oportunidades', () => {
   const NUMERO_A = '07954480000179-1-025006/2026';
   const NUMERO_B = '43008975000179-1-000015/2026';
 
-  function criarCenario(limite?: number) {
+  function criarCenario(limite?: number, planoAtivo = true) {
     const unitOfWork = new FakeUnitOfWork();
     const acompanhadas = new FakeAcompanhadaRepository();
 
@@ -29,6 +29,7 @@ describe('acompanhar oportunidades', () => {
       acompanhar: new AcompanharOportunidadeUseCase(
         unitOfWork,
         acompanhadas,
+        () => Promise.resolve(planoAtivo),
         limite,
       ),
       deixar: new DeixarDeAcompanharOportunidadeUseCase(

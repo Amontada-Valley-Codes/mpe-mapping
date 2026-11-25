@@ -4,7 +4,6 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Check, X } from "lucide-react";
 import { env } from "@/shared/config/env";
-import { UnavailableFeature } from "@/shared/components/UnavailableFeature";
 import { OptionSelect } from "@/shared/components/OptionSelect";
 import {
   AccountCard as Card,
@@ -16,6 +15,63 @@ import {
 import { PLAN, currency } from "@/shared/config/product";
 import { useDemoStore, type Profile } from "../store";
 import { AlertasCard, EtiquetasCard } from "./ContaPreferencias";
+import { useQuery } from "@tanstack/react-query";
+import { Panel } from "@/features/analytics/components/gestor/ui";
+import { statusCadastroEmpresa } from "@/features/registration/cadastro-empresa";
+
+const cnpjFormatado = (cnpj: string) =>
+  cnpj.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5");
+
+/** Dados da empresa como vieram da Receita no cadastro (rota /mpe/cadastro/status). */
+function PerfilDaEmpresa() {
+  const q = useQuery({
+    queryKey: ["empresa-perfil"],
+    queryFn: async () => {
+      const r = await statusCadastroEmpresa();
+      if (!r.ok) throw new Error(r.message);
+      return r.data;
+    },
+    staleTime: 10 * 60_000,
+  });
+  const e = q.data?.empresa;
+  const linhas: [string, string | null][] = e
+    ? [
+        ["Razão social", e.razaoSocial],
+        ["Nome fantasia", e.nomeFantasia],
+        ["CNPJ", cnpjFormatado(e.cnpj)],
+        ["Situação na Receita", e.situacaoCadastral],
+        ["Município", e.municipio ? `${e.municipio}${e.uf ? `/${e.uf}` : ""}` : null],
+        ["Cadastro no Atlas", q.data?.statusCadastro === "APROVADO" ? "Aprovado (cartão CNPJ conferido)" : "Em andamento"],
+      ]
+    : [];
+  return (
+    <Panel
+      id="t-perfil"
+      title="Perfil da empresa"
+      description="Dados da Receita Federal, conferidos no cadastro. Se algo mudou, atualize na Receita."
+    >
+      {q.isPending ? (
+        <div role="status" aria-label="Carregando o perfil" className="h-32 animate-pulse rounded-xl bg-canvas" />
+      ) : q.isError ? (
+        <div role="alert" className="text-[15px]">
+          <p className="font-semibold">Não foi possível carregar o perfil.</p>
+          <button type="button" className="ds-btn ds-btn-outline mt-3" onClick={() => void q.refetch()}>
+            Tentar novamente
+          </button>
+        </div>
+      ) : (
+        <dl className="grid gap-x-6 gap-y-3 text-[15px] sm:grid-cols-2">
+          {linhas.map(([rotulo, valor]) => (
+            <div key={rotulo}>
+              <dt className="text-muted-foreground">{rotulo}</dt>
+              <dd className="font-bold break-words">{valor || "—"}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </Panel>
+  );
+}
 
 const UFS = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
 const PORTES: { k: Profile["size"]; name: string; note: string }[] = [
@@ -232,11 +288,11 @@ function DemoProfile() {
 }
 
 export function EmpresaProfile() {
-  // Fora do modo de exemplo, etiquetas e alertas já vêm da API; o perfil ainda não.
+  // Fora do modo de exemplo, perfil, etiquetas e alertas vêm da API.
   if (!env.USE_MOCK_AUTH)
     return (
       <div className="flex flex-col gap-6">
-        <UnavailableFeature title="Perfil da empresa" />
+        <PerfilDaEmpresa />
         <EtiquetasCard />
         <AlertasCard />
       </div>

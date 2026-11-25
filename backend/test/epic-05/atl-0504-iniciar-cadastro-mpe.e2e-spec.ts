@@ -154,7 +154,7 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
   const corpo = (email: string, cnpj: string) => ({
     responsavelNome: 'Maria da Silva',
     email,
-    senha: 'senha-forte-123',
+    senha: 'Senha-forte-123',
     cnpj,
   });
 
@@ -184,7 +184,7 @@ describe('ATL-0504 — Iniciar cadastro MPE (E2E)', () => {
 
     expect(usuario.perfil).toBe('MPE');
     expect(usuario.status).toBe('PENDENTE');
-    expect(usuario.senhaHash).not.toContain('senha-forte-123');
+    expect(usuario.senhaHash).not.toContain('Senha-forte-123');
 
     const empresa = await prisma.empresa.findUniqueOrThrow({
       where: { id: data.empresaId },

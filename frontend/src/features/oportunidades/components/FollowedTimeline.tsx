@@ -1,8 +1,8 @@
 "use client";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/shared/ui/tooltip";
-import { closingLabel, deadline, fullDate } from "../format";
+import { closingLabel, deadline, fullDate, shortDate } from "../format";
 import type { Opportunity } from "../types";
 
 /** A régua começa na semana de 7 dias atrás e mostra de 4 semanas a ~60 dias à frente. */
@@ -111,6 +111,7 @@ export function buildTimeline(items: Opportunity[], today = new Date()) {
 export function FollowedTimeline({ items }: { items: Opportunity[] }) {
   const { rows, weeks, months, today } = buildTimeline(items);
   const states = new Set(rows.map((r) => r.state));
+  const meioDeHoje = today.left + today.width / 2;
   // Uma linha vertical por semana, atrás das barras (as semanas têm a mesma largura).
   const grade = {
     backgroundImage: "linear-gradient(to right, var(--line-soft) 1px, transparent 1px)",
@@ -182,11 +183,13 @@ export function FollowedTimeline({ items }: { items: Opportunity[] }) {
             </div>
             <div className="relative h-6 text-xs text-muted-foreground tabular-nums" style={grade}>
               {hoje}
-              {weeks.map((w) => (
-                <span key={w.left} className="absolute top-1 pl-1" style={{ left: `${w.left}%` }}>
-                  {w.label}
-                </span>
-              ))}
+              {weeks.map((w) =>
+                Math.abs(w.left + 1.5 - meioDeHoje) < 3.5 ? null : (
+                  <span key={w.left} className="absolute top-1 pl-1" style={{ left: `${w.left}%` }}>
+                    {w.label}
+                  </span>
+                ),
+              )}
               <span
                 className="absolute z-10 -translate-x-1/2 rounded-full bg-[#b42318] px-1.5 text-[11px] leading-4 font-bold text-white"
                 style={{ left: `${today.left + today.width / 2}%`, top: 4 }}
@@ -221,7 +224,7 @@ export function FollowedTimeline({ items }: { items: Opportunity[] }) {
                     delay={100}
                     render={
                       <span
-                        className={`absolute top-1/2 h-3 -translate-y-1/2 ${r.cutLeft ? "rounded-l-none" : "rounded-l-[4px]"} ${r.cutRight ? "rounded-r-none" : "rounded-r-[4px]"}`}
+                        className={`absolute top-1/2 h-4 -translate-y-1/2 ${r.cutLeft ? "rounded-l-none" : "rounded-l-[5px]"} ${r.cutRight ? "rounded-r-none" : "rounded-r-[5px]"}`}
                         style={{
                           left: `${r.left}%`,
                           width: `${r.width}%`,
@@ -234,6 +237,24 @@ export function FollowedTimeline({ items }: { items: Opportunity[] }) {
                     Propostas de {fullDate(r.o.proposalsFrom ?? r.o.published)} até {closingLabel(r.o)}
                   </TooltipContent>
                 </Tooltip>
+                {/* Começo antes da janela: a seta avisa que a barra vem de antes. */}
+                {r.cutLeft && (
+                  <ChevronLeft
+                    size={16}
+                    aria-hidden
+                    className="absolute top-1/2 left-0.5 -translate-y-1/2 text-white"
+                  />
+                )}
+                {/* O dia do prazo no fim da barra, quando cabe à direita dela. */}
+                {!r.cutRight && r.left + r.width < 88 && (
+                  <span
+                    aria-hidden
+                    className={`absolute top-1/2 ml-1.5 -translate-y-1/2 text-xs font-bold tabular-nums ${r.state === "urgente" ? "text-warning" : "text-ink-2"}`}
+                    style={{ left: `${r.left + r.width}%` }}
+                  >
+                    {shortDate(r.o.opening)}
+                  </span>
+                )}
                 {/* Prazo além da janela: a barra sai pela borda e a seta avisa que continua. */}
                 {r.cutRight && (
                   <ChevronRight

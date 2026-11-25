@@ -11,7 +11,8 @@ const UMA_HORA = 60 * 60 * 1000;
 
 /**
  * De hora em hora, devolve à conta grátis quem cancelou e já passou do
- * período pago. Repetir não muda nada, então pode rodar em mais de um servidor.
+ * período pago, e passa quem já assina para o preço novo quando o prazo do
+ * aviso chega. Repetir não muda nada, então pode rodar em mais de um servidor.
  */
 @Injectable()
 export class RebaixamentoDeAssinaturasJob
@@ -45,6 +46,15 @@ export class RebaixamentoDeAssinaturasJob
       this.logger.error(
         `Falha ao rebaixar assinaturas vencidas: ${String(erro)}`,
       );
+    }
+
+    // Preço novo do admin chegando ao prazo de quem já assina.
+    try {
+      const n = await this.assinaturas.aplicarPrecosVencidos(agora);
+      if (n > 0)
+        this.logger.log(`${n} assinatura(s) passaram para o preço novo.`);
+    } catch (erro) {
+      this.logger.error(`Falha ao aplicar preços novos: ${String(erro)}`);
     }
   }
 }

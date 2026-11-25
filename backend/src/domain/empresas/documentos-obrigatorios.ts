@@ -1,12 +1,12 @@
 import type { DocumentoEntity } from '../entities/documento.entity';
 import { StatusDocumento, TipoDocumento } from '../enums';
 
-/** Os quatro documentos exigidos no cadastro da MPE. */
+/**
+ * Documentos exigidos no cadastro da MPE: só o cartão CNPJ (decisão de
+ * 16/11/2026). Os outros tipos continuam aceitos se forem enviados.
+ */
 export const TIPOS_DOCUMENTO_OBRIGATORIOS: readonly TipoDocumento[] = [
   TipoDocumento.CARTAO_CNPJ,
-  TipoDocumento.CONTRATO_SOCIAL,
-  TipoDocumento.COMPROVANTE_ENDERECO,
-  TipoDocumento.DOCUMENTO_SOCIO,
 ];
 
 export type PendenciaDocumentoObrigatorio = {

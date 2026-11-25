@@ -29,8 +29,6 @@ describe('ATL-0604 — Detecção de tipo binário', () => {
   });
 
   it('deve rejeitar conteúdo que não corresponde a um tipo permitido', async () => {
-    const falsoPdf = Buffer.from('isto nao e um pdf de verdade', 'utf8');
-
     await expect(
       service.validar(Buffer.from('conteudo-invalido'), 'documento.pdf'),
     ).rejects.toThrow('Tipo de arquivo não permitido.');

@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 // Os cartões de etiquetas e alertas chamam a API no servidor.
+// O perfil real usa a action do cadastro (server-only).
+vi.mock("@/features/registration/cadastro-empresa", () => ({ statusCadastroEmpresa: vi.fn() }));
 vi.mock("@/features/empresa/components/ContaPreferencias", () => ({
   AlertasCard: () => null,
   EtiquetasCard: () => null,

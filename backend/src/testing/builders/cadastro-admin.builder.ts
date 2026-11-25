@@ -1,14 +1,13 @@
 import type { DocumentoEntity } from '../../domain/entities/documento.entity';
 import type { EmpresaEntity } from '../../domain/entities/empresa.entity';
 import type { UsuarioEntity } from '../../domain/entities/usuario.entity';
-import { TIPOS_DOCUMENTO_OBRIGATORIOS } from '../../domain/empresas/documentos-obrigatorios';
 import {
   EstadoAcesso,
   Perfil,
   StatusCadastro,
   StatusDocumento,
   StatusUsuario,
-  type TipoDocumento,
+  TipoDocumento,
 } from '../../domain/enums';
 import { FakeUnitOfWork } from '../fakes/fake-unit-of-work';
 
@@ -136,7 +135,8 @@ export function semearCadastro(
     opcoes.statusCadastro ?? StatusCadastro.EM_ANALISE,
   );
 
-  const documentos = (opcoes.tiposPresentes ?? TIPOS_DOCUMENTO_OBRIGATORIOS).map(
+  // Por padrão a empresa enviou os quatro tipos (o cartão CNPJ é o obrigatório).
+  const documentos = (opcoes.tiposPresentes ?? Object.values(TipoDocumento)).map(
     (tipo) =>
       criarDocumento(empresa.id, tipo, {
         status: opcoes.statusDocumentos ?? StatusDocumento.LIDO,

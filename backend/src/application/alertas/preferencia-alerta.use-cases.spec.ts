@@ -18,7 +18,7 @@ import {
 describe('preferências de alerta', () => {
   const AGORA = new Date('2026-10-28T13:00:00.000Z');
 
-  function criarCenario() {
+  function criarCenario(planoAtivo = true) {
     const unitOfWork = new FakeUnitOfWork();
     const preferencias = new FakePreferenciaAlertaRepository();
 
@@ -32,6 +32,7 @@ describe('preferências de alerta', () => {
       atualizar: new AtualizarPreferenciaAlertaUseCase(
         unitOfWork,
         preferencias,
+        () => Promise.resolve(planoAtivo),
         () => AGORA,
       ),
     };

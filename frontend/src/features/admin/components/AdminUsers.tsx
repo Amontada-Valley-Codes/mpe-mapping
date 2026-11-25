@@ -3,66 +3,66 @@ import { useState } from "react";
 import { toast } from "sonner";
 import {
   Pagination,
-  combina,
   SearchField,
-  semAcento,
-  usePaged,
+  paginaRemota,
+  useAtrasado,
+  usePaginaRemota,
 } from "@/shared/components/ListControls";
 import { PERFIL, quando, type Perfil } from "../demo";
-import { useAdminData, useAdminStore } from "../store";
-import { AdminHeader, DemoOnly, FilterTabs, Pill, td, th, wrap } from "./ui";
+import { useUsuarios } from "../hooks";
+import { AdminHeader, FilterTabs, Pill, td, th, wrap } from "./ui";
 
 type Aba = "todos" | Perfil;
 
-function Users({ me }: { me: { nome: string; email: string } }) {
-  const d = useAdminData();
-  const alternar = useAdminStore((s) => s.alternarUsuario);
+/** Usuários: dados reais da API ou de exemplo, conforme o modo (ver hooks.ts). */
+export function AdminUsers({ me }: { me: { nome: string; email: string } }) {
   const [aba, setAba] = useState<Aba>("todos");
   const [q, setQ] = useState("");
-
-  // O administrador logado entra na lista e não pode se desativar.
-  const todos = [
-    ...d.usuarios.map((u) => ({ ...u, eu: false })),
-    {
-      id: "me",
-      nome: me.nome,
-      email: me.email,
-      perfil: "admin" as const,
-      org: "Equipe Atlas",
-      ultimoAcesso: d.today,
-      ativo: true,
-      eu: true,
-    },
-  ].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
-  const termo = semAcento(q);
-  const linhas = todos.filter(
-    (u) =>
-      (aba === "todos" || u.perfil === aba) &&
-      (!termo || combina(`${u.nome} ${u.email} ${u.org}`, q)),
+  const hoje = new Date();
+  const busca = useAtrasado(q);
+  // Só a página da tela vem do servidor; busca ou aba nova volta para a primeira.
+  const pagina = usePaginaRemota(`${aba}|${busca}`);
+  const { itens, total, totais, carregando, erro, alternar } = useUsuarios(
+    { busca, perfil: aba === "todos" ? "" : aba },
+    pagina,
+    me,
   );
-  const paged = usePaged(linhas, 20, `${aba}|${q}`);
-  const count = (p: Aba) =>
-    p === "todos" ? todos.length : todos.filter((u) => u.perfil === p).length;
+  // O administrador logado não pode se desativar.
+  const linhas = itens.map((u) => ({
+    ...u,
+    eu: u.email.toLowerCase() === me.email.toLowerCase(),
+  }));
+  const paged = paginaRemota(pagina, linhas, total);
+  // As abas contam a base inteira (não só a página).
+  const count = (p: Aba) => totais?.[p] ?? 0;
 
-  const toggle = (u: (typeof todos)[number]) => {
-    alternar(u.id);
-    toast.success(
-      u.ativo ? `${u.nome} foi desativado(a).` : `${u.nome} foi reativado(a).`,
-    );
-  };
-  const acao = (u: (typeof todos)[number]) =>
-    u.eu ? (
-      <span className="text-[15px] text-ink-3">Você</span>
-    ) : (
+  const acao = (u: (typeof linhas)[number]) => {
+    if (u.eu) return <span className="text-[15px] text-ink-3">Você</span>;
+    // Quem ainda não terminou o cadastro não pode ser desativado (regra do backend).
+    if (u.situacao === "pendencia") return null;
+    const ativo = u.situacao === "ativo";
+    return (
       <button
         type="button"
-        onClick={() => toggle(u)}
-        aria-label={`${u.ativo ? "Desativar" : "Reativar"} ${u.nome}`}
-        className={`inline-flex min-h-11 items-center rounded-lg border-[1.5px] px-4 text-[15px] font-bold ${u.ativo ? "border-[#e4b4b0] text-[#9b1c14] hover:bg-danger-tint" : "border-[#9fd3b8] text-success hover:bg-success-tint"}`}
+        onClick={async () => {
+          const erro = await alternar(u);
+          if (erro) toast.error(erro);
+          else
+            toast.success(
+              ativo
+                ? `${u.nome} foi desativado(a) e saiu do Atlas.`
+                : `${u.nome} foi reativado(a).`,
+            );
+        }}
+        aria-label={`${ativo ? "Desativar" : "Reativar"} ${u.nome}`}
+        className={`inline-flex min-h-11 items-center rounded-lg border-[1.5px] px-4 text-[15px] font-bold ${ativo ? "border-[#e4b4b0] text-[#9b1c14] hover:bg-danger-tint" : "border-[#9fd3b8] text-success hover:bg-success-tint"}`}
       >
-        {u.ativo ? "Desativar" : "Reativar"}
+        {ativo ? "Desativar" : "Reativar"}
       </button>
     );
+  };
+  const acesso = (u: (typeof linhas)[number]) =>
+    u.eu ? "agora" : u.ultimoAcesso ? quando(u.ultimoAcesso, hoje) : "—";
 
   return (
     <div className={wrap}>
@@ -92,9 +92,20 @@ function Users({ me }: { me: { nome: string; email: string } }) {
             { key: "todos", label: "Todos", count: count("todos") },
             { key: "empresa", label: "Empresas", count: count("empresa") },
             { key: "gestor", label: "Gestores", count: count("gestor") },
+            { key: "gratis", label: "Contas grátis", count: count("gratis") },
             { key: "admin", label: "Administradores", count: count("admin") },
           ]}
         />
+        {erro && (
+          <p role="alert" className="py-6 text-center text-base text-danger">
+            {erro}
+          </p>
+        )}
+        {carregando && (
+          <p role="status" className="py-6 text-center text-base text-ink-3">
+            Carregando os usuários…
+          </p>
+        )}
 
         <table className="hidden w-full border-collapse text-[15px] lg:table">
           <thead>
@@ -126,15 +137,9 @@ function Users({ me }: { me: { nome: string; email: string } }) {
                 </th>
                 <td className={td}>{PERFIL[u.perfil]}</td>
                 <td className={td}>{u.org}</td>
+                <td className={td}>{acesso(u)}</td>
                 <td className={td}>
-                  {u.eu
-                    ? "agora"
-                    : u.ativo
-                      ? quando(u.ultimoAcesso, d.today)
-                      : "—"}
-                </td>
-                <td className={td}>
-                  <Pill s={u.ativo ? "ativo" : "inativo"} />
+                  <Pill s={u.situacao} />
                 </td>
                 <td className={`${td} text-right`}>{acao(u)}</td>
               </tr>
@@ -152,21 +157,16 @@ function Users({ me }: { me: { nome: string; email: string } }) {
                   <p className="font-bold">{u.nome}</p>
                   <p className="text-sm break-all text-ink-3">{u.email}</p>
                 </div>
-                <Pill s={u.ativo ? "ativo" : "inativo"} />
+                <Pill s={u.situacao} />
               </div>
               <p className="text-[15px] text-ink-3">
-                {PERFIL[u.perfil]} · {u.org} · último acesso{" "}
-                {u.eu
-                  ? "agora"
-                  : u.ativo
-                    ? quando(u.ultimoAcesso, d.today)
-                    : "—"}
+                {PERFIL[u.perfil]} · {u.org} · último acesso {acesso(u)}
               </p>
               <div>{acao(u)}</div>
             </li>
           ))}
         </ul>
-        {linhas.length === 0 && (
+        {!carregando && !erro && total === 0 && (
           <p className="py-6 text-center text-base text-ink-3">
             Nenhum usuário com essa busca.
           </p>
@@ -178,13 +178,5 @@ function Users({ me }: { me: { nome: string; email: string } }) {
         </p>
       </section>
     </div>
-  );
-}
-
-export function AdminUsers({ me }: { me: { nome: string; email: string } }) {
-  return (
-    <DemoOnly title="Usuários">
-      <Users me={me} />
-    </DemoOnly>
   );
 }

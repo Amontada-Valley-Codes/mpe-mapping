@@ -155,6 +155,8 @@ function Profile({ user }: { user: SessionUser }) {
 
       <Card id="t-senha" title="Senha">
         <form
+          // POST: se enviar antes do JS carregar, a senha não vai para o endereço.
+          method="post"
           noValidate
           className="flex flex-col gap-5"
           onSubmit={(e) => {

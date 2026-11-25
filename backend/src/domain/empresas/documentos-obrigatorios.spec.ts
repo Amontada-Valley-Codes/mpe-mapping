@@ -10,24 +10,27 @@ const todos = () =>
   TIPOS_DOCUMENTO_OBRIGATORIOS.map((tipo) => criarDocumento('empresa-1', tipo));
 
 describe('documentos obrigatórios', () => {
-  it('são exatamente os quatro tipos do cadastro', () => {
-    expect([...TIPOS_DOCUMENTO_OBRIGATORIOS].sort()).toEqual(
-      Object.values(TipoDocumento).sort(),
-    );
+  it('só o cartão CNPJ é obrigatório', () => {
+    expect(TIPOS_DOCUMENTO_OBRIGATORIOS).toEqual([TipoDocumento.CARTAO_CNPJ]);
   });
 
-  it('sem pendências quando os quatro estão lidos', () => {
+  it('sem pendências quando os obrigatórios estão lidos', () => {
     expect(listarPendenciasDocumentos(todos())).toEqual([]);
   });
 
   it('aponta tipos ausentes e documentos que não estão lidos', () => {
-    const documentos = todos().slice(0, 3);
-    documentos[1].status = StatusDocumento.ILEGIVEL;
+    const ilegivel = todos();
+    ilegivel[0].status = StatusDocumento.ILEGIVEL;
 
-    expect(listarPendenciasDocumentos(documentos)).toEqual([
-      { tipo: TipoDocumento.CONTRATO_SOCIAL, situacao: StatusDocumento.ILEGIVEL },
-      { tipo: TipoDocumento.DOCUMENTO_SOCIO, situacao: 'AUSENTE' },
+    expect(listarPendenciasDocumentos(ilegivel)).toEqual([
+      { tipo: TipoDocumento.CARTAO_CNPJ, situacao: StatusDocumento.ILEGIVEL },
     ]);
+    // Um documento opcional não substitui o obrigatório.
+    expect(
+      listarPendenciasDocumentos([
+        criarDocumento('empresa-1', TipoDocumento.CONTRATO_SOCIAL),
+      ]),
+    ).toEqual([{ tipo: TipoDocumento.CARTAO_CNPJ, situacao: 'AUSENTE' }]);
   });
 
   it('ignora versões que não são a atual', () => {

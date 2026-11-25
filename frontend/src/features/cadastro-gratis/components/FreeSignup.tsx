@@ -11,6 +11,7 @@ import {
   authFieldBorder,
   authLabel,
 } from "@/shared/ui/auth-form";
+import { RequisitosSenha } from "@/shared/components/RequisitosSenha";
 import { signUpFree, type SignupInput } from "../api";
 
 const field = `${authField} ${authFieldBorder}`;
@@ -31,11 +32,12 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
     senha: "",
     codigoMunicipio: "",
   });
+  const [confirmar, setConfirmar] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<{
     message: string;
-    field?: keyof SignupInput;
+    field?: keyof SignupInput | "confirmar";
   }>();
 
   // Mesma chave da página inicial e do painel: o cache guarda a resposta da
@@ -57,14 +59,21 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
     setForm((f) => ({ ...f, [k]: v }));
     if (error?.field === k) setError(undefined);
   };
-  const invalid = (k: keyof SignupInput) => error?.field === k || undefined;
+  const invalid = (k: keyof SignupInput | "confirmar") =>
+    error?.field === k || undefined;
 
   return (
     <form
+      // POST: se enviar antes do JS carregar, a senha não vai para o endereço.
+      method="post"
       noValidate
       className="flex flex-col gap-4"
       onSubmit={async (e) => {
         e.preventDefault();
+        if (form.senha !== confirmar) {
+          setError({ message: "As senhas não são iguais.", field: "confirmar" });
+          return;
+        }
         setSending(true);
         setError(undefined);
         const r = await signUpFree({ ...form, plano });
@@ -142,10 +151,22 @@ export function FreeSignup({ plano }: { plano?: "gestor" }) {
             )}
           </button>
         </div>
-        <p id="senha-ajuda" className="text-sm text-muted-foreground">
-          Pelo menos 8 caracteres.
-        </p>
+        <RequisitosSenha id="senha-ajuda" senha={form.senha} />
       </div>
+      <label className={`flex flex-col gap-1.5 ${authLabel}`}>
+        Confirme a senha
+        <input
+          className={field}
+          type={showPassword ? "text" : "password"}
+          autoComplete="new-password"
+          value={confirmar}
+          aria-invalid={invalid("confirmar")}
+          onChange={(e) => {
+            setConfirmar(e.target.value);
+            if (error?.field === "confirmar") setError(undefined);
+          }}
+        />
+      </label>
 
       <div className="flex flex-col gap-1.5">
         <MunicipalitySelect

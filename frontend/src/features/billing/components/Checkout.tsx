@@ -16,6 +16,7 @@ import {
   type PayMethod,
 } from "@/features/registration/components/ui";
 import { beginCheckout } from "../api";
+import { AssinarPlano } from "@/features/assinatura/components/Assinar";
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
@@ -62,12 +63,12 @@ function DemoCheckout() {
           title={
             validation === "pendencia"
               ? "Falta corrigir o documento"
-              : "Seu cadastro está em revisão"
+              : "Envie outro cartão CNPJ"
           }
           description={
             validation === "pendencia"
-              ? "O documento enviado não corresponde ao CNPJ informado. Envie o cartão CNPJ ou o contrato social para liberar o pagamento."
-              : "Não conseguimos ler o documento automaticamente. Nossa equipe vai conferir e avisar você por e-mail; depois disso, o pagamento é liberado."
+              ? "O cartão CNPJ enviado não é desta empresa. Envie o cartão CNPJ dela para liberar o pagamento."
+              : "Não conseguimos ler o CNPJ no arquivo. Envie outro, de preferência o PDF baixado da Receita; o pagamento é liberado assim que o CNPJ conferir."
           }
         >
           <div className="flex flex-wrap justify-between gap-3 border-t border-line-soft pt-4">
@@ -159,22 +160,22 @@ function DemoCheckout() {
   );
 }
 
+/** Plano Empresa pago pelo Stripe (o mesmo fluxo do Gestor). */
+function StripeCheckout() {
+  const prices = usePrices();
+  return (
+    <Shell>
+      <AssinarPlano
+        rotulo={`PLANO ${PLAN.name.toUpperCase()}`}
+        titulo="Licitações acompanhadas e alertas por e-mail"
+        descricao="O acesso é liberado assim que o Stripe confirmar o pagamento."
+        preco={prices.empresa}
+        beneficios={PLAN.benefits}
+      />
+    </Shell>
+  );
+}
+
 export function Checkout() {
-  if (!env.USE_MOCK_AUTH)
-    return (
-      <Shell>
-        <StepCard
-          title="Pagamento ainda não disponível"
-          description="A contratação do plano ainda não está ligada ao provedor de pagamento. Nada foi cobrado."
-        >
-          <Link
-            href="/empresa/dashboard"
-            className="self-start text-base font-bold underline underline-offset-4"
-          >
-            Voltar para o início
-          </Link>
-        </StepCard>
-      </Shell>
-    );
-  return <DemoCheckout />;
+  return env.USE_MOCK_AUTH ? <DemoCheckout /> : <StripeCheckout />;
 }

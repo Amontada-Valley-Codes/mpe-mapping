@@ -13,20 +13,66 @@ export type Assinatura = {
   status: StatusAssinatura;
   precoMensal: number;
   periodicidade: PeriodicidadeAssinatura;
-  mercadoPagoId: string | null;
+  stripeSubscriptionId: string | null;
+  /** Status como o Stripe informa (active, past_due...). */
+  statusStripe: string | null;
+  /** Fim do período já pago, vindo do Stripe. */
+  fimDoPeriodo: Date | null;
   ativadaEm: Date | null;
   encerradaEm: Date | null;
   criadoEm: Date;
 };
 
+/** Assinatura na lista da admin, com quem paga. */
+export type AssinaturaAdmin = Assinatura & {
+  /** Razão social da empresa, ou o nome de quem assina. */
+  cliente: string;
+  email: string;
+};
+
+export type ListarAssinaturasAdminInput = {
+  pagina: number;
+  limite: number;
+  status?: StatusAssinatura;
+  /** Nome de quem assina ou razão social da empresa. */
+  busca?: string;
+};
+
+export type PaginaAssinaturasAdmin = {
+  itens: AssinaturaAdmin[];
+  /** Total com os filtros aplicados. */
+  total: number;
+  /** Na base inteira, sem filtros: para as abas e os cartões da tela. */
+  porStatus: Record<StatusAssinatura, number>;
+  ativasPorPlano: Record<CodigoPlano, { quantidade: number; receitaMensal: number }>;
+};
+
 export type Assinante = {
   id: string;
   email: string;
+  nome: string;
   perfil: string;
+  stripeCustomerId: string | null;
+};
+
+/** O que o Atlas copia do Stripe a cada aviso. */
+export type DadosDoStripe = {
+  stripeSubscriptionId: string;
+  statusStripe: string;
+  fimDoPeriodo: Date;
+  planoCodigo: CodigoPlano;
+  periodicidade: PeriodicidadeAssinatura;
+  precoMensal: number;
 };
 
 export interface AssinaturaRepository {
   assinante(usuarioId: string): Promise<Assinante | null>;
+
+  /**
+   * Grava o cliente do Stripe só se o usuário ainda não tiver um e devolve o
+   * que ficou gravado (num clique duplo, o primeiro vence).
+   */
+  vincularCliente(usuarioId: string, clienteId: string): Promise<string>;
 
   criar(input: {
     usuarioId: string;
@@ -37,21 +83,37 @@ export interface AssinaturaRepository {
 
   buscar(id: string): Promise<Assinatura | null>;
 
-  buscarPorMercadoPagoId(mercadoPagoId: string): Promise<Assinatura | null>;
+  buscarPorStripeId(stripeSubscriptionId: string): Promise<Assinatura | null>;
 
   ultimaDoUsuario(usuarioId: string): Promise<Assinatura | null>;
 
-  /** A assinatura ATIVA mais recente da pessoa, se houver. */
-  ativaDoUsuario(usuarioId: string): Promise<Assinatura | null>;
+  /** Libera recurso pago: a pessoa tem assinatura ATIVA deste plano. */
+  temPlanoAtivo(usuarioId: string, plano: CodigoPlano): Promise<boolean>;
 
-  vincularMercadoPago(id: string, mercadoPagoId: string): Promise<void>;
+  /** Assinaturas ATIVAS do plano no Stripe, para receber um preço novo. */
+  ativasNoStripe(
+    plano: CodigoPlano,
+  ): Promise<
+    { stripeSubscriptionId: string; periodicidade: PeriodicidadeAssinatura }[]
+  >;
 
-  /** Assinatura ATIVA e a conta vira GESTOR, juntas (uma transação). */
+  /** Copia o estado do Stripe; o status do Atlas muda pelas transições abaixo. */
+  atualizarDoStripe(id: string, dados: DadosDoStripe): Promise<Assinatura>;
+
+  /**
+   * Assinatura ATIVA e a conta grátis vira GESTOR, juntas (uma transação).
+   * No plano Empresa, liga o alerta diário se a empresa ainda não escolheu.
+   */
   ativar(id: string, agora: Date): Promise<Assinatura>;
+
+  /** Da mais nova para a mais antiga, paginada, com o resumo da base inteira. */
+  listarParaAdmin(
+    input: ListarAssinaturasAdminInput,
+  ): Promise<PaginaAssinaturasAdmin>;
 
   /**
    * Assinatura PAUSADA ou CANCELADA e a conta volta a ser CADASTRADO (conta
-   * grátis), juntas. Não mexe em quem não é GESTOR (ex.: admin).
+   * grátis), juntas. Não mexe em quem não é GESTOR (ex.: admin, empresa).
    */
   encerrar(
     id: string,
@@ -70,4 +132,9 @@ export interface AssinaturaRepository {
    * passou) e nenhuma outra assinatura ativa. Devolve quantas contas mudaram.
    */
   rebaixarVencidas(agora: Date): Promise<number>;
+
+  /** O aviso do Stripe com este id já foi processado com sucesso. */
+  eventoProcessado(id: string): Promise<boolean>;
+
+  registrarEvento(id: string, tipo: string): Promise<void>;
 }

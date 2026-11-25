@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ChevronLeft,
   ChevronRight,
@@ -79,6 +79,45 @@ export function usePaged<T>(items: T[], size: number, key: string) {
     // Com outro tamanho, a página atual muda de sentido: volta para a primeira.
     setSize: (n: number) => setState({ key, page: 1, size: n }),
   };
+}
+
+/**
+ * Página e tamanho de uma lista paginada pela rota (o servidor manda só a
+ * página pedida). Quando `key` muda (busca ou filtro novos), volta para a primeira.
+ */
+export function usePaginaRemota(key: string, size = 20) {
+  const [state, setState] = useState({ key, page: 1, size });
+  return {
+    page: state.key === key ? state.page : 1,
+    size: state.size,
+    setPage: (p: number) => setState((s) => ({ ...s, key, page: p })),
+    setSize: (n: number) => setState({ key, page: 1, size: n }),
+  };
+}
+
+/** O mesmo formato de usePaged, para o <Pagination>, a partir da página que veio da rota. */
+export function paginaRemota<T>(
+  p: ReturnType<typeof usePaginaRemota>,
+  items: T[],
+  total: number,
+) {
+  return {
+    ...p,
+    pages: Math.max(1, Math.ceil(total / p.size)),
+    total,
+    start: (p.page - 1) * p.size,
+    items,
+  };
+}
+
+/** O valor só muda depois de `ms` sem novidade: a busca não vira uma requisição por letra. */
+export function useAtrasado<T>(valor: T, ms = 300): T {
+  const [atrasado, setAtrasado] = useState(valor);
+  useEffect(() => {
+    const t = setTimeout(() => setAtrasado(valor), ms);
+    return () => clearTimeout(t);
+  }, [valor, ms]);
+  return atrasado;
 }
 
 const botaoIcone =

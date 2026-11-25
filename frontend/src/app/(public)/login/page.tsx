@@ -1,9 +1,6 @@
-import { env } from "@/shared/config/env";
-import { cookies } from "next/headers";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { RenewSession } from "@/features/auth/components/RenewSession";
 import { LoginForm } from "@/features/auth/components/LoginForm";
 import { Brand } from "@/shared/components/Brand";
 import type { Role } from "@/shared/types/auth";
@@ -16,7 +13,6 @@ export default async function LoginPage({
 }) {
   const { perfil, next: nextParam } = await searchParams;
   const next = safeNext(nextParam) ?? undefined;
-  const canRenew = !env.USE_MOCK_AUTH && (await cookies()).has("refresh_token");
   const role: Role =
     perfil === "gestor" || perfil === "admin" ? perfil : "empresa";
   return (
@@ -65,7 +61,6 @@ export default async function LoginPage({
         </div>
         <div className="m-auto w-full max-w-[440px] py-3">
           <LoginForm initialRole={role} next={next} />
-          {canRenew && <RenewSession />}
         </div>
         <p className="text-center text-sm text-ink-3">
           Fonte dos dados: TCE-CE e PNCP

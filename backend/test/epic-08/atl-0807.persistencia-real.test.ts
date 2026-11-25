@@ -24,7 +24,6 @@ import {
   StatusUsuario,
   TipoDocumento,
 } from '../../src/domain/enums';
-import { RegistroDuplicadoError } from '../../src/domain/errors/persistence.errors';
 import { PrismaService } from '../../src/infrastructure/database/prisma/prisma.service';
 import { PrismaUnitOfWork } from '../../src/infrastructure/database/prisma/prisma-unit-of-work';
 import { FakeDocumentScanner } from '../../src/testing/fakes/fake-document-scanner';

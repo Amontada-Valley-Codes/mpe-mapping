@@ -11,7 +11,8 @@ import {
   SessionContractError,
 } from "./contracts";
 
-async function persistSession(values: Record<string, string>) {
+/** Copia os cookies de sessão que o backend devolveu para o navegador. */
+export async function persistSession(values: Record<string, string>) {
   const jar = await cookies();
   for (const name of SESSION_COOKIES) {
     if (values[name])

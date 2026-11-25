@@ -11,6 +11,8 @@ import {
   MinLength,
 } from 'class-validator';
 
+import { SenhaForte } from '../../common/validation/senha-forte.decorator';
+
 const removerEspacos = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
@@ -36,10 +38,8 @@ export class CadastrarUsuarioLeveDto {
   @MaxLength(254, { message: 'O e-mail deve ter no máximo 254 caracteres.' })
   email!: string;
 
-  @ApiProperty({ example: 'senha-forte-123', minLength: 8, maxLength: 128 })
-  @IsString({ message: 'A senha deve ser informada como texto.' })
-  @MinLength(8, { message: 'A senha deve ter no mínimo 8 caracteres.' })
-  @MaxLength(128, { message: 'A senha deve ter no máximo 128 caracteres.' })
+  @ApiProperty({ example: 'Senha-forte-123', minLength: 8, maxLength: 128 })
+  @SenhaForte()
   senha!: string;
 
   @ApiProperty({

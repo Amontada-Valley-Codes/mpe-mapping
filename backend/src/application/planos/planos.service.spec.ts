@@ -4,9 +4,9 @@ import type {
   PlanoRepository,
 } from '../../domain/repositories/plano.repository';
 import {
-  GatewayRecusouError,
-  type GatewayPagamento,
-} from './gateway-pagamento';
+  GatewayAssinaturaError,
+  type GatewayAssinatura,
+} from '../assinaturas/gateway-assinatura';
 import { PlanosService } from './planos.service';
 import { AVISO_AUMENTO_DIAS, planejarAlteracao } from './regras-preco';
 
@@ -16,11 +16,14 @@ const gestor: Plano = {
   codigo: 'GESTOR',
   nome: 'Gestor Público',
   precoMensal: 49.9,
-  mercadoPagoPlanoId: 'mp-123',
+  stripeProdutoId: 'prod_g',
+  stripePrecoMensalId: 'price_m',
+  stripePrecoAnualId: 'price_a',
+  stripePortalId: 'bpc_g',
   atualizadoEm: agora,
 };
 
-function montar(gateway: GatewayPagamento['atualizarPrecoPlano']) {
+function montar({ configurado = true, falha = false } = {}) {
   const registrarAlteracao = jest.fn().mockImplementation((input: object) =>
     Promise.resolve({
       id: 'a1',
@@ -29,16 +32,29 @@ function montar(gateway: GatewayPagamento['atualizarPrecoPlano']) {
       ...input,
     }),
   );
-  const repositorio: jest.Mocked<PlanoRepository> = {
+  const repositorio = {
     listar: jest.fn().mockResolvedValue([gestor]),
     buscar: jest.fn().mockResolvedValue(gestor),
     registrarAlteracao,
     historico: jest.fn().mockResolvedValue([]),
-  };
-  const service = new PlanosService(repositorio, {
-    atualizarPrecoPlano: jest.fn(gateway),
-  });
-  return { service, registrarAlteracao };
+  } as unknown as jest.Mocked<PlanoRepository>;
+  const criarPrecos = jest.fn(() =>
+    falha
+      ? Promise.reject(new GatewayAssinaturaError('HTTP 400'))
+      : Promise.resolve({
+          produtoId: 'prod_g',
+          mensalId: 'price_m2',
+          anualId: 'price_a2',
+        }),
+  );
+  const salvarPortal = jest.fn(() => Promise.resolve('bpc_g'));
+  const gateway = {
+    configurado: () => configurado,
+    criarPrecos,
+    salvarPortal,
+  } as unknown as GatewayAssinatura;
+  const service = new PlanosService(repositorio, gateway);
+  return { service, registrarAlteracao, criarPrecos, salvarPortal };
 }
 
 describe('Regras de preço', () => {
@@ -63,43 +79,68 @@ describe('Regras de preço', () => {
 });
 
 describe('PlanosService.alterarPreco', () => {
-  it('grava preço e histórico depois que o Mercado Pago confirma', async () => {
-    const { service, registrarAlteracao } = montar(() =>
-      Promise.resolve('CONFIRMADO'),
-    );
+  it('cria os preços novos no Stripe, atualiza o portal e grava o histórico', async () => {
+    const { service, registrarAlteracao, criarPrecos, salvarPortal } = montar();
     const r = await service.alterarPreco('GESTOR', 39.9, 'admin-1', agora);
     expect(r.statusGateway).toBe('CONFIRMADO');
+    expect(criarPrecos).toHaveBeenCalledWith({
+      codigo: 'GESTOR',
+      nome: 'Gestor Público',
+      produtoId: 'prod_g',
+      precoMensal: 39.9,
+    });
+    expect(salvarPortal).toHaveBeenCalledWith({
+      configuracaoId: 'bpc_g',
+      produtoId: 'prod_g',
+      mensalId: 'price_m2',
+      anualId: 'price_a2',
+    });
     expect(registrarAlteracao).toHaveBeenCalledWith(
       expect.objectContaining({
         precoAnterior: 49.9,
         precoNovo: 39.9,
         tipo: 'REDUCAO',
         autorId: 'admin-1',
+        stripe: {
+          produtoId: 'prod_g',
+          mensalId: 'price_m2',
+          anualId: 'price_a2',
+          portalId: 'bpc_g',
+        },
       }),
     );
   });
 
-  it('não muda nada quando o Mercado Pago recusa', async () => {
-    const { service, registrarAlteracao } = montar(() =>
-      Promise.reject(new GatewayRecusouError('HTTP 400')),
-    );
+  it('não muda nada quando o Stripe recusa', async () => {
+    const { service, registrarAlteracao } = montar({ falha: true });
     await expect(
       service.alterarPreco('GESTOR', 39.9, 'admin-1', agora),
     ).rejects.toBeInstanceOf(BadGatewayException);
     expect(registrarAlteracao).not.toHaveBeenCalled();
   });
 
-  it('preço inválido vira 400 e nem chama o gateway', async () => {
-    const gateway = jest.fn(() => Promise.resolve('CONFIRMADO' as const));
-    const { service } = montar(gateway);
+  it('sem chave do Stripe, grava só no Atlas (NAO_CONFIGURADO)', async () => {
+    const { service, registrarAlteracao, criarPrecos } = montar({
+      configurado: false,
+    });
+    const r = await service.alterarPreco('GESTOR', 39.9, 'admin-1', agora);
+    expect(r.statusGateway).toBe('NAO_CONFIGURADO');
+    expect(criarPrecos).not.toHaveBeenCalled();
+    expect(registrarAlteracao).toHaveBeenCalledWith(
+      expect.objectContaining({ stripe: null }),
+    );
+  });
+
+  it('preço inválido vira 400 e nem chama o Stripe', async () => {
+    const { service, criarPrecos } = montar();
     await expect(
       service.alterarPreco('GESTOR', 49.9, 'admin-1', agora),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(gateway).not.toHaveBeenCalled();
+    expect(criarPrecos).not.toHaveBeenCalled();
   });
 
-  it('lista pública não expõe o id do plano no gateway', async () => {
-    const { service } = montar(() => Promise.resolve('CONFIRMADO'));
+  it('lista pública não expõe os ids do Stripe', async () => {
+    const { service } = montar();
     expect(await service.listarPublico()).toEqual([
       { codigo: 'GESTOR', nome: 'Gestor Público', precoMensal: 49.9 },
     ]);

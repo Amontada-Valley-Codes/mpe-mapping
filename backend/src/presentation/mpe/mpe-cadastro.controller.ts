@@ -133,7 +133,7 @@ export class MpeCadastroController {
   @ApiOperation({
     summary: 'Consultar o status do próprio cadastro',
     description:
-      'Mostra a situação do cadastro, dos quatro documentos e as correções pedidas. Só o cadastro do usuário autenticado.',
+      'Mostra a situação do cadastro, os dados do CNPJ, a leitura do cartão CNPJ e as correções pedidas. Só o cadastro do usuário autenticado.',
   })
   @ApiResponse({ status: 200, description: 'Status do cadastro.' })
   @ApiResponse({ status: 401, description: 'Usuário não autenticado.' })

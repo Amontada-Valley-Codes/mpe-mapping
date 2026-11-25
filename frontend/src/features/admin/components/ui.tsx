@@ -110,7 +110,9 @@ export const th =
   "border-b border-line pr-3 pb-3 text-left text-sm font-semibold whitespace-nowrap text-ink-3";
 export const td = "border-b border-line-soft py-3.5 pr-3 align-middle";
 
-/** Fora do ambiente de teste, a gestão ainda não tem rota no backend. */
+export const wrap = "mx-auto flex w-full max-w-[1200px] flex-col gap-6";
+
+/** Telas que só existem no modo de exemplo: Revisões ainda não usa a API (com a aprovação automática, a fila fica vazia). */
 export function DemoOnly({
   title,
   children,
@@ -130,8 +132,8 @@ export function DemoOnly({
           Ainda não disponível
         </span>
         <p className="max-w-[620px] text-[17px] text-ink-2">
-          Esta tela depende de rotas de administração que o backend ainda não
-          tem. Ela funciona no ambiente de teste, com dados de exemplo.
+          Esta tela ainda não usa os dados reais. Ela funciona no modo de
+          exemplo, com dados fictícios.
         </p>
         <Link
           href="/admin/dashboard"
@@ -144,4 +146,3 @@ export function DemoOnly({
   );
 }
 
-export const wrap = "mx-auto flex w-full max-w-[1200px] flex-col gap-6";

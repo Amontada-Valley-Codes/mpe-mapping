@@ -131,6 +131,9 @@ model Usuario {
   emailNormalizado String @unique(map: "usuario_email_normalizado_uq") @db.VarChar(254)
   senhaHash        String @db.VarChar(255)
 
+  // Cliente (Customer) no Stripe: criado na primeira assinatura e reaproveitado.
+  stripeCustomerId String? @unique(map: "usuario_stripe_customer_uq") @db.VarChar(80)
+
   perfil Perfil
 
   status StatusUsuario @default(PENDENTE)
@@ -682,8 +685,15 @@ model Plano {
   nome        String  @db.VarChar(80)
   precoMensal Decimal @db.Decimal(10, 2)
 
-  // Plano de assinatura (preapproval_plan) no Mercado Pago.
+  // Legado do Mercado Pago (sem uso desde a troca para o Stripe).
   mercadoPagoPlanoId String? @db.VarChar(80)
+
+  // Produto, preços atuais (mensal e anual) e configuração do portal no Stripe.
+  // O admin muda o preço no Atlas e o backend cria os preços novos no Stripe.
+  stripeProdutoId     String? @db.VarChar(80)
+  stripePrecoMensalId String? @db.VarChar(80)
+  stripePrecoAnualId  String? @db.VarChar(80)
+  stripePortalId      String? @db.VarChar(80)
 
   alteracoes AlteracaoPreco[]
   assinaturas Assinatura[]
@@ -706,6 +716,12 @@ model AlteracaoPreco {
   aplicaAssinantesEm DateTime @db.Timestamptz(3)
 
   statusGateway StatusGateway
+
+  // Preços criados no Stripe por esta alteração e quando passaram a valer
+  // para quem já assina.
+  stripePrecoMensalId String?   @db.VarChar(80)
+  stripePrecoAnualId  String?   @db.VarChar(80)
+  aplicadaEm          DateTime? @db.Timestamptz(3)
 
   autorId String
   autor   Usuario @relation(fields: [autorId], references: [id], onDelete: Restrict)
@@ -753,8 +769,14 @@ model Assinatura {
 
   periodicidade PeriodicidadeAssinatura @default(MENSAL)
 
-  // Assinatura (preapproval) no Mercado Pago.
+  // Legado do Mercado Pago (sem uso desde a troca para o Stripe).
   mercadoPagoId String? @unique(map: "assinatura_mercado_pago_uq") @db.VarChar(80)
+
+  // Assinatura (Subscription) no Stripe, o status como ele informa
+  // (active, past_due...) e o fim do período já pago.
+  stripeSubscriptionId String?   @unique(map: "assinatura_stripe_uq") @db.VarChar(80)
+  statusStripe         String?   @db.VarChar(30)
+  fimDoPeriodo         DateTime? @db.Timestamptz(3)
 
   ativadaEm   DateTime? @db.Timestamptz(3)
   encerradaEm DateTime? @db.Timestamptz(3)
@@ -763,6 +785,14 @@ model Assinatura {
   atualizadoEm DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([usuarioId, criadoEm], map: "assinatura_usuario_data_idx")
+}
+
+// Avisos (webhooks) do Stripe já processados: o mesmo evento pode chegar
+// mais de uma vez, e só é gravado depois de processado com sucesso.
+model EventoStripe {
+  id           String   @id @db.VarChar(255)
+  tipo         String   @db.VarChar(100)
+  processadoEm DateTime @default(now()) @db.Timestamptz(3)
 }
 
 // ======================================================

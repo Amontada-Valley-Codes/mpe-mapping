@@ -2,14 +2,15 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
 import { EmailSenderError } from '../../application/alertas/errors/email-sender.error';
 import {
-  RESEND_API_URL,
-  RESEND_TIMEOUT_MS,
-  ResendEmailSender,
-} from './resend-email-sender';
+  BREVO_API_URL,
+  BREVO_TIMEOUT_MS,
+  BrevoEmailSender,
+  remetente,
+} from './brevo-email-sender';
 
-describe('ResendEmailSender', () => {
+describe('BrevoEmailSender', () => {
   const config = {
-    apiKey: 're_chave_de_teste',
+    apiKey: 'xkeysib-chave-de-teste',
     from: 'Atlas <alertas@atlas.com.br>',
   };
 
@@ -25,7 +26,7 @@ describe('ResendEmailSender', () => {
   });
 
   function respostaDe(status: number) {
-    return new Response(JSON.stringify({ id: 'email-1' }), { status });
+    return new Response(JSON.stringify({ messageId: '<1@relay>' }), { status });
   }
 
   function chamada(fetchMock: jest.SpiedFunction<typeof fetch>) {
@@ -42,49 +43,49 @@ describe('ResendEmailSender', () => {
     };
   }
 
-  it('deve enviar um POST para a API do Resend com chave e remetente', async () => {
+  it('deve enviar um POST para a API do Brevo com chave e remetente', async () => {
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(respostaDe(200));
+      .mockResolvedValue(respostaDe(201));
 
-    await new ResendEmailSender(config).enviar(mensagem);
+    await new BrevoEmailSender(config).enviar(mensagem);
 
     expect(fetchMock).toHaveBeenCalledTimes(1);
 
     const { url, init, headers, body } = chamada(fetchMock);
 
-    expect(url).toBe(RESEND_API_URL);
+    expect(url).toBe(BREVO_API_URL);
     expect(init.method).toBe('POST');
     expect(init.signal).toBeInstanceOf(AbortSignal);
-    expect(headers.Authorization).toBe('Bearer re_chave_de_teste');
+    expect(headers['api-key']).toBe('xkeysib-chave-de-teste');
     expect(headers['Content-Type']).toBe('application/json');
     expect(body).toEqual({
-      from: 'Atlas <alertas@atlas.com.br>',
-      to: ['responsavel@empresa.com.br'],
+      sender: { name: 'Atlas', email: 'alertas@atlas.com.br' },
+      to: [{ email: 'responsavel@empresa.com.br' }],
       subject: 'Prazo chegando',
-      html: '<p>Faltam 3 dias.</p>',
+      htmlContent: '<p>Faltam 3 dias.</p>',
     });
   });
 
   it('deve incluir a versão em texto quando informada', async () => {
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(respostaDe(200));
+      .mockResolvedValue(respostaDe(201));
 
-    await new ResendEmailSender(config).enviar({
+    await new BrevoEmailSender(config).enviar({
       ...mensagem,
       texto: 'Faltam 3 dias.',
     });
 
-    expect(chamada(fetchMock).body.text).toBe('Faltam 3 dias.');
+    expect(chamada(fetchMock).body.textContent).toBe('Faltam 3 dias.');
   });
 
   it('deve enviar a chave de idempotência apenas quando informada', async () => {
     const fetchMock = jest
       .spyOn(globalThis, 'fetch')
-      .mockResolvedValue(respostaDe(200));
+      .mockResolvedValue(respostaDe(201));
 
-    const sender = new ResendEmailSender(config);
+    const sender = new BrevoEmailSender(config);
 
     await sender.enviar(mensagem);
     await sender.enviar({
@@ -92,17 +93,15 @@ describe('ResendEmailSender', () => {
       chaveIdempotencia: 'PRAZO_3_DIAS:abc',
     });
 
-    const [, semChave] = fetchMock.mock.calls[0];
-    const [, comChave] = fetchMock.mock.calls[1];
+    const corpo = (i: number) =>
+      JSON.parse(
+        (fetchMock.mock.calls[i][1] as RequestInit).body as string,
+      ) as {
+        headers?: Record<string, string>;
+      };
 
-    expect(
-      (semChave as RequestInit).headers as Record<string, string>,
-    ).not.toHaveProperty('Idempotency-Key');
-    expect(
-      ((comChave as RequestInit).headers as Record<string, string>)[
-        'Idempotency-Key'
-      ],
-    ).toBe('PRAZO_3_DIAS:abc');
+    expect(corpo(0)).not.toHaveProperty('headers');
+    expect(corpo(1).headers).toEqual({ idempotencyKey: 'PRAZO_3_DIAS:abc' });
   });
 
   it.each([
@@ -114,7 +113,7 @@ describe('ResendEmailSender', () => {
     async (_nome, parcial) => {
       const fetchMock = jest.spyOn(globalThis, 'fetch');
 
-      const erro = await new ResendEmailSender(parcial)
+      const erro = await new BrevoEmailSender(parcial)
         .enviar(mensagem)
         .catch((e: unknown) => e);
 
@@ -124,10 +123,10 @@ describe('ResendEmailSender', () => {
     },
   );
 
-  it('deve falhar com RECUSADO e o status quando o Resend recusa', async () => {
+  it('deve falhar com RECUSADO e o status quando o Brevo recusa', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(respostaDe(422));
 
-    const erro = await new ResendEmailSender(config)
+    const erro = await new BrevoEmailSender(config)
       .enviar(mensagem)
       .catch((e: unknown) => e);
 
@@ -139,7 +138,7 @@ describe('ResendEmailSender', () => {
   it('não deve expor destinatário, chave nem conteúdo na mensagem de erro', async () => {
     jest.spyOn(globalThis, 'fetch').mockResolvedValue(respostaDe(401));
 
-    const erro = (await new ResendEmailSender(config)
+    const erro = (await new BrevoEmailSender(config)
       .enviar(mensagem)
       .catch((e: unknown) => e)) as EmailSenderError;
 
@@ -153,7 +152,7 @@ describe('ResendEmailSender', () => {
       .spyOn(globalThis, 'fetch')
       .mockRejectedValue(new TypeError('fetch failed'));
 
-    const erro = await new ResendEmailSender(config)
+    const erro = await new BrevoEmailSender(config)
       .enviar(mensagem)
       .catch((e: unknown) => e);
 
@@ -161,7 +160,7 @@ describe('ResendEmailSender', () => {
     expect((erro as EmailSenderError).motivo).toBe('CONEXAO');
   });
 
-  it('deve falhar com TIMEOUT quando o Resend demora demais', async () => {
+  it('deve falhar com TIMEOUT quando o Brevo demora demais', async () => {
     jest.useFakeTimers();
 
     jest.spyOn(globalThis, 'fetch').mockImplementation(
@@ -173,7 +172,7 @@ describe('ResendEmailSender', () => {
         }),
     );
 
-    const promessa = new ResendEmailSender(config, 50).enviar(mensagem);
+    const promessa = new BrevoEmailSender(config, 50).enviar(mensagem);
     const verificacao = expect(promessa).rejects.toMatchObject({
       motivo: 'TIMEOUT',
     });
@@ -184,14 +183,29 @@ describe('ResendEmailSender', () => {
 
   it('deve limpar o timer depois de enviar', async () => {
     jest.useFakeTimers();
-    jest.spyOn(globalThis, 'fetch').mockResolvedValue(respostaDe(200));
+    jest.spyOn(globalThis, 'fetch').mockResolvedValue(respostaDe(201));
 
-    await new ResendEmailSender(config).enviar(mensagem);
+    await new BrevoEmailSender(config).enviar(mensagem);
 
     expect(jest.getTimerCount()).toBe(0);
   });
 
   it('deve usar 10 segundos como timeout padrão', () => {
-    expect(RESEND_TIMEOUT_MS).toBe(10_000);
+    expect(BREVO_TIMEOUT_MS).toBe(10_000);
+  });
+});
+
+describe('remetente', () => {
+  it('separa nome e e-mail, e aceita só o e-mail', () => {
+    expect(remetente('Atlas <alertas@atlas.com.br>')).toEqual({
+      name: 'Atlas',
+      email: 'alertas@atlas.com.br',
+    });
+    expect(remetente(' alertas@atlas.com.br ')).toEqual({
+      email: 'alertas@atlas.com.br',
+    });
+    expect(remetente('<alertas@atlas.com.br>')).toEqual({
+      email: 'alertas@atlas.com.br',
+    });
   });
 });

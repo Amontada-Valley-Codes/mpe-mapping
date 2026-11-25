@@ -120,10 +120,7 @@ export function StepCard({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-labelledby="t-etapa"
-      className="flex flex-col gap-5"
-    >
+    <section aria-labelledby="t-etapa" className="flex flex-col gap-5">
       <div>
         <h1
           id="t-etapa"
@@ -218,9 +215,7 @@ export function ChoiceCards<K extends string>({
               />
               <span className="flex flex-col">
                 <span className="text-base font-bold">{o.label}</span>
-                {o.note && (
-                  <span className="text-sm text-ink-3">{o.note}</span>
-                )}
+                {o.note && <span className="text-sm text-ink-3">{o.note}</span>}
               </span>
             </label>
           );

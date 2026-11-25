@@ -158,7 +158,9 @@ export function OpportunityCard({
           )}
           <span className="text-sm text-muted-foreground">
             {/* O número de controle fica no detalhe: aqui não ajuda a decidir. */}
-            {[o.category, o.modality].filter(Boolean).join(" · ")}
+            {[o.category, o.modality, o.source && `Fonte: ${o.source}`]
+              .filter(Boolean)
+              .join(" · ")}
           </span>
         </div>
         <OpportunityTitle

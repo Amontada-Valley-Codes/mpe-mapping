@@ -3,62 +3,75 @@ import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   Pagination,
-  combina,
   SearchField,
-  semAcento,
-  usePaged,
+  paginaRemota,
+  useAtrasado,
+  usePaginaRemota,
 } from "@/shared/components/ListControls";
 import { brl, plural } from "../demo";
-import { useAdminData, type Cobranca } from "../store";
-import { AdminHeader, DemoOnly, FilterTabs, Pill, td, th, wrap } from "./ui";
+import { useAssinaturas } from "../hooks";
+import type { Cobranca } from "../store";
+import { AdminHeader, FilterTabs, Pill, td, th, wrap } from "./ui";
 
 type Aba = "todas" | Cobranca["situacao"];
 const ABAS: { key: Aba; label: string }[] = [
   { key: "todas", label: "Todas" },
   { key: "ativa", label: "Ativas" },
+  { key: "pendente", label: "Aguardando pagamento" },
   { key: "pix", label: "Aguardando Pix" },
   { key: "recusado", label: "Cartão recusado" },
   { key: "cancelada", label: "Canceladas" },
 ];
 const PLANO = { empresa: "Atlas Essencial", gestor: "Gestor Público" } as const;
 
-function Subscriptions() {
-  const d = useAdminData();
+/** Assinaturas: dados reais da API ou de exemplo, conforme o modo (ver hooks.ts). */
+export function AdminSubscriptions() {
   const params = useSearchParams();
   const [aba, setAba] = useState<Aba>(() => {
     const v = params.get("situacao") as Aba | null;
     return v && ABAS.some((a) => a.key === v) ? v : "todas";
   });
   const [q, setQ] = useState("");
-  const atencao = d.cobrancas.filter(
-    (c) => c.situacao === "pix" || c.situacao === "recusado",
-  ).length;
+  const busca = useAtrasado(q);
+  // Só a página da tela vem do servidor; busca ou aba nova volta para a primeira.
+  const pagina = usePaginaRemota(`${aba}|${busca}`);
+  const {
+    itens,
+    total,
+    carregando,
+    erro,
+    porSituacao,
+    ativasPorPlano,
+    precos,
+    ficticio,
+  } = useAssinaturas(
+    { busca, situacao: aba === "todas" ? "" : aba },
+    pagina,
+  );
+  const paged = paginaRemota(pagina, itens, total);
+  // Resumo e abas contam a base inteira (não só a página).
+  const nAtivas = ativasPorPlano.empresa.quantidade + ativasPorPlano.gestor.quantidade;
+  const receita = ativasPorPlano.empresa.receita + ativasPorPlano.gestor.receita;
+  const atencao =
+    (porSituacao.pix ?? 0) + (porSituacao.pendente ?? 0) + (porSituacao.recusado ?? 0);
   const planos = (["empresa", "gestor"] as const).map((p) => {
-    const ativas = d.ativas.filter((c) => c.plano === p);
     return {
       key: p,
       nome: p === "empresa" ? "Atlas Essencial (Empresa)" : "Gestor Público",
-      preco: p === "empresa" ? d.precoEmpresa : d.precoGestor,
-      ativas: ativas.length,
-      receita: ativas.reduce((s, c) => s + c.valor, 0),
+      preco: precos[p],
+      ativas: ativasPorPlano[p].quantidade,
+      receita: ativasPorPlano[p].receita,
     };
   });
-  const termo = semAcento(q);
-  const linhas = d.cobrancas.filter(
-    (c) =>
-      (aba === "todas" || c.situacao === aba) &&
-      (!termo || combina(c.cliente, q)),
-  );
-  const paged = usePaged(linhas, 20, `${aba}|${q}`);
 
   return (
     <div className={wrap}>
       <AdminHeader title="Assinaturas">
         <strong>
-          {plural(d.ativas.length, "assinatura ativa", "assinaturas ativas")}
+          {plural(nAtivas, "assinatura ativa", "assinaturas ativas")}
         </strong>{" "}
-        {d.ativas.length === 1 ? "soma" : "somam"}{" "}
-        <strong>{brl(d.receita)} por mês</strong>.{" "}
+        {nAtivas === 1 ? "soma" : "somam"}{" "}
+        <strong>{brl(receita)} por mês</strong>.{" "}
         {atencao
           ? `${plural(atencao, "pagamento precisa", "pagamentos precisam")} de atenção.`
           : "Nenhum pagamento precisa de atenção."}
@@ -109,14 +122,23 @@ function Subscriptions() {
           onChange={setAba}
           tabs={ABAS.map((a) => ({
             ...a,
-            count:
-              a.key === "todas"
-                ? d.cobrancas.length
-                : d.cobrancas.filter((c) => c.situacao === a.key).length,
-          }))}
+            count: porSituacao[a.key] ?? 0,
+          })).filter(
+            // Sem cobranças numa situação, a aba some (exceto Todas, Ativas e a escolhida).
+            (a) =>
+              a.key === "todas" || a.key === "ativa" || a.key === aba || a.count > 0,
+          )}
         />
 
-        {linhas.length === 0 ? (
+        {erro ? (
+          <p role="alert" className="py-6 text-center text-base text-danger">
+            {erro}
+          </p>
+        ) : carregando ? (
+          <p role="status" className="py-6 text-center text-base text-ink-3">
+            Carregando as assinaturas…
+          </p>
+        ) : total === 0 ? (
           <p className="py-6 text-center text-base text-ink-3">
             Nenhuma cobrança com esse filtro.
           </p>
@@ -178,18 +200,17 @@ function Subscriptions() {
             <Pagination paged={paged} label="cobranças" />
           </>
         )}
-        <p className="text-sm text-ink-3">
-          Pagamentos desta fase são demonstrativos, sem cobrança real.
-        </p>
+        {ficticio ? (
+          <p className="text-sm text-ink-3">
+            Dados de exemplo, sem cobrança real.
+          </p>
+        ) : (
+          <p className="text-sm text-ink-3">
+            Valores por mês (no plano anual, o equivalente mensal). Cartão,
+            recibos e reembolsos ficam no painel do Stripe.
+          </p>
+        )}
       </section>
     </div>
-  );
-}
-
-export function AdminSubscriptions() {
-  return (
-    <DemoOnly title="Assinaturas">
-      <Subscriptions />
-    </DemoOnly>
   );
 }

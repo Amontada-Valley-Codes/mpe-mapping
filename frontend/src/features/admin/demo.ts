@@ -1,13 +1,19 @@
-// Dados de exemplo da área do Administrador.
-// O backend ainda não tem rotas de administração; por isso, no ambiente de
-// teste, cadastros, usuários e cobranças vêm daqui. As datas são relativas a
-// hoje, para o exemplo não envelhecer.
+// Dados de exemplo da área do Administrador, usados só no modo de exemplo
+// (NEXT_PUBLIC_USE_MOCK_AUTH=true). Com dados reais, Empresas vem da API
+// (hooks.ts), assim como Usuários; Assinaturas ainda não tem rota. As datas
+// são relativas a hoje, para o exemplo não envelhecer.
 
 export type Porte = "ME" | "EPP" | "Outros";
-export type Cadastro = "validado" | "pendencia" | "revisao";
+export type Cadastro =
+  "validado" | "pendencia" | "revisao" | "rejeitado" | "bloqueado";
 export type Assinatura =
-  "ativa" | "pix" | "recusado" | "cancelada" | "semplano";
-export type Perfil = "empresa" | "gestor" | "admin";
+  | "ativa"
+  | "pix"
+  | "pendente"
+  | "recusado"
+  | "cancelada"
+  | "semplano";
+export type Perfil = "empresa" | "gestor" | "admin" | "gratis";
 
 export const STATUS: Record<
   Cadastro | Assinatura | "ativo" | "inativo",
@@ -16,8 +22,11 @@ export const STATUS: Record<
   validado: { txt: "Validado", bg: "#e7f5ee", fg: "#17603f" },
   pendencia: { txt: "Pendência", bg: "#fef3c7", fg: "#6b4e00" },
   revisao: { txt: "Revisão manual", bg: "#e8f0fb", fg: "#0b4fb3" },
+  rejeitado: { txt: "Rejeitado", bg: "#fde8e7", fg: "#9b1c14" },
+  bloqueado: { txt: "Bloqueado", bg: "#eef2f6", fg: "#3d5466" },
   ativa: { txt: "Ativa", bg: "#e7f5ee", fg: "#17603f" },
   pix: { txt: "Aguardando Pix", bg: "#fef3c7", fg: "#6b4e00" },
+  pendente: { txt: "Aguardando pagamento", bg: "#fef3c7", fg: "#6b4e00" },
   recusado: { txt: "Cartão recusado", bg: "#fde8e7", fg: "#9b1c14" },
   cancelada: { txt: "Cancelada", bg: "#eef2f6", fg: "#3d5466" },
   semplano: { txt: "Sem assinatura", bg: "#eef2f6", fg: "#3d5466" },
@@ -35,6 +44,7 @@ export const PERFIL: Record<Perfil, string> = {
   empresa: "Empresa",
   gestor: "Gestor Público",
   admin: "Administrador",
+  gratis: "Conta grátis",
 };
 
 export type Empresa = {

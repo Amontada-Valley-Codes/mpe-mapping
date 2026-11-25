@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { senhaForte } from "@/shared/lib/senha";
 
 export function normalizeCnpj(value: string): string {
   return value.replace(/\D/g, "");
@@ -58,14 +59,8 @@ const emailField = z
   .email("Informe um e-mail válido.")
   .max(254, "O e-mail deve possuir no máximo 254 caracteres.");
 
-const passwordField = z
-  .string()
-  .min(8, "A senha deve possuir pelo menos 8 caracteres.")
-  .max(72, "A senha deve possuir no máximo 72 caracteres.")
-  .regex(/[a-z]/, "A senha deve possuir uma letra minúscula.")
-  .regex(/[A-Z]/, "A senha deve possuir uma letra maiúscula.")
-  .regex(/[0-9]/, "A senha deve possuir um número.")
-  .regex(/[^A-Za-z0-9]/, "A senha deve possuir um caractere especial.");
+// A mesma regra da conta grátis, da troca de senha e do backend.
+const passwordField = senhaForte;
 
 export const cnpjStepSchema = z.object({
   cnpj: cnpjField,

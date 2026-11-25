@@ -10,6 +10,7 @@ import { PLAN, currency } from "@/shared/config/product";
 import { useDemoStore } from "@/features/empresa/store";
 import { beginCheckout } from "@/features/billing/api";
 import { responsibleStepSchema } from "../schemas/registration-schemas";
+import { RequisitosSenha } from "@/shared/components/RequisitosSenha";
 import {
   companyDetailsSchema,
   companyProfileSchema,
@@ -97,6 +98,7 @@ export function CompanyRegistrationForm() {
     defaultValues: { size: "ME", tradeName: "", state: "CE" },
   });
   const size = useWatch({ control, name: "size" });
+  const senha = useWatch({ control, name: "senha" });
 
   // O rascunho fica neste navegador (nunca senhas, arquivos ou pagamento).
   useEffect(() => {
@@ -208,7 +210,10 @@ export function CompanyRegistrationForm() {
   return (
     <div className="flex flex-col gap-4">
       <Steps names={STEPS} current={step} />
-      <StepCard title={TITLES[step]} description={descriptions(currency(prices.empresa))[step]}>
+      <StepCard
+        title={TITLES[step]}
+        description={descriptions(currency(prices.empresa))[step]}
+      >
         {step === 0 && (
           <TestNote>
             Ambiente de teste: cadastro, análise e pagamento simulados, sem
@@ -218,6 +223,8 @@ export function CompanyRegistrationForm() {
 
         {step < 4 && (
           <form
+            // POST: se enviar antes do JS carregar, a senha não vai para o endereço.
+            method="post"
             noValidate
             className="flex flex-col gap-5"
             onSubmit={(e) => {
@@ -274,12 +281,9 @@ export function CompanyRegistrationForm() {
                     />
                   )}
                 </Field>
-                {Object.keys(errors).length === 0 && (
-                  <p className="text-sm text-ink-3 sm:col-span-2">
-                    A senha precisa de 8 ou mais caracteres, com letra
-                    maiúscula, minúscula, número e símbolo.
-                  </p>
-                )}
+                <div className="sm:col-span-2">
+                  <RequisitosSenha id="senha-requisitos" senha={senha ?? ""} />
+                </div>
               </div>
             )}
 
@@ -440,7 +444,7 @@ export function CompanyRegistrationForm() {
                   </span>
                 </div>
                 <p className="text-[15px] text-ink-2">
-                  Pode ser o cartão CNPJ ou o contrato social. Usamos para
+                  O cartão CNPJ emitido pela Receita Federal. Usamos para
                   confirmar que a empresa existe e está ativa.
                 </p>
                 <input
@@ -467,9 +471,7 @@ export function CompanyRegistrationForm() {
                     >
                       <FileText
                         size={22}
-                        className={
-                          fileError ? "text-danger" : "text-success"
-                        }
+                        className={fileError ? "text-danger" : "text-success"}
                       />
                     </span>
                     <div className="min-w-0 flex-1">
@@ -598,14 +600,14 @@ export function CompanyRegistrationForm() {
                       ? "Cadastro validado"
                       : status === "pendencia"
                         ? "Encontramos uma pendência"
-                        : "Cadastro em revisão"}
+                        : "Envie outro cartão CNPJ"}
                   </p>
                   <p className="mt-1 text-base text-ink-2">
                     {status === "validado"
                       ? "Está tudo certo. Agora é só escolher a forma de pagamento."
                       : status === "pendencia"
-                        ? "O documento enviado não corresponde ao CNPJ informado. Envie o cartão CNPJ ou o contrato social desta empresa."
-                        : "Não conseguimos ler o documento automaticamente. Nossa equipe vai conferir e avisar você por e-mail."}
+                        ? "O cartão CNPJ enviado não é desta empresa. Envie o cartão CNPJ dela."
+                        : "Não conseguimos ler o CNPJ no arquivo. Envie outro, de preferência o PDF baixado da Receita."}
                   </p>
                 </div>
                 <ul className="flex flex-col">
